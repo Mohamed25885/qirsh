@@ -277,6 +277,7 @@ class AccountChip extends StatelessWidget {
     required this.name,
     this.balance,
     this.owed = false,
+    this.warn = false,
     this.selected = false,
     this.onPressed,
   });
@@ -287,6 +288,9 @@ class AccountChip extends StatelessWidget {
 
   /// A Credit Card: a balance below zero is what it owes.
   final bool owed;
+
+  /// The balance is below zero and that is a warning: an error-coloured icon.
+  final bool warn;
   final bool selected;
   final VoidCallback? onPressed;
 
@@ -294,8 +298,6 @@ class AccountChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final balance = this.balance;
     final onPressed = this.onPressed;
-    // A balance below zero is allowed, and warned about: an amber icon.
-    final warn = balance != null && balance.minorUnits < 0 && !owed;
     final avatar = warn
         ? Icon(
             Icons.warning_amber_rounded,

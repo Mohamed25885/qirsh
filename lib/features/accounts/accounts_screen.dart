@@ -80,7 +80,7 @@ class _AccountTile extends ConsumerWidget {
     );
     final isCredit = account.type == AccountType.creditCard;
     final isWallet = account.type == AccountType.cashWallet;
-    final warn = item.balance.minorUnits < 0 && !isCredit;
+    final warn = account.type.warnsBelowZero(item.balance);
     return ListTile(
       leading: Icon(accountIcon(account.type)),
       title: Text(accountName(context, account)),
@@ -91,7 +91,7 @@ class _AccountTile extends ConsumerWidget {
         children: [
           MoneyText(
             item.balance,
-            owed: isCredit,
+            owed: account.type.owesBelowZero,
             style: theme.textTheme.bodyLarge,
           ),
           if (warn)
