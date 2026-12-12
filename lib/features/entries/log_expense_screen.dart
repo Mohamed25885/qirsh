@@ -26,6 +26,7 @@ class _LogExpenseScreenState extends ConsumerState<LogExpenseScreen> {
   final _form = GlobalKey<FormState>();
   final _amount = TextEditingController();
   String? _categoryId;
+  bool _saving = false;
   late DateTime _paidDate = ref.read(clockProvider)();
 
   @override
@@ -35,15 +36,28 @@ class _LogExpenseScreenState extends ConsumerState<LogExpenseScreen> {
   }
 
   Future<void> _save() async {
-    if (!_form.currentState!.validate()) return;
-    await ref
-        .read(entriesRepositoryProvider)
-        .logExpense(
-          accountId: widget.accountId,
-          amount: Money.tryParse(_amount.text, widget.currency)!,
-          categoryId: _categoryId!,
-          paidDate: CalendarDay.of(_paidDate),
-        );
+    // Checked here as well as on the button: a second tap can arrive before
+    // the disabled button is drawn.
+    if (_saving || !_form.currentState!.validate()) return;
+    setState(() => _saving = true);
+    try {
+      await ref
+          .read(entriesRepositoryProvider)
+          .logExpense(
+            accountId: widget.accountId,
+            amount: Money.tryParse(_amount.text, widget.currency)!,
+            categoryId: _categoryId!,
+            paidDate: CalendarDay.of(_paidDate),
+          );
+    } catch (error) {
+      debugPrint('Logging an Expense failed: $error');
+      if (!mounted) return;
+      setState(() => _saving = false);
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(context.tr('saveFailed'))));
+      return;
+    }
     if (mounted) Navigator.of(context).pop();
   }
 
@@ -110,7 +124,7 @@ class _LogExpenseScreenState extends ConsumerState<LogExpenseScreen> {
             ),
             const SizedBox(height: 24),
             FilledButton(
-              onPressed: _categoryId == null ? null : _save,
+              onPressed: _categoryId == null || _saving ? null : _save,
               child: Text(context.tr('save')),
             ),
           ],
