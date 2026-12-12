@@ -53,9 +53,8 @@ class _LogExpenseScreenState extends ConsumerState<LogExpenseScreen> {
       debugPrint('Logging an Expense failed: $error');
       if (!mounted) return;
       setState(() => _saving = false);
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(context.tr('saveFailed'))));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(context.tr('saveFailed'))));
       return;
     }
     if (mounted) Navigator.of(context).pop();

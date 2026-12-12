@@ -15,7 +15,8 @@ class EntriesRepository {
   final HlcClock _hlc;
 
   /// Records a Confirmed Expense of [amount] paid from [accountId], and
-  /// returns its id.
+  /// returns its id. The amount must be in the Account's currency: a Cash
+  /// Wallet holds exactly one.
   Future<String> logExpense({
     required String accountId,
     required Money amount,
@@ -26,6 +27,18 @@ class EntriesRepository {
     const uuid = Uuid();
     final id = uuid.v4();
     await _db.transaction(() async {
+      final account =
+          await (_db.select(_db.accounts)
+                ..where((a) => a.id.equals(accountId) & a.deleted.not()))
+              .getSingleOrNull();
+      if (account == null) throw ArgumentError.value(accountId, 'accountId');
+      if (account.currency != amount.currency) {
+        throw ArgumentError.value(
+          amount,
+          'amount',
+          'Must be in the Account currency, ${account.currency}',
+        );
+      }
       await _db
           .into(_db.entries)
           .insert(

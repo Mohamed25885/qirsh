@@ -45,6 +45,24 @@ void main() {
     expect(await walletBalance(), Money(-1550, 'EGP'));
   });
 
+  test(
+    'an Expense in another currency than its Cash Wallet is refused',
+    () async {
+      await expectLater(
+        c
+            .read(entriesRepositoryProvider)
+            .logExpense(
+              accountId: walletId,
+              amount: Money(500, 'USD'),
+              categoryId: foodId,
+              paidDate: CalendarDay(2026, 12, 12),
+            ),
+        throwsArgumentError,
+      );
+      expect(await walletBalance(), Money(0, 'EGP'));
+    },
+  );
+
   // The checks below read the stored rows: what the acceptance criteria ask
   // for is about storage itself (ADR 0003).
   final uuid = RegExp(
