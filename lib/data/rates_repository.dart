@@ -36,9 +36,9 @@ class RatesRepository {
                   r.day.equals(effective.toString()),
             ))
             .getSingleOrNull();
-    if (cached != null) {
-      return (rate: Rate.tryParse(cached.rate)!, stale: false);
-    }
+    // A row that won't parse is a miss: fetch it again.
+    final cachedRate = cached == null ? null : Rate.tryParse(cached.rate);
+    if (cachedRate != null) return (rate: cachedRate, stale: false);
     try {
       final fetched = await _source.fetch(
         base: from,
@@ -69,9 +69,10 @@ class RatesRepository {
             readsFrom: {_db.cachedRates},
           )
           .getSingleOrNull();
-      return nearest == null
+      final old = nearest == null
           ? null
-          : (rate: Rate.tryParse(nearest.read<String>('rate'))!, stale: true);
+          : Rate.tryParse(nearest.read<String>('rate'));
+      return old == null ? null : (rate: old, stale: true);
     }
   }
 

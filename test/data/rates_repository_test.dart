@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:qirsh/data/database.dart';
 import 'package:qirsh/data/providers.dart';
 import 'package:qirsh/data/rates_repository.dart';
 import 'package:qirsh/domain/calendar_day.dart';
@@ -81,5 +82,36 @@ void main() {
       );
       expect(await r.dayRate('EUR', 'EGP', past), isNull);
     });
+  });
+
+  test('a cached row that will not parse is refetched, not a crash', () async {
+    final c = makeContainer(rates: source);
+    final db = c.read(databaseProvider);
+    final r = c.read(ratesRepositoryProvider);
+    await db
+        .into(db.cachedRates)
+        .insert(
+          CachedRatesCompanion.insert(
+            base: 'USD',
+            quote: 'EGP',
+            day: past.toString(),
+            rate: 'garbage',
+          ),
+        );
+    expect((await r.rate('USD', 'EGP', past))!.rate.toString(), '54.2');
+    // And as the nearest stale row, it is skipped, not thrown on.
+    await db.delete(db.cachedRates).go();
+    await db
+        .into(db.cachedRates)
+        .insert(
+          CachedRatesCompanion.insert(
+            base: 'USD',
+            quote: 'EGP',
+            day: past.toString(),
+            rate: 'garbage',
+          ),
+        );
+    source.offline = true;
+    expect(await r.rate('USD', 'EGP', CalendarDay(2026, 12, 3)), isNull);
   });
 }
