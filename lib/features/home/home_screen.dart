@@ -2,9 +2,11 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/widgets/currency_sheet.dart';
 import '../../core/widgets/money_text.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/accounts_repository.dart';
+import '../../data/rates_repository.dart';
 import '../../data/providers.dart';
 import '../../domain/account.dart';
 import '../../domain/money.dart';
@@ -21,7 +23,9 @@ class HomeScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final balances = ref.watch(balancesProvider).value ?? [];
-    final currency = ref.watch(settingsProvider).value?.defaultCurrency;
+    final settings = ref.watch(settingsProvider).value;
+    final currency = settings?.defaultCurrency;
+    final display = settings?.displayCurrency;
     // Expenses are logged from the Cash Wallet in the Default Currency.
     final walletId = currency == null
         ? null
@@ -56,7 +60,25 @@ class HomeScreen extends ConsumerWidget {
               ),
             ),
           ],
-          if (flow != null) _CashFlowRows(flow),
+          if (flow != null)
+            _CashFlowRows(
+              flow,
+              displayCurrency: display,
+              displayRate: ref.watch(displayRateProvider).value,
+            ),
+          if (currency != null) ...[
+            SectionCaption(context.tr('displayCurrency')),
+            InsetGroupedRows(
+              children: [
+                ListTile(
+                  key: const Key('displayCurrency'),
+                  title: Text(context.tr('displayCurrency')),
+                  trailing: Text(display ?? context.tr('none')),
+                  onTap: () => _pickDisplay(context, ref, currency),
+                ),
+              ],
+            ),
+          ],
         ],
       ),
       bottomNavigationBar: wallet == null
@@ -75,39 +97,81 @@ class HomeScreen extends ConsumerWidget {
   }
 }
 
+/// Asks for the Display Currency; "None" clears it.
+Future<void> _pickDisplay(
+  BuildContext context,
+  WidgetRef ref,
+  String defaultCurrency,
+) async {
+  final picked = await showModalBottomSheet<String>(
+    context: context,
+    isScrollControlled: true,
+    builder: (_) => const CurrencySheet(allowNone: true),
+  );
+  // The Default Currency is already what totals are in.
+  if (picked == null || picked == defaultCurrency) return;
+  await ref
+      .read(settingsRepositoryProvider)
+      .setDisplayCurrency(picked.isEmpty ? null : picked);
+}
+
 /// Money in, money out and External inflows for this month. External is its
 /// own line, never part of money in (ADR 0016).
 class _CashFlowRows extends StatelessWidget {
-  const _CashFlowRows(this.flow);
+  const _CashFlowRows(this.flow, {this.displayCurrency, this.displayRate});
 
   final CashFlow flow;
+
+  /// The Display Currency and the latest rate to it: each total gets its
+  /// equivalent underneath (ADR 0004).
+  final String? displayCurrency;
+  final RateLookup? displayRate;
 
   @override
   Widget build(BuildContext context) {
     final label = Theme.of(context).textTheme.bodyLarge!
         .copyWith(fontWeight: FontWeight.w600);
+    final muted = Theme.of(context).textTheme.bodyMedium!
+        .copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
     Widget row(String key, Money money, {bool income = false}) {
       // Refunds above spending make a negative total, which is not shown as
       // "below zero": it is money back, in words.
       final back = money.minorUnits < 0;
+      final shown = back ? -money : money;
+      final rate = displayRate;
       return Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        child: Row(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Expanded(child: Text(context.tr(key), style: label)),
-            const SizedBox(width: 12),
-            // Flexible, so a long amount wraps instead of overflowing.
-            Flexible(
-              child: MoneyText(
-                back ? -money : money,
-                income: income,
-                style: label,
-              ),
+            Row(
+              children: [
+                Expanded(child: Text(context.tr(key), style: label)),
+                const SizedBox(width: 12),
+                // Flexible, so a long amount wraps instead of overflowing.
+                Flexible(
+                  child: MoneyText(shown, income: income, style: label),
+                ),
+                if (back) ...[
+                  const SizedBox(width: 6),
+                  Text(context.tr('moneyBack'), style: label),
+                ],
+              ],
             ),
-            if (back) ...[
-              const SizedBox(width: 6),
-              Text(context.tr('moneyBack'), style: label),
-            ],
+            if (rate != null && displayCurrency != null)
+              Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: Wrap(
+                  spacing: 6,
+                  children: [
+                    Text(context.tr('about'), style: muted),
+                    MoneyText(
+                      rate.rate.convert(shown, displayCurrency!),
+                      style: muted,
+                    ),
+                  ],
+                ),
+              ),
           ],
         ),
       );
@@ -124,6 +188,11 @@ class _CashFlowRows extends StatelessWidget {
             row('externalIn', flow.externalIn),
           ],
         ),
+        if (displayRate?.stale ?? false)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: Text(context.tr('olderRateNote'), style: muted),
+          ),
       ],
     );
   }

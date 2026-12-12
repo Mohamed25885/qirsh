@@ -154,8 +154,9 @@ class EntriesRepository {
   /// the rate it implies. A [fee], if given, is saved as its own Expense in
   /// the Fees Category, paid from [fromAccountId] (ADR 0017). Both are saved
   /// together or not at all.
-  // shortcut: the Fee is in the sending Account's currency, until a Fee
-  // charged in the receiving currency is needed.
+  // shortcut: the Fee is in the sending Account's currency, and with no rate
+  // for it the save fails (the user can't type one yet), until a Fee charged
+  // in the receiving currency, or offline Fees, are needed.
   Future<String> logExchange({
     required String fromAccountId,
     required String toAccountId,

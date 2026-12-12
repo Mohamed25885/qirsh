@@ -6,6 +6,7 @@ import '../../data/providers.dart';
 import '../../data/rates_repository.dart';
 import '../../domain/calendar_day.dart';
 import '../../domain/ledger.dart';
+import '../../domain/rate.dart';
 
 /// Every Category, live, for the Expense form.
 final categoriesProvider = StreamProvider<List<Category>>(
@@ -43,3 +44,14 @@ final displayRateProvider = FutureProvider<RateLookup?>((ref) {
       .watch(ratesRepositoryProvider)
       .latest(settings!.defaultCurrency, display);
 });
+
+/// What the Add Entry form asks for: the Day's Rate that converts [from] into
+/// [to] on [day].
+typedef DayRateKey = ({String from, String to, CalendarDay day});
+
+/// The Day's Rate for an Entry being added: fetched, or the closest cached
+/// rate marked stale. Null when there is none and the user must type one.
+final dayRateProvider = FutureProvider.autoDispose.family<DayRate?, DayRateKey>(
+  (ref, key) =>
+      ref.watch(ratesRepositoryProvider).dayRate(key.from, key.to, key.day),
+);

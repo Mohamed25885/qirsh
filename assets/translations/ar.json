@@ -75,17 +75,19 @@
   "deleteConfirm": "حذف {}؟",
   "limitLabel": "الحد {}",
   "dayOfMonth": "يوم {}",
-    "addTitle": {
+  "addTitle": {
     "expense": "إضافة مصروف",
     "income": "إضافة دخل",
     "refund": "إضافة استرداد",
-    "transfer": "إضافة تحويل"
+    "transfer": "إضافة تحويل",
+    "exchange": "إضافة صرف"
   },
-"kind": {
+  "kind": {
     "expense": "مصروف",
     "income": "دخل",
     "refund": "استرداد",
-    "transfer": "تحويل"
+    "transfer": "تحويل",
+    "exchange": "صرف"
   },
   "from": "من",
   "to": "إلى",
@@ -98,5 +100,22 @@
   "moneyIn": "الداخل",
   "moneyOut": "الخارج",
   "moneyBack": "راجع",
-  "externalIn": "من خارجي"
+  "externalIn": "من خارجي",
+  "dayRate": "سعر اليوم",
+  "rateStale": "سعر أقدم، لا يوجد اتصال",
+  "rateMissing": "لا يوجد سعر بعد. اضغط لكتابته.",
+  "rateLoading": "جارٍ البحث عن السعر",
+  "rateRequired": "اكتب سعرًا للحفظ",
+  "rateTyped": "كتبته أنت",
+  "typeRate": "اكتب السعر",
+  "rateInvalid": "أدخل سعرًا أكبر من صفر",
+  "about": "حوالي",
+  "sent": "المُرسَل",
+  "received": "المُستلَم",
+  "fee": "الرسوم (اختياري)",
+  "impliedRate": "السعر الناتج",
+  "chooseCurrency": "اختر عملة",
+  "displayCurrency": "عملة العرض",
+  "none": "بدون",
+  "olderRateNote": "يُستخدم سعر أقدم"
 }

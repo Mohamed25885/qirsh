@@ -75,17 +75,19 @@
   "deleteConfirm": "Delete {}?",
   "limitLabel": "Limit {}",
   "dayOfMonth": "day {}",
-    "addTitle": {
+  "addTitle": {
     "expense": "Add Expense",
     "income": "Add Income",
     "refund": "Add Refund",
-    "transfer": "Add Transfer"
+    "transfer": "Add Transfer",
+    "exchange": "Add Exchange"
   },
-"kind": {
+  "kind": {
     "expense": "Expense",
     "income": "Income",
     "refund": "Refund",
-    "transfer": "Transfer"
+    "transfer": "Transfer",
+    "exchange": "Exchange"
   },
   "from": "From",
   "to": "To",
@@ -98,5 +100,22 @@
   "moneyIn": "Money in",
   "moneyOut": "Money out",
   "moneyBack": "back",
-  "externalIn": "From External"
+  "externalIn": "From External",
+  "dayRate": "Day's Rate",
+  "rateStale": "Older rate, no network",
+  "rateMissing": "No rate yet. Tap to type one.",
+  "rateLoading": "Finding the rate",
+  "rateRequired": "Type a rate to save",
+  "rateTyped": "Typed by you",
+  "typeRate": "Type the rate",
+  "rateInvalid": "Enter a rate above zero",
+  "about": "about",
+  "sent": "Sent",
+  "received": "Received",
+  "fee": "Fee (optional)",
+  "impliedRate": "Rate it implies",
+  "chooseCurrency": "Choose a currency",
+  "displayCurrency": "Display Currency",
+  "none": "None",
+  "olderRateNote": "Using an older rate"
 }

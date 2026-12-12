@@ -1,0 +1,287 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:qirsh/core/widgets/currency_sheet.dart';
+import 'package:qirsh/data/accounts_repository.dart';
+import 'package:qirsh/data/database.dart';
+import 'package:qirsh/data/providers.dart';
+import 'package:qirsh/domain/calendar_day.dart';
+import 'package:qirsh/domain/entry.dart';
+import 'package:qirsh/domain/money.dart';
+import 'package:qirsh/domain/rate.dart';
+import 'package:qirsh/features/entries/add_entry_screen.dart';
+import 'package:qirsh/features/home/home_screen.dart';
+
+import '../helpers.dart';
+import '../widget_helpers.dart';
+
+Money egp(int minor) => Money(minor, 'EGP');
+Money usd(int minor) => Money(minor, 'USD');
+
+void main() {
+  late FakeRateSource source;
+  late ProviderContainer c;
+
+  Future<void> onboard(WidgetTester tester) => tester.runAsync(
+    () => c
+        .read(settingsRepositoryProvider)
+        .completeOnboarding(defaultCurrency: 'EGP'),
+  );
+
+  Future<List<Entry>> entries(WidgetTester tester) => tester
+      .runAsync(
+        () => c
+            .read(databaseProvider)
+            .select(c.read(databaseProvider).entries)
+            .get(),
+      )
+      .then((v) => v!);
+
+  Future<void> openAdd(
+    WidgetTester tester, {
+    String tooltip = 'Log Expense',
+  }) async {
+    await tester.tap(find.byTooltip(tooltip));
+    await settle(tester);
+  }
+
+  Future<void> pickCurrency(WidgetTester tester, Key pill, String code) async {
+    await tester.tap(find.byKey(pill));
+    await settle(tester);
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(CurrencySheet),
+        matching: find.byType(TextField),
+      ),
+      code,
+    );
+    await settle(tester);
+    await tester.tap(find.widgetWithText(ListTile, code));
+    await settle(tester);
+  }
+
+  /// Taps something that may be below the fold or in a scrolled row.
+  Future<void> tapVisible(WidgetTester tester, Finder finder) async {
+    if (finder.evaluate().isEmpty) {
+      await tester.scrollUntilVisible(
+        finder,
+        120,
+        scrollable: find.byType(Scrollable).first,
+      );
+    }
+    await tester.ensureVisible(finder);
+    await tester.tap(finder);
+    await settle(tester);
+  }
+
+  setUp(() {
+    source = FakeRateSource()
+      ..rates['USD>EGP'] = '54.2'
+      ..rates['EGP>USD'] = '0.0185';
+    c = makeContainer(rates: source);
+  });
+
+  testWidgets('a new currency gets a Cash Wallet and shows its Day\'s Rate', (
+    tester,
+  ) async {
+    await onboard(tester);
+    await pumpQirsh(tester, c, phoneStorage: {'locale': 'en'});
+    await openAdd(tester);
+    await pickCurrency(tester, const Key('currencyPill'), 'USD');
+
+    expect(find.textContaining('1 USD = 54.2 EGP'), findsOneWidget);
+    await tester.enterText(find.byType(TextFormField).first, '10');
+    await settle(tester);
+    // What 10.00 USD comes to.
+    expect(find.textContaining('542.00'), findsOneWidget);
+
+    await tester.tap(find.text('Save'));
+    await settle(tester);
+
+    final saved = (await entries(tester)).single;
+    expect(saved.dayRate, '54.2');
+    expect(saved.dayRateKind, RateKind.fetched);
+    final balances = await tester.runAsync(
+      () => latest(c, balancesProvider.future),
+    );
+    expect(
+      balances!.firstWhere((b) => b.account.currency == 'USD').balance,
+      usd(-1000),
+    );
+  });
+
+  testWidgets('typing a rate overrides the Day\'s Rate', (tester) async {
+    await onboard(tester);
+    await pumpQirsh(tester, c, phoneStorage: {'locale': 'en'});
+    await openAdd(tester);
+    await pickCurrency(tester, const Key('currencyPill'), 'USD');
+    await tester.enterText(find.byType(TextFormField).first, '10');
+
+    await tapVisible(tester, find.byKey(const Key('dayRate')));
+    await tester.enterText(find.byKey(const Key('rateField')), '50');
+    await tester.tap(find.text('OK'));
+    await settle(tester);
+    expect(find.textContaining('1 USD = 50 EGP'), findsOneWidget);
+    expect(find.text('Typed by you'), findsOneWidget);
+
+    await tester.tap(find.text('Save'));
+    await settle(tester);
+    final saved = (await entries(tester)).single;
+    expect(saved.dayRate, '50');
+    expect(saved.dayRateKind, RateKind.manual);
+  });
+
+  testWidgets('offline, the cached rate is used and marked stale', (
+    tester,
+  ) async {
+    await onboard(tester);
+    await tester.runAsync(
+      () => c
+          .read(ratesRepositoryProvider)
+          .rate('USD', 'EGP', CalendarDay(2026, 12, 1)),
+    );
+    source.offline = true;
+    await pumpQirsh(tester, c, phoneStorage: {'locale': 'en'});
+    await openAdd(tester);
+    await pickCurrency(tester, const Key('currencyPill'), 'USD');
+    expect(find.textContaining('1 USD = 54.2 EGP'), findsOneWidget);
+    expect(find.text('Older rate, no network'), findsOneWidget);
+    await tester.enterText(find.byType(TextFormField).first, '10');
+    await tester.tap(find.text('Save'));
+    await settle(tester);
+    expect((await entries(tester)).single.dayRateKind, RateKind.stale);
+  });
+
+  testWidgets('offline with no rate, Save waits for a typed one', (
+    tester,
+  ) async {
+    await onboard(tester);
+    source.offline = true;
+    await pumpQirsh(tester, c, phoneStorage: {'locale': 'en'});
+    await openAdd(tester);
+    await pickCurrency(tester, const Key('currencyPill'), 'USD');
+    expect(find.text('No rate yet. Tap to type one.'), findsOneWidget);
+    await tester.enterText(find.byType(TextFormField).first, '10');
+    await tester.tap(find.text('Save'));
+    await settle(tester);
+    expect(find.text('Type a rate to save'), findsOneWidget);
+    expect(await entries(tester), isEmpty);
+
+    await tapVisible(tester, find.byKey(const Key('dayRate')));
+    await tester.enterText(find.byKey(const Key('rateField')), '48.5');
+    await tester.tap(find.text('OK'));
+    await settle(tester);
+    await tester.tap(find.text('Save'));
+    await settle(tester);
+    expect((await entries(tester)).single.dayRate, '48.5');
+  });
+
+  testWidgets('an Exchange shows its implied rate and saves its Fee', (
+    tester,
+  ) async {
+    await onboard(tester);
+    await tester.runAsync(() async {
+      final id = await c
+          .read(accountsRepositoryProvider)
+          .createBankAccount(name: 'Travel', currency: 'USD');
+      await c
+          .read(entriesRepositoryProvider)
+          .logIncome(
+            accountId: id,
+            amount: usd(50000),
+            paidDate: CalendarDay.of(DateTime.now()),
+            dayRate: DayRate(Rate.tryParse('54')!, 'EGP', RateKind.manual),
+          );
+    });
+    await pumpQirsh(tester, c, phoneStorage: {'locale': 'en'});
+    await openAdd(tester);
+    await tester.tap(find.byKey(const Key('kind.exchange')));
+    await settle(tester);
+    expect(find.text('Add Exchange'), findsOneWidget);
+    await tapVisible(tester, find.text('Travel').first);
+    await tester.enterText(find.byType(TextFormField).first, '100');
+    await tester.enterText(find.byKey(const Key('received')), '5400');
+    await tester.enterText(find.byKey(const Key('fee')), '3');
+    await settle(tester);
+    expect(find.textContaining('1 USD = 54 EGP'), findsOneWidget);
+
+    await tester.tap(find.text('Save'));
+    await settle(tester);
+
+    final all = await entries(tester);
+    expect(all.where((e) => e.type == EntryType.exchange), hasLength(1));
+    final fee = all.singleWhere((e) => e.type == EntryType.expense);
+    expect(fee.dayRateTo, 'EGP');
+    final balances = (await tester.runAsync(
+      () => latest(c, balancesProvider.future),
+    ))!;
+    Money balance(String code) =>
+        balances.firstWhere((b) => b.account.currency == code).balance;
+    expect(balance('USD'), usd(50000 - 10000 - 300));
+    expect(balance('EGP'), egp(540000));
+  });
+
+  testWidgets('Home shows the Display Currency equivalent at the latest rate', (
+    tester,
+  ) async {
+    await onboard(tester);
+    await tester.runAsync(() async {
+      await c
+          .read(entriesRepositoryProvider)
+          .logIncome(
+            accountId: AccountsRepository.cashWalletId('EGP'),
+            amount: egp(100000),
+            paidDate: CalendarDay.of(DateTime.now()),
+          );
+    });
+    await pumpQirsh(tester, c, phoneStorage: {'locale': 'en'});
+    expect(find.textContaining('about'), findsNothing);
+
+    await tester.drag(find.byType(ListView).first, const Offset(0, -300));
+    await settle(tester);
+    await tapVisible(tester, find.byKey(const Key('displayCurrency')));
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(CurrencySheet),
+        matching: find.byType(TextField),
+      ),
+      'USD',
+    );
+    await settle(tester);
+    await tester.tap(find.widgetWithText(ListTile, 'USD'));
+    await settle(tester);
+
+    // 1,000.00 EGP at 0.0185 is 18.50 USD.
+    expect(find.textContaining('18.50'), findsOneWidget);
+    expect(find.text('Older rate, no network'), findsNothing);
+  });
+
+  testWidgets('Arabic, 320x568 at 1.3x: foreign Expense, Exchange and Home', (
+    tester,
+  ) async {
+    await onboard(tester);
+    await tester.runAsync(() async {
+      await c.read(settingsRepositoryProvider).setDisplayCurrency('USD');
+      await c
+          .read(accountsRepositoryProvider)
+          .createBankAccount(name: 'حساب السفر', currency: 'USD');
+    });
+    await pumpQirsh(tester, c, textScale: 1.3, phoneStorage: {'locale': 'ar'});
+    expectRtl(tester, HomeScreen);
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.byTooltip('تسجيل مصروف'));
+    await settle(tester);
+    await pickCurrency(tester, const Key('currencyPill'), 'USD');
+    await tester.enterText(find.byType(TextFormField).first, '10');
+    await settle(tester);
+    expectRtl(tester, AddEntryScreen);
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.byKey(const Key('kind.exchange')));
+    await settle(tester);
+    await tester.enterText(find.byKey(const Key('received')), '500');
+    await settle(tester);
+    expect(tester.takeException(), isNull);
+  });
+}

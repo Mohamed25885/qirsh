@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/digits.dart';
 import '../../core/format_day.dart';
 import '../../core/save_or_show_error.dart';
+import '../../core/format_money.dart';
+import '../../core/widgets/currency_sheet.dart';
 import '../../core/widgets/money_text.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/accounts_repository.dart';
@@ -14,19 +16,21 @@ import '../../data/providers.dart';
 import '../../domain/account.dart';
 import '../../domain/calendar_day.dart';
 import '../../domain/money.dart';
+import '../../domain/rate.dart';
 import '../accounts/account_display.dart';
 import 'entries_providers.dart';
 
 /// What the form is adding. A Card Payment is a Transfer whose destination is
 /// a Credit Card, so it has no kind of its own (ADR 0016).
-enum _Kind { expense, income, refund, transfer }
+enum _Kind { expense, income, refund, transfer, exchange }
 
 /// A side of a Transfer.
 enum _Side { from, to }
 
 /// The Add Entry form (Add Expense in theme.md): the amount first, then the
-/// kind of Entry (Expense, Income, Refund or Transfer), which titles the screen, the Category grid, the Account and
-/// the Paid Date.
+/// kind of Entry (Expense, Income, Refund, Transfer or Exchange), which
+/// titles the screen, the Category grid, the Account and the Paid Date. An
+/// amount in a foreign currency also shows its Day's Rate (ADR 0017).
 class AddEntryScreen extends ConsumerStatefulWidget {
   const AddEntryScreen({super.key, required this.account});
 
@@ -41,6 +45,8 @@ class AddEntryScreen extends ConsumerStatefulWidget {
 class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
   final _form = GlobalKey<FormState>();
   final _amount = TextEditingController();
+  final _received = TextEditingController();
+  final _fee = TextEditingController();
   _Kind _kind = _Kind.expense;
 
   /// Where the money is paid from, or arrives (Income, Refund), or leaves a
@@ -56,12 +62,24 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
   /// The Expense a Refund is linked to, if any.
   ExpenseSummary? _linked;
   String? _categoryId;
+
+  /// A rate the user typed, and the currency and day it was typed for: it
+  /// stops applying when either changes.
+  Rate? _typedRate;
+  String? _typedFor;
+
+  /// The Day's Rate the form is showing, set while building; null when none
+  /// is needed or none is known yet.
+  DayRate? _shownRate;
+  bool _needsRate = false;
   bool _saving = false;
   late DateTime _paidDate = ref.read(clockProvider)();
 
   @override
   void dispose() {
     _amount.dispose();
+    _received.dispose();
+    _fee.dispose();
     super.dispose();
   }
 
@@ -71,11 +89,18 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
     if (_saving || !_form.currentState!.validate()) return;
     setState(() => _saving = true);
     final repo = ref.read(entriesRepositoryProvider);
-    final to = _to(ref.read(balancesProvider).value ?? []);
+    final accounts = ref.read(balancesProvider).value ?? [];
+    final to = _kind == _Kind.exchange ? _exchangeTo(accounts) : _to(accounts);
     final from = _fromExternal ? null : _account;
     final currency = _currency(to);
     final amount = Money.tryParse(_amount.text, currency)!;
     final day = CalendarDay.of(_paidDate);
+    final home = ref.read(settingsProvider).value?.defaultCurrency;
+    // Only a rate the user typed is passed on; otherwise the repository uses
+    // the rate it fetched for this day, which the form is showing.
+    final typed = _typedFor == _rateKey(currency, day) && home != null
+        ? DayRate(_typedRate!, home, RateKind.manual)
+        : null;
     final saved = await saveOrShowError(
       context,
       () => switch (_kind) {
@@ -84,11 +109,13 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
           amount: amount,
           categoryId: _categoryId!,
           paidDate: day,
+          dayRate: typed,
         ),
         _Kind.income => repo.logIncome(
           accountId: _account.id,
           amount: amount,
           paidDate: day,
+          dayRate: typed,
         ),
         _Kind.refund => repo.logRefund(
           accountId: _account.id,
@@ -96,6 +123,17 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
           paidDate: day,
           refundOfEntryId: _linked?.id,
           categoryId: _linked == null ? _categoryId : null,
+          dayRate: typed,
+        ),
+        _Kind.exchange => repo.logExchange(
+          fromAccountId: _account.id,
+          toAccountId: to!.id,
+          sent: amount,
+          received: Money.tryParse(_received.text, to.currency)!,
+          paidDate: day,
+          fee: _fee.text.trim().isEmpty
+              ? null
+              : Money.tryParse(_fee.text, currency),
         ),
         // Into a Credit Card it is a Card Payment (ADR 0016).
         _Kind.transfer when to?.type == AccountType.creditCard =>
@@ -104,12 +142,14 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
             fromAccountId: from?.id,
             amount: amount,
             paidDate: day,
+            dayRate: typed,
           ),
         _Kind.transfer => repo.logTransfer(
           fromAccountId: from?.id,
           toAccountId: to?.id,
           amount: amount,
           paidDate: day,
+          dayRate: typed,
         ),
       },
     );
@@ -124,20 +164,73 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
   /// A Transfer's destination: External (null), or the chosen Account, or
   /// the first one it can go to.
   Account? _to(List<AccountBalance> accounts) {
-    if (_external == _Side.to) return null;
+    if (_kind == _Kind.transfer && _external == _Side.to) return null;
     final options = _toOptions(accounts);
     return options.where((a) => a.id == _toAccount?.id).firstOrNull ??
         options.firstOrNull;
   }
 
-  /// Accounts a Transfer can go to: not the source, and in its currency.
+  /// Accounts a Transfer can go to (not the source, and in its currency), or
+  /// an Exchange (in another currency).
   List<Account> _toOptions(List<AccountBalance> accounts) => [
     for (final b in accounts)
-      if (_fromExternal ||
-          (b.account.id != _account.id &&
-              b.account.currency == _account.currency))
+      if (_kind == _Kind.exchange
+          ? b.account.currency != _account.currency
+          : _fromExternal ||
+                (b.account.id != _account.id &&
+                    b.account.currency == _account.currency))
         b.account,
   ];
+
+  /// An Exchange's destination: the chosen Account if it is in another
+  /// currency than the source (it may be a new Cash Wallet that hasn't reached
+  /// the list yet), or the first one it can go to.
+  Account? _exchangeTo(List<AccountBalance> accounts) {
+    final chosen = _toAccount;
+    if (chosen != null && chosen.currency != _account.currency) {
+      return _toOptions(accounts).where((a) => a.id == chosen.id).firstOrNull ??
+          chosen;
+    }
+    return _toOptions(accounts).firstOrNull;
+  }
+
+  static String _rateKey(String currency, CalendarDay day) => '$currency@$day';
+
+  /// Picks any currency for the amount. Its Cash Wallet is created if this is
+  /// the first time the currency is used, and the Entry is paid from it.
+  Future<void> _pickCurrency({required bool received}) async {
+    final code = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => const CurrencySheet(),
+    );
+    if (code == null || !mounted) return;
+    late Account wallet;
+    final ok = await saveOrShowError(context, () async {
+      wallet = await ref.read(accountsRepositoryProvider).cashWallet(code);
+    });
+    if (!ok || !mounted) return;
+    setState(() {
+      if (received) {
+        if (code != _account.currency) _toAccount = wallet;
+      } else {
+        _account = wallet;
+        _linked = null;
+      }
+    });
+  }
+
+  Future<void> _typeRate(String currency, String home) async {
+    final rate = await showDialog<Rate>(
+      context: context,
+      builder: (_) => _RateDialog(currency: currency, home: home),
+    );
+    if (rate == null) return;
+    setState(() {
+      _typedRate = rate;
+      _typedFor = _rateKey(currency, CalendarDay.of(_paidDate));
+    });
+  }
 
   /// The currency of the amount: the Account's, or for a Transfer from
   /// External, the destination's.
@@ -169,6 +262,76 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
     if (picked != null) setState(() => _paidDate = picked);
   }
 
+  /// The Day's Rate row: the rate, whether it is old or typed, and what the
+  /// amount comes to in the Default Currency. Tapping it types another rate.
+  Widget _rateTile(
+    BuildContext context,
+    String currency,
+    String home,
+    bool loading,
+    Money? amount,
+  ) {
+    final muted = TextStyle(
+      color: Theme.of(context).colorScheme.onSurfaceVariant,
+    );
+    final rate = _shownRate;
+    final converted = rate == null || amount == null
+        ? null
+        : rate.rate.convert(amount, home);
+    return ListTile(
+      key: const Key('dayRate'),
+      title: Text(context.tr('dayRate')),
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            loading
+                ? context.tr('rateLoading')
+                : rate == null
+                ? context.tr('rateMissing')
+                : _rateLine(currency, rate.rate, home),
+          ),
+          if (rate?.kind == RateKind.stale)
+            Text(context.tr('rateStale'), style: muted),
+          if (rate?.kind == RateKind.manual)
+            Text(context.tr('rateTyped'), style: muted),
+          if (converted != null)
+            Wrap(
+              spacing: 6,
+              children: [Text(context.tr('about')), MoneyText(converted)],
+            ),
+        ],
+      ),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: () => _typeRate(currency, home),
+    );
+  }
+
+  /// What an Exchange worked out to, once both amounts are typed.
+  Widget _impliedTile(BuildContext context, Account? to, Money? sent) {
+    final received = to == null
+        ? null
+        : Money.tryParse(_received.text, to.currency);
+    return ListTile(
+      key: const Key('impliedRate'),
+      title: Text(context.tr('impliedRate')),
+      subtitle: sent == null || received == null
+          ? null
+          : Text(
+              _rateLine(
+                sent.currency,
+                Rate.implied(sent, received),
+                received.currency,
+              ),
+            ),
+    );
+  }
+
+  /// `1 USD = 54.2 EGP`, left to right in every language, in the phone's digits.
+  String _rateLine(String from, Rate rate, String to) =>
+      '$ltrIsolateStart${ref.digits('1')} $from = '
+      '${ref.digits(rate.toString())} $to$ltrIsolateEnd';
+
   @override
   Widget build(BuildContext context) {
     final categories = ref.watch(categoriesProvider).value ?? [];
@@ -177,8 +340,32 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
     final muted = TextStyle(color: theme.colorScheme.onSurfaceVariant);
     final accounts = ref.watch(balancesProvider).value ?? [];
     final transfer = _kind == _Kind.transfer;
-    final to = transfer ? _to(accounts) : null;
+    final exchange = _kind == _Kind.exchange;
+    final to = transfer
+        ? _to(accounts)
+        : exchange
+        ? _exchangeTo(accounts)
+        : null;
     final currency = _currency(to);
+    final home = ref.watch(settingsProvider).value?.defaultCurrency;
+    final day = CalendarDay.of(_paidDate);
+    // An Entry in a foreign currency is converted with its Day's Rate. A
+    // Transfer between two Accounts nets to nothing, so needs none.
+    _needsRate =
+        home != null &&
+        currency != home &&
+        !exchange &&
+        (!transfer || _external != null);
+    final lookup = _needsRate
+        ? ref.watch(dayRateProvider((from: currency, to: home!, day: day)))
+        : null;
+    final typed = _typedFor == _rateKey(currency, day) ? _typedRate : null;
+    _shownRate = !_needsRate
+        ? null
+        : typed != null
+        ? DayRate(typed, home!, RateKind.manual)
+        : lookup?.value;
+    final amountMoney = Money.tryParse(_amount.text, currency);
     final showCategories =
         _kind == _Kind.expense || (_kind == _Kind.refund && _linked == null);
     const noBorder = OutlineInputBorder(borderSide: BorderSide.none);
@@ -229,16 +416,27 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    SectionCaption(context.tr('amount')),
+                    SectionCaption(context.tr(exchange ? 'sent' : 'amount')),
                     // The amount comes first, huge, after its currency, and
                     // left-to-right in every language.
                     Row(
                       textDirection: TextDirection.ltr,
                       children: [
-                        Chip(
-                          label: Text(currency),
-                          shape: const StadiumBorder(),
-                        ),
+                        // Tapping it picks another currency (and its Cash
+                        // Wallet). A Transfer's and an Exchange's currency
+                        // comes from their Accounts.
+                        if (transfer || exchange)
+                          Chip(
+                            label: Text(currency),
+                            shape: const StadiumBorder(),
+                          )
+                        else
+                          ActionChip(
+                            key: const Key('currencyPill'),
+                            label: Text(currency),
+                            shape: const StadiumBorder(),
+                            onPressed: () => _pickCurrency(received: false),
+                          ),
                         const SizedBox(width: 12),
                         Expanded(
                           child: TextFormField(
@@ -248,6 +446,7 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
                               decimal: true,
                             ),
                             textDirection: TextDirection.ltr,
+                            onChanged: (_) => setState(() {}),
                             style: theme.textTheme.displaySmall!.copyWith(
                               fontWeight: FontWeight.w300,
                             ),
@@ -268,8 +467,8 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
                         ),
                       ],
                     ),
-                    // Expense / Income / Refund / Transfer. A Wrap, so all
-                    // four stay in view on a small phone at any text size.
+                    // Expense / Income / Refund / Transfer / Exchange. A Wrap, so
+                    // all of them stay in view on a small phone at any text size.
                     Wrap(
                       spacing: 8,
                       children: [
@@ -279,7 +478,11 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
                             label: Text(context.tr('kind.${kind.name}')),
                             selected: _kind == kind,
                             showCheckmark: false,
-                            onSelected: (_) => setState(() => _kind = kind),
+                            onSelected: (_) => setState(() {
+                              _kind = kind;
+                              // An Exchange has no External side.
+                              if (kind == _Kind.exchange) _external = null;
+                            }),
                           ),
                       ],
                     ),
@@ -313,7 +516,7 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
                         ),
                       ),
                     ],
-                    if (!transfer) ...[
+                    if (!transfer && !exchange) ...[
                       SectionCaption(context.tr('account')),
                       accountRow(
                         selectedId: _account.id,
@@ -335,8 +538,9 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
                           _account = a;
                           if (_fromExternal) _external = null;
                         }),
-                        onExternal: () =>
-                            setState(() => _external = _Side.from),
+                        onExternal: exchange
+                            ? null
+                            : () => setState(() => _external = _Side.from),
                       ),
                       SectionCaption(context.tr('to')),
                       accountRow(
@@ -346,12 +550,78 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
                           _toAccount = a;
                           if (_external == _Side.to) _external = null;
                         }),
-                        // Not External to External.
-                        onExternal: _fromExternal
+                        // Not External to External, and never in an Exchange.
+                        onExternal: _fromExternal || exchange
                             ? null
                             : () => setState(() => _external = _Side.to),
                       ),
+                      if (exchange) ...[
+                        SectionCaption(context.tr('received')),
+                        Row(
+                          textDirection: TextDirection.ltr,
+                          children: [
+                            ActionChip(
+                              key: const Key('receivedCurrencyPill'),
+                              label: Text(
+                                to?.currency ?? context.tr('chooseCurrency'),
+                              ),
+                              shape: const StadiumBorder(),
+                              onPressed: () => _pickCurrency(received: true),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: TextFormField(
+                                key: const Key('received'),
+                                controller: _received,
+                                keyboardType:
+                                    const TextInputType.numberWithOptions(
+                                      decimal: true,
+                                    ),
+                                textDirection: TextDirection.ltr,
+                                onChanged: (_) => setState(() {}),
+                                style: theme.textTheme.titleLarge,
+                                validator: (text) => to == null
+                                    ? context.tr('chooseCurrency')
+                                    : Money.tryParse(text ?? '', to.currency) ==
+                                          null
+                                    ? context.tr('amountInvalid')
+                                    : null,
+                              ),
+                            ),
+                          ],
+                        ),
+                        SectionCaption(context.tr('fee')),
+                        TextFormField(
+                          key: const Key('fee'),
+                          controller: _fee,
+                          keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true,
+                          ),
+                          textDirection: TextDirection.ltr,
+                          decoration: InputDecoration(
+                            prefixText: '$currency ',
+                            hintText: ref.digits('0'),
+                          ),
+                          validator: (text) =>
+                              (text ?? '').trim().isEmpty ||
+                                  Money.tryParse(text!, currency) != null
+                              ? null
+                              : context.tr('amountInvalid'),
+                        ),
+                      ],
                     ],
+                    // Blocks Save when a foreign Entry has no rate yet.
+                    FormField<String>(
+                      validator: (_) => _needsRate && _shownRate == null
+                          ? context.tr('rateRequired')
+                          : null,
+                      builder: (field) => field.hasError
+                          ? Text(
+                              field.errorText!,
+                              style: TextStyle(color: theme.colorScheme.error),
+                            )
+                          : const SizedBox.shrink(),
+                    ),
                     SectionCaption(context.tr('details')),
                     InsetGroupedRows(
                       children: [
@@ -374,6 +644,15 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
                             trailing: const Icon(Icons.chevron_right),
                             onTap: () => _pickExpense(currency),
                           ),
+                        if (_needsRate)
+                          _rateTile(
+                            context,
+                            currency,
+                            home!,
+                            lookup!.isLoading && typed == null,
+                            amountMoney,
+                          ),
+                        if (exchange) _impliedTile(context, to, amountMoney),
                         ListTile(
                           title: Text(context.tr('paidDate')),
                           trailing: Text(
@@ -462,4 +741,60 @@ class _ExpensePicker extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// Asks for a rate: how many of [home] one [currency] buys.
+class _RateDialog extends StatefulWidget {
+  const _RateDialog({required this.currency, required this.home});
+
+  final String currency;
+  final String home;
+
+  @override
+  State<_RateDialog> createState() => _RateDialogState();
+}
+
+class _RateDialogState extends State<_RateDialog> {
+  final _text = TextEditingController();
+  bool _invalid = false;
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  void _ok() {
+    final rate = Rate.tryParse(_text.text);
+    if (rate == null) {
+      setState(() => _invalid = true);
+    } else {
+      Navigator.of(context).pop(rate);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: Text(context.tr('typeRate')),
+    content: TextField(
+      key: const Key('rateField'),
+      controller: _text,
+      autofocus: true,
+      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      textDirection: TextDirection.ltr,
+      decoration: InputDecoration(
+        prefixText: '1 ${widget.currency} = ',
+        suffixText: ' ${widget.home}',
+        errorText: _invalid ? context.tr('rateInvalid') : null,
+      ),
+      onSubmitted: (_) => _ok(),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.of(context).pop(),
+        child: Text(context.tr('cancel')),
+      ),
+      TextButton(onPressed: _ok, child: Text(context.tr('ok'))),
+    ],
+  );
 }

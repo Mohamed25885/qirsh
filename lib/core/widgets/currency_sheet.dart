@@ -3,9 +3,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../domain/money.dart';
 
-/// Every currency, filtered by what the user types. Returns the tapped code.
+/// Every currency, filtered by what the user types. Returns the tapped code,
+/// or an empty string for "None" when [allowNone] is set.
 class CurrencySheet extends StatefulWidget {
-  const CurrencySheet({super.key});
+  const CurrencySheet({super.key, this.allowNone = false});
+
+  final bool allowNone;
 
   @override
   State<CurrencySheet> createState() => _CurrencySheetState();
@@ -41,6 +44,11 @@ class _CurrencySheetState extends State<CurrencySheet> {
             Expanded(
               child: ListView(
                 children: [
+                  if (widget.allowNone)
+                    ListTile(
+                      title: Text(context.tr('none')),
+                      onTap: () => Navigator.of(context).pop(''),
+                    ),
                   for (final c in matches)
                     ListTile(
                       title: Text(c),
