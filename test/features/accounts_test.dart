@@ -152,6 +152,33 @@ void main() {
       expect((await db.select(db.debitCards).get()).single.deleted, isTrue);
     });
 
+    test('a missing or deleted card cannot be edited or deleted', () async {
+      final id = await accounts.addDebitCard(bankId, name: 'A', last4: '1111');
+      await accounts.deleteDebitCard(id);
+      expect(
+        () => accounts.updateDebitCard(id, name: 'B', last4: '2222'),
+        throwsArgumentError,
+      );
+      expect(() => accounts.deleteDebitCard(id), throwsArgumentError);
+      expect(() => accounts.deleteDebitCard('nope'), throwsArgumentError);
+      expect(
+        () => accounts.updateDebitCard('nope', name: 'B', last4: '2222'),
+        throwsArgumentError,
+      );
+    });
+
+    test('debitCardsFor lists only that Bank Account\'s cards', () async {
+      final other = await accounts.createBankAccount(
+        name: 'NBE',
+        currency: 'EGP',
+      );
+      await accounts.addDebitCard(bankId, name: 'A', last4: '1111');
+      await accounts.addDebitCard(other, name: 'B', last4: '2222');
+      await latest(c, debitCardsProvider.future);
+      expect(c.read(debitCardsFor(bankId)).single.name, 'A');
+      expect(c.read(debitCardsFor(other)).single.name, 'B');
+    });
+
     test('must have a name and exactly 4 digits', () {
       for (final bad in ['123', '12345', 'abcd', '12 4']) {
         expect(

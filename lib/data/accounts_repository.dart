@@ -158,27 +158,31 @@ class AccountsRepository {
     String id, {
     required String name,
     required String last4,
-  }) => (_db.update(_db.debitCards)..where((d) => d.id.equals(id))).write(
-    DebitCardsCompanion(
-      name: Value(_name(name)),
-      last4: Value(_last4(last4)),
-      hlc: Value(_hlc.stamp()),
-    ),
+  }) => _writeCard(
+    id,
+    DebitCardsCompanion(name: Value(_name(name)), last4: Value(_last4(last4))),
   );
 
   Future<void> deleteDebitCard(String id) =>
-      (_db.update(_db.debitCards)..where((d) => d.id.equals(id))).write(
-        DebitCardsCompanion(
-          deleted: const Value(true),
-          hlc: Value(_hlc.stamp()),
-        ),
-      );
+      _writeCard(id, const DebitCardsCompanion(deleted: Value(true)));
 
   /// Every Debit Card that isn't deleted, updating live.
   Stream<List<DebitCard>> watchDebitCards() =>
       (_db.select(_db.debitCards)..where((d) => d.deleted.not())).watch();
 
   static const _uuid = Uuid();
+
+  /// A Debit Card's last 4 digits: exactly 4, Western digits.
+  static final last4Pattern = RegExp(r'^\d{4}$');
+
+  /// Changes the Debit Card [id]; a missing or deleted card is refused.
+  Future<void> _writeCard(String id, DebitCardsCompanion changes) async {
+    final changed =
+        await (_db.update(_db.debitCards)
+              ..where((d) => d.id.equals(id) & d.deleted.not()))
+            .write(changes.copyWith(hlc: Value(_hlc.stamp())));
+    if (changed == 0) throw ArgumentError.value(id, 'id');
+  }
 
   Future<String> _create(AccountsCompanion account) async {
     await _db.into(_db.accounts).insert(account);
@@ -212,7 +216,7 @@ class AccountsRepository {
   }
 
   static String _last4(String last4) {
-    if (!RegExp(r'^\d{4}$').hasMatch(last4)) {
+    if (!last4Pattern.hasMatch(last4)) {
       throw ArgumentError.value(last4, 'last4', 'Must be 4 digits');
     }
     return last4;

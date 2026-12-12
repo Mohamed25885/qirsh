@@ -7,6 +7,7 @@ import '../../core/format_money.dart';
 import '../../core/save_or_show_error.dart';
 import '../../core/widgets/currency_sheet.dart';
 import '../../core/widgets/widgets.dart';
+import '../../data/accounts_repository.dart';
 import '../../data/database.dart';
 import '../../data/providers.dart';
 import '../../domain/account.dart';
@@ -161,10 +162,7 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
   Widget build(BuildContext context) {
     final currency = _currency;
     final account = widget.account;
-    final cards = [
-      for (final d in ref.watch(debitCardsProvider).value ?? <DebitCard>[])
-        if (d.bankAccountId == account?.id) d,
-    ];
+    final cards = ref.watch(debitCardsFor(account?.id ?? ''));
     final title = context.tr(
       _isCredit
           ? (_editing ? 'editCreditCard' : 'addCreditCard')
@@ -374,7 +372,9 @@ class _DebitCardDialogState extends ConsumerState<_DebitCardDialog> {
             maxLength: 4,
             decoration: InputDecoration(labelText: context.tr('last4')),
             validator: (t) {
-              return RegExp(r'^\d{4}$').hasMatch(westernDigits(t ?? ''))
+              return AccountsRepository.last4Pattern.hasMatch(
+                    westernDigits(t ?? ''),
+                  )
                   ? null
                   : context.tr('last4Invalid');
             },

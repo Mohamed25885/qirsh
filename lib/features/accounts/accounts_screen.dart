@@ -7,7 +7,6 @@ import '../../core/widgets/money_text.dart';
 import '../../core/widgets/widgets.dart';
 import '../../core/format_money.dart';
 import '../../data/accounts_repository.dart';
-import '../../data/database.dart';
 import '../../data/providers.dart';
 import '../../domain/account.dart';
 import '../../domain/money.dart';
@@ -23,7 +22,6 @@ class AccountsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final balances = ref.watch(balancesProvider).value ?? [];
-    final cards = ref.watch(debitCardsProvider).value ?? [];
     Widget section(String caption, AccountType type) {
       final rows = [
         for (final b in balances)
@@ -34,18 +32,7 @@ class AccountsScreen extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SectionCaption(context.tr(caption)),
-          InsetGroupedRows(
-            children: [
-              for (final b in rows)
-                _AccountTile(
-                  b,
-                  debitCards: [
-                    for (final d in cards)
-                      if (d.bankAccountId == b.account.id) d,
-                  ],
-                ),
-            ],
-          ),
+          InsetGroupedRows(children: [for (final b in rows) _AccountTile(b)]),
         ],
       );
     }
@@ -80,10 +67,9 @@ class AccountsScreen extends ConsumerWidget {
 }
 
 class _AccountTile extends ConsumerWidget {
-  const _AccountTile(this.item, {required this.debitCards});
+  const _AccountTile(this.item);
 
   final AccountBalance item;
-  final List<DebitCard> debitCards;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -142,7 +128,7 @@ class _AccountTile extends ConsumerWidget {
               style: muted,
             ),
           ],
-          for (final d in debitCards)
+          for (final d in ref.watch(debitCardsFor(account.id)))
             Text(
               '${context.tr('debitCard')}: ${d.name} '
               '$ltrIsolateStart•••• ${ref.digits(d.last4)}$ltrIsolateEnd',
