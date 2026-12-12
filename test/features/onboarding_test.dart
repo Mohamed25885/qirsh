@@ -25,7 +25,8 @@ void main() {
     expect(settings?.defaultCurrency, 'EGP');
     final wallets = await latest(c, balancesProvider.future);
     expect(wallets, hasLength(1));
-    expect(wallets.single.type, AccountType.cashWallet);
+    expect(wallets.single.account.type, AccountType.cashWallet);
+    expect(wallets.single.account.currency, 'EGP');
     expect(wallets.single.balance, Money(0, 'EGP'));
   });
 

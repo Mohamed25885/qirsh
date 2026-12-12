@@ -21,7 +21,7 @@ void main() {
     await c
         .read(settingsRepositoryProvider)
         .completeOnboarding(defaultCurrency: 'EGP');
-    walletId = (await latest(c, balancesProvider.future)).single.id;
+    walletId = (await latest(c, balancesProvider.future)).single.account.id;
     foodId = (await latest(c, categoriesProvider.future)).first.id;
   });
 

@@ -6,7 +6,7 @@ import '../domain/money.dart';
 import 'database.dart';
 import 'tables.dart';
 
-typedef AccountBalance = ({String id, AccountType type, Money balance});
+typedef AccountBalance = ({Account account, Money balance});
 
 class AccountsRepository {
   AccountsRepository(this._db, this._hlc);
@@ -35,7 +35,7 @@ class AccountsRepository {
   /// the legs of Entries that aren't deleted (ADR 0005).
   Stream<List<AccountBalance>> watchBalances() => _db
       .customSelect(
-        'SELECT a.id, a.type, a.currency, COALESCE(SUM(l.amount), 0) AS balance '
+        'SELECT a.*, COALESCE(SUM(l.amount), 0) AS balance '
         'FROM accounts a LEFT JOIN legs l ON l.account_id = a.id '
         'AND l.entry_id IN (SELECT id FROM entries WHERE deleted = 0) '
         'WHERE a.deleted = 0 GROUP BY a.id ORDER BY a.currency',
@@ -43,8 +43,7 @@ class AccountsRepository {
       )
       .map(
         (row) => (
-          id: row.read<String>('id'),
-          type: AccountType.values.byName(row.read<String>('type')),
+          account: _db.accounts.map(row.data),
           balance: Money(
             row.read<int>('balance'),
             row.read<String>('currency'),

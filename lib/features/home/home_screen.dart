@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/format_money.dart';
-import '../../data/accounts_repository.dart';
+import '../../domain/account.dart';
 import '../entries/log_expense_screen.dart';
 import '../settings/settings_provider.dart';
 import 'home_providers.dart';
@@ -17,33 +17,37 @@ class HomeScreen extends ConsumerWidget {
     final locale = Localizations.localeOf(context).toLanguageTag();
     final balances = ref.watch(balancesProvider).value ?? [];
     final currency = ref.watch(settingsProvider).value?.defaultCurrency;
+    // Expenses are logged from the Cash Wallet in the Default Currency.
+    final wallet = balances
+        .map((b) => b.account)
+        .where(
+          (a) => a.type == AccountType.cashWallet && a.currency == currency,
+        )
+        .firstOrNull;
     return Scaffold(
       appBar: AppBar(title: Text(context.tr('appTitle'))),
       body: ListView(
         children: [
-          for (final account in balances)
+          for (final (:account, :balance) in balances)
             ListTile(
               leading: const Icon(Icons.account_balance_wallet_outlined),
               title: Text(context.tr('cashWallet')),
-              subtitle: Text(account.balance.currency),
+              subtitle: Text(account.currency),
               trailing: Text(
-                formatMoney(account.balance, locale),
+                formatMoney(balance, locale),
                 style: Theme.of(context).textTheme.titleMedium,
               ),
             ),
         ],
       ),
-      floatingActionButton: currency == null
+      floatingActionButton: wallet == null
           ? null
           : FloatingActionButton.extended(
               icon: const Icon(Icons.add),
               label: Text(context.tr('logExpense')),
               onPressed: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
-                  builder: (_) => LogExpenseScreen(
-                    accountId: AccountsRepository.cashWalletId(currency),
-                    currency: currency,
-                  ),
+                  builder: (_) => LogExpenseScreen(account: wallet),
                 ),
               ),
             ),

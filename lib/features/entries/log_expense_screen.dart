@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../data/database.dart';
 import '../../data/providers.dart';
 import '../../domain/calendar_day.dart';
 import '../../domain/money.dart';
@@ -9,14 +10,10 @@ import 'entries_providers.dart';
 
 /// The simple Expense form: amount, Category and Paid Date.
 class LogExpenseScreen extends ConsumerStatefulWidget {
-  const LogExpenseScreen({
-    super.key,
-    required this.accountId,
-    required this.currency,
-  });
+  const LogExpenseScreen({super.key, required this.account});
 
-  final String accountId;
-  final String currency;
+  /// The Account the Expense is paid from; the amount is in its currency.
+  final Account account;
 
   @override
   ConsumerState<LogExpenseScreen> createState() => _LogExpenseScreenState();
@@ -44,8 +41,8 @@ class _LogExpenseScreenState extends ConsumerState<LogExpenseScreen> {
       await ref
           .read(entriesRepositoryProvider)
           .logExpense(
-            accountId: widget.accountId,
-            amount: Money.tryParse(_amount.text, widget.currency)!,
+            accountId: widget.account.id,
+            amount: Money.tryParse(_amount.text, widget.account.currency)!,
             categoryId: _categoryId!,
             paidDate: CalendarDay.of(_paidDate),
           );
@@ -89,10 +86,10 @@ class _LogExpenseScreenState extends ConsumerState<LogExpenseScreen> {
               ),
               decoration: InputDecoration(
                 labelText: context.tr('amount'),
-                suffixText: widget.currency,
+                suffixText: widget.account.currency,
               ),
               validator: (text) =>
-                  Money.tryParse(text ?? '', widget.currency) == null
+                  Money.tryParse(text ?? '', widget.account.currency) == null
                   ? context.tr('amountInvalid')
                   : null,
             ),
