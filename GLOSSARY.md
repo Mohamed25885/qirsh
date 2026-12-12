@@ -221,7 +221,7 @@ The id of a record that every phone creates on its own, such as a built-in Categ
 Settings that describe the user's money, such as the Default Currency. They travel with a Backup and a Merge, so all of the user's phones share them.
 
 **Device preferences**:
-Settings that describe one phone, such as the language and, later, the App Lock. They stay on that phone and never travel with a Backup or a Merge.
+Settings that describe one phone, such as the language, the digits (Western or Arabic-Indic) and, later, the App Lock. They stay on that phone and never travel with a Backup or a Merge.
 _Avoid_: Local settings
 
 ## Relationships
