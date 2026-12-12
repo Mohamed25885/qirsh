@@ -18,22 +18,26 @@ final class Money {
 
   /// Reads a positive amount the user typed, or returns null if it isn't one.
   ///
-  /// Accepts Arabic-Indic digits and either `.`, `,` or `٫` as the decimal
-  /// separator, and rejects more decimals than [currency] has.
+  /// `.` is the only decimal point. A comma only groups thousands, in groups
+  /// of three (`1,000.50`). Arabic-Indic digits are accepted. More decimals
+  /// than [currency] has, or a number too big to store, give null.
   static Money? tryParse(String input, String currency) {
     final decimals = _decimals[currency];
     if (decimals == null) return null;
     final normalised = input.trim().replaceAllMapped(
-      RegExp('[٠-٩٫,]'),
-      (m) =>
-          m[0] == '٫' || m[0] == ',' ? '.' : '${m[0]!.codeUnitAt(0) - 0x0660}',
+      RegExp('[٠-٩]'),
+      (m) => '${m[0]!.codeUnitAt(0) - 0x0660}',
     );
-    final match = RegExp(r'^(\d+)(?:\.(\d*))?$').firstMatch(normalised);
+    final match = RegExp(
+      r'^(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d*))?$',
+    ).firstMatch(normalised);
     if (match == null) return null;
     final fraction = match[2] ?? '';
     if (fraction.length > decimals) return null;
-    final minor = int.parse(match[1]! + fraction.padRight(decimals, '0'));
-    return minor > 0 ? Money(minor, currency) : null;
+    final minor = int.tryParse(
+      match[1]!.replaceAll(',', '') + fraction.padRight(decimals, '0'),
+    );
+    return minor != null && minor > 0 ? Money(minor, currency) : null;
   }
 
   Money operator -() => Money(-minorUnits, currency);

@@ -11,8 +11,24 @@ void main() {
       (' 7 ', 'USD', 700),
       ('150000', 'VND', 150000), // VND has no minor unit
       ('1.234', 'KWD', 1234), // KWD has three decimals
-      ('١٢٫٥', 'EGP', 1250), // Arabic-Indic digits and Arabic decimal separator
-      ('12,5', 'EGP', 1250), // comma as decimal separator
+      ('١٢.٥', 'EGP', 1250), // Arabic-Indic digits
+      // A comma only ever groups thousands; "." is the only decimal point.
+      ('1,000', 'EGP', 100000),
+      ('1,000', 'KWD', 1000000),
+      ('1,000.50', 'EGP', 100050),
+      ('12,345,678', 'VND', 12345678),
+      ('12,5', 'EGP', null),
+      ('1,00', 'EGP', null),
+      ('1,0000', 'EGP', null),
+      ('1000,000', 'EGP', null),
+      (',100', 'EGP', null),
+      ('1,000,', 'EGP', null),
+      ('1.000,5', 'EGP', null),
+      ('١٢٫٥', 'EGP', null),
+      // Too big for an integer: refused, not a crash.
+      ('99999999999999999999', 'EGP', null),
+      ('92233720368547758.08', 'EGP', null),
+      ('92233720368547758.07', 'EGP', 9223372036854775807),
       ('12.345', 'EGP', null), // more decimals than the currency has
       ('1.5', 'VND', null),
       ('0', 'EGP', null), // an amount must be positive
