@@ -3,9 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'core/languages.dart';
+import 'data/providers.dart';
 import 'features/home/home_screen.dart';
 import 'features/onboarding/onboarding_screen.dart';
-import 'features/settings/settings_provider.dart';
 
 /// The app, with its translations. Call `EasyLocalization.ensureInitialized()`
 /// before showing it.

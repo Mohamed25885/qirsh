@@ -4,8 +4,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/format_money.dart';
 import '../../data/accounts_repository.dart';
+import '../../data/providers.dart';
 import '../entries/log_expense_screen.dart';
-import '../settings/settings_provider.dart';
 import 'home_providers.dart';
 
 /// Home Mode: every Account's balance, and a button to log an Expense.

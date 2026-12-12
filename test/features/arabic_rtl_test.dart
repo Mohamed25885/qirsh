@@ -6,7 +6,6 @@ import 'package:qirsh/domain/money.dart';
 import 'package:qirsh/features/entries/log_expense_screen.dart';
 import 'package:qirsh/features/home/home_screen.dart';
 import 'package:qirsh/features/onboarding/onboarding_screen.dart';
-import 'package:qirsh/features/settings/settings_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../helpers.dart';

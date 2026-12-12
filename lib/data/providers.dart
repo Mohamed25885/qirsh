@@ -56,3 +56,9 @@ final entriesRepositoryProvider = Provider(
     ref.watch(hlcClockProvider),
   ),
 );
+
+/// The user's Money settings, live. Null until onboarding is finished.
+/// Shared by the app shell and Home, so it lives here (ADR 0006).
+final settingsProvider = StreamProvider<AppSetting?>(
+  (ref) => ref.watch(settingsRepositoryProvider).watch(),
+);

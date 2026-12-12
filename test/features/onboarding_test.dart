@@ -3,7 +3,6 @@ import 'package:qirsh/data/providers.dart';
 import 'package:qirsh/domain/account.dart';
 import 'package:qirsh/domain/money.dart';
 import 'package:qirsh/features/home/home_providers.dart';
-import 'package:qirsh/features/settings/settings_provider.dart';
 
 import '../helpers.dart';
 
