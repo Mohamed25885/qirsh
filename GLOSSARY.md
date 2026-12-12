@@ -65,7 +65,11 @@ _Avoid_: Conversion
 An Expense charged for moving money, such as an ATM or bank fee. It is recorded separately from the Exchange or Transfer it came with.
 
 **Paid Date**:
-The day money actually left or entered an Account.
+The calendar day money actually left or entered an Account, in the time zone where it happened.
+
+**Local Time**:
+The optional time of day an Entry happened, together with the time zone it happened in.
+_Avoid_: Timestamp (that's the record's sync stamp)
 
 **Coverage**:
 The days an Expense is for, counted in Nights or in Days. A single-day Expense covers only its Paid Date.
@@ -119,6 +123,10 @@ _Avoid_: Backed currency, secondary currency
 **Day's Rate**:
 The exchange rate on an Entry's Paid Date. It is filled in automatically and the user can override it.
 _Avoid_: Current rate, today's rate
+
+**Location-Based Currency**:
+Pre-selecting the currency of the country the user is in when they add an Entry. It can be turned off.
+_Avoid_: Auto currency, GPS currency
 
 **Thousands Shorthand**:
 A per-currency setting under which entered amounts mean thousands, so `150` means 150,000.
