@@ -62,8 +62,17 @@ Money moved between two Accounts, or between an Account and External. It is neit
 _Avoid_: Move, internal transaction
 
 **Card Payment**:
-A Transfer that reduces what a Credit Card owes. It may be partial, early or full, and may come from any Account or from External.
+A Transfer that reduces what a Credit Card owes. It may be partial, early or full, and may come from any Account or from External. In the app it is a Transfer whose destination is a Credit Card (ADR 0016).
 _Avoid_: Settlement, paying the card off (as a type name)
+
+**Money in**:
+Home's total of Income. A Refund and an External inflow are never in it.
+
+**Money out**:
+Home's total of spending: Expenses less Refunds. A Transfer or Card Payment is never in it.
+
+**External inflow**:
+Money that arrived from External, by Transfer or Card Payment. Home shows it as its own line, never as Income.
 
 **Exchange**:
 A Transfer between two currencies, with a sent amount and a received amount. An ATM withdrawal abroad is an Exchange.

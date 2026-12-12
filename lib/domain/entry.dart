@@ -1,2 +1,3 @@
-/// The kinds of Entry. Only Expenses exist so far.
-enum EntryType { expense }
+/// The kinds of Entry. A Card Payment is a Transfer into a Credit Card, but
+/// it is its own type so Reports can tell it apart (ADR 0016).
+enum EntryType { expense, income, refund, transfer, cardPayment }
