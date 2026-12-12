@@ -1,5 +1,4 @@
 {
-  "@@locale": "en",
   "appTitle": "Qirsh",
   "welcome": "Welcome to Qirsh",
   "defaultCurrency": "Default Currency",
@@ -12,9 +11,12 @@
   "category": "Category",
   "paidDate": "Paid Date",
   "save": "Save",
-  "categoryName": "{key, select, food{Food} transport{Transport} lodging{Lodging} shopping{Shopping} bills{Bills} other{Other}}",
-  "@categoryName": {
-    "description": "The name of a built-in Category.",
-    "placeholders": { "key": { "type": "String" } }
+  "categoryName": {
+    "food": "Food",
+    "transport": "Transport",
+    "lodging": "Lodging",
+    "shopping": "Shopping",
+    "bills": "Bills",
+    "other": "Other"
   }
 }

@@ -1,7 +1,7 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/l10n/app_localizations.dart';
 import '../../data/providers.dart';
 import '../../domain/money.dart';
 import 'entries_providers.dart';
@@ -58,11 +58,10 @@ class _LogExpenseScreenState extends ConsumerState<LogExpenseScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
     final categories = ref.watch(categoriesProvider).value ?? [];
     _categoryId ??= categories.firstOrNull?.id;
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.logExpense)),
+      appBar: AppBar(title: Text(context.tr('logExpense'))),
       body: Form(
         key: _form,
         child: ListView(
@@ -75,23 +74,25 @@ class _LogExpenseScreenState extends ConsumerState<LogExpenseScreen> {
                 decimal: true,
               ),
               decoration: InputDecoration(
-                labelText: l10n.amount,
+                labelText: context.tr('amount'),
                 suffixText: widget.currency,
               ),
               validator: (text) =>
                   Money.tryParse(text ?? '', widget.currency) == null
-                  ? l10n.amountInvalid
+                  ? context.tr('amountInvalid')
                   : null,
             ),
             const SizedBox(height: 16),
             DropdownButtonFormField<String>(
               initialValue: _categoryId,
-              decoration: InputDecoration(labelText: l10n.category),
+              decoration: InputDecoration(labelText: context.tr('category')),
               items: [
                 for (final c in categories)
                   DropdownMenuItem(
                     value: c.id,
-                    child: Text(l10n.categoryName(c.builtIn ?? 'other')),
+                    child: Text(
+                      context.tr('categoryName.${c.builtIn ?? 'other'}'),
+                    ),
                   ),
               ],
               onChanged: (id) => setState(() => _categoryId = id),
@@ -100,7 +101,7 @@ class _LogExpenseScreenState extends ConsumerState<LogExpenseScreen> {
             ListTile(
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.event_outlined),
-              title: Text(l10n.paidDate),
+              title: Text(context.tr('paidDate')),
               subtitle: Text(
                 MaterialLocalizations.of(context).formatMediumDate(_paidDate),
               ),
@@ -109,7 +110,7 @@ class _LogExpenseScreenState extends ConsumerState<LogExpenseScreen> {
             const SizedBox(height: 24),
             FilledButton(
               onPressed: _categoryId == null ? null : _save,
-              child: Text(l10n.save),
+              child: Text(context.tr('save')),
             ),
           ],
         ),

@@ -1,8 +1,8 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/format_money.dart';
-import '../../core/l10n/app_localizations.dart';
 import '../../data/accounts_repository.dart';
 import '../entries/log_expense_screen.dart';
 import '../settings/settings_provider.dart';
@@ -14,18 +14,17 @@ class HomeScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
     final locale = Localizations.localeOf(context).toLanguageTag();
     final balances = ref.watch(balancesProvider).value ?? [];
     final currency = ref.watch(settingsProvider).value?.defaultCurrency;
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.appTitle)),
+      appBar: AppBar(title: Text(context.tr('appTitle'))),
       body: ListView(
         children: [
           for (final account in balances)
             ListTile(
               leading: const Icon(Icons.account_balance_wallet_outlined),
-              title: Text(l10n.cashWallet),
+              title: Text(context.tr('cashWallet')),
               subtitle: Text(account.balance.currency),
               trailing: Text(
                 formatMoney(account.balance, locale),
@@ -38,7 +37,7 @@ class HomeScreen extends ConsumerWidget {
           ? null
           : FloatingActionButton.extended(
               icon: const Icon(Icons.add),
-              label: Text(l10n.logExpense),
+              label: Text(context.tr('logExpense')),
               onPressed: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
                   builder: (_) => LogExpenseScreen(

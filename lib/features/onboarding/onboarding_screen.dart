@@ -1,7 +1,7 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/l10n/app_localizations.dart';
 import '../../data/providers.dart';
 import '../../domain/money.dart';
 
@@ -16,19 +16,18 @@ class OnboardingScreen extends ConsumerStatefulWidget {
 
 class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   String? _currency;
-  String? _language;
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final language = _language ?? Localizations.localeOf(context).languageCode;
+    // The app is already in the language picked here (or the phone's).
+    final language = context.locale.languageCode;
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.welcome)),
+      appBar: AppBar(title: Text(context.tr('welcome'))),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           DropdownMenu<String>(
-            label: Text(l10n.defaultCurrency),
+            label: Text(context.tr('defaultCurrency')),
             expandedInsets: EdgeInsets.zero,
             enableFilter: true,
             requestFocusOnTap: true,
@@ -39,7 +38,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             ],
           ),
           const SizedBox(height: 24),
-          Text(l10n.language, style: Theme.of(context).textTheme.titleMedium),
+          Text(
+            context.tr('language'),
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
           const SizedBox(height: 8),
           SegmentedButton<String>(
             segments: const [
@@ -47,8 +49,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               ButtonSegment(value: 'ar', label: Text('العربية')),
               ButtonSegment(value: 'en', label: Text('English')),
             ],
-            selected: {language == 'ar' ? 'ar' : 'en'},
-            onSelectionChanged: (s) => setState(() => _language = s.single),
+            selected: {language},
+            onSelectionChanged: (s) => context.setLocale(Locale(s.single)),
           ),
           const SizedBox(height: 32),
           FilledButton(
@@ -58,9 +60,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                       .read(settingsRepositoryProvider)
                       .completeOnboarding(
                         defaultCurrency: _currency!,
-                        language: language == 'ar' ? 'ar' : 'en',
+                        language: language,
                       ),
-            child: Text(l10n.start),
+            child: Text(context.tr('start')),
           ),
         ],
       ),

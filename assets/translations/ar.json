@@ -1,5 +1,4 @@
 {
-  "@@locale": "ar",
   "appTitle": "قرش",
   "welcome": "مرحبًا بك في قرش",
   "defaultCurrency": "العملة الافتراضية",
@@ -12,5 +11,12 @@
   "category": "الفئة",
   "paidDate": "تاريخ الدفع",
   "save": "حفظ",
-  "categoryName": "{key, select, food{طعام} transport{مواصلات} lodging{سكن} shopping{تسوق} bills{فواتير} other{أخرى}}"
+  "categoryName": {
+    "food": "طعام",
+    "transport": "مواصلات",
+    "lodging": "سكن",
+    "shopping": "تسوق",
+    "bills": "فواتير",
+    "other": "أخرى"
+  }
 }
