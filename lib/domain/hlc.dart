@@ -28,6 +28,9 @@ class HlcClock {
   final DateTime Function() _now;
   Hlc? _last;
 
+  /// A new stamp in its stored text form.
+  String stamp() => tick().toString();
+
   Hlc tick() {
     final wall = _now().millisecondsSinceEpoch;
     final last = _last;

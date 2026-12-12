@@ -34,4 +34,9 @@ void main() {
     wall = wall.add(const Duration(seconds: 1));
     expect(clock.tick().toString(), '2026-12-12T09:00:01.000Z-0000-node-a');
   });
+
+  test('stamp() gives the text form to store', () {
+    expect(clock.stamp(), '2026-12-12T09:00:00.000Z-0000-node-a');
+    expect(clock.stamp(), '2026-12-12T09:00:00.000Z-0001-node-a');
+  });
 }

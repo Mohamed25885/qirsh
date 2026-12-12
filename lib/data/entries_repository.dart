@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 
 import 'package:uuid/uuid.dart';
 
+import '../domain/calendar_day.dart';
 import '../domain/entry.dart';
 import '../domain/hlc.dart';
 import '../domain/money.dart';
@@ -19,7 +20,7 @@ class EntriesRepository {
     required String accountId,
     required Money amount,
     required String categoryId,
-    required DateTime paidDate,
+    required CalendarDay paidDate,
   }) async {
     if (amount.minorUnits <= 0) throw ArgumentError.value(amount, 'amount');
     const uuid = Uuid();
@@ -30,10 +31,10 @@ class EntriesRepository {
           .insert(
             EntriesCompanion.insert(
               id: id,
-              hlc: _hlc.tick().toString(),
+              hlc: _hlc.stamp(),
               type: EntryType.expense,
               categoryId: Value(categoryId),
-              paidDate: _day(paidDate),
+              paidDate: paidDate.toString(),
             ),
           );
       await _db
@@ -57,11 +58,7 @@ class EntriesRepository {
       (_db.update(_db.entries)..where((e) => e.id.equals(id))).write(
         EntriesCompanion(
           deleted: const Value(true),
-          hlc: Value(_hlc.tick().toString()),
+          hlc: Value(_hlc.stamp()),
         ),
       );
 }
-
-String _day(DateTime d) =>
-    '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}'
-    '-${d.day.toString().padLeft(2, '0')}';

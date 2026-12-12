@@ -24,7 +24,7 @@ class AccountsRepository {
       .insert(
         AccountsCompanion.insert(
           id: cashWalletId(currency),
-          hlc: _hlc.tick().toString(),
+          hlc: _hlc.stamp(),
           type: AccountType.cashWallet,
           currency: currency,
         ),

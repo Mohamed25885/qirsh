@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/providers.dart';
+import '../../domain/calendar_day.dart';
 import '../../domain/money.dart';
 import 'entries_providers.dart';
 
@@ -41,7 +42,7 @@ class _LogExpenseScreenState extends ConsumerState<LogExpenseScreen> {
           accountId: widget.accountId,
           amount: Money.tryParse(_amount.text, widget.currency)!,
           categoryId: _categoryId!,
-          paidDate: _paidDate,
+          paidDate: CalendarDay.of(_paidDate),
         );
     if (mounted) Navigator.of(context).pop();
   }

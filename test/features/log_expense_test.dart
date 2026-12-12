@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qirsh/data/database.dart';
 import 'package:qirsh/data/providers.dart';
+import 'package:qirsh/domain/calendar_day.dart';
 import 'package:qirsh/domain/money.dart';
 import 'package:qirsh/features/entries/entries_providers.dart';
 import 'package:qirsh/features/home/home_providers.dart';
@@ -30,7 +31,7 @@ void main() {
         accountId: walletId,
         amount: Money(minorUnits, 'EGP'),
         categoryId: foodId,
-        paidDate: DateTime(2026, 12, 12),
+        paidDate: CalendarDay(2026, 12, 12),
       );
 
   Future<Money> walletBalance() async =>

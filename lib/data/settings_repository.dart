@@ -40,7 +40,7 @@ class SettingsRepository {
           .insertOnConflictUpdate(
             AppSettingsCompanion.insert(
               id: _id,
-              hlc: _hlc.tick().toString(),
+              hlc: _hlc.stamp(),
               defaultCurrency: defaultCurrency,
               language: language,
             ),

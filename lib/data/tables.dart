@@ -53,7 +53,8 @@ class Entries extends Table with SyncRecord {
   TextColumn get type => textEnum<EntryType>()();
   TextColumn get categoryId => text().nullable().references(Categories, #id)();
 
-  /// `yyyy-mm-dd`, the day money left or entered the Account.
+  /// A [CalendarDay] as `yyyy-mm-dd`: the day money left or entered the
+  /// Account.
   TextColumn get paidDate => text()();
 }
 
