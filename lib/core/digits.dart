@@ -12,6 +12,15 @@ String toArabicIndic(String number) => number.replaceAllMapped(
   (m) => _arabicIndic[_western.indexOf(m[0]!)],
 );
 
+/// [text] with Arabic-Indic digits turned into Western ones.
+String westernDigits(String text) => text.trim().replaceAllMapped(
+  RegExp('[٠-٩]'),
+  (m) => '${m[0]!.codeUnitAt(0) - 0x0660}',
+);
+
+/// Reads a whole number typed in Western or Arabic-Indic digits, or null.
+int? parseWholeNumber(String text) => int.tryParse(westernDigits(text));
+
 /// Whether numbers show Arabic-Indic digits instead of Western ones (the
 /// default, even in Arabic). A Device preference, kept on this phone next to
 /// the language (ADR 0011).

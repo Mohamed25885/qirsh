@@ -11,6 +11,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() {
   setUpAll(() => initializeDateFormatting('ar'));
 
+  test('westernDigits and parseWholeNumber read Arabic-Indic digits', () {
+    expect(westernDigits(' ٢٥ '), '25');
+    expect(parseWholeNumber('١٢'), 12);
+    expect(parseWholeNumber('x'), isNull);
+  });
+
   test('numbers convert to Arabic-Indic digits and separators', () {
     final p = moneyParts(Money(123450, 'EGP'), 'ar');
     expect(toArabicIndic('${p.whole}${p.fraction}'), '١٬٢٣٤٫٥٠');

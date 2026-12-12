@@ -13,15 +13,6 @@ import '../../domain/account.dart';
 import '../../domain/money.dart';
 import 'accounts_providers.dart';
 
-/// [text] with Arabic-Indic digits turned into Western ones.
-String westernDigits(String text) => text.trim().replaceAllMapped(
-  RegExp('[٠-٩]'),
-  (m) => '${m[0]!.codeUnitAt(0) - 0x0660}',
-);
-
-/// Reads a whole number typed in Western or Arabic-Indic digits, or null.
-int? parseWholeNumber(String text) => int.tryParse(westernDigits(text));
-
 /// Adds or edits a Bank Account or a Credit Card ([account] given). A Bank
 /// Account being edited also lists its Debit Cards. The currency is chosen
 /// once, when the Account is created (ADR 0015).
