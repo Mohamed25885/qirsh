@@ -62,6 +62,7 @@ void main() {
 
     await tester.tap(find.text('CIB'));
     await settle(tester);
+    await tester.ensureVisible(find.text('Add Debit Card'));
     await tester.tap(find.text('Add Debit Card'));
     await settle(tester);
     await tester.enterText(find.byType(TextFormField).at(0), 'Visa');
@@ -111,6 +112,44 @@ void main() {
     await tester.tap(find.text('Delete').last);
     await settle(tester);
     expect(find.text('Platinum'), findsNothing);
+  });
+
+  testWidgets('a Bank Account can start below zero, typed without a minus', (
+    tester,
+  ) async {
+    final c = await _onboarded(tester);
+    await pumpQirsh(tester, c, phoneStorage: {'locale': 'en'});
+    await _openAccounts(tester);
+    Future<void> add(String name, String amount, {bool below = false}) async {
+      await _reveal(tester, find.text('Add Bank Account'));
+      await tester.tap(find.text('Add Bank Account'));
+      await settle(tester);
+      await tester.enterText(find.byType(TextFormField).at(0), name);
+      await tester.enterText(find.byType(TextFormField).at(1), amount);
+      if (below) await tester.tap(find.byType(SwitchListTile));
+      await tester.tap(find.text('Save'));
+      await settle(tester);
+    }
+
+    await add('Overdrawn', '250', below: true);
+    // The switch with an empty amount still means 0.
+    await add('Empty', '', below: true);
+    Future<Money> balance(String name) async =>
+        (await tester.runAsync(() => latest(c, balancesProvider.future)))!
+            .firstWhere((b) => b.account.name == name)
+            .balance;
+    expect(await balance('Overdrawn'), Money(-25000, 'EGP'));
+    expect(await balance('Empty'), Money(0, 'EGP'));
+    expect(find.textContaining('below zero', findRichText: true), findsWidgets);
+
+    // Editing shows it again: the amount without a sign, the switch on.
+    await tester.tap(find.text('Overdrawn'));
+    await settle(tester);
+    expect(find.text('250.00'), findsOneWidget);
+    expect(
+      tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value,
+      isTrue,
+    );
   });
 
   testWidgets('an Account with a balance cannot be deleted, and says why', (

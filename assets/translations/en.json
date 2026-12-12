@@ -68,6 +68,7 @@
   "last4Invalid": "Enter exactly 4 digits",
   "cancel": "Cancel",
   "ok": "OK",
+  "startsBelowZero": "Starts below zero (overdrawn)",
   "settleFirst": "This account still has a balance. Settle it or move it first, then delete it.",
   "delete": "Delete",
   "deleteConfirm": "Delete {}?",

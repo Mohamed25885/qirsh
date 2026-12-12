@@ -2,7 +2,7 @@
 
 A Bank Account or Credit Card has a name the user picks, and a Credit Card also has a limit, a Statement Day and a Due Day. These live as columns on the Account record, not in a table of their own, because each is one value that is only ever changed with the Account, so a Merge settles them together under one HLC stamp (ADR 0009). A Debit Card is not an Account: it is its own synced record (a name, the last 4 digits and its Bank Account) with no balance and no Legs.
 
-The **opening balance** is a column on the Account too, not an Entry. It is not spending, Income or a Transfer, so making it an Entry would need a fourth kind that every report must remember to skip. An Account's balance is its opening balance plus the sum of the Legs of Entries that aren't deleted (this refines ADR 0005).
+The **opening balance** is a column on the Account too, not an Entry. It is not spending, Income or a Transfer, so making it an Entry would need a fourth kind that every report must remember to skip. An Account's balance is its opening balance plus the sum of the Legs of Entries that aren't deleted (this refines ADR 0005). A Bank Account may start below zero (an overdraft): the form takes the amount without a sign and a "below zero" switch, never a typed minus.
 
 A **Credit Card's balance is negative when money is owed**, as for every Account: an Expense paid with it is a negative Leg, so what it owes goes up with no special case in the ledger. Only the screens turn that into the word "owed" ("EGP 3,200 owed", never a minus sign). A Credit Card starts owing nothing.
 

@@ -40,6 +40,7 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
   late String? _currency =
       widget.account?.currency ??
       ref.read(settingsProvider).value?.defaultCurrency;
+  late bool _belowZero = (widget.account?.openingBalance ?? 0) < 0;
   bool _saving = false;
 
   bool get _isCredit => widget.type == AccountType.creditCard;
@@ -47,11 +48,10 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
 
   String? _initialAmount() {
     final a = widget.account;
-    // shortcut: an opening balance below zero can't be typed, so none is
-    // shown for editing; when overdrafts need one, accept a leading minus.
+    // The amount is typed without a sign; "below zero" is its own switch.
     final minor = a == null
         ? 0
-        : (_isCredit ? a.creditLimit! : a.openingBalance);
+        : (_isCredit ? a.creditLimit! : a.openingBalance.abs());
     if (minor <= 0) return null;
     final decimals = Money.decimalsOf(a!.currency);
     final digits = minor.toString().padLeft(decimals + 1, '0');
@@ -84,7 +84,8 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
     setState(() => _saving = true);
     final repo = ref.read(accountsRepositoryProvider);
     final currency = _currency!;
-    final amount = Money.tryParse(_amount.text, currency);
+    var amount = Money.tryParse(_amount.text, currency);
+    if (amount != null && _belowZero && !_isCredit) amount = -amount;
     final saved = await saveOrShowError(context, () async {
       final id = widget.account?.id;
       if (_isCredit) {
@@ -243,6 +244,13 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
                             : null;
                       },
                     ),
+                    if (!_isCredit)
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(context.tr('startsBelowZero')),
+                        value: _belowZero,
+                        onChanged: (on) => setState(() => _belowZero = on),
+                      ),
                     if (_isCredit) ...[
                       SectionCaption(context.tr('statementDay')),
                       TextFormField(

@@ -18,7 +18,7 @@ A card that draws from a Bank Account. It is identified only by a name and the l
 An Account that represents borrowed money. It has a limit, a Statement Day and a Due Day. Its balance is what is owed.
 
 **Opening Balance**:
-What a Bank Account held when the user started tracking it. It counts toward the balance but is not an Entry, so it is never spending or Income.
+What a Bank Account held when the user started tracking it. It counts toward the balance but is not an Entry, so it is never spending or Income. It can be below zero (an overdraft).
 _Avoid_: Initial deposit, starting amount
 
 **Owed**:
