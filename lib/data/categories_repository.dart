@@ -10,6 +10,8 @@ class CategoriesRepository {
 
   /// Every Category, in the seeded order. Only built-in Categories exist
   /// so far.
+  // shortcut: assumes every row is built-in (builtIn non-null); revisit when
+  // #6 lets users add Categories.
   Stream<List<Category>> watchAll() =>
       (_db.select(_db.categories)..where((c) => c.deleted.not())).watch().map(
         (all) => all
