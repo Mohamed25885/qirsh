@@ -27,5 +27,18 @@
   },
   "dataError": "تعذّر على قرش فتح بياناتك. أعد تشغيل التطبيق، وإذا تكرر ذلك فاستعد نسخة احتياطية.",
   "saveFailed": "تعذّر الحفظ. حاول مرة أخرى.",
-  "searchCurrency": "ابحث عن عملة"
+  "searchCurrency": "ابحث عن عملة",
+  "belowZero": "تحت الصفر",
+  "quickEntryHint": "85 قهوة كاش",
+  "pendingCount": "{} معلّقة",
+  "review": "راجِع",
+  "nav": {
+    "home": "الرئيسية",
+    "entries": "القيود",
+    "reports": "التقارير",
+    "accounts": "الحسابات"
+  },
+  "account": "الحساب",
+  "details": "التفاصيل",
+  "digits": "الأرقام"
 }

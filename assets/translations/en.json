@@ -27,5 +27,18 @@
   },
   "dataError": "Qirsh couldn't open your data. Restart the app; if this keeps happening, restore a Backup.",
   "saveFailed": "Couldn't save. Please try again.",
-  "searchCurrency": "Search currencies"
+  "searchCurrency": "Search currencies",
+  "belowZero": "below zero",
+  "quickEntryHint": "85 coffee cash",
+  "pendingCount": "{} Pending",
+  "review": "Review",
+  "nav": {
+    "home": "Home",
+    "entries": "Entries",
+    "reports": "Reports",
+    "accounts": "Accounts"
+  },
+  "account": "Account",
+  "details": "Details",
+  "digits": "Digits"
 }

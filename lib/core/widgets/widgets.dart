@@ -1,0 +1,423 @@
+import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../domain/money.dart';
+import '../digits.dart';
+import '../theme.dart';
+import 'money_text.dart';
+
+// Qirsh's shared widgets, as docs/design/theme.md describes them. Each one is
+// checked in Arabic, right-to-left, at text scale 1.3 on a small phone.
+
+/// A small UPPERCASE muted caption above a section: THIS MONTH, CATEGORY.
+class SectionCaption extends StatelessWidget {
+  const SectionCaption(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsetsDirectional.fromSTEB(4, 24, 4, 8),
+    child: Text(
+      text.toUpperCase(),
+      style: Theme.of(context).textTheme.labelSmall!.copyWith(
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
+        letterSpacing: 1.2,
+      ),
+    ),
+  );
+}
+
+/// A built-in Category's round, softly coloured icon.
+class _CategoryIcon extends StatelessWidget {
+  const _CategoryIcon(this.category, {this.radius = 20});
+
+  final String category;
+  final double radius;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = categoryStyles[category] ?? categoryStyles['other']!;
+    return CircleAvatar(
+      radius: radius,
+      backgroundColor: style.colour.withValues(alpha: 0.18),
+      foregroundColor: style.colour,
+      child: Icon(style.icon, size: radius),
+    );
+  }
+}
+
+/// One Entry in a list: its Category icon, its name, and the amount in the
+/// Default (or Trip) currency, with what was actually paid underneath when
+/// that was another currency.
+class EntryRow extends StatelessWidget {
+  const EntryRow({
+    super.key,
+    required this.category,
+    required this.title,
+    required this.amount,
+    this.original,
+  });
+
+  /// The built-in Category's key.
+  final String category;
+  final String title;
+  final Money amount;
+  final Money? original;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final original = this.original;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+      child: Row(
+        children: [
+          _CategoryIcon(category),
+          const SizedBox(width: 16),
+          Expanded(
+            flex: 3,
+            child: Text(
+              title,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: text.bodyLarge,
+            ),
+          ),
+          const SizedBox(width: 12),
+          // Flexible, so a long amount wraps instead of overflowing.
+          Flexible(
+            flex: 2,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                MoneyText(amount, style: text.bodyLarge),
+                if (original != null && original.currency != amount.currency)
+                  MoneyText(
+                    original,
+                    style: text.bodySmall!.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Heads one day of Entries: the date, and the day's total, muted.
+class DayGroupHeader extends StatelessWidget {
+  const DayGroupHeader({super.key, required this.label, required this.total});
+
+  /// Today, Yesterday, or the date.
+  final String label;
+  final Money total;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = Theme.of(context).textTheme.labelLarge!
+        .copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
+    return Padding(
+      padding: const EdgeInsetsDirectional.fromSTEB(20, 20, 20, 4),
+      child: Row(
+        children: [
+          Expanded(child: Text(label, style: style)),
+          MoneyText(total, style: style),
+        ],
+      ),
+    );
+  }
+}
+
+/// The always-visible line at the bottom of Home and Trip. Visual only for
+/// now: tapping the field or + opens the form through [onAdd].
+class QuickEntryBar extends StatelessWidget {
+  const QuickEntryBar({super.key, required this.onAdd});
+
+  final VoidCallback onAdd;
+
+  @override
+  Widget build(BuildContext context) {
+    final none = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(28),
+      borderSide: BorderSide.none,
+    );
+    return Padding(
+      padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 16, 12),
+      child: Row(
+        children: [
+          Expanded(
+            child: TextField(
+              readOnly: true,
+              onTap: onAdd,
+              decoration: InputDecoration(
+                hintText: context.tr('quickEntryHint'),
+                filled: true,
+                fillColor: Theme.of(context).colorScheme.surfaceContainerHigh,
+                border: none,
+                enabledBorder: none,
+                focusedBorder: none,
+                contentPadding: const EdgeInsetsDirectional.only(start: 20),
+                suffixIcon: const Icon(Icons.mic_none),
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          IconButton.filled(
+            tooltip: context.tr('logExpense'),
+            onPressed: onAdd,
+            iconSize: 28,
+            icon: const Icon(Icons.add),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The app's main places, in the floating navigation's order.
+enum NavTab { home, entries, reports, accounts }
+
+/// The pill-shaped bottom bar that floats over the content.
+class FloatingNavBar extends StatelessWidget {
+  const FloatingNavBar({
+    super.key,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  final NavTab selected;
+  final ValueChanged<NavTab> onSelected;
+
+  static const _icons = {
+    NavTab.home: Icons.home_outlined,
+    NavTab.entries: Icons.receipt_long_outlined,
+    NavTab.reports: Icons.insights_outlined,
+    NavTab.accounts: Icons.account_balance_wallet_outlined,
+  };
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(40, 0, 40, 12),
+    child: Material(
+      color: Theme.of(context).colorScheme.surfaceContainerHighest,
+      elevation: 6,
+      shape: const StadiumBorder(),
+      child: Padding(
+        padding: const EdgeInsets.all(6),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceAround,
+          children: [
+            for (final tab in NavTab.values)
+              (tab == selected ? IconButton.filledTonal : IconButton.new)(
+                tooltip: context.tr('nav.${tab.name}'),
+                onPressed: () => onSelected(tab),
+                icon: Icon(_icons[tab]),
+              ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+/// "3 Pending · Review": a full-width navy card leading to the Inbox.
+class InboxBanner extends ConsumerWidget {
+  const InboxBanner({super.key, required this.pending, required this.onTap});
+
+  final int pending;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final arabicIndic = ref.watch(arabicIndicDigitsProvider).value ?? false;
+    final count = '$pending';
+    const onNavy = QirshColours.textOnDark;
+    return Material(
+      color: QirshColours.navy06,
+      borderRadius: BorderRadius.circular(28),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(28),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+          child: Row(
+            children: [
+              const Icon(Icons.inbox_outlined, color: onNavy),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Text(
+                  context.tr(
+                    'pendingCount',
+                    args: [arabicIndic ? toArabicIndic(count) : count],
+                  ),
+                  style: Theme.of(context).textTheme.titleMedium!
+                      .copyWith(color: onNavy),
+                ),
+              ),
+              Text(context.tr('review'), style: const TextStyle(color: onNavy)),
+              const Icon(Icons.chevron_right, color: onNavy),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// An outlined Account chip: its icon, name and, where it helps, balance.
+/// Lay these out in a horizontal scroll.
+class AccountChip extends StatelessWidget {
+  const AccountChip({
+    super.key,
+    required this.icon,
+    required this.name,
+    this.balance,
+    this.selected = false,
+    required this.onPressed,
+  });
+
+  final IconData icon;
+  final String name;
+  final Money? balance;
+  final bool selected;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final balance = this.balance;
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(end: 8),
+      child: ChoiceChip(
+        avatar: Icon(icon, size: 18),
+        label: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(name),
+            if (balance != null) ...[
+              const SizedBox(width: 8),
+              MoneyText(balance),
+            ],
+          ],
+        ),
+        selected: selected,
+        showCheckmark: false,
+        onSelected: (_) => onPressed(),
+      ),
+    );
+  }
+}
+
+/// Rows grouped on one rounded card, with dividers between them: label on
+/// the leading side, value on the trailing side.
+class InsetGroupedRows extends StatelessWidget {
+  const InsetGroupedRows({super.key, required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    clipBehavior: Clip.antiAlias,
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+    child: Column(
+      children: [
+        for (final (i, row) in children.indexed) ...[
+          if (i > 0) const Divider(height: 1),
+          row,
+        ],
+      ],
+    ),
+  );
+}
+
+/// The built-in Categories as round icons, 4 to a row, for picking one.
+class CategoryGrid extends StatelessWidget {
+  const CategoryGrid({
+    super.key,
+    required this.categories,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  /// Built-in Category keys, in display order.
+  final List<String> categories;
+  final String? selected;
+  final ValueChanged<String> onSelected;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    children: [
+      // Rows rather than a fixed-ratio grid, so cells grow with the text.
+      for (var row = 0; row < categories.length; row += 4)
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (var i = row; i < row + 4; i++)
+              Expanded(
+                child: i < categories.length
+                    ? _CategoryCell(
+                        categories[i],
+                        selected: categories[i] == selected,
+                        onTap: () => onSelected(categories[i]),
+                      )
+                    : const SizedBox(),
+              ),
+          ],
+        ),
+    ],
+  );
+}
+
+class _CategoryCell extends StatelessWidget {
+  const _CategoryCell(
+    this.category, {
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String category;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    selected: selected,
+    button: true,
+    child: InkWell(
+      borderRadius: BorderRadius.circular(16),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
+        child: Column(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(2),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                  width: 2,
+                  color: selected
+                      ? Theme.of(context).colorScheme.primary
+                      : Colors.transparent,
+                ),
+              ),
+              child: _CategoryIcon(category, radius: 22),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              context.tr('categoryName.$category'),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.labelSmall,
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}

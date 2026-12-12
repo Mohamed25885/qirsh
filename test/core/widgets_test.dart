@@ -1,0 +1,280 @@
+import 'package:flutter/rendering.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:qirsh/core/theme.dart';
+import 'package:qirsh/core/widgets/money_text.dart';
+import 'package:qirsh/core/widgets/widgets.dart';
+import 'package:qirsh/data/tables.dart';
+import 'package:qirsh/domain/money.dart';
+
+import '../widget_helpers.dart';
+
+/// Where the [i]th character of [text] (one rendered paragraph) is drawn.
+double _xOf(WidgetTester tester, Finder text, String plain, String char) {
+  final paragraph = tester.renderObject<RenderParagraph>(text);
+  final i = plain.indexOf(char);
+  expect(i, isNot(-1), reason: '"$char" in "$plain"');
+  final box = paragraph
+      .getBoxesForSelection(TextSelection(baseOffset: i, extentOffset: i + 1))
+      .single;
+  return box.left;
+}
+
+/// Every Arabic-RTL, text-scale-1.3 case below fails on any overflow, through
+/// pumpInArabic.
+void main() {
+  group('MoneyText', () {
+    testWidgets('in Arabic, the + and the code stay left of the number', (
+      tester,
+    ) async {
+      await pumpInArabic(
+        tester,
+        MoneyText(Money(2500000, 'EGP'), income: true),
+      );
+      final text = find.byType(RichText).first;
+      final plain = tester.widget<RichText>(text).text.toPlainText();
+
+      final plus = _xOf(tester, text, plain, '+');
+      final code = _xOf(tester, text, plain, 'E');
+      final number = _xOf(tester, text, plain, '2');
+      expect(plus, lessThan(code));
+      expect(code, lessThan(number));
+    });
+
+    testWidgets('income is green; amounts show no minus sign, a word instead', (
+      tester,
+    ) async {
+      await pumpInArabic(
+        tester,
+        Column(
+          children: [
+            MoneyText(Money(2500000, 'EGP'), income: true),
+            MoneyText(Money(-1250, 'EGP')),
+          ],
+        ),
+      );
+      final income = tester.widget<Text>(find.byType(Text).first);
+      expect(income.style!.color, const Color(0xFF1E9E1E));
+
+      final below = find.textContaining('EGP 12.50', findRichText: true);
+      expect(below, findsOneWidget);
+      final plain = tester.widget<RichText>(below).text.toPlainText();
+      expect(plain, isNot(contains('-')));
+      expect(plain, contains('تحت الصفر'));
+    });
+
+    testWidgets('the hero style is light, with smaller muted code and cents', (
+      tester,
+    ) async {
+      await pumpInArabic(tester, MoneyText(Money(785000, 'EGP'), hero: true));
+      final text = tester.widget<Text>(
+        find.descendant(
+          of: find.byType(MoneyText),
+          matching: find.byType(Text),
+        ),
+      );
+      expect(text.style!.fontWeight, FontWeight.w300);
+      final spans = <String, TextStyle?>{};
+      text.textSpan!.visitChildren((span) {
+        if (span is TextSpan && span.text != null) {
+          spans[span.text!.trim()] = span.style;
+        }
+        return true;
+      });
+      const muted = Color(0xFF7B8085);
+      expect(spans['7,850']?.color, isNull); // the base colour, not muted
+      expect(spans['.00']!.color, muted);
+      expect(spans['.00']!.fontSize, lessThan(text.style!.fontSize!));
+      expect(spans['EGP']!.color, muted);
+    });
+
+    testWidgets('shows Arabic-Indic digits when the phone is set to', (
+      tester,
+    ) async {
+      await pumpInArabic(
+        tester,
+        MoneyText(Money(1250, 'EGP')),
+        phoneStorage: {'arabicIndicDigits': true},
+      );
+      expect(find.textContaining('١٢٫٥٠', findRichText: true), findsOneWidget);
+    });
+  });
+
+  testWidgets('EntryRow shows the converted amount, the original underneath', (
+    tester,
+  ) async {
+    await pumpInArabic(
+      tester,
+      EntryRow(
+        category: 'entertainment',
+        title: 'اشتراك نتفليكس الشهري للعائلة كلها',
+        amount: Money(39470, 'EGP'),
+        original: Money(799, 'USD'),
+      ),
+    );
+    final converted = tester.getRect(
+      find.textContaining('EGP 394.70', findRichText: true),
+    );
+    final original = tester.getRect(
+      find.textContaining('USD 7.99', findRichText: true),
+    );
+    expect(original.top, greaterThanOrEqualTo(converted.bottom));
+    expect(find.byIcon(Icons.movie_outlined), findsOneWidget);
+  });
+
+  testWidgets('EntryRow hides the original when it is in the same currency', (
+    tester,
+  ) async {
+    await pumpInArabic(
+      tester,
+      EntryRow(
+        category: 'food',
+        title: 'قهوة',
+        amount: Money(8500, 'EGP'),
+        original: Money(8500, 'EGP'),
+      ),
+    );
+    expect(
+      find.textContaining('EGP 85.00', findRichText: true),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('DayGroupHeader shows the date and the day total', (
+    tester,
+  ) async {
+    await pumpInArabic(
+      tester,
+      DayGroupHeader(label: 'الأربعاء 9 ديسمبر', total: Money(120030, 'EGP')),
+    );
+    expect(find.text('الأربعاء 9 ديسمبر'), findsOneWidget);
+    expect(
+      find.textContaining('EGP 1,200.30', findRichText: true),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('QuickEntryBar shows an example and opens the form on +', (
+    tester,
+  ) async {
+    var opened = 0;
+    await pumpInArabic(tester, QuickEntryBar(onAdd: () => opened++));
+    expect(find.text('85 قهوة كاش'), findsOneWidget);
+    expect(find.byIcon(Icons.mic_none), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.add));
+    expect(opened, 1);
+  });
+
+  testWidgets('FloatingNavBar offers Home, Entries, Reports and Accounts', (
+    tester,
+  ) async {
+    NavTab? picked;
+    await pumpInArabic(
+      tester,
+      Align(
+        alignment: Alignment.bottomCenter,
+        child: FloatingNavBar(
+          selected: NavTab.home,
+          onSelected: (tab) => picked = tab,
+        ),
+      ),
+    );
+    for (final label in ['الرئيسية', 'القيود', 'التقارير', 'الحسابات']) {
+      expect(find.byTooltip(label), findsOneWidget);
+    }
+    await tester.tap(find.byTooltip('التقارير'));
+    expect(picked, NavTab.reports);
+  });
+
+  testWidgets('InboxBanner shows the Pending count and Review', (tester) async {
+    var tapped = false;
+    await pumpInArabic(
+      tester,
+      InboxBanner(pending: 3, onTap: () => tapped = true),
+    );
+    expect(find.text('3 معلّقة'), findsOneWidget);
+    await tester.tap(find.text('راجِع'));
+    expect(tapped, isTrue);
+  });
+
+  testWidgets('AccountChip shows an icon, the name and the balance', (
+    tester,
+  ) async {
+    await pumpInArabic(
+      tester,
+      SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          children: [
+            AccountChip(
+              icon: Icons.payments_outlined,
+              name: 'محفظة نقدية',
+              balance: Money(95000, 'EGP'),
+              onPressed: () {},
+            ),
+            AccountChip(
+              icon: Icons.credit_card,
+              name: 'Visa ••4521',
+              onPressed: () {},
+            ),
+          ],
+        ),
+      ),
+    );
+    expect(find.text('محفظة نقدية'), findsOneWidget);
+    expect(
+      find.textContaining('EGP 950.00', findRichText: true),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('SectionCaption is UPPERCASE and muted', (tester) async {
+    await pumpInArabic(tester, const SectionCaption('This month'));
+    final caption = tester.widget<Text>(find.text('THIS MONTH'));
+    expect(caption.style!.color, const Color(0xFF7B8085));
+  });
+
+  testWidgets('InsetGroupedRows puts dividers between its rows', (
+    tester,
+  ) async {
+    await pumpInArabic(
+      tester,
+      const InsetGroupedRows(
+        children: [
+          ListTile(
+            title: Text('تاريخ الدفع'),
+            trailing: Text('السبت، 12 ديسمبر'),
+          ),
+          ListTile(title: Text('التغطية'), trailing: Text('اليوم فقط')),
+          ListTile(title: Text('ملاحظة')),
+        ],
+      ),
+    );
+    expect(find.byType(Divider), findsNWidgets(2));
+  });
+
+  testWidgets('CategoryGrid shows every built-in Category, 4 to a row, and '
+      'picks one on tap', (tester) async {
+    String? picked;
+    await pumpInArabic(
+      tester,
+      SingleChildScrollView(
+        child: CategoryGrid(
+          categories: builtInCategories,
+          selected: 'food',
+          onSelected: (key) => picked = key,
+        ),
+      ),
+    );
+    for (final key in builtInCategories) {
+      expect(find.byIcon(categoryStyles[key]!.icon), findsOneWidget);
+    }
+    final food = tester.getCenter(find.byIcon(categoryStyles['food']!.icon));
+    final shopping = tester.getCenter(
+      find.byIcon(categoryStyles['shopping']!.icon),
+    );
+    expect(shopping.dy, greaterThan(food.dy)); // the 5th starts a new row
+    await tester.tap(find.text('مواصلات'));
+    expect(picked, 'transport');
+  });
+}

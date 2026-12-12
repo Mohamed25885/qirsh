@@ -4,16 +4,16 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qirsh/app.dart';
+import 'package:qirsh/core/theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Starts the app like a fresh install on a small phone (320x568) at
-/// [textScale]. Overflow anywhere is a Flutter error, which fails the test.
-Future<void> pumpQirsh(
+/// A small phone (320x568) at [textScale], with [phoneStorage] as its local
+/// preferences, and translations ready to load.
+Future<void> _smallPhone(
   WidgetTester tester,
-  ProviderContainer container, {
-  double textScale = 1,
-  Map<String, Object> phoneStorage = const {},
-}) async {
+  double textScale,
+  Map<String, Object> phoneStorage,
+) async {
   tester.view.physicalSize = const Size(320, 568);
   tester.view.devicePixelRatio = 1;
   tester.platformDispatcher.textScaleFactorTestValue = textScale;
@@ -24,8 +24,54 @@ Future<void> pumpQirsh(
   // clock and would never complete here.
   rootBundle.clear();
   await tester.runAsync(EasyLocalization.ensureInitialized);
+}
+
+/// Starts the app like a fresh install on a small phone (320x568) at
+/// [textScale]. Overflow anywhere is a Flutter error, which fails the test.
+Future<void> pumpQirsh(
+  WidgetTester tester,
+  ProviderContainer container, {
+  double textScale = 1,
+  Map<String, Object> phoneStorage = const {},
+}) async {
+  await _smallPhone(tester, textScale, phoneStorage);
   await tester.pumpWidget(
     UncontrolledProviderScope(container: container, child: const QirshApp()),
+  );
+  await settle(tester);
+}
+
+/// Shows [child] on a page of the real dark theme, in Arabic (right-to-left)
+/// on a small phone at text scale 1.3, as every shared widget must work.
+/// Overflow anywhere is a Flutter error, which fails the test.
+Future<void> pumpInArabic(
+  WidgetTester tester,
+  Widget child, {
+  Map<String, Object> phoneStorage = const {},
+}) async {
+  await _smallPhone(tester, 1.3, phoneStorage);
+  await tester.pumpWidget(
+    ProviderScope(
+      child: EasyLocalization(
+        supportedLocales: const [Locale('ar'), Locale('en')],
+        path: 'assets/translations',
+        startLocale: const Locale('ar'),
+        fallbackLocale: const Locale('en'),
+        saveLocale: false,
+        child: Builder(
+          builder: (context) => MaterialApp(
+            locale: context.locale,
+            supportedLocales: context.supportedLocales,
+            localizationsDelegates: [
+              ...GlobalMaterialLocalizations.delegates,
+              ...context.localizationDelegates,
+            ],
+            theme: qirshTheme(Brightness.dark),
+            home: Scaffold(body: SafeArea(child: child)),
+          ),
+        ),
+      ),
+    ),
   );
   await settle(tester);
 }
