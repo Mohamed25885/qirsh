@@ -11,34 +11,98 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart' show NumberFormat;
 import 'package:material_ui/material_ui.dart';
 
+import 'add_expense.dart';
 import 'home_variants.dart';
+import 'mix_variants.dart';
 import 'trip_variants.dart';
 
 final protoThemeMode = ValueNotifier(ThemeMode.dark);
-final homeVariant = ValueNotifier(0);
-final tripVariant = ValueNotifier(0);
+// D · Mix (round 2) opens by default.
+final homeVariant = ValueNotifier(3);
+final tripVariant = ValueNotifier(3);
 final onTrip = ValueNotifier(false);
 
-const homeNames = ['Focus', 'Timeline', 'Tiles'];
-const tripNames = ['Ring', 'Day bars', 'Wallet'];
+const homeNames = ['Focus', 'Timeline', 'Tiles', 'Mix'];
+const tripNames = ['Ring', 'Day bars', 'Wallet', 'Mix'];
+
+// Palette from the user's STEM reference: a navy ramp (06 = #032371 main),
+// a green accent only for money in / under budget, and neutrals.
+const navy = [
+  Color(0xFFCDD3E3),
+  Color(0xFFABB6D0),
+  Color(0xFF8191B8),
+  Color(0xFF576CA0),
+  Color(0xFF2D4889),
+  Color(0xFF032371),
+  Color(0xFF031D5E),
+  Color(0xFF02174B),
+  Color(0xFF021239),
+  Color(0xFF010C26),
+  Color(0xFF010717),
+];
+const lightBlue = Color(0xFF86A0FA);
+const green = Color(0xFF1E9E1E);
+const amber = Color(0xFFE0A23B);
+
+/// The good-news green: income, refunds, under budget, savings.
+Color positive(BuildContext c) => Theme.of(c).brightness == Brightness.dark
+    ? Color.lerp(green, const Color(0xFFD2ECD2), 0.35)!
+    : green;
+
+/// The Catch-up line. Copy rule: never encourage spending more. Under budget
+/// shows savings (green); only over budget suggests a lower daily spend (amber).
+/// [ahead] is USD under budget so far (negative when over).
+Widget catchUpLine(
+  BuildContext context,
+  num ahead, {
+  TextAlign align = TextAlign.start,
+}) {
+  final over = -ahead;
+  return Text(
+    ahead >= 0
+        ? l(
+            context,
+            '${money('USD', ahead)} saved so far · on track',
+            'وفّرت ${money('USD', ahead)} حتى الآن · على المسار',
+          )
+        : l(
+            context,
+            '${money('USD', over)} over · spend about ${money('USD', (41 - over / 4).round())}/day for the next 4 days to get back on track',
+            'تجاوزت بـ ${money('USD', over)} · أنفق نحو ${money('USD', (41 - over / 4).round())} يوميًا للأيام الأربعة القادمة لتعود إلى المسار',
+          ),
+    textAlign: align,
+    style: TextStyle(color: ahead >= 0 ? positive(context) : amber),
+  );
+}
+
+/// Charts and rings: Light Blue on dark, navy 06 on light.
+Color chart(BuildContext c) =>
+    Theme.of(c).brightness == Brightness.dark ? lightBlue : navy[5];
 
 ThemeData protoTheme(Brightness brightness, String lang) {
-  var scheme = ColorScheme.fromSeed(
-    seedColor: const Color(0xFF0D3B8C),
-    brightness: brightness,
-  );
-  if (brightness == Brightness.dark) {
-    // A deep navy base instead of the seed's grey-blue surfaces.
-    scheme = scheme.copyWith(
-      surface: const Color(0xFF0A1222),
-      surfaceContainerLowest: const Color(0xFF070D19),
-      surfaceContainerLow: const Color(0xFF0F1A2E),
-      surfaceContainer: const Color(0xFF132036),
-      surfaceContainerHigh: const Color(0xFF182840),
-      surfaceContainerHighest: const Color(0xFF1E304C),
-      primary: const Color(0xFF8AB4FF),
-    );
-  }
+  final dark = brightness == Brightness.dark;
+  final scheme =
+      ColorScheme.fromSeed(seedColor: navy[5], brightness: brightness).copyWith(
+        primary: dark ? lightBlue : navy[5],
+        onPrimary: dark ? navy[9] : Colors.white,
+        primaryContainer: dark ? navy[6] : navy[0],
+        onPrimaryContainer: dark ? navy[0] : navy[8],
+        secondaryContainer: dark ? navy[7] : navy[1],
+        onSecondaryContainer: dark ? navy[0] : navy[8],
+        tertiary: green,
+        surface: dark ? navy[10] : const Color(0xFFFDFDFD),
+        onSurface: dark ? const Color(0xFFF5F5F5) : const Color(0xFF0A0A0A),
+        onSurfaceVariant: dark
+            ? const Color(0xFF7B8085)
+            : const Color(0xFF666666),
+        surfaceContainerLowest: dark ? navy[10] : Colors.white,
+        surfaceContainerLow: dark ? navy[9] : const Color(0xFFF5F5F5),
+        surfaceContainer: dark ? navy[8] : const Color(0xFFF0F1F5),
+        surfaceContainerHigh: dark ? navy[7] : const Color(0xFFE9EBF2),
+        surfaceContainerHighest: dark ? navy[6] : navy[0],
+        outline: dark ? navy[3] : navy[2],
+        outlineVariant: dark ? navy[7] : navy[0],
+      );
   final font = lang == 'ar'
       ? GoogleFonts.ibmPlexSansArabic()
       : GoogleFonts.ibmPlexSans();
@@ -163,6 +227,60 @@ const lodging = Color(0xFF1C9C8C);
 const bills = Color(0xFF5B8DEF);
 const shopping = Color(0xFF3FA66B);
 
+/// The 12 built-in Categories with this month's spend (EGP) and Category
+/// Limit (0 = none). Spends add up to the month's EGP 7,850.
+const categories = <(IconData, String, String, Color, num, num)>[
+  (Icons.restaurant_outlined, 'Food', 'طعام', food, 1240, 1500),
+  (Icons.shopping_basket_outlined, 'Groceries', 'بقالة', shopping, 2180, 3000),
+  (Icons.directions_bus_outlined, 'Transport', 'مواصلات', transport, 920, 1200),
+  (Icons.bed_outlined, 'Lodging', 'إقامة', lodging, 0, 0),
+  (
+    Icons.shopping_bag_outlined,
+    'Shopping',
+    'تسوق',
+    Color(0xFF4DB6AC),
+    1105,
+    1000,
+  ),
+  (
+    Icons.receipt_long_outlined,
+    'Bills & utilities',
+    'فواتير ومرافق',
+    bills,
+    1640,
+    2000,
+  ),
+  (Icons.healing_outlined, 'Health', 'صحة', Color(0xFF26C6DA), 450, 800),
+  (Icons.movie_outlined, 'Entertainment', 'ترفيه', Color(0xFF9CCC65), 315, 600),
+  (
+    Icons.hiking_outlined,
+    'Travel activities',
+    'أنشطة سفر',
+    Color(0xFF00897B),
+    0,
+    0,
+  ),
+  (Icons.request_quote_outlined, 'Fees', 'رسوم', Color(0xFF78909C), 0, 0),
+  (Icons.card_giftcard_outlined, 'Gifts', 'هدايا', Color(0xFFFFB74D), 0, 0),
+  (Icons.more_horiz, 'Other', 'أخرى', Color(0xFF90A4AE), 0, 0),
+];
+
+/// EGP spent per day of December so far (1st to 11th, today). Sat 5 to Tue 8
+/// were quiet, so this week (from Saturday) is EGP 2,980.
+const decemberDays = [
+  1620.0,
+  980.0,
+  1770.0,
+  500.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  1200.30,
+  1054.70,
+  725.0,
+];
+
 /// An Entry: what was paid in its own currency, and that amount converted.
 typedef Entry = (
   IconData icon,
@@ -228,8 +346,8 @@ const homeDays = <(String, String, List<Entry>)>[
         'Amazon.com',
         'أمازون',
         'USD',
-        24.50,
-        1210.30,
+        22.40,
+        1105.30,
       ),
     ],
   ),
@@ -347,8 +465,12 @@ class PrototypeHome extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ValueListenableBuilder(
     valueListenable: homeVariant,
-    builder: (_, v, _) =>
-        [const HomeFocus(), const HomeTimeline(), const HomeTiles()][v],
+    builder: (_, v, _) => [
+      const HomeFocus(),
+      const HomeTimeline(),
+      const HomeTiles(),
+      const HomeMix(),
+    ][v],
   );
 }
 
@@ -358,13 +480,24 @@ Future<void> openTrip(BuildContext context) async {
     MaterialPageRoute<void>(
       builder: (_) => ValueListenableBuilder(
         valueListenable: tripVariant,
-        builder: (_, v, _) =>
-            [const TripRing(), const TripBars(), const TripWallet()][v],
+        builder: (_, v, _) => [
+          const TripRing(),
+          const TripBars(),
+          const TripWallet(),
+          const TripMix(),
+        ][v],
       ),
     ),
   );
   onTrip.value = false;
 }
+
+void openAddExpense(BuildContext context) => Navigator.of(context).push(
+  MaterialPageRoute<void>(
+    fullscreenDialog: true,
+    builder: (_) => AddExpense(currency: onTrip.value ? 'VND' : 'EGP'),
+  ),
+);
 
 /// Wraps the whole app so the pill floats over every route. Debug only.
 Widget prototypeBuilder(BuildContext context, Widget? child) =>
@@ -388,6 +521,8 @@ class QuickEntryBar extends StatelessWidget {
         children: [
           Expanded(
             child: TextField(
+              // The "full form" path: submitting the line opens Add Expense.
+              onSubmitted: (_) => openAddExpense(context),
               decoration: InputDecoration(
                 hintText: l(context, hintEn, hintAr),
                 filled: true,
@@ -406,7 +541,7 @@ class QuickEntryBar extends StatelessWidget {
           ),
           const SizedBox(width: 8),
           IconButton.filled(
-            onPressed: () {},
+            onPressed: () => openAddExpense(context),
             icon: const Icon(Icons.add),
             iconSize: 28,
           ),
@@ -493,6 +628,8 @@ class _Switcher extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bottom = MediaQuery.paddingOf(context).bottom;
+    // Out of the way while the keyboard is up (e.g. on Add Expense).
+    if (MediaQuery.viewInsetsOf(context).bottom > 0) return const SizedBox();
     return Positioned(
       bottom: bottom + 170,
       left: 0,
@@ -511,7 +648,7 @@ class _Switcher extends StatelessWidget {
             builder: (context, _) {
               final variant = onTrip.value ? tripVariant : homeVariant;
               final names = onTrip.value ? tripNames : homeNames;
-              void step(int d) => variant.value = (variant.value + d) % 3;
+              void step(int d) => variant.value = (variant.value + d) % 4;
               final ar = isAr(context);
               final dark = protoThemeMode.value == ThemeMode.dark;
               const fg = Colors.white;
@@ -530,7 +667,7 @@ class _Switcher extends StatelessWidget {
                       onPressed: () => step(-1),
                     ),
                     Text(
-                      '${'ABC'[variant.value]} · ${names[variant.value]}',
+                      '${'ABCD'[variant.value]} · ${names[variant.value]}',
                       style: const TextStyle(
                         color: fg,
                         fontWeight: FontWeight.w600,

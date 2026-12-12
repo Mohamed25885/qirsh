@@ -117,7 +117,10 @@ class HomeFocus extends StatelessWidget {
                   ListTile(
                     leading: Icon(a.$1, color: cs(context).onSurfaceVariant),
                     title: Text(accountName(context, a)),
-                    subtitle: Text(l(context, a.$3, a.$4)),
+                    // Cash Wallets already say so in the title.
+                    subtitle: a.$3 == 'Cash Wallet'
+                        ? null
+                        : Text(l(context, a.$3, a.$4)),
                     trailing: Text(
                       a.$7
                           ? l(

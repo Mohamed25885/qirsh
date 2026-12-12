@@ -9,15 +9,8 @@ const _tripBudget = 1500.0;
 const _toDate = 146.0;
 const _under = 18.0;
 
-Widget _catchUp(BuildContext context) => Text(
-  l(
-    context,
-    '${money('USD', _under)} under so far · Catch-up: up to ${money('USD', 45.50)}/day for the next 4 days',
-    'أقل بـ ${money('USD', _under)} حتى الآن · للتعويض: حتى ${money('USD', 45.50)} يوميًا للأيام الأربعة القادمة',
-  ),
-  textAlign: TextAlign.center,
-  style: TextStyle(color: cs(context).onSurfaceVariant),
-);
+Widget _catchUp(BuildContext context) =>
+    catchUpLine(context, _under, align: TextAlign.center);
 
 Widget _todayFeed(BuildContext context) => Column(
   children: [
@@ -171,8 +164,8 @@ class TripBars extends StatelessWidget {
                 Text(
                   l(
                     context,
-                    'of ${money('USD', _daily * 4)} for 4 days · ${money('USD', _under)} under',
-                    'من ${money('USD', _daily * 4)} لأربعة أيام · أقل بـ ${money('USD', _under)}',
+                    'of ${money('USD', _daily * 4)} for 4 days · ${money('USD', _under)} saved',
+                    'من ${money('USD', _daily * 4)} لأربعة أيام · وفّرت ${money('USD', _under)}',
                   ),
                   style: muted,
                 ),
@@ -288,12 +281,12 @@ class TripWallet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final muted = TextStyle(color: cs(context).onSurfaceVariant);
-    Widget stat(String label, String value) => Expanded(
+    Widget stat(String label, String value, [Color? color]) => Expanded(
       child: Column(
         children: [
           Text(label, style: muted),
           const SizedBox(height: 4),
-          Text(value, style: tt(context).titleLarge),
+          Text(value, style: tt(context).titleLarge!.copyWith(color: color)),
         ],
       ),
     );
@@ -383,8 +376,9 @@ class TripWallet extends StatelessWidget {
                   money('USD', _daily),
                 ),
                 stat(
-                  l(context, 'Under so far', 'الوفر حتى الآن'),
+                  l(context, 'Saved so far', 'الوفر حتى الآن'),
                   money('USD', _under),
+                  positive(context),
                 ),
               ],
             ),
