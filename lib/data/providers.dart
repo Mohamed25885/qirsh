@@ -7,6 +7,12 @@ import 'database.dart';
 import 'entries_repository.dart';
 import 'settings_repository.dart';
 
+// The pattern every feature follows (ADR 0006):
+// - Reading: a feature's StreamProvider watches a repository's live query, and
+//   widgets `ref.watch` that provider, so screens update on their own.
+// - Writing: widgets call `ref.read(someRepositoryProvider).method(...)`. The
+//   live queries then emit the new data; nothing is refreshed by hand.
+
 // The database and the HLC node need async setup (reading the Keystore or
 // Keychain), so main() does that first and overrides these two in its
 // ProviderScope. Tests override them with an in-memory database.
