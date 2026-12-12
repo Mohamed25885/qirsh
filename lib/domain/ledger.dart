@@ -110,7 +110,8 @@ final class CashFlow {
         case EntryType.refund:
           out -= net;
         case EntryType.exchange:
-          // Between two currencies: neither spending nor Income.
+          // Between two currencies: neither spending nor Income. This is the
+          // only place Exchanges are left out of Home's totals.
           break;
         case EntryType.transfer || EntryType.cardPayment:
           // Net above zero: money came in from External. Between Accounts

@@ -351,7 +351,7 @@ class EntriesRepository {
       .customSelect(
         'SELECT e.type, l.currency, SUM(l.amount) AS net, e.day_rate, '
         'e.day_rate_to FROM entries e JOIN legs l ON l.entry_id = e.id '
-        "WHERE e.deleted = 0 AND e.type <> 'exchange' AND e.paid_date >= ? "
+        'WHERE e.deleted = 0 AND e.paid_date >= ? '
         'AND e.paid_date < ? GROUP BY e.id, l.currency',
         variables: [
           Variable.withString(from.toString()),
