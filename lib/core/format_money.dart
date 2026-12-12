@@ -35,19 +35,5 @@ import 'digits.dart';
   );
 }
 
-/// [money] for display in [locale]: the code first, as in `EGP 394.70` and
-/// `-EGP 12.50`.
-///
-/// The text is a left-to-right isolate (U+2066 ... U+2069), so in Arabic the
-/// sign and the code never move to the other side (docs/design/theme.md).
-String formatMoney(
-  Money money,
-  String locale, {
-  bool arabicIndicDigits = false,
-}) {
-  final p = moneyParts(money, locale, arabicIndicDigits: arabicIndicDigits);
-  return '$ltrIsolateStart${p.sign}${p.currency} ${p.whole}${p.fraction}$ltrIsolateEnd';
-}
-
 /// Starts and ends a left-to-right isolate inside text of either direction.
 const ltrIsolateStart = '\u2066', ltrIsolateEnd = '\u2069';

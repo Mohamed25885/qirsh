@@ -10,11 +10,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() {
   setUpAll(() => initializeDateFormatting('ar'));
 
-  test('money can show Arabic-Indic digits and separators', () {
-    expect(
-      formatMoney(Money(123450, 'EGP'), 'ar', arabicIndicDigits: true),
-      '\u2066EGP ١٬٢٣٤٫٥٠\u2069',
-    );
+  test('money parts can show Arabic-Indic digits and separators', () {
+    final p = moneyParts(Money(123450, 'EGP'), 'ar', arabicIndicDigits: true);
+    expect('${p.whole}${p.fraction}', '١٬٢٣٤٫٥٠');
   });
 
   test('dates show Western digits by default, Arabic-Indic on request', () {
