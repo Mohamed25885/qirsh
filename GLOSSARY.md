@@ -200,6 +200,22 @@ _Avoid_: Collision, clash
 What deleting a record leaves behind: the row stays, flagged as deleted, with a new HLC stamp, so a Merge passes the delete on and the user can undo it.
 _Avoid_: Tombstone, soft delete
 
+**HLC stamp**:
+The mark of when a record last changed. Stamps made on different phones can be compared, so a Merge can tell which change is newer.
+_Avoid_: Timestamp, version
+
+**Stable id**:
+The id of a record that every phone creates on its own, such as a built-in Category or the Cash Wallet for a currency. It is the same on every phone, so a Merge sees one record, not two.
+
+## Settings
+
+**Money settings**:
+Settings that describe the user's money, such as the Default Currency. They travel with a Backup and a Merge, so all of the user's phones share them.
+
+**Device preferences**:
+Settings that describe one phone, such as the language and, later, the App Lock. They stay on that phone and never travel with a Backup or a Merge.
+_Avoid_: Local settings
+
 ## Relationships
 
 - An **Expense** has exactly one **Category**, any number of **Tags**, and is paid from one **Account**.
