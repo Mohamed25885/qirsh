@@ -10,6 +10,7 @@ import '../../data/database.dart';
 import '../../data/providers.dart';
 import '../../domain/calendar_day.dart';
 import '../../domain/money.dart';
+import '../accounts/account_display.dart';
 import 'entries_providers.dart';
 
 /// The simple Expense form, laid out as theme.md's Add Expense: the amount
@@ -17,7 +18,8 @@ import 'entries_providers.dart';
 class LogExpenseScreen extends ConsumerStatefulWidget {
   const LogExpenseScreen({super.key, required this.account});
 
-  /// The Account the Expense is paid from; the amount is in its currency.
+  /// The Account the Expense is paid from at first; the user can pick any
+  /// other. The amount is in the chosen Account's currency.
   final Account account;
 
   @override
@@ -27,6 +29,7 @@ class LogExpenseScreen extends ConsumerStatefulWidget {
 class _LogExpenseScreenState extends ConsumerState<LogExpenseScreen> {
   final _form = GlobalKey<FormState>();
   final _amount = TextEditingController();
+  late Account _account = widget.account;
   String? _categoryId;
   bool _saving = false;
   late DateTime _paidDate = ref.read(clockProvider)();
@@ -47,8 +50,8 @@ class _LogExpenseScreenState extends ConsumerState<LogExpenseScreen> {
       () => ref
           .read(entriesRepositoryProvider)
           .logExpense(
-            accountId: widget.account.id,
-            amount: Money.tryParse(_amount.text, widget.account.currency)!,
+            accountId: _account.id,
+            amount: Money.tryParse(_amount.text, _account.currency)!,
             categoryId: _categoryId!,
             paidDate: CalendarDay.of(_paidDate),
           ),
@@ -77,7 +80,8 @@ class _LogExpenseScreenState extends ConsumerState<LogExpenseScreen> {
     _categoryId ??= categories.firstOrNull?.id;
     final theme = Theme.of(context);
     final muted = TextStyle(color: theme.colorScheme.onSurfaceVariant);
-    final currency = widget.account.currency;
+    final currency = _account.currency;
+    final accounts = ref.watch(balancesProvider).value ?? [];
     const noBorder = OutlineInputBorder(borderSide: BorderSide.none);
     return Scaffold(
       appBar: AppBar(title: Text(context.tr('logExpense'))),
@@ -148,12 +152,17 @@ class _LogExpenseScreenState extends ConsumerState<LogExpenseScreen> {
                     SectionCaption(context.tr('account')),
                     SingleChildScrollView(
                       scrollDirection: Axis.horizontal,
-                      child: AccountChip(
-                        icon: Icons.payments_outlined,
-                        name: '${context.tr('cashWallet')} · $currency',
-                        selected: true,
-                        // The only Account an Expense can be paid from so far.
-                        onPressed: () {},
+                      child: Row(
+                        children: [
+                          for (final b in accounts)
+                            AccountChip(
+                              icon: accountIcon(b.account.type),
+                              name: accountName(context, b.account),
+                              selected: b.account.id == _account.id,
+                              onPressed: () =>
+                                  setState(() => _account = b.account),
+                            ),
+                        ],
                       ),
                     ),
                     SectionCaption(context.tr('details')),

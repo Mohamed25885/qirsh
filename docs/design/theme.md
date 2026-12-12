@@ -68,6 +68,7 @@ Rules:
 - **Floating navigation**: a pill-shaped bottom bar over the content. Home, Entries, Reports, Accounts.
 - **Inbox banner**: "3 Pending · Review" as a full-width navy card.
 - **Account chips**: horizontal, outlined, icon plus name plus balance. A Cash Wallet chip opens the wallet card.
+  - A Credit Card's balance reads "EGP 3,200 **owed**". Any other Account below zero is allowed and shows an amber warning (a warning icon on its chip, and "Balance is below zero" on the Accounts tab), never red.
 - **Add Expense**: the **amount comes first** (huge, with a currency pill), then Expense / Income / Transfer tabs, the **Category icon grid** (4 columns, each showing this month's spend above it), Account chips, then **inset grouped rows** (Paid Date and Local Time, Coverage, Trip, One-off, Tags, Note), with Save pinned at the bottom.
   - *Not built yet:* the per-Category monthly spend in the grid arrives with Entries and Budgets (#6, #15), and the Expense / Income / Transfer tabs arrive with #4 (Money moving).
 - **Forms**: an UPPERCASE caption above rounded outlined fields, and one full-width primary button.

@@ -188,8 +188,11 @@ class FloatingNavBar extends StatelessWidget {
     super.key,
     required this.selected,
     required this.onSelected,
+    this.tabs = NavTab.values,
   });
 
+  /// The places that exist so far; the rest arrive with their tickets.
+  final List<NavTab> tabs;
   final NavTab selected;
   final ValueChanged<NavTab> onSelected;
 
@@ -212,7 +215,7 @@ class FloatingNavBar extends StatelessWidget {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceAround,
           children: [
-            for (final tab in NavTab.values)
+            for (final tab in tabs)
               (tab == selected ? IconButton.filledTonal : IconButton.new)(
                 tooltip: context.tr('nav.${tab.name}'),
                 onPressed: () => onSelected(tab),
@@ -273,6 +276,7 @@ class AccountChip extends StatelessWidget {
     required this.icon,
     required this.name,
     this.balance,
+    this.owed = false,
     this.selected = false,
     this.onPressed,
   });
@@ -280,6 +284,9 @@ class AccountChip extends StatelessWidget {
   final IconData icon;
   final String name;
   final Money? balance;
+
+  /// A Credit Card: a balance below zero is what it owes.
+  final bool owed;
   final bool selected;
   final VoidCallback? onPressed;
 
@@ -287,12 +294,24 @@ class AccountChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final balance = this.balance;
     final onPressed = this.onPressed;
-    final avatar = Icon(icon, size: 18);
+    // A balance below zero is allowed, and warned about: an amber icon.
+    final warn = balance != null && balance.minorUnits < 0 && !owed;
+    final avatar = warn
+        ? Icon(
+            Icons.warning_amber_rounded,
+            size: 18,
+            color: Theme.of(context).colorScheme.error,
+            semanticLabel: context.tr('belowZeroWarning'),
+          )
+        : Icon(icon, size: 18);
     final label = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(name),
-        if (balance != null) ...[const SizedBox(width: 8), MoneyText(balance)],
+        if (balance != null) ...[
+          const SizedBox(width: 8),
+          MoneyText(balance, owed: owed),
+        ],
       ],
     );
     return Padding(

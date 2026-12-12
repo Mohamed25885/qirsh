@@ -5,9 +5,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/digits.dart';
 import '../../core/languages.dart';
 import '../../core/save_or_show_error.dart';
+import '../../core/widgets/currency_sheet.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/providers.dart';
-import '../../domain/money.dart';
 
 /// First launch: pick the Default Currency, the language and the digits. Finishing it
 /// creates the Cash Wallet, and the app switches to Home on its own.
@@ -42,7 +42,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     final picked = await showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
-      builder: (_) => const _CurrencySheet(),
+      builder: (_) => const CurrencySheet(),
     );
     if (picked != null) setState(() => _currency = picked);
   }
@@ -100,59 +100,6 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             child: Text(context.tr('start')),
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// Every currency, filtered by what the user types. Returns the tapped code.
-class _CurrencySheet extends StatefulWidget {
-  const _CurrencySheet();
-
-  @override
-  State<_CurrencySheet> createState() => _CurrencySheetState();
-}
-
-class _CurrencySheetState extends State<_CurrencySheet> {
-  String _query = '';
-
-  @override
-  Widget build(BuildContext context) {
-    final query = _query.trim().toUpperCase();
-    final matches = [
-      for (final c in Money.currencies)
-        if (c.contains(query)) c,
-    ];
-    return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: FractionallySizedBox(
-        heightFactor: 0.8,
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: TextField(
-                autofocus: true,
-                decoration: InputDecoration(
-                  hintText: context.tr('searchCurrency'),
-                  prefixIcon: const Icon(Icons.search),
-                ),
-                onChanged: (text) => setState(() => _query = text),
-              ),
-            ),
-            Expanded(
-              child: ListView(
-                children: [
-                  for (final c in matches)
-                    ListTile(
-                      title: Text(c),
-                      onTap: () => Navigator.of(context).pop(c),
-                    ),
-                ],
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }

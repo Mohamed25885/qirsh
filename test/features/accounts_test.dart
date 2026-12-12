@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qirsh/data/accounts_repository.dart';
-import 'package:qirsh/data/database.dart';
 import 'package:qirsh/data/providers.dart';
 import 'package:qirsh/domain/account.dart';
 import 'package:qirsh/domain/calendar_day.dart';
@@ -30,8 +29,9 @@ void main() {
     balancesProvider.future,
   )).firstWhere((b) => b.account.id == id).balance;
 
-  Future<void> spend(String accountId, int minor) =>
-      c.read(entriesRepositoryProvider).logExpense(
+  Future<void> spend(String accountId, int minor) => c
+      .read(entriesRepositoryProvider)
+      .logExpense(
         accountId: accountId,
         amount: Money(minor, 'EGP'),
         categoryId: foodId,
@@ -72,8 +72,10 @@ void main() {
         name: 'NBE',
         openingBalance: Money(900, 'EGP'),
       );
-      final row = (await latest(c, balancesProvider.future))
-          .firstWhere((b) => b.account.id == id);
+      final row = (await latest(
+        c,
+        balancesProvider.future,
+      )).firstWhere((b) => b.account.id == id);
       expect(row.account.name, 'NBE');
       expect(row.balance, Money(900, 'EGP'));
     });
@@ -93,19 +95,27 @@ void main() {
       );
     });
 
-    test('deleting leaves a Delete Marker and hides it from balances', () async {
-      final db = c.read(databaseProvider);
-      final id = await accounts.createBankAccount(name: 'CIB', currency: 'EGP');
-      final before = (await db.select(db.accounts).get())
-          .firstWhere((a) => a.id == id);
-      await accounts.delete(id);
-      final after = (await db.select(db.accounts).get())
-          .firstWhere((a) => a.id == id);
-      expect(after.deleted, isTrue);
-      expect(after.hlc.compareTo(before.hlc), greaterThan(0));
-      final listed = await latest(c, balancesProvider.future);
-      expect(listed.where((b) => b.account.id == id), isEmpty);
-    });
+    test(
+      'deleting leaves a Delete Marker and hides it from balances',
+      () async {
+        final db = c.read(databaseProvider);
+        final id = await accounts.createBankAccount(
+          name: 'CIB',
+          currency: 'EGP',
+        );
+        final before = (await db.select(db.accounts).get()).firstWhere(
+          (a) => a.id == id,
+        );
+        await accounts.delete(id);
+        final after = (await db.select(db.accounts).get()).firstWhere(
+          (a) => a.id == id,
+        );
+        expect(after.deleted, isTrue);
+        expect(after.hlc.compareTo(before.hlc), greaterThan(0));
+        final listed = await latest(c, balancesProvider.future);
+        expect(listed.where((b) => b.account.id == id), isEmpty);
+      },
+    );
 
     test('an Expense cannot be paid from a deleted Account', () async {
       final id = await accounts.createBankAccount(name: 'CIB', currency: 'EGP');
@@ -198,24 +208,27 @@ void main() {
       expect(await balanceOf(id), Money(-25000, 'EGP'));
     });
 
-    test('keeps its limit, Statement Day and Due Day, and can be edited',
-        () async {
-      final id = await card();
-      await accounts.updateCreditCard(
-        id,
-        name: 'Gold',
-        limit: Money(100, 'EGP'),
-        statementDay: 1,
-        dueDay: 28,
-      );
-      final a = (await latest(c, balancesProvider.future))
-          .firstWhere((b) => b.account.id == id)
-          .account;
-      expect(
-        (a.type, a.name, a.creditLimit, a.statementDay, a.dueDay),
-        (AccountType.creditCard, 'Gold', 100, 1, 28),
-      );
-    });
+    test(
+      'keeps its limit, Statement Day and Due Day, and can be edited',
+      () async {
+        final id = await card();
+        await accounts.updateCreditCard(
+          id,
+          name: 'Gold',
+          limit: Money(100, 'EGP'),
+          statementDay: 1,
+          dueDay: 28,
+        );
+        final a = (await latest(
+          c,
+          balancesProvider.future,
+        )).firstWhere((b) => b.account.id == id).account;
+        expect(
+          (a.type, a.name, a.creditLimit, a.statementDay, a.dueDay),
+          (AccountType.creditCard, 'Gold', 100, 1, 28),
+        );
+      },
+    );
 
     test('needs a limit above zero and days from 1 to 31', () {
       Future<String> make({int limit = 100, int s = 1, int d = 1}) =>
@@ -234,8 +247,10 @@ void main() {
       final id = await card();
       await accounts.delete(id);
       expect(
-        (await latest(c, balancesProvider.future))
-            .where((b) => b.account.id == id),
+        (await latest(
+          c,
+          balancesProvider.future,
+        )).where((b) => b.account.id == id),
         isEmpty,
       );
     });

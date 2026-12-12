@@ -18,6 +18,7 @@ class MoneyText extends ConsumerWidget {
     super.key,
     this.hero = false,
     this.income = false,
+    this.owed = false,
     this.style,
   });
 
@@ -29,6 +30,10 @@ class MoneyText extends ConsumerWidget {
 
   /// Income or a Refund: a leading + in green.
   final bool income;
+
+  /// A Credit Card's balance: below zero reads "owed" instead of "below
+  /// zero" (ADR 0015).
+  final bool owed;
 
   /// Defaults to the surrounding text style, or displayMedium for [hero].
   final TextStyle? style;
@@ -62,7 +67,10 @@ class MoneyText extends ConsumerWidget {
           TextSpan(text: ref.digits(p.fraction), style: small),
           const TextSpan(text: ltrIsolateEnd),
           if (p.sign.isNotEmpty)
-            TextSpan(text: ' ${context.tr('belowZero')}', style: small),
+            TextSpan(
+              text: ' ${context.tr(owed ? 'owed' : 'belowZero')}',
+              style: small,
+            ),
         ],
       ),
       style: base,

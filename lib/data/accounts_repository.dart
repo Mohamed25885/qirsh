@@ -175,9 +175,8 @@ class AccountsRepository {
       );
 
   /// Every Debit Card that isn't deleted, updating live.
-  Stream<List<DebitCard>> watchDebitCards() => (_db.select(
-    _db.debitCards,
-  )..where((d) => d.deleted.not())).watch();
+  Stream<List<DebitCard>> watchDebitCards() =>
+      (_db.select(_db.debitCards)..where((d) => d.deleted.not())).watch();
 
   static const _uuid = Uuid();
 

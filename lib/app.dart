@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'core/languages.dart';
 import 'core/theme.dart';
 import 'data/providers.dart';
-import 'features/home/home_screen.dart';
+import 'features/shell/main_shell.dart';
 import 'features/onboarding/onboarding_screen.dart';
 
 /// The app, with its translations. Call `EasyLocalization.ensureInitialized()`
@@ -55,7 +55,7 @@ class _App extends ConsumerWidget {
       darkTheme: qirshTheme(Brightness.dark),
       home: switch (settings) {
         AsyncData(value: null) => const OnboardingScreen(),
-        AsyncData() => const HomeScreen(),
+        AsyncData() => const MainShell(),
         // Most likely the database couldn't be opened (for example its key
         // is gone). Details go to the log, not to the screen.
         AsyncError(:final error) => _DataError(error),

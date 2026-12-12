@@ -6,10 +6,12 @@ import '../../core/widgets/money_text.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/accounts_repository.dart';
 import '../../data/providers.dart';
+import '../../domain/account.dart';
+import '../accounts/account_display.dart';
 import '../entries/log_expense_screen.dart';
 
 /// Home Mode: the Cash Wallet's balance as the hero figure, every Account
-/// as a chip when there is more than one, and the quick-entry bar to log an Expense.
+/// and its balance as a chip when there is more than one, and the quick-entry bar to log an Expense.
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
@@ -38,13 +40,12 @@ class HomeScreen extends ConsumerWidget {
               scrollDirection: Axis.horizontal,
               child: Row(
                 children: [
-                  // Only Cash Wallets exist so far.
                   for (final b in balances)
                     AccountChip(
-                      icon: Icons.payments_outlined,
-                      name:
-                          '${context.tr('cashWallet')} · ${b.balance.currency}',
+                      icon: accountIcon(b.account.type),
+                      name: accountName(context, b.account),
                       balance: b.balance,
+                      owed: b.account.type == AccountType.creditCard,
                     ),
                 ],
               ),

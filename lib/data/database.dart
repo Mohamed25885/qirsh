@@ -11,7 +11,9 @@ import 'tables.dart';
 
 part 'database.g.dart';
 
-@DriftDatabase(tables: [AppSettings, Accounts, DebitCards, Categories, Entries, Legs])
+@DriftDatabase(
+  tables: [AppSettings, Accounts, DebitCards, Categories, Entries, Legs],
+)
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
