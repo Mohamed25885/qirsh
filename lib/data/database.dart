@@ -5,12 +5,13 @@ import 'package:drift/native.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 import '../domain/account.dart';
+import '../domain/entry.dart';
 import '../domain/hlc.dart';
 import 'tables.dart';
 
 part 'database.g.dart';
 
-@DriftDatabase(tables: [AppSettings, Accounts, Categories])
+@DriftDatabase(tables: [AppSettings, Accounts, Categories, Entries, Legs])
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
@@ -29,6 +30,7 @@ class AppDatabase extends _$AppDatabase {
       db.execute("PRAGMA key = \"x'$key'\"");
       // Fails here, not on first use, when the key is wrong.
       db.select('SELECT count(*) FROM sqlite_master');
+      db.execute('PRAGMA foreign_keys = ON');
     }
 
     return AppDatabase(

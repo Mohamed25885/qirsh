@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
 import '../domain/account.dart';
+import '../domain/entry.dart';
 
 /// Columns every synced record carries (ADR 0003): a UUID, the HLC stamp of
 /// its last change, and a delete marker instead of removing the row.
@@ -46,4 +47,28 @@ class Categories extends Table with SyncRecord {
   /// The key of a built-in Category, from [builtInCategories]; its name comes
   /// from the translations.
   TextColumn get builtIn => text().nullable()();
+}
+
+class Entries extends Table with SyncRecord {
+  TextColumn get type => textEnum<EntryType>()();
+  TextColumn get categoryId => text().nullable().references(Categories, #id)();
+
+  /// `yyyy-mm-dd`, the day money left or entered the Account.
+  TextColumn get paidDate => text()();
+}
+
+/// One Account, a signed amount and its currency (ADR 0005). Legs are part of
+/// their Entry's record: they share its HLC stamp and delete marker
+/// (ADR 0009).
+class Legs extends Table {
+  TextColumn get id => text()();
+  TextColumn get entryId => text().references(Entries, #id)();
+  TextColumn get accountId => text().references(Accounts, #id)();
+
+  /// In the currency's smallest unit.
+  IntColumn get amount => integer()();
+  TextColumn get currency => text()();
+
+  @override
+  Set<Column> get primaryKey => {id};
 }

@@ -30,15 +30,21 @@ class AccountsRepository {
             mode: InsertMode.insertOrIgnore,
           );
 
-  /// Every Account with its balance, updating live.
-  Stream<List<AccountBalance>> watchBalances() => (_db.select(_db.accounts)
-        ..where((a) => a.deleted.not())
-        ..orderBy([(a) => OrderingTerm(expression: a.currency)]))
+  /// Every Account with its balance, updating live. A balance is the sum of
+  /// the legs of Entries that aren't deleted (ADR 0005).
+  Stream<List<AccountBalance>> watchBalances() => _db
+      .customSelect(
+        'SELECT a.id, a.type, a.currency, COALESCE(SUM(l.amount), 0) AS balance '
+        'FROM accounts a LEFT JOIN legs l ON l.account_id = a.id '
+        'AND l.entry_id IN (SELECT id FROM entries WHERE deleted = 0) '
+        'WHERE a.deleted = 0 GROUP BY a.id ORDER BY a.currency',
+        readsFrom: {_db.accounts, _db.legs, _db.entries},
+      )
       .map(
-        (a) => (
-          id: a.id,
-          type: a.type,
-          balance: Money(0, a.currency),
+        (row) => (
+          id: row.read<String>('id'),
+          type: AccountType.values.byName(row.read<String>('type')),
+          balance: Money(row.read<int>('balance'), row.read<String>('currency')),
         ),
       )
       .watch();

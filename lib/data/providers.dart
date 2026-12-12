@@ -4,6 +4,7 @@ import '../domain/hlc.dart';
 import 'accounts_repository.dart';
 import 'categories_repository.dart';
 import 'database.dart';
+import 'entries_repository.dart';
 import 'settings_repository.dart';
 
 // The database and the HLC node need async setup (reading the Keystore or
@@ -43,4 +44,11 @@ final settingsRepositoryProvider = Provider(
 
 final categoriesRepositoryProvider = Provider(
   (ref) => CategoriesRepository(ref.watch(databaseProvider)),
+);
+
+final entriesRepositoryProvider = Provider(
+  (ref) => EntriesRepository(
+    ref.watch(databaseProvider),
+    ref.watch(hlcClockProvider),
+  ),
 );
