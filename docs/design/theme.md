@@ -50,7 +50,7 @@ Rules:
 - Category colours are soft and fixed per built-in Category (see the prototype's category list). They appear only in the round Category icon and the charts.
 
 ## Typography
-- **IBM Plex Sans** (Latin) and **IBM Plex Sans Arabic** (Arabic), from Google Fonts.
+- **IBM Plex Sans** (Latin) and **IBM Plex Sans Arabic** (Arabic), bundled as plain font assets in the app, never fetched at run time (ADR 0014).
 - **Western digits** by default, even in Arabic. A setting switches to Arabic-Indic (a Device preference). The date picker always shows Western digits: Material keeps its date formats once loaded, so it cannot follow the setting.
 - **Hero money**: a big light-weight (w300) number, a smaller currency code before it, and **muted, smaller cents** (EGP **7,850**.00).
 - **Section captions**: small UPPERCASE, muted, with letter-spacing (THIS MONTH, UPCOMING, CATEGORY, ACCOUNT).
