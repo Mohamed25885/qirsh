@@ -39,6 +39,18 @@ class AccountsRepository {
         mode: InsertMode.insertOrIgnore,
       );
 
+  /// The Cash Wallet for [currency], created first if this is the first time
+  /// the currency is used.
+  Future<Account> cashWallet(String currency) async {
+    if (!Money.currencies.contains(currency)) {
+      throw ArgumentError.value(currency, 'currency');
+    }
+    await ensureCashWallet(currency);
+    return (_db.select(
+      _db.accounts,
+    )..where((a) => a.id.equals(cashWalletId(currency)))).getSingle();
+  }
+
   /// Creates a Bank Account. [openingBalance], if given, must be in
   /// [currency] and counts toward the balance (ADR 0015).
   Future<String> createBankAccount({

@@ -129,4 +129,50 @@ void main() {
       expect(f.moneyIn, egp(0));
     });
   });
+
+  group('Exchange', () {
+    test('has one Leg out in the sent currency and one in in the received', () {
+      final legs = exchangeLegs(
+        from: 'bank',
+        to: 'cash',
+        sent: Money(10000, 'USD'),
+        received: Money(309300, 'EGP'),
+      );
+      expect(legs, [
+        LegDraft('bank', Money(-10000, 'USD')),
+        LegDraft('cash', Money(309300, 'EGP')),
+      ]);
+    });
+
+    test('needs two Accounts, two currencies and positive amounts', () {
+      final usd = Money(100, 'USD'), egp100 = Money(100, 'EGP');
+      expect(
+        () => exchangeLegs(from: 'a', to: 'a', sent: usd, received: egp100),
+        throwsArgumentError,
+      );
+      expect(
+        () => exchangeLegs(from: 'a', to: 'b', sent: usd, received: usd),
+        throwsArgumentError,
+      );
+      expect(
+        () => exchangeLegs(
+          from: 'a',
+          to: 'b',
+          sent: usd,
+          received: Money(0, 'EGP'),
+        ),
+        throwsArgumentError,
+      );
+    });
+
+    test('is never money in, money out or an External inflow', () {
+      final flow = CashFlow.of([
+        (type: EntryType.exchange, net: egp(309300)),
+        (type: EntryType.exchange, net: egp(-309300)),
+      ], 'EGP');
+      expect(flow.moneyIn, egp(0));
+      expect(flow.moneyOut, egp(0));
+      expect(flow.externalIn, egp(0));
+    });
+  });
 }

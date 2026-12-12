@@ -39,4 +39,23 @@ class SettingsRepository {
           );
     });
   }
+
+  /// Sets the Display Currency, or clears it with null. It must be a currency
+  /// other than the Default Currency.
+  Future<void> setDisplayCurrency(String? currency) async {
+    final settings = await (_db.select(
+      _db.appSettings,
+    )..where((s) => s.id.equals(_id))).getSingle();
+    if (currency != null &&
+        (!Money.currencies.contains(currency) ||
+            currency == settings.defaultCurrency)) {
+      throw ArgumentError.value(currency, 'currency');
+    }
+    await (_db.update(_db.appSettings)..where((s) => s.id.equals(_id))).write(
+      AppSettingsCompanion(
+        displayCurrency: Value(currency),
+        hlc: Value(_hlc.stamp()),
+      ),
+    );
+  }
 }

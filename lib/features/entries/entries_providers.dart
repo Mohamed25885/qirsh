@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/database.dart';
 import '../../data/entries_repository.dart';
 import '../../data/providers.dart';
+import '../../data/rates_repository.dart';
 import '../../domain/calendar_day.dart';
 import '../../domain/ledger.dart';
 
@@ -30,3 +31,15 @@ final recentExpensesProvider =
       (ref, currency) =>
           ref.watch(entriesRepositoryProvider).watchRecentExpenses(currency),
     );
+
+/// The latest rate from the Default Currency to the Display Currency, for the
+/// equivalent shown next to Home's totals (ADR 0004). Null when no Display
+/// Currency is set or no rate is known.
+final displayRateProvider = FutureProvider<RateLookup?>((ref) {
+  final settings = ref.watch(settingsProvider).value;
+  final display = settings?.displayCurrency;
+  if (display == null) return null;
+  return ref
+      .watch(ratesRepositoryProvider)
+      .latest(settings!.defaultCurrency, display);
+});

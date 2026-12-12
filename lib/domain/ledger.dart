@@ -60,6 +60,23 @@ List<LegDraft> transferLegs({
   ];
 }
 
+/// An Exchange: [sent] leaves [from] and [received] arrives in [to], in two
+/// different currencies, so the Legs do not cancel out (ADR 0017).
+List<LegDraft> exchangeLegs({
+  required String from,
+  required String to,
+  required Money sent,
+  required Money received,
+}) {
+  _positive(sent);
+  _positive(received);
+  if (from == to) throw ArgumentError('An Exchange needs two different places');
+  if (sent.currency == received.currency) {
+    throw ArgumentError('An Exchange needs two currencies');
+  }
+  return [LegDraft(from, -sent), LegDraft(to, received)];
+}
+
 /// What Home needs of one Entry: its type and the sum of its Legs.
 typedef FlowEntry = ({EntryType type, Money net});
 
@@ -78,8 +95,8 @@ final class CashFlow {
   /// not Income.
   final Money externalIn;
 
-  /// Entries in other currencies are left out.
-  // shortcut: no conversion to the Default Currency, until Day's Rates land.
+  /// [entries] are already converted to [currency] with each Entry's Day's
+  /// Rate; any still in another currency (no usable rate) are left out.
   factory CashFlow.of(Iterable<FlowEntry> entries, String currency) {
     var income = 0, out = 0, external = 0;
     for (final e in entries) {
@@ -92,6 +109,9 @@ final class CashFlow {
           out -= net;
         case EntryType.refund:
           out -= net;
+        case EntryType.exchange:
+          // Between two currencies: neither spending nor Income.
+          break;
         case EntryType.transfer || EntryType.cardPayment:
           // Net above zero: money came in from External. Between Accounts
           // the Legs cancel out, and money sent to External is not shown.

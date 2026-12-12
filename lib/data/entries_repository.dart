@@ -8,8 +8,11 @@ import '../domain/entry.dart';
 import '../domain/hlc.dart';
 import '../domain/ledger.dart';
 import '../domain/money.dart';
+import '../domain/rate.dart';
 import 'database.dart';
+import 'rate_source.dart';
 import 'rates_repository.dart';
+import 'tables.dart';
 
 /// A live Expense, for linking a Refund to it.
 typedef ExpenseSummary = ({
@@ -36,11 +39,13 @@ class EntriesRepository {
     required Money amount,
     required String categoryId,
     required CalendarDay paidDate,
+    DayRate? dayRate,
   }) => _record(
     EntryType.expense,
     expenseLegs(from: accountId, amount: amount),
     paidDate,
     categoryId: categoryId,
+    dayRate: dayRate,
   );
 
   /// Records Income of [amount] into [accountId].
@@ -48,10 +53,12 @@ class EntriesRepository {
     required String accountId,
     required Money amount,
     required CalendarDay paidDate,
+    DayRate? dayRate,
   }) => _record(
     EntryType.income,
     incomeLegs(into: accountId, amount: amount),
     paidDate,
+    dayRate: dayRate,
   );
 
   /// Records a Refund into [accountId], either linked to the Expense
@@ -65,6 +72,7 @@ class EntriesRepository {
     required CalendarDay paidDate,
     String? refundOfEntryId,
     String? categoryId,
+    DayRate? dayRate,
   }) async {
     if ((refundOfEntryId == null) == (categoryId == null)) {
       throw ArgumentError('A Refund needs an Expense or a Category, not both');
@@ -90,6 +98,7 @@ class EntriesRepository {
       paidDate,
       categoryId: category,
       refundOfEntryId: refundOfEntryId,
+      dayRate: dayRate,
     );
   }
 
@@ -101,6 +110,7 @@ class EntriesRepository {
     required String? toAccountId,
     required Money amount,
     required CalendarDay paidDate,
+    DayRate? dayRate,
   }) async {
     final legs = transferLegs(
       from: fromAccountId,
@@ -114,6 +124,7 @@ class EntriesRepository {
           : EntryType.transfer,
       legs,
       paidDate,
+      dayRate: dayRate,
     );
   }
 
@@ -123,6 +134,7 @@ class EntriesRepository {
     required String? fromAccountId,
     required Money amount,
     required CalendarDay paidDate,
+    DayRate? dayRate,
   }) async {
     final card = await _live(cardId);
     if (card.type != AccountType.creditCard) {
@@ -133,7 +145,53 @@ class EntriesRepository {
       toAccountId: cardId,
       amount: amount,
       paidDate: paidDate,
+      dayRate: dayRate,
     );
+  }
+
+  /// Moves [sent] out of [fromAccountId] and [received] into [toAccountId], in
+  /// two currencies: an ATM withdrawal abroad, or an exchange booth. It keeps
+  /// the rate it implies. A [fee], if given, is saved as its own Expense in
+  /// the Fees Category, paid from [fromAccountId] (ADR 0017). Both are saved
+  /// together or not at all.
+  // shortcut: the Fee is in the sending Account's currency, until a Fee
+  // charged in the receiving currency is needed.
+  Future<String> logExchange({
+    required String fromAccountId,
+    required String toAccountId,
+    required Money sent,
+    required Money received,
+    required CalendarDay paidDate,
+    Money? fee,
+  }) async {
+    final exchange = await _draft(
+      EntryType.exchange,
+      exchangeLegs(
+        from: fromAccountId,
+        to: toAccountId,
+        sent: sent,
+        received: received,
+      ),
+      paidDate,
+      dayRate: DayRate(
+        Rate.implied(sent, received),
+        received.currency,
+        RateKind.implied,
+      ),
+    );
+    final feeEntry = fee == null
+        ? null
+        : await _draft(
+            EntryType.expense,
+            expenseLegs(from: fromAccountId, amount: fee),
+            paidDate,
+            categoryId: stableId('category/fees'),
+          );
+    await _db.transaction(() async {
+      await _insert(exchange);
+      if (feeEntry != null) await _insert(feeEntry);
+    });
+    return exchange.id;
   }
 
   Future<Account> _live(String id) async {
@@ -144,54 +202,111 @@ class EntriesRepository {
     return account;
   }
 
-  /// Stores one Confirmed Entry and its [legs] together. Every Leg's Account
-  /// must exist and hold the Leg's currency.
   Future<String> _record(
     EntryType type,
     List<LegDraft> legs,
     CalendarDay paidDate, {
     String? categoryId,
     String? refundOfEntryId,
+    DayRate? dayRate,
   }) async {
-    final id = _uuid.v4();
-    await _db.transaction(() async {
-      for (final leg in legs) {
-        final account = await _live(leg.accountId);
-        if (account.currency != leg.amount.currency) {
+    final draft = await _draft(
+      type,
+      legs,
+      paidDate,
+      categoryId: categoryId,
+      refundOfEntryId: refundOfEntryId,
+      dayRate: dayRate,
+    );
+    await _db.transaction(() => _insert(draft));
+    return draft.id;
+  }
+
+  /// Checks an Entry and settles its Day's Rate, before anything is written
+  /// (the network is never used inside a transaction). Every Leg's Account
+  /// must exist and hold the Leg's currency. An Entry in a foreign currency
+  /// keeps [dayRate] if given, otherwise the rate for its Paid Date, or this
+  /// throws [RateUnavailableException] when there is none to use and the user
+  /// has to type one. An Entry with two Legs needs none for its totals.
+  Future<_Draft> _draft(
+    EntryType type,
+    List<LegDraft> legs,
+    CalendarDay paidDate, {
+    String? categoryId,
+    String? refundOfEntryId,
+    DayRate? dayRate,
+  }) async {
+    for (final leg in legs) {
+      final account = await _live(leg.accountId);
+      if (account.currency != leg.amount.currency) {
+        throw ArgumentError.value(
+          leg.amount,
+          'amount',
+          'Must be in the Account currency, ${account.currency}',
+        );
+      }
+    }
+    var rate = dayRate;
+    if (type != EntryType.exchange) {
+      final currency = legs.first.amount.currency;
+      final settings = await _db.select(_db.appSettings).getSingleOrNull();
+      final home = settings?.defaultCurrency;
+      if (home == null || currency == home || legs.length > 1) {
+        rate = null;
+      } else {
+        if (rate != null && rate.to != home) {
           throw ArgumentError.value(
-            leg.amount,
-            'amount',
-            'Must be in the Account currency, ${account.currency}',
+            rate.to,
+            'dayRate',
+            'Must convert to $home',
           );
         }
+        rate ??=
+            await _rates.dayRate(currency, home, paidDate) ??
+            (throw const RateUnavailableException());
       }
+    }
+    return _Draft(
+      _uuid.v4(),
+      type,
+      legs,
+      paidDate,
+      categoryId,
+      refundOfEntryId,
+      rate,
+    );
+  }
+
+  /// Stores a checked Entry and its Legs. Call inside a transaction.
+  Future<void> _insert(_Draft d) async {
+    await _db
+        .into(_db.entries)
+        .insert(
+          EntriesCompanion.insert(
+            id: d.id,
+            hlc: _hlc.stamp(),
+            type: d.type,
+            categoryId: Value(d.categoryId),
+            refundOfEntryId: Value(d.refundOfEntryId),
+            paidDate: d.paidDate.toString(),
+            dayRate: Value(d.dayRate?.rate.toString()),
+            dayRateTo: Value(d.dayRate?.to),
+            dayRateKind: Value(d.dayRate?.kind),
+          ),
+        );
+    for (final leg in d.legs) {
       await _db
-          .into(_db.entries)
+          .into(_db.legs)
           .insert(
-            EntriesCompanion.insert(
-              id: id,
-              hlc: _hlc.stamp(),
-              type: type,
-              categoryId: Value(categoryId),
-              refundOfEntryId: Value(refundOfEntryId),
-              paidDate: paidDate.toString(),
+            LegsCompanion.insert(
+              id: _uuid.v4(),
+              entryId: d.id,
+              accountId: leg.accountId,
+              amount: leg.amount.minorUnits,
+              currency: leg.amount.currency,
             ),
           );
-      for (final leg in legs) {
-        await _db
-            .into(_db.legs)
-            .insert(
-              LegsCompanion.insert(
-                id: _uuid.v4(),
-                entryId: id,
-                accountId: leg.accountId,
-                amount: leg.amount.minorUnits,
-                currency: leg.amount.currency,
-              ),
-            );
-      }
-    });
-    return id;
+    }
   }
 
   /// Deletes an Entry by marking it, so Merge can pass the delete on and it
@@ -224,30 +339,60 @@ class EntriesRepository {
       .watch();
 
   /// Money in, money out and External inflows for Paid Dates from [from] up
-  /// to, not including, [before], in [currency] (ADR 0016).
+  /// to, not including, [before], in [currency] (ADR 0016). Entries in other
+  /// currencies are converted with their own Day's Rate (ADR 0017); one with
+  /// no rate into [currency] is left out.
   Stream<CashFlow> watchCashFlow(
     String currency,
     CalendarDay from,
     CalendarDay before,
   ) => _db
       .customSelect(
-        'SELECT e.type, SUM(l.amount) AS net '
-        'FROM entries e JOIN legs l ON l.entry_id = e.id '
-        'WHERE e.deleted = 0 AND l.currency = ? AND e.paid_date >= ? '
-        'AND e.paid_date < ? GROUP BY e.id',
+        'SELECT e.type, l.currency, SUM(l.amount) AS net, e.day_rate, '
+        'e.day_rate_to FROM entries e JOIN legs l ON l.entry_id = e.id '
+        "WHERE e.deleted = 0 AND e.type <> 'exchange' AND e.paid_date >= ? "
+        'AND e.paid_date < ? GROUP BY e.id, l.currency',
         variables: [
-          Variable.withString(currency),
           Variable.withString(from.toString()),
           Variable.withString(before.toString()),
         ],
         readsFrom: {_db.entries, _db.legs},
       )
-      .map(
-        (row) => (
+      .map((row) {
+        final own = row.read<String>('currency');
+        var net = Money(row.read<int>('net'), own);
+        final rate = Rate.tryParse(row.readNullable<String>('day_rate') ?? '');
+        if (own != currency &&
+            rate != null &&
+            row.readNullable<String>('day_rate_to') == currency) {
+          net = rate.convert(net, currency);
+        }
+        return (
           type: EntryType.values.byName(row.read<String>('type')),
-          net: Money(row.read<int>('net'), currency),
-        ),
-      )
+          net: net,
+        );
+      })
       .watch()
       .map((entries) => CashFlow.of(entries, currency));
+}
+
+/// An Entry that has been checked and has its Day's Rate, ready to store.
+class _Draft {
+  _Draft(
+    this.id,
+    this.type,
+    this.legs,
+    this.paidDate,
+    this.categoryId,
+    this.refundOfEntryId,
+    this.dayRate,
+  );
+
+  final String id;
+  final EntryType type;
+  final List<LegDraft> legs;
+  final CalendarDay paidDate;
+  final String? categoryId;
+  final String? refundOfEntryId;
+  final DayRate? dayRate;
 }
