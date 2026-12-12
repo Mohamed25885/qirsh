@@ -24,7 +24,8 @@ Palette: a navy ramp, with green for good news only, and amber instead of red.
 | navy-11 | #010717 | dark: deepest background |
 | light-blue | #86A0FA | charts, progress bars, the Daily Budget ring, primary text accents on dark |
 | green | #1E9E1E (light tint #D2ECD2) | **only** Income, Refunds, "saved", "under budget", "on track" |
-| amber | #E0A23B | over a Category Limit or over the Daily Budget |
+| amber | #E0A23B | over a Category Limit or over the Daily Budget; form errors on dark |
+| amber-dark | #8F5F00 | form errors on light (the `error` role): amber is only 2:1 on light surfaces, this is 5.4:1, above the WCAG AA 4.5:1 |
 | neutral text | #F5F5F5 / #0A0A0A on dark / light; muted #7B8085 (dark) and #666666 (light) | |
 | light surfaces | #FDFDFD surface, #F5F5F5 / #F0F1F5 / #E9EBF2 containers | |
 
@@ -37,7 +38,8 @@ ColorScheme roles (lib/core/theme.dart sets every role by hand, never from a see
 | secondary | navy-03 | navy-05 |
 | secondaryContainer / on (selected chips and segments) | navy-07 / #F5F5F5 | navy-01 / navy-09 |
 | tertiary (good news) | green | green |
-| error, errorContainer (form errors) | amber, with #0A0A0A on it | amber, with #0A0A0A on it |
+| error / onError (form error text) | amber / #0A0A0A | amber-dark / white (amber stays too pale for text on light) |
+| errorContainer / on | amber / #0A0A0A | amber / #0A0A0A |
 | surface | navy-10 | #FDFDFD |
 | surfaceContainerLowest / Low / (default) / High / Highest | navy-11 / navy-09 / navy-08 / navy-07 / navy-06 | white / #F5F5F5 / #F0F1F5 / #E9EBF2 / navy-01 |
 | outline (field and chip borders) | navy-02 | navy-02 |

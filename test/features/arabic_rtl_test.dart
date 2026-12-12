@@ -91,7 +91,7 @@ void main() {
       await settle(tester);
       // Form errors are the theme's amber, never Material red.
       final error = tester.widget<Text>(find.text('أدخل مبلغًا أكبر من صفر'));
-      expect(error.style!.color, const Color(0xFFE0A23B));
+      expect(error.style!.color, const Color(0xFF8F5F00)); // light theme
 
       await tester.tap(find.text('تاريخ الدفع'));
       await settle(tester);

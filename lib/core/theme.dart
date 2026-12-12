@@ -25,6 +25,10 @@ abstract final class QirshColours {
   /// Over a limit or budget, and form errors.
   static const amber = Color(0xFFE0A23B);
 
+  /// Amber for error text on light surfaces: #E0A23B is only 2:1 there, this
+  /// is 5.4:1 (WCAG AA needs 4.5:1).
+  static const amberDark = Color(0xFF8F5F00);
+
   static const textOnDark = Color(0xFFF5F5F5);
   static const textOnLight = Color(0xFF0A0A0A);
   static const mutedOnDark = Color(0xFF7B8085);
@@ -77,8 +81,8 @@ ThemeData qirshTheme(Brightness brightness) {
     onTertiary: Colors.white,
     tertiaryContainer: QirshColours.greenTint,
     onTertiaryContainer: QirshColours.textOnLight,
-    error: QirshColours.amber,
-    onError: QirshColours.textOnLight,
+    error: dark ? QirshColours.amber : QirshColours.amberDark,
+    onError: dark ? QirshColours.textOnLight : Colors.white,
     errorContainer: QirshColours.amber,
     onErrorContainer: QirshColours.textOnLight,
     surface: dark ? QirshColours.navy10 : const Color(0xFFFDFDFD),

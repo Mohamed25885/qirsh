@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -22,6 +24,12 @@ bool _isRedOrPink(Color c) {
       (hsv.hue < 20 || hsv.hue > 300);
 }
 
+/// WCAG contrast ratio of two opaque colours.
+double _contrast(Color a, Color b) {
+  final la = a.computeLuminance(), lb = b.computeLuminance();
+  return (max(la, lb) + 0.05) / (min(la, lb) + 0.05);
+}
+
 void main() {
   final dark = qirshTheme(Brightness.dark);
   final light = qirshTheme(Brightness.light);
@@ -35,6 +43,7 @@ void main() {
     expect(s.surfaceContainerLow, const Color(0xFF021239)); // navy-09
     expect(s.surfaceContainer, const Color(0xFF02174B)); // navy-08
     expect(s.surfaceContainerHigh, const Color(0xFF031D5E)); // navy-07
+    expect(s.error, const Color(0xFFE0A23B)); // amber
     expect(s.onSurface, const Color(0xFFF5F5F5));
     expect(s.onSurfaceVariant, const Color(0xFF7B8085));
     expect(dark.scaffoldBackgroundColor, s.surface);
@@ -45,6 +54,7 @@ void main() {
     expect(s.brightness, Brightness.light);
     expect(s.primary, const Color(0xFF032371)); // navy-06
     expect(s.surface, const Color(0xFFFDFDFD));
+    expect(s.error, const Color(0xFF8F5F00)); // amber-dark
     expect(s.surfaceContainerLow, const Color(0xFFF5F5F5));
     expect(s.surfaceContainer, const Color(0xFFF0F1F5));
     expect(s.surfaceContainerHigh, const Color(0xFFE9EBF2));
@@ -52,10 +62,24 @@ void main() {
     expect(s.onSurfaceVariant, const Color(0xFF666666));
   });
 
-  test('errors are amber and good news is green, in both themes', () {
+  test('errors are amber (darker on light) and good news is green', () {
+    expect(dark.colorScheme.error, const Color(0xFFE0A23B));
+    expect(light.colorScheme.error, const Color(0xFF8F5F00));
     for (final theme in [dark, light]) {
-      expect(theme.colorScheme.error, const Color(0xFFE0A23B));
       expect(theme.colorScheme.tertiary, const Color(0xFF1E9E1E));
+    }
+  });
+
+  test('error text meets WCAG AA (4.5:1) on every surface, in both themes', () {
+    for (final theme in [dark, light]) {
+      final s = theme.colorScheme;
+      for (final surface in [
+        s.surface,
+        s.surfaceContainerLow,
+        s.surfaceContainer,
+      ]) {
+        expect(_contrast(s.error, surface), greaterThanOrEqualTo(4.5));
+      }
     }
   });
 
