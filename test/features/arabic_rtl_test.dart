@@ -64,6 +64,13 @@ void main() {
       await tester.tap(find.byType(FloatingActionButton));
       await settle(tester);
       expectRtl(tester, LogExpenseScreen);
+      // Western digits everywhere, dates included (docs/design/theme.md).
+      final paidDate = tester.widget<ListTile>(
+        find.widgetWithText(ListTile, 'تاريخ الدفع'),
+      );
+      final dateText = (paidDate.subtitle! as Text).data!;
+      expect(dateText, contains('12'));
+      expect(dateText, isNot(matches('[٠-٩]')));
       await tester.tap(find.text('حفظ'));
       await settle(tester);
       expect(find.text('أدخل مبلغًا أكبر من صفر'), findsOneWidget);
