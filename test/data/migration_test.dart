@@ -27,6 +27,11 @@ void main() {
             'CHECK ("deleted" IN (0, 1)), type TEXT NOT NULL, '
             'category_id TEXT NULL, paid_date TEXT NOT NULL)',
           );
+          raw.execute(
+            'CREATE TABLE app_settings (id TEXT NOT NULL PRIMARY KEY, '
+            'hlc TEXT NOT NULL, deleted INTEGER NOT NULL DEFAULT 0 '
+            'CHECK ("deleted" IN (0, 1)), default_currency TEXT NOT NULL)',
+          );
           raw.execute('PRAGMA user_version = 1');
         },
       ),
@@ -56,6 +61,11 @@ void main() {
             "INSERT INTO entries (id, hlc, type, paid_date) "
             "VALUES ('e', 'h', 'expense', '2026-12-12')",
           );
+          raw.execute(
+            'CREATE TABLE app_settings (id TEXT NOT NULL PRIMARY KEY, '
+            'hlc TEXT NOT NULL, deleted INTEGER NOT NULL DEFAULT 0 '
+            'CHECK ("deleted" IN (0, 1)), default_currency TEXT NOT NULL)',
+          );
           raw.execute('PRAGMA user_version = 2');
         },
       ),
@@ -64,5 +74,46 @@ void main() {
     final entry = await db.select(db.entries).getSingle();
     expect(entry.type, EntryType.expense);
     expect(entry.refundOfEntryId, isNull);
+  });
+
+  test('a version 3 database upgrades to 4 and keeps its Entries', () async {
+    final db = AppDatabase(
+      NativeDatabase.memory(
+        setup: (raw) {
+          raw.execute(
+            'CREATE TABLE entries (id TEXT NOT NULL PRIMARY KEY, '
+            'hlc TEXT NOT NULL, deleted INTEGER NOT NULL DEFAULT 0 '
+            'CHECK ("deleted" IN (0, 1)), type TEXT NOT NULL, '
+            'category_id TEXT NULL, refund_of_entry_id TEXT NULL, '
+            'paid_date TEXT NOT NULL)',
+          );
+          raw.execute(
+            "INSERT INTO entries (id, hlc, type, paid_date) "
+            "VALUES ('e', 'h', 'expense', '2026-12-12')",
+          );
+          raw.execute(
+            'CREATE TABLE app_settings (id TEXT NOT NULL PRIMARY KEY, '
+            'hlc TEXT NOT NULL, deleted INTEGER NOT NULL DEFAULT 0 '
+            'CHECK ("deleted" IN (0, 1)), default_currency TEXT NOT NULL)',
+          );
+          raw.execute(
+            "INSERT INTO app_settings (id, hlc, default_currency) "
+            "VALUES ('s', 'h', 'EGP')",
+          );
+          raw.execute('PRAGMA user_version = 3');
+        },
+      ),
+    );
+    addTearDown(db.close);
+    final entry = await db.select(db.entries).getSingle();
+    expect(entry.type, EntryType.expense);
+    expect(entry.dayRate, isNull);
+    expect(entry.dayRateTo, isNull);
+    expect(entry.dayRateKind, isNull);
+    final settings = await db.select(db.appSettings).getSingle();
+    expect(settings.defaultCurrency, 'EGP');
+    expect(settings.displayCurrency, isNull);
+    // The rate cache exists and can be used.
+    expect(await db.select(db.cachedRates).get(), isEmpty);
   });
 }

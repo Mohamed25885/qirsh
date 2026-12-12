@@ -3,6 +3,7 @@ import 'package:uuid/uuid.dart';
 
 import '../domain/account.dart';
 import '../domain/entry.dart';
+import '../domain/rate.dart';
 
 /// Columns every synced record carries (ADR 0003): a UUID, the HLC stamp of
 /// its last change, and a delete marker instead of removing the row.
@@ -25,6 +26,9 @@ String stableId(String name) =>
 /// language stay on the phone (ADR 0011).
 class AppSettings extends Table with SyncRecord {
   TextColumn get defaultCurrency => text()();
+
+  /// The optional second currency shown next to totals at the latest rate.
+  TextColumn get displayCurrency => text().nullable()();
 }
 
 class Accounts extends Table with SyncRecord {
@@ -92,6 +96,31 @@ class Entries extends Table with SyncRecord {
   /// A [CalendarDay] as `yyyy-mm-dd`: the day money left or entered the
   /// Account.
   TextColumn get paidDate => text()();
+
+  /// The Day's Rate (ADR 0004, ADR 0017): an exact decimal that converts this
+  /// Entry's currency into [dayRateTo], the Default Currency when it was
+  /// saved. Null for an Entry in the Default Currency. Never recomputed, so a
+  /// converted value doesn't change later.
+  TextColumn get dayRate => text().nullable()();
+  TextColumn get dayRateTo => text().nullable()();
+  TextColumn get dayRateKind => textEnum<RateKind>().nullable()();
+}
+
+/// Rates fetched from a rate source, kept on this phone only (ADR 0017). Not a
+/// synced record: it is a cache, and each Entry keeps the rate it used.
+class CachedRates extends Table {
+  TextColumn get base => text()();
+  TextColumn get quote => text()();
+
+  /// The calendar day the rate is for, as `yyyy-mm-dd`. The latest rate is
+  /// kept under the day it was fetched.
+  TextColumn get day => text()();
+
+  /// An exact decimal.
+  TextColumn get rate => text()();
+
+  @override
+  Set<Column> get primaryKey => {base, quote, day};
 }
 
 /// One Account, a signed amount and its currency (ADR 0005). Legs are part of

@@ -9,6 +9,7 @@ import '../domain/hlc.dart';
 import '../domain/ledger.dart';
 import '../domain/money.dart';
 import 'database.dart';
+import 'rates_repository.dart';
 
 /// A live Expense, for linking a Refund to it.
 typedef ExpenseSummary = ({
@@ -19,10 +20,11 @@ typedef ExpenseSummary = ({
 });
 
 class EntriesRepository {
-  EntriesRepository(this._db, this._hlc);
+  EntriesRepository(this._db, this._hlc, this._rates);
 
   final AppDatabase _db;
   final HlcClock _hlc;
+  final RatesRepository _rates;
 
   static const _uuid = Uuid();
 

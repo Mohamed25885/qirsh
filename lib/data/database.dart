@@ -7,12 +7,21 @@ import 'package:sqlite3/sqlite3.dart';
 import '../domain/account.dart';
 import '../domain/entry.dart';
 import '../domain/hlc.dart';
+import '../domain/rate.dart';
 import 'tables.dart';
 
 part 'database.g.dart';
 
 @DriftDatabase(
-  tables: [AppSettings, Accounts, DebitCards, Categories, Entries, Legs],
+  tables: [
+    AppSettings,
+    Accounts,
+    DebitCards,
+    Categories,
+    Entries,
+    Legs,
+    CachedRates,
+  ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
@@ -43,7 +52,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -59,6 +68,15 @@ class AppDatabase extends _$AppDatabase {
       }
       // v3 (ADR 0016): a Refund can link to its Expense.
       if (from < 3) await m.addColumn(entries, entries.refundOfEntryId);
+      // v4 (ADR 0017): the Day's Rate on each Entry, the Display Currency, and
+      // the rate cache.
+      if (from < 4) {
+        await m.addColumn(entries, entries.dayRate);
+        await m.addColumn(entries, entries.dayRateTo);
+        await m.addColumn(entries, entries.dayRateKind);
+        await m.addColumn(appSettings, appSettings.displayCurrency);
+        await m.createTable(cachedRates);
+      }
     },
     onCreate: (m) async {
       await m.createAll();

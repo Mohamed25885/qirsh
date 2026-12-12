@@ -1,10 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:http/http.dart' as http;
 
 import '../domain/hlc.dart';
 import 'accounts_repository.dart';
 import 'categories_repository.dart';
 import 'database.dart';
 import 'entries_repository.dart';
+import 'rate_source.dart';
+import 'rates_repository.dart';
 import 'settings_repository.dart';
 
 // The pattern every feature follows (ADR 0006):
@@ -31,6 +34,25 @@ final hlcClockProvider = Provider(
       HlcClock(node: ref.watch(hlcNodeProvider), now: ref.watch(clockProvider)),
 );
 
+/// Where rates come from: fawazahmed0/exchange-api, then Frankfurter
+/// (ADR 0002). Tests override it with a fake and never touch the network.
+final rateSourceProvider = Provider<RateSource>((ref) {
+  final client = http.Client();
+  ref.onDispose(client.close);
+  return FallbackRateSource([
+    FawazahmedRateSource(client),
+    FrankfurterRateSource(client),
+  ]);
+});
+
+final ratesRepositoryProvider = Provider(
+  (ref) => RatesRepository(
+    ref.watch(databaseProvider),
+    ref.watch(rateSourceProvider),
+    ref.watch(clockProvider),
+  ),
+);
+
 final accountsRepositoryProvider = Provider(
   (ref) => AccountsRepository(
     ref.watch(databaseProvider),
@@ -54,6 +76,7 @@ final entriesRepositoryProvider = Provider(
   (ref) => EntriesRepository(
     ref.watch(databaseProvider),
     ref.watch(hlcClockProvider),
+    ref.watch(ratesRepositoryProvider),
   ),
 );
 

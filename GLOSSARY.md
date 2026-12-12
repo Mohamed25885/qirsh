@@ -32,7 +32,7 @@ The day of the month a Credit Card's billing cycle closes.
 The day of the month by which a Credit Card's owed amount should be paid.
 
 **Cash Wallet**:
-An Account holding physical cash in exactly one currency.
+An Account holding physical cash in exactly one currency. One is created automatically the first time a currency is used.
 _Avoid_: Wallet for anything that isn't cash
 
 **External**:
@@ -75,11 +75,11 @@ Home's total of spending: Expenses less Refunds. A Transfer or Card Payment is n
 Money that arrived from External, by Transfer or Card Payment. Home shows it as its own line, never as Income.
 
 **Exchange**:
-A Transfer between two currencies, with a sent amount and a received amount. An ATM withdrawal abroad is an Exchange.
+A Transfer between two currencies, with a sent amount and a received amount, and the Implied rate between them. An ATM withdrawal abroad is an Exchange. It is its own Entry type, and is never spending or Income.
 _Avoid_: Conversion
 
 **Fee**:
-An Expense charged for moving money, such as an ATM or bank fee. It is recorded separately from the Exchange or Transfer it came with.
+An Expense charged for moving money, such as an ATM or bank fee, in the Category Fees. It is recorded separately from the Exchange it came with, paid from the sending Account.
 
 **Paid Date**:
 The calendar day money actually left or entered an Account, in the time zone where it happened.
@@ -142,8 +142,18 @@ An optional second currency whose equivalent is shown next to totals.
 _Avoid_: Backed currency, secondary currency
 
 **Day's Rate**:
-The exchange rate on an Entry's Paid Date. It is filled in automatically and the user can override it.
+The exchange rate on an Entry's Paid Date. It is filled in automatically and the user can override it. The Entry keeps it as an exact decimal and converts with it, so the converted value never changes later (ADR 0017).
 _Avoid_: Current rate, today's rate
+
+**Stale rate**:
+A rate for another day than the one wanted, used because no rate source could be reached. It is marked as such, and the user can type a rate instead.
+_Avoid_: Old rate, fallback rate
+
+**Rate source**:
+Where rates are fetched from: fawazahmed0/exchange-api first, then Frankfurter. Fetched rates are cached on the phone.
+
+**Implied rate**:
+The rate an Exchange worked out to: what was received over what was sent.
 
 **Location-Based Currency**:
 Pre-selecting the currency of the country the user is in when they add an Entry. It can be turned off.

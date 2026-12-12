@@ -11,6 +11,6 @@ Home's three figures come from the type and the sum of an Entry's Legs, never fr
 ## Consequences
 
 - Money sent to External by a Transfer is not shown on Home: it is not spending, and Home has no line for it yet.
-- A Transfer needs both sides in one currency. Moving money between currencies is an Exchange, which comes later.
-- Home's figures count only the Default Currency, for the current calendar month by Paid Date, until Day's Rates exist (ADR 0004).
+- A Transfer needs both sides in one currency. Moving money between currencies is an Exchange (an Entry type of its own with two Legs, ADR 0017).
+- Home's figures cover the current calendar month by Paid Date, and convert other currencies to the Default Currency with each Entry's Day's Rate (ADR 0017). An Exchange is in none of them.
 - A Refund may exceed the Expense it is linked to. Nothing checks it yet.

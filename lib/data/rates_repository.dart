@@ -1,0 +1,95 @@
+import 'package:drift/drift.dart';
+
+import '../domain/calendar_day.dart';
+import '../domain/rate.dart';
+import 'database.dart';
+import 'rate_source.dart';
+
+/// A rate, and whether it is for another day than the one asked for.
+typedef RateLookup = ({Rate rate, bool stale});
+
+/// Rates by date: cached in the local database, fetched from the [RateSource]
+/// when missing, and still usable offline (ADR 0002, ADR 0017).
+class RatesRepository {
+  RatesRepository(this._db, this._source, this._clock);
+
+  final AppDatabase _db;
+  final RateSource _source;
+  final DateTime Function() _clock;
+
+  /// How many [to] one [from] bought on [day]. A day in the future counts as
+  /// today, and today's rate is the latest one. With no network, the cached
+  /// rate for the closest other day is returned with `stale` set. Null when
+  /// there is neither.
+  // shortcut: one direction per cached pair, never inverted from the other
+  // direction, until a missing pair is common enough to matter.
+  Future<RateLookup?> rate(String from, String to, CalendarDay day) async {
+    final today = CalendarDay.of(_clock());
+    final effective = day.toString().compareTo(today.toString()) > 0
+        ? today
+        : day;
+    final cached =
+        await (_db.select(_db.cachedRates)..where(
+              (r) =>
+                  r.base.equals(from) &
+                  r.quote.equals(to) &
+                  r.day.equals(effective.toString()),
+            ))
+            .getSingleOrNull();
+    if (cached != null) {
+      return (rate: Rate.tryParse(cached.rate)!, stale: false);
+    }
+    try {
+      final fetched = await _source.fetch(
+        base: from,
+        quote: to,
+        day: effective == today ? null : effective,
+      );
+      await _db
+          .into(_db.cachedRates)
+          .insertOnConflictUpdate(
+            CachedRatesCompanion.insert(
+              base: from,
+              quote: to,
+              day: effective.toString(),
+              rate: fetched.toString(),
+            ),
+          );
+      return (rate: fetched, stale: false);
+    } on RateUnavailableException {
+      final nearest = await _db
+          .customSelect(
+            'SELECT rate FROM cached_rates WHERE base = ? AND quote = ? '
+            'ORDER BY ABS(julianday(day) - julianday(?)) LIMIT 1',
+            variables: [
+              Variable.withString(from),
+              Variable.withString(to),
+              Variable.withString(effective.toString()),
+            ],
+            readsFrom: {_db.cachedRates},
+          )
+          .getSingleOrNull();
+      return nearest == null
+          ? null
+          : (rate: Rate.tryParse(nearest.read<String>('rate'))!, stale: true);
+    }
+  }
+
+  /// The latest rate, for the Display Currency (ADR 0004).
+  Future<RateLookup?> latest(String from, String to) =>
+      rate(from, to, CalendarDay.of(_clock()));
+
+  /// The Day's Rate to keep on an Entry in [from] paid on [day]: fetched, or
+  /// stale when only another day's was cached. Null when there is no rate and
+  /// the user has to type one.
+  Future<DayRate?> dayRate(String from, String to, CalendarDay day) async {
+    final lookup = await rate(from, to, day);
+    return lookup == null
+        ? null
+        : DayRate(
+            lookup.rate,
+            to,
+            lookup.stale ? RateKind.stale : RateKind.fetched,
+          );
+  }
+}

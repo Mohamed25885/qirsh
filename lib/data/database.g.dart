@@ -53,8 +53,25 @@ class $AppSettingsTable extends AppSettings
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _displayCurrencyMeta = const VerificationMeta(
+    'displayCurrency',
+  );
   @override
-  List<GeneratedColumn> get $columns => [id, hlc, deleted, defaultCurrency];
+  late final GeneratedColumn<String> displayCurrency = GeneratedColumn<String>(
+    'display_currency',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    hlc,
+    deleted,
+    defaultCurrency,
+    displayCurrency,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -97,6 +114,15 @@ class $AppSettingsTable extends AppSettings
     } else if (isInserting) {
       context.missing(_defaultCurrencyMeta);
     }
+    if (data.containsKey('display_currency')) {
+      context.handle(
+        _displayCurrencyMeta,
+        displayCurrency.isAcceptableOrUnknown(
+          data['display_currency']!,
+          _displayCurrencyMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -122,6 +148,10 @@ class $AppSettingsTable extends AppSettings
         DriftSqlType.string,
         data['${effectivePrefix}default_currency'],
       )!,
+      displayCurrency: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}display_currency'],
+      ),
     );
   }
 
@@ -136,11 +166,15 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
   final String hlc;
   final bool deleted;
   final String defaultCurrency;
+
+  /// The optional second currency shown next to totals at the latest rate.
+  final String? displayCurrency;
   const AppSetting({
     required this.id,
     required this.hlc,
     required this.deleted,
     required this.defaultCurrency,
+    this.displayCurrency,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -149,6 +183,9 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
     map['hlc'] = Variable<String>(hlc);
     map['deleted'] = Variable<bool>(deleted);
     map['default_currency'] = Variable<String>(defaultCurrency);
+    if (!nullToAbsent || displayCurrency != null) {
+      map['display_currency'] = Variable<String>(displayCurrency);
+    }
     return map;
   }
 
@@ -158,6 +195,9 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
       hlc: Value(hlc),
       deleted: Value(deleted),
       defaultCurrency: Value(defaultCurrency),
+      displayCurrency: displayCurrency == null && nullToAbsent
+          ? const Value.absent()
+          : Value(displayCurrency),
     );
   }
 
@@ -171,6 +211,7 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
       hlc: serializer.fromJson<String>(json['hlc']),
       deleted: serializer.fromJson<bool>(json['deleted']),
       defaultCurrency: serializer.fromJson<String>(json['defaultCurrency']),
+      displayCurrency: serializer.fromJson<String?>(json['displayCurrency']),
     );
   }
   @override
@@ -181,6 +222,7 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
       'hlc': serializer.toJson<String>(hlc),
       'deleted': serializer.toJson<bool>(deleted),
       'defaultCurrency': serializer.toJson<String>(defaultCurrency),
+      'displayCurrency': serializer.toJson<String?>(displayCurrency),
     };
   }
 
@@ -189,11 +231,15 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
     String? hlc,
     bool? deleted,
     String? defaultCurrency,
+    Value<String?> displayCurrency = const Value.absent(),
   }) => AppSetting(
     id: id ?? this.id,
     hlc: hlc ?? this.hlc,
     deleted: deleted ?? this.deleted,
     defaultCurrency: defaultCurrency ?? this.defaultCurrency,
+    displayCurrency: displayCurrency.present
+        ? displayCurrency.value
+        : this.displayCurrency,
   );
   AppSetting copyWithCompanion(AppSettingsCompanion data) {
     return AppSetting(
@@ -203,6 +249,9 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
       defaultCurrency: data.defaultCurrency.present
           ? data.defaultCurrency.value
           : this.defaultCurrency,
+      displayCurrency: data.displayCurrency.present
+          ? data.displayCurrency.value
+          : this.displayCurrency,
     );
   }
 
@@ -212,13 +261,15 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
           ..write('id: $id, ')
           ..write('hlc: $hlc, ')
           ..write('deleted: $deleted, ')
-          ..write('defaultCurrency: $defaultCurrency')
+          ..write('defaultCurrency: $defaultCurrency, ')
+          ..write('displayCurrency: $displayCurrency')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, hlc, deleted, defaultCurrency);
+  int get hashCode =>
+      Object.hash(id, hlc, deleted, defaultCurrency, displayCurrency);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -226,7 +277,8 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
           other.id == this.id &&
           other.hlc == this.hlc &&
           other.deleted == this.deleted &&
-          other.defaultCurrency == this.defaultCurrency);
+          other.defaultCurrency == this.defaultCurrency &&
+          other.displayCurrency == this.displayCurrency);
 }
 
 class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
@@ -234,12 +286,14 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
   final Value<String> hlc;
   final Value<bool> deleted;
   final Value<String> defaultCurrency;
+  final Value<String?> displayCurrency;
   final Value<int> rowid;
   const AppSettingsCompanion({
     this.id = const Value.absent(),
     this.hlc = const Value.absent(),
     this.deleted = const Value.absent(),
     this.defaultCurrency = const Value.absent(),
+    this.displayCurrency = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   AppSettingsCompanion.insert({
@@ -247,6 +301,7 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
     required String hlc,
     this.deleted = const Value.absent(),
     required String defaultCurrency,
+    this.displayCurrency = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        hlc = Value(hlc),
@@ -256,6 +311,7 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
     Expression<String>? hlc,
     Expression<bool>? deleted,
     Expression<String>? defaultCurrency,
+    Expression<String>? displayCurrency,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -263,6 +319,7 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
       if (hlc != null) 'hlc': hlc,
       if (deleted != null) 'deleted': deleted,
       if (defaultCurrency != null) 'default_currency': defaultCurrency,
+      if (displayCurrency != null) 'display_currency': displayCurrency,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -272,6 +329,7 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
     Value<String>? hlc,
     Value<bool>? deleted,
     Value<String>? defaultCurrency,
+    Value<String?>? displayCurrency,
     Value<int>? rowid,
   }) {
     return AppSettingsCompanion(
@@ -279,6 +337,7 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
       hlc: hlc ?? this.hlc,
       deleted: deleted ?? this.deleted,
       defaultCurrency: defaultCurrency ?? this.defaultCurrency,
+      displayCurrency: displayCurrency ?? this.displayCurrency,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -298,6 +357,9 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
     if (defaultCurrency.present) {
       map['default_currency'] = Variable<String>(defaultCurrency.value);
     }
+    if (displayCurrency.present) {
+      map['display_currency'] = Variable<String>(displayCurrency.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -311,6 +373,7 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
           ..write('hlc: $hlc, ')
           ..write('deleted: $deleted, ')
           ..write('defaultCurrency: $defaultCurrency, ')
+          ..write('displayCurrency: $displayCurrency, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -1759,6 +1822,37 @@ class $EntriesTable extends Entries with TableInfo<$EntriesTable, Entry> {
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _dayRateMeta = const VerificationMeta(
+    'dayRate',
+  );
+  @override
+  late final GeneratedColumn<String> dayRate = GeneratedColumn<String>(
+    'day_rate',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _dayRateToMeta = const VerificationMeta(
+    'dayRateTo',
+  );
+  @override
+  late final GeneratedColumn<String> dayRateTo = GeneratedColumn<String>(
+    'day_rate_to',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<RateKind?, String> dayRateKind =
+      GeneratedColumn<String>(
+        'day_rate_kind',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      ).withConverter<RateKind?>($EntriesTable.$converterdayRateKindn);
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -1768,6 +1862,9 @@ class $EntriesTable extends Entries with TableInfo<$EntriesTable, Entry> {
     categoryId,
     refundOfEntryId,
     paidDate,
+    dayRate,
+    dayRateTo,
+    dayRateKind,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1823,6 +1920,18 @@ class $EntriesTable extends Entries with TableInfo<$EntriesTable, Entry> {
     } else if (isInserting) {
       context.missing(_paidDateMeta);
     }
+    if (data.containsKey('day_rate')) {
+      context.handle(
+        _dayRateMeta,
+        dayRate.isAcceptableOrUnknown(data['day_rate']!, _dayRateMeta),
+      );
+    }
+    if (data.containsKey('day_rate_to')) {
+      context.handle(
+        _dayRateToMeta,
+        dayRateTo.isAcceptableOrUnknown(data['day_rate_to']!, _dayRateToMeta),
+      );
+    }
     return context;
   }
 
@@ -1862,6 +1971,20 @@ class $EntriesTable extends Entries with TableInfo<$EntriesTable, Entry> {
         DriftSqlType.string,
         data['${effectivePrefix}paid_date'],
       )!,
+      dayRate: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}day_rate'],
+      ),
+      dayRateTo: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}day_rate_to'],
+      ),
+      dayRateKind: $EntriesTable.$converterdayRateKindn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}day_rate_kind'],
+        ),
+      ),
     );
   }
 
@@ -1872,6 +1995,10 @@ class $EntriesTable extends Entries with TableInfo<$EntriesTable, Entry> {
 
   static JsonTypeConverter2<EntryType, String, String> $convertertype =
       const EnumNameConverter<EntryType>(EntryType.values);
+  static JsonTypeConverter2<RateKind, String, String> $converterdayRateKind =
+      const EnumNameConverter<RateKind>(RateKind.values);
+  static JsonTypeConverter2<RateKind?, String?, String?>
+  $converterdayRateKindn = JsonTypeConverter2.asNullable($converterdayRateKind);
 }
 
 class Entry extends DataClass implements Insertable<Entry> {
@@ -1887,6 +2014,14 @@ class Entry extends DataClass implements Insertable<Entry> {
   /// A [CalendarDay] as `yyyy-mm-dd`: the day money left or entered the
   /// Account.
   final String paidDate;
+
+  /// The Day's Rate (ADR 0004, ADR 0017): an exact decimal that converts this
+  /// Entry's currency into [dayRateTo], the Default Currency when it was
+  /// saved. Null for an Entry in the Default Currency. Never recomputed, so a
+  /// converted value doesn't change later.
+  final String? dayRate;
+  final String? dayRateTo;
+  final RateKind? dayRateKind;
   const Entry({
     required this.id,
     required this.hlc,
@@ -1895,6 +2030,9 @@ class Entry extends DataClass implements Insertable<Entry> {
     this.categoryId,
     this.refundOfEntryId,
     required this.paidDate,
+    this.dayRate,
+    this.dayRateTo,
+    this.dayRateKind,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1912,6 +2050,17 @@ class Entry extends DataClass implements Insertable<Entry> {
       map['refund_of_entry_id'] = Variable<String>(refundOfEntryId);
     }
     map['paid_date'] = Variable<String>(paidDate);
+    if (!nullToAbsent || dayRate != null) {
+      map['day_rate'] = Variable<String>(dayRate);
+    }
+    if (!nullToAbsent || dayRateTo != null) {
+      map['day_rate_to'] = Variable<String>(dayRateTo);
+    }
+    if (!nullToAbsent || dayRateKind != null) {
+      map['day_rate_kind'] = Variable<String>(
+        $EntriesTable.$converterdayRateKindn.toSql(dayRateKind),
+      );
+    }
     return map;
   }
 
@@ -1928,6 +2077,15 @@ class Entry extends DataClass implements Insertable<Entry> {
           ? const Value.absent()
           : Value(refundOfEntryId),
       paidDate: Value(paidDate),
+      dayRate: dayRate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(dayRate),
+      dayRateTo: dayRateTo == null && nullToAbsent
+          ? const Value.absent()
+          : Value(dayRateTo),
+      dayRateKind: dayRateKind == null && nullToAbsent
+          ? const Value.absent()
+          : Value(dayRateKind),
     );
   }
 
@@ -1946,6 +2104,11 @@ class Entry extends DataClass implements Insertable<Entry> {
       categoryId: serializer.fromJson<String?>(json['categoryId']),
       refundOfEntryId: serializer.fromJson<String?>(json['refundOfEntryId']),
       paidDate: serializer.fromJson<String>(json['paidDate']),
+      dayRate: serializer.fromJson<String?>(json['dayRate']),
+      dayRateTo: serializer.fromJson<String?>(json['dayRateTo']),
+      dayRateKind: $EntriesTable.$converterdayRateKindn.fromJson(
+        serializer.fromJson<String?>(json['dayRateKind']),
+      ),
     );
   }
   @override
@@ -1961,6 +2124,11 @@ class Entry extends DataClass implements Insertable<Entry> {
       'categoryId': serializer.toJson<String?>(categoryId),
       'refundOfEntryId': serializer.toJson<String?>(refundOfEntryId),
       'paidDate': serializer.toJson<String>(paidDate),
+      'dayRate': serializer.toJson<String?>(dayRate),
+      'dayRateTo': serializer.toJson<String?>(dayRateTo),
+      'dayRateKind': serializer.toJson<String?>(
+        $EntriesTable.$converterdayRateKindn.toJson(dayRateKind),
+      ),
     };
   }
 
@@ -1972,6 +2140,9 @@ class Entry extends DataClass implements Insertable<Entry> {
     Value<String?> categoryId = const Value.absent(),
     Value<String?> refundOfEntryId = const Value.absent(),
     String? paidDate,
+    Value<String?> dayRate = const Value.absent(),
+    Value<String?> dayRateTo = const Value.absent(),
+    Value<RateKind?> dayRateKind = const Value.absent(),
   }) => Entry(
     id: id ?? this.id,
     hlc: hlc ?? this.hlc,
@@ -1982,6 +2153,9 @@ class Entry extends DataClass implements Insertable<Entry> {
         ? refundOfEntryId.value
         : this.refundOfEntryId,
     paidDate: paidDate ?? this.paidDate,
+    dayRate: dayRate.present ? dayRate.value : this.dayRate,
+    dayRateTo: dayRateTo.present ? dayRateTo.value : this.dayRateTo,
+    dayRateKind: dayRateKind.present ? dayRateKind.value : this.dayRateKind,
   );
   Entry copyWithCompanion(EntriesCompanion data) {
     return Entry(
@@ -1996,6 +2170,11 @@ class Entry extends DataClass implements Insertable<Entry> {
           ? data.refundOfEntryId.value
           : this.refundOfEntryId,
       paidDate: data.paidDate.present ? data.paidDate.value : this.paidDate,
+      dayRate: data.dayRate.present ? data.dayRate.value : this.dayRate,
+      dayRateTo: data.dayRateTo.present ? data.dayRateTo.value : this.dayRateTo,
+      dayRateKind: data.dayRateKind.present
+          ? data.dayRateKind.value
+          : this.dayRateKind,
     );
   }
 
@@ -2008,7 +2187,10 @@ class Entry extends DataClass implements Insertable<Entry> {
           ..write('type: $type, ')
           ..write('categoryId: $categoryId, ')
           ..write('refundOfEntryId: $refundOfEntryId, ')
-          ..write('paidDate: $paidDate')
+          ..write('paidDate: $paidDate, ')
+          ..write('dayRate: $dayRate, ')
+          ..write('dayRateTo: $dayRateTo, ')
+          ..write('dayRateKind: $dayRateKind')
           ..write(')'))
         .toString();
   }
@@ -2022,6 +2204,9 @@ class Entry extends DataClass implements Insertable<Entry> {
     categoryId,
     refundOfEntryId,
     paidDate,
+    dayRate,
+    dayRateTo,
+    dayRateKind,
   );
   @override
   bool operator ==(Object other) =>
@@ -2033,7 +2218,10 @@ class Entry extends DataClass implements Insertable<Entry> {
           other.type == this.type &&
           other.categoryId == this.categoryId &&
           other.refundOfEntryId == this.refundOfEntryId &&
-          other.paidDate == this.paidDate);
+          other.paidDate == this.paidDate &&
+          other.dayRate == this.dayRate &&
+          other.dayRateTo == this.dayRateTo &&
+          other.dayRateKind == this.dayRateKind);
 }
 
 class EntriesCompanion extends UpdateCompanion<Entry> {
@@ -2044,6 +2232,9 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
   final Value<String?> categoryId;
   final Value<String?> refundOfEntryId;
   final Value<String> paidDate;
+  final Value<String?> dayRate;
+  final Value<String?> dayRateTo;
+  final Value<RateKind?> dayRateKind;
   final Value<int> rowid;
   const EntriesCompanion({
     this.id = const Value.absent(),
@@ -2053,6 +2244,9 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
     this.categoryId = const Value.absent(),
     this.refundOfEntryId = const Value.absent(),
     this.paidDate = const Value.absent(),
+    this.dayRate = const Value.absent(),
+    this.dayRateTo = const Value.absent(),
+    this.dayRateKind = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   EntriesCompanion.insert({
@@ -2063,6 +2257,9 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
     this.categoryId = const Value.absent(),
     this.refundOfEntryId = const Value.absent(),
     required String paidDate,
+    this.dayRate = const Value.absent(),
+    this.dayRateTo = const Value.absent(),
+    this.dayRateKind = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        hlc = Value(hlc),
@@ -2076,6 +2273,9 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
     Expression<String>? categoryId,
     Expression<String>? refundOfEntryId,
     Expression<String>? paidDate,
+    Expression<String>? dayRate,
+    Expression<String>? dayRateTo,
+    Expression<String>? dayRateKind,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -2086,6 +2286,9 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
       if (categoryId != null) 'category_id': categoryId,
       if (refundOfEntryId != null) 'refund_of_entry_id': refundOfEntryId,
       if (paidDate != null) 'paid_date': paidDate,
+      if (dayRate != null) 'day_rate': dayRate,
+      if (dayRateTo != null) 'day_rate_to': dayRateTo,
+      if (dayRateKind != null) 'day_rate_kind': dayRateKind,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -2098,6 +2301,9 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
     Value<String?>? categoryId,
     Value<String?>? refundOfEntryId,
     Value<String>? paidDate,
+    Value<String?>? dayRate,
+    Value<String?>? dayRateTo,
+    Value<RateKind?>? dayRateKind,
     Value<int>? rowid,
   }) {
     return EntriesCompanion(
@@ -2108,6 +2314,9 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
       categoryId: categoryId ?? this.categoryId,
       refundOfEntryId: refundOfEntryId ?? this.refundOfEntryId,
       paidDate: paidDate ?? this.paidDate,
+      dayRate: dayRate ?? this.dayRate,
+      dayRateTo: dayRateTo ?? this.dayRateTo,
+      dayRateKind: dayRateKind ?? this.dayRateKind,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -2138,6 +2347,17 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
     if (paidDate.present) {
       map['paid_date'] = Variable<String>(paidDate.value);
     }
+    if (dayRate.present) {
+      map['day_rate'] = Variable<String>(dayRate.value);
+    }
+    if (dayRateTo.present) {
+      map['day_rate_to'] = Variable<String>(dayRateTo.value);
+    }
+    if (dayRateKind.present) {
+      map['day_rate_kind'] = Variable<String>(
+        $EntriesTable.$converterdayRateKindn.toSql(dayRateKind.value),
+      );
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -2154,6 +2374,9 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
           ..write('categoryId: $categoryId, ')
           ..write('refundOfEntryId: $refundOfEntryId, ')
           ..write('paidDate: $paidDate, ')
+          ..write('dayRate: $dayRate, ')
+          ..write('dayRateTo: $dayRateTo, ')
+          ..write('dayRateKind: $dayRateKind, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -2527,6 +2750,318 @@ class LegsCompanion extends UpdateCompanion<Leg> {
   }
 }
 
+class $CachedRatesTable extends CachedRates
+    with TableInfo<$CachedRatesTable, CachedRate> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CachedRatesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _baseMeta = const VerificationMeta('base');
+  @override
+  late final GeneratedColumn<String> base = GeneratedColumn<String>(
+    'base',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _quoteMeta = const VerificationMeta('quote');
+  @override
+  late final GeneratedColumn<String> quote = GeneratedColumn<String>(
+    'quote',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dayMeta = const VerificationMeta('day');
+  @override
+  late final GeneratedColumn<String> day = GeneratedColumn<String>(
+    'day',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _rateMeta = const VerificationMeta('rate');
+  @override
+  late final GeneratedColumn<String> rate = GeneratedColumn<String>(
+    'rate',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [base, quote, day, rate];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'cached_rates';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<CachedRate> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('base')) {
+      context.handle(
+        _baseMeta,
+        base.isAcceptableOrUnknown(data['base']!, _baseMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_baseMeta);
+    }
+    if (data.containsKey('quote')) {
+      context.handle(
+        _quoteMeta,
+        quote.isAcceptableOrUnknown(data['quote']!, _quoteMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_quoteMeta);
+    }
+    if (data.containsKey('day')) {
+      context.handle(
+        _dayMeta,
+        day.isAcceptableOrUnknown(data['day']!, _dayMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dayMeta);
+    }
+    if (data.containsKey('rate')) {
+      context.handle(
+        _rateMeta,
+        rate.isAcceptableOrUnknown(data['rate']!, _rateMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_rateMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {base, quote, day};
+  @override
+  CachedRate map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CachedRate(
+      base: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}base'],
+      )!,
+      quote: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}quote'],
+      )!,
+      day: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}day'],
+      )!,
+      rate: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}rate'],
+      )!,
+    );
+  }
+
+  @override
+  $CachedRatesTable createAlias(String alias) {
+    return $CachedRatesTable(attachedDatabase, alias);
+  }
+}
+
+class CachedRate extends DataClass implements Insertable<CachedRate> {
+  final String base;
+  final String quote;
+
+  /// The calendar day the rate is for, as `yyyy-mm-dd`. The latest rate is
+  /// kept under the day it was fetched.
+  final String day;
+
+  /// An exact decimal.
+  final String rate;
+  const CachedRate({
+    required this.base,
+    required this.quote,
+    required this.day,
+    required this.rate,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['base'] = Variable<String>(base);
+    map['quote'] = Variable<String>(quote);
+    map['day'] = Variable<String>(day);
+    map['rate'] = Variable<String>(rate);
+    return map;
+  }
+
+  CachedRatesCompanion toCompanion(bool nullToAbsent) {
+    return CachedRatesCompanion(
+      base: Value(base),
+      quote: Value(quote),
+      day: Value(day),
+      rate: Value(rate),
+    );
+  }
+
+  factory CachedRate.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CachedRate(
+      base: serializer.fromJson<String>(json['base']),
+      quote: serializer.fromJson<String>(json['quote']),
+      day: serializer.fromJson<String>(json['day']),
+      rate: serializer.fromJson<String>(json['rate']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'base': serializer.toJson<String>(base),
+      'quote': serializer.toJson<String>(quote),
+      'day': serializer.toJson<String>(day),
+      'rate': serializer.toJson<String>(rate),
+    };
+  }
+
+  CachedRate copyWith({
+    String? base,
+    String? quote,
+    String? day,
+    String? rate,
+  }) => CachedRate(
+    base: base ?? this.base,
+    quote: quote ?? this.quote,
+    day: day ?? this.day,
+    rate: rate ?? this.rate,
+  );
+  CachedRate copyWithCompanion(CachedRatesCompanion data) {
+    return CachedRate(
+      base: data.base.present ? data.base.value : this.base,
+      quote: data.quote.present ? data.quote.value : this.quote,
+      day: data.day.present ? data.day.value : this.day,
+      rate: data.rate.present ? data.rate.value : this.rate,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CachedRate(')
+          ..write('base: $base, ')
+          ..write('quote: $quote, ')
+          ..write('day: $day, ')
+          ..write('rate: $rate')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(base, quote, day, rate);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CachedRate &&
+          other.base == this.base &&
+          other.quote == this.quote &&
+          other.day == this.day &&
+          other.rate == this.rate);
+}
+
+class CachedRatesCompanion extends UpdateCompanion<CachedRate> {
+  final Value<String> base;
+  final Value<String> quote;
+  final Value<String> day;
+  final Value<String> rate;
+  final Value<int> rowid;
+  const CachedRatesCompanion({
+    this.base = const Value.absent(),
+    this.quote = const Value.absent(),
+    this.day = const Value.absent(),
+    this.rate = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  CachedRatesCompanion.insert({
+    required String base,
+    required String quote,
+    required String day,
+    required String rate,
+    this.rowid = const Value.absent(),
+  }) : base = Value(base),
+       quote = Value(quote),
+       day = Value(day),
+       rate = Value(rate);
+  static Insertable<CachedRate> custom({
+    Expression<String>? base,
+    Expression<String>? quote,
+    Expression<String>? day,
+    Expression<String>? rate,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (base != null) 'base': base,
+      if (quote != null) 'quote': quote,
+      if (day != null) 'day': day,
+      if (rate != null) 'rate': rate,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  CachedRatesCompanion copyWith({
+    Value<String>? base,
+    Value<String>? quote,
+    Value<String>? day,
+    Value<String>? rate,
+    Value<int>? rowid,
+  }) {
+    return CachedRatesCompanion(
+      base: base ?? this.base,
+      quote: quote ?? this.quote,
+      day: day ?? this.day,
+      rate: rate ?? this.rate,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (base.present) {
+      map['base'] = Variable<String>(base.value);
+    }
+    if (quote.present) {
+      map['quote'] = Variable<String>(quote.value);
+    }
+    if (day.present) {
+      map['day'] = Variable<String>(day.value);
+    }
+    if (rate.present) {
+      map['rate'] = Variable<String>(rate.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CachedRatesCompanion(')
+          ..write('base: $base, ')
+          ..write('quote: $quote, ')
+          ..write('day: $day, ')
+          ..write('rate: $rate, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -2536,6 +3071,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $CategoriesTable categories = $CategoriesTable(this);
   late final $EntriesTable entries = $EntriesTable(this);
   late final $LegsTable legs = $LegsTable(this);
+  late final $CachedRatesTable cachedRates = $CachedRatesTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -2547,6 +3083,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     categories,
     entries,
     legs,
+    cachedRates,
   ];
 }
 
@@ -2556,6 +3093,7 @@ typedef $$AppSettingsTableCreateCompanionBuilder =
       required String hlc,
       Value<bool> deleted,
       required String defaultCurrency,
+      Value<String?> displayCurrency,
       Value<int> rowid,
     });
 typedef $$AppSettingsTableUpdateCompanionBuilder =
@@ -2564,6 +3102,7 @@ typedef $$AppSettingsTableUpdateCompanionBuilder =
       Value<String> hlc,
       Value<bool> deleted,
       Value<String> defaultCurrency,
+      Value<String?> displayCurrency,
       Value<int> rowid,
     });
 
@@ -2593,6 +3132,11 @@ class $$AppSettingsTableFilterComposer
 
   ColumnFilters<String> get defaultCurrency => $composableBuilder(
     column: $table.defaultCurrency,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get displayCurrency => $composableBuilder(
+    column: $table.displayCurrency,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -2625,6 +3169,11 @@ class $$AppSettingsTableOrderingComposer
     column: $table.defaultCurrency,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get displayCurrency => $composableBuilder(
+    column: $table.displayCurrency,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$AppSettingsTableAnnotationComposer
@@ -2647,6 +3196,11 @@ class $$AppSettingsTableAnnotationComposer
 
   GeneratedColumn<String> get defaultCurrency => $composableBuilder(
     column: $table.defaultCurrency,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get displayCurrency => $composableBuilder(
+    column: $table.displayCurrency,
     builder: (column) => column,
   );
 }
@@ -2686,12 +3240,14 @@ class $$AppSettingsTableTableManager
                 Value<String> hlc = const Value.absent(),
                 Value<bool> deleted = const Value.absent(),
                 Value<String> defaultCurrency = const Value.absent(),
+                Value<String?> displayCurrency = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => AppSettingsCompanion(
                 id: id,
                 hlc: hlc,
                 deleted: deleted,
                 defaultCurrency: defaultCurrency,
+                displayCurrency: displayCurrency,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -2700,12 +3256,14 @@ class $$AppSettingsTableTableManager
                 required String hlc,
                 Value<bool> deleted = const Value.absent(),
                 required String defaultCurrency,
+                Value<String?> displayCurrency = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => AppSettingsCompanion.insert(
                 id: id,
                 hlc: hlc,
                 deleted: deleted,
                 defaultCurrency: defaultCurrency,
+                displayCurrency: displayCurrency,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -3854,6 +4412,9 @@ typedef $$EntriesTableCreateCompanionBuilder = EntriesCompanion Function({
   Value<String?> categoryId,
   Value<String?> refundOfEntryId,
   required String paidDate,
+  Value<String?> dayRate,
+  Value<String?> dayRateTo,
+  Value<RateKind?> dayRateKind,
   Value<int> rowid,
 });
 typedef $$EntriesTableUpdateCompanionBuilder = EntriesCompanion Function({
@@ -3864,6 +4425,9 @@ typedef $$EntriesTableUpdateCompanionBuilder = EntriesCompanion Function({
   Value<String?> categoryId,
   Value<String?> refundOfEntryId,
   Value<String> paidDate,
+  Value<String?> dayRate,
+  Value<String?> dayRateTo,
+  Value<RateKind?> dayRateKind,
   Value<int> rowid,
 });
 
@@ -3959,6 +4523,22 @@ class $$EntriesTableFilterComposer
     column: $table.paidDate,
     builder: (column) => ColumnFilters(column),
   );
+
+  ColumnFilters<String> get dayRate => $composableBuilder(
+    column: $table.dayRate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get dayRateTo => $composableBuilder(
+    column: $table.dayRateTo,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<RateKind?, RateKind, String> get dayRateKind =>
+      $composableBuilder(
+        column: $table.dayRateKind,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
 
   $$CategoriesTableFilterComposer get categoryId {
     final $$CategoriesTableFilterComposer composer = $composerBuilder(
@@ -4066,6 +4646,21 @@ class $$EntriesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get dayRate => $composableBuilder(
+    column: $table.dayRate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get dayRateTo => $composableBuilder(
+    column: $table.dayRateTo,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get dayRateKind => $composableBuilder(
+    column: $table.dayRateKind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$CategoriesTableOrderingComposer get categoryId {
     final $$CategoriesTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -4136,6 +4731,18 @@ class $$EntriesTableAnnotationComposer
 
   GeneratedColumn<String> get paidDate =>
       $composableBuilder(column: $table.paidDate, builder: (column) => column);
+
+  GeneratedColumn<String> get dayRate =>
+      $composableBuilder(column: $table.dayRate, builder: (column) => column);
+
+  GeneratedColumn<String> get dayRateTo =>
+      $composableBuilder(column: $table.dayRateTo, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<RateKind?, String> get dayRateKind =>
+      $composableBuilder(
+        column: $table.dayRateKind,
+        builder: (column) => column,
+      );
 
   $$CategoriesTableAnnotationComposer get categoryId {
     final $$CategoriesTableAnnotationComposer composer = $composerBuilder(
@@ -4248,6 +4855,9 @@ class $$EntriesTableTableManager
                 Value<String?> categoryId = const Value.absent(),
                 Value<String?> refundOfEntryId = const Value.absent(),
                 Value<String> paidDate = const Value.absent(),
+                Value<String?> dayRate = const Value.absent(),
+                Value<String?> dayRateTo = const Value.absent(),
+                Value<RateKind?> dayRateKind = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => EntriesCompanion(
                 id: id,
@@ -4257,6 +4867,9 @@ class $$EntriesTableTableManager
                 categoryId: categoryId,
                 refundOfEntryId: refundOfEntryId,
                 paidDate: paidDate,
+                dayRate: dayRate,
+                dayRateTo: dayRateTo,
+                dayRateKind: dayRateKind,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -4268,6 +4881,9 @@ class $$EntriesTableTableManager
                 Value<String?> categoryId = const Value.absent(),
                 Value<String?> refundOfEntryId = const Value.absent(),
                 required String paidDate,
+                Value<String?> dayRate = const Value.absent(),
+                Value<String?> dayRateTo = const Value.absent(),
+                Value<RateKind?> dayRateKind = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => EntriesCompanion.insert(
                 id: id,
@@ -4277,6 +4893,9 @@ class $$EntriesTableTableManager
                 categoryId: categoryId,
                 refundOfEntryId: refundOfEntryId,
                 paidDate: paidDate,
+                dayRate: dayRate,
+                dayRateTo: dayRateTo,
+                dayRateKind: dayRateKind,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -4778,6 +5397,196 @@ typedef $$LegsTableProcessedTableManager =
       Leg,
       PrefetchHooks Function({bool entryId, bool accountId})
     >;
+typedef $$CachedRatesTableCreateCompanionBuilder =
+    CachedRatesCompanion Function({
+      required String base,
+      required String quote,
+      required String day,
+      required String rate,
+      Value<int> rowid,
+    });
+typedef $$CachedRatesTableUpdateCompanionBuilder =
+    CachedRatesCompanion Function({
+      Value<String> base,
+      Value<String> quote,
+      Value<String> day,
+      Value<String> rate,
+      Value<int> rowid,
+    });
+
+class $$CachedRatesTableFilterComposer
+    extends Composer<_$AppDatabase, $CachedRatesTable> {
+  $$CachedRatesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get base => $composableBuilder(
+    column: $table.base,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get quote => $composableBuilder(
+    column: $table.quote,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get day => $composableBuilder(
+    column: $table.day,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get rate => $composableBuilder(
+    column: $table.rate,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$CachedRatesTableOrderingComposer
+    extends Composer<_$AppDatabase, $CachedRatesTable> {
+  $$CachedRatesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get base => $composableBuilder(
+    column: $table.base,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get quote => $composableBuilder(
+    column: $table.quote,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get day => $composableBuilder(
+    column: $table.day,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get rate => $composableBuilder(
+    column: $table.rate,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$CachedRatesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $CachedRatesTable> {
+  $$CachedRatesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get base =>
+      $composableBuilder(column: $table.base, builder: (column) => column);
+
+  GeneratedColumn<String> get quote =>
+      $composableBuilder(column: $table.quote, builder: (column) => column);
+
+  GeneratedColumn<String> get day =>
+      $composableBuilder(column: $table.day, builder: (column) => column);
+
+  GeneratedColumn<String> get rate =>
+      $composableBuilder(column: $table.rate, builder: (column) => column);
+}
+
+class $$CachedRatesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $CachedRatesTable,
+          CachedRate,
+          $$CachedRatesTableFilterComposer,
+          $$CachedRatesTableOrderingComposer,
+          $$CachedRatesTableAnnotationComposer,
+          $$CachedRatesTableCreateCompanionBuilder,
+          $$CachedRatesTableUpdateCompanionBuilder,
+          (
+            CachedRate,
+            BaseReferences<_$AppDatabase, $CachedRatesTable, CachedRate>,
+          ),
+          CachedRate,
+          PrefetchHooks Function()
+        > {
+  $$CachedRatesTableTableManager(_$AppDatabase db, $CachedRatesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$CachedRatesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$CachedRatesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$CachedRatesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> base = const Value.absent(),
+                Value<String> quote = const Value.absent(),
+                Value<String> day = const Value.absent(),
+                Value<String> rate = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => CachedRatesCompanion(
+                base: base,
+                quote: quote,
+                day: day,
+                rate: rate,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String base,
+                required String quote,
+                required String day,
+                required String rate,
+                Value<int> rowid = const Value.absent(),
+              }) => CachedRatesCompanion.insert(
+                base: base,
+                quote: quote,
+                day: day,
+                rate: rate,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$CachedRatesTable, CachedRate>(table),
+                  BaseReferences<_$AppDatabase, $CachedRatesTable, CachedRate>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$CachedRatesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $CachedRatesTable,
+      CachedRate,
+      $$CachedRatesTableFilterComposer,
+      $$CachedRatesTableOrderingComposer,
+      $$CachedRatesTableAnnotationComposer,
+      $$CachedRatesTableCreateCompanionBuilder,
+      $$CachedRatesTableUpdateCompanionBuilder,
+      (
+        CachedRate,
+        BaseReferences<_$AppDatabase, $CachedRatesTable, CachedRate>,
+      ),
+      CachedRate,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -4793,4 +5602,6 @@ class $AppDatabaseManager {
   $$EntriesTableTableManager get entries =>
       $$EntriesTableTableManager(_db, _db.entries);
   $$LegsTableTableManager get legs => $$LegsTableTableManager(_db, _db.legs);
+  $$CachedRatesTableTableManager get cachedRates =>
+      $$CachedRatesTableTableManager(_db, _db.cachedRates);
 }

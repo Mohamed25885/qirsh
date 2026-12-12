@@ -3,6 +3,9 @@ import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qirsh/data/database.dart';
 import 'package:qirsh/data/providers.dart';
+import 'package:qirsh/data/rate_source.dart';
+import 'package:qirsh/domain/calendar_day.dart';
+import 'package:qirsh/domain/rate.dart';
 
 const testKey =
     '00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff';
@@ -13,10 +16,32 @@ class FakeClock {
   DateTime call() => now;
 }
 
+/// A rate source that answers from a table, or is offline. Tests never touch
+/// the network.
+class FakeRateSource implements RateSource {
+  /// `'USD>EGP': '54.2'`.
+  final rates = <String, String>{};
+  bool offline = false;
+  final calls = <String>[];
+
+  @override
+  Future<Rate> fetch({
+    required String base,
+    required String quote,
+    CalendarDay? day,
+  }) async {
+    calls.add('$base>$quote@${day ?? 'latest'}');
+    final text = rates['$base>$quote'];
+    if (offline || text == null) throw const RateUnavailableException();
+    return Rate.tryParse(text)!;
+  }
+}
+
 /// The real providers and repositories on an in-memory encrypted database.
 /// [overrides] swap in extra fakes, such as a counting repository.
 ProviderContainer makeContainer({
   FakeClock? clock,
+  FakeRateSource? rates,
   List<Override> overrides = const [],
 }) {
   final db = AppDatabase.encrypted(key: testKey);
@@ -25,6 +50,7 @@ ProviderContainer makeContainer({
       databaseProvider.overrideWithValue(db),
       clockProvider.overrideWithValue((clock ?? FakeClock()).call),
       hlcNodeProvider.overrideWithValue('test-node'),
+      rateSourceProvider.overrideWithValue(rates ?? FakeRateSource()),
       ...overrides,
     ],
   );
