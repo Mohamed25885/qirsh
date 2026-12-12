@@ -9,3 +9,10 @@ Legs (ADR 0005) are not records of their own. They have a UUID, but no HLC stamp
 - Creating a Cash Wallet that already exists does nothing, so it is safe to call whenever a currency is first used.
 - Changing a stable name (such as `cash-wallet/EGP`) or the namespace would split records across devices, so they are fixed for good.
 - A Paid Date is stored as `yyyy-mm-dd` text: a calendar day, not an instant, so it doesn't shift with time zones.
+
+## Formats
+
+These are stored on every phone and compared across phones, so they are fixed:
+
+- **Qirsh UUID v5 namespace:** `2d7e8c34-c7f5-4e4c-af60-909a81bf70cd`. A stable id is `uuidv5(namespace, name)`; for example `category/food` is `385f3b6f-70c9-536a-8bd7-f2f08701d45f`.
+- **HLC stamp text:** `<UTC time, ISO 8601 with milliseconds>-<counter, 4 lowercase hex digits>-<node id>`, for example `2026-12-12T09:00:00.000Z-0001-<node>`. The node id is the phone's own UUID, kept with the database key (ADR 0008). Stamps are compared as plain text: the fixed-width time and counter make text order the same as time order, and the node id breaks ties between phones. The seed stamp for built-in records is `1970-01-01T00:00:00.000Z-0000-seed`.

@@ -6,3 +6,4 @@ The app has four layers: `domain/` (pure Dart, no Flutter or database imports: M
 
 - `domain/` must never import Flutter, drift or Riverpod.
 - Riverpod is new to the user, so code should favour the plain, documented Riverpod patterns over clever ones.
+- The repository providers, and the shared database, clock and HLC providers, live together in `data/providers.dart`. Each feature keeps only its own providers (the live queries its screens watch) in its folder.
