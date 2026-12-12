@@ -25,9 +25,8 @@ final class Money {
     if (decimals == null) return null;
     final normalised = input.trim().replaceAllMapped(
       RegExp('[٠-٩٫,]'),
-      (m) => m[0] == '٫' || m[0] == ','
-          ? '.'
-          : '${m[0]!.codeUnitAt(0) - 0x0660}',
+      (m) =>
+          m[0] == '٫' || m[0] == ',' ? '.' : '${m[0]!.codeUnitAt(0) - 0x0660}',
     );
     final match = RegExp(r'^(\d+)(?:\.(\d*))?$').firstMatch(normalised);
     if (match == null) return null;

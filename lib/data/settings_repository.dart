@@ -17,9 +17,9 @@ class SettingsRepository {
   static final _id = stableId('settings');
 
   /// The user's settings, or null until onboarding is finished.
-  Stream<AppSetting?> watch() => (_db.select(_db.appSettings)
-        ..where((s) => s.id.equals(_id) & s.deleted.not()))
-      .watchSingleOrNull();
+  Stream<AppSetting?> watch() => (_db.select(
+    _db.appSettings,
+  )..where((s) => s.id.equals(_id) & s.deleted.not())).watchSingleOrNull();
 
   /// Saves the first-launch choices and creates the Cash Wallet in
   /// [defaultCurrency].
@@ -35,7 +35,9 @@ class SettingsRepository {
     }
     await _db.transaction(() async {
       await _accounts.ensureCashWallet(defaultCurrency);
-      await _db.into(_db.appSettings).insertOnConflictUpdate(
+      await _db
+          .into(_db.appSettings)
+          .insertOnConflictUpdate(
             AppSettingsCompanion.insert(
               id: _id,
               hlc: _hlc.tick().toString(),

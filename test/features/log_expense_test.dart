@@ -1,4 +1,3 @@
-import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qirsh/data/database.dart';
@@ -25,13 +24,14 @@ void main() {
     foodId = (await latest(c, categoriesProvider.future)).first.id;
   });
 
-  Future<String> logExpense(int minorUnits) =>
-      c.read(entriesRepositoryProvider).logExpense(
-            accountId: walletId,
-            amount: Money(minorUnits, 'EGP'),
-            categoryId: foodId,
-            paidDate: DateTime(2026, 12, 12),
-          );
+  Future<String> logExpense(int minorUnits) => c
+      .read(entriesRepositoryProvider)
+      .logExpense(
+        accountId: walletId,
+        amount: Money(minorUnits, 'EGP'),
+        categoryId: foodId,
+        paidDate: DateTime(2026, 12, 12),
+      );
 
   Future<Money> walletBalance() async =>
       (await latest(c, balancesProvider.future)).single.balance;
@@ -62,8 +62,7 @@ void main() {
         (id: r.id, hlc: r.hlc),
       for (final r in await db.select(db.categories).get())
         (id: r.id, hlc: r.hlc),
-      for (final r in await db.select(db.entries).get())
-        (id: r.id, hlc: r.hlc),
+      for (final r in await db.select(db.entries).get()) (id: r.id, hlc: r.hlc),
     ];
     for (final r in rows) {
       expect(r.id, matches(uuid));
@@ -75,19 +74,21 @@ void main() {
     expect((await db.select(db.legs).get()).single.id, matches(uuid));
   });
 
-  test('deleting an Expense restores the balance and leaves a delete marker',
-      () async {
-    final id = await logExpense(1250);
-    clock.now = DateTime.utc(2026, 12, 13, 8);
+  test(
+    'deleting an Expense restores the balance and leaves a delete marker',
+    () async {
+      final id = await logExpense(1250);
+      clock.now = DateTime.utc(2026, 12, 13, 8);
 
-    await c.read(entriesRepositoryProvider).delete(id);
+      await c.read(entriesRepositoryProvider).delete(id);
 
-    expect(await walletBalance(), Money(0, 'EGP'));
-    final db = c.read(databaseProvider);
-    final Entry row = await (db.select(
-      db.entries,
-    )..where((e) => e.id.equals(id))).getSingle();
-    expect(row.deleted, isTrue);
-    expect(row.hlc, startsWith('2026-12-13T08:00:00.000Z-'));
-  });
+      expect(await walletBalance(), Money(0, 'EGP'));
+      final db = c.read(databaseProvider);
+      final Entry row = await (db.select(
+        db.entries,
+      )..where((e) => e.id.equals(id))).getSingle();
+      expect(row.deleted, isTrue);
+      expect(row.hlc, startsWith('2026-12-13T08:00:00.000Z-'));
+    },
+  );
 }

@@ -21,10 +21,8 @@ final hlcNodeProvider = Provider<String>(
 final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
 
 final hlcClockProvider = Provider(
-  (ref) => HlcClock(
-    node: ref.watch(hlcNodeProvider),
-    now: ref.watch(clockProvider),
-  ),
+  (ref) =>
+      HlcClock(node: ref.watch(hlcNodeProvider), now: ref.watch(clockProvider)),
 );
 
 final accountsRepositoryProvider = Provider(

@@ -22,8 +22,7 @@ final class Hlc {
 // across a restart could reuse old times; seed it from the newest stored stamp
 // when Merge Import lands.
 class HlcClock {
-  HlcClock({required this.node, required DateTime Function() now})
-    : _now = now;
+  HlcClock({required this.node, required this._now});
 
   final String node;
   final DateTime Function() _now;

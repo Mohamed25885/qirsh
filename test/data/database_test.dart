@@ -1,6 +1,5 @@
 import 'dart:io';
 
-import 'package:drift/drift.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qirsh/data/database.dart';
 import 'package:sqlite3/sqlite3.dart';
@@ -33,13 +32,17 @@ void main() {
     expect(String.fromCharCodes(bytes).contains('my salary'), isFalse);
 
     final plain = sqlite3.open(file.path);
-    expect(() => plain.select('SELECT * FROM sqlite_master'),
-        throwsA(isA<SqliteException>()));
+    expect(
+      () => plain.select('SELECT * FROM sqlite_master'),
+      throwsA(isA<SqliteException>()),
+    );
     plain.close();
 
     final wrongKey = AppDatabase.encrypted(key: _otherKey, file: file);
     await expectLater(
-        wrongKey.customSelect('SELECT * FROM secret').get(), throwsA(anything));
+      wrongKey.customSelect('SELECT * FROM secret').get(),
+      throwsA(anything),
+    );
     await wrongKey.close();
   });
 

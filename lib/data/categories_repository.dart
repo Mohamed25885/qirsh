@@ -10,14 +10,12 @@ class CategoriesRepository {
 
   /// Every Category, built-in ones first in their seeded order.
   Stream<List<Category>> watchAll() =>
-      (_db.select(_db.categories)..where((c) => c.deleted.not()))
-          .watch()
-          .map(
-            (all) => all
-              ..sort(
-                (a, b) => builtInCategories
-                    .indexOf(a.builtIn ?? '')
-                    .compareTo(builtInCategories.indexOf(b.builtIn ?? '')),
-              ),
-          );
+      (_db.select(_db.categories)..where((c) => c.deleted.not())).watch().map(
+        (all) => all
+          ..sort(
+            (a, b) => builtInCategories
+                .indexOf(a.builtIn ?? '')
+                .compareTo(builtInCategories.indexOf(b.builtIn ?? '')),
+          ),
+      );
 }

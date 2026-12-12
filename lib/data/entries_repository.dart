@@ -25,7 +25,9 @@ class EntriesRepository {
     const uuid = Uuid();
     final id = uuid.v4();
     await _db.transaction(() async {
-      await _db.into(_db.entries).insert(
+      await _db
+          .into(_db.entries)
+          .insert(
             EntriesCompanion.insert(
               id: id,
               hlc: _hlc.tick().toString(),
@@ -34,7 +36,9 @@ class EntriesRepository {
               paidDate: _day(paidDate),
             ),
           );
-      await _db.into(_db.legs).insert(
+      await _db
+          .into(_db.legs)
+          .insert(
             LegsCompanion.insert(
               id: uuid.v4(),
               entryId: id,

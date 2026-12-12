@@ -19,16 +19,17 @@ class AccountsRepository {
       stableId('cash-wallet/$currency');
 
   /// Creates the Cash Wallet for [currency] unless it already exists.
-  Future<void> ensureCashWallet(String currency) =>
-      _db.into(_db.accounts).insert(
-            AccountsCompanion.insert(
-              id: cashWalletId(currency),
-              hlc: _hlc.tick().toString(),
-              type: AccountType.cashWallet,
-              currency: currency,
-            ),
-            mode: InsertMode.insertOrIgnore,
-          );
+  Future<void> ensureCashWallet(String currency) => _db
+      .into(_db.accounts)
+      .insert(
+        AccountsCompanion.insert(
+          id: cashWalletId(currency),
+          hlc: _hlc.tick().toString(),
+          type: AccountType.cashWallet,
+          currency: currency,
+        ),
+        mode: InsertMode.insertOrIgnore,
+      );
 
   /// Every Account with its balance, updating live. A balance is the sum of
   /// the legs of Entries that aren't deleted (ADR 0005).
@@ -44,7 +45,10 @@ class AccountsRepository {
         (row) => (
           id: row.read<String>('id'),
           type: AccountType.values.byName(row.read<String>('type')),
-          balance: Money(row.read<int>('balance'), row.read<String>('currency')),
+          balance: Money(
+            row.read<int>('balance'),
+            row.read<String>('currency'),
+          ),
         ),
       )
       .watch();
