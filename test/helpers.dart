@@ -14,13 +14,18 @@ class FakeClock {
 }
 
 /// The real providers and repositories on an in-memory encrypted database.
-ProviderContainer makeContainer({FakeClock? clock}) {
+/// [overrides] swap in extra fakes, such as a counting repository.
+ProviderContainer makeContainer({
+  FakeClock? clock,
+  List<Override> overrides = const [],
+}) {
   final db = AppDatabase.encrypted(key: testKey);
   final container = ProviderContainer(
     overrides: [
       databaseProvider.overrideWithValue(db),
       clockProvider.overrideWithValue((clock ?? FakeClock()).call),
       hlcNodeProvider.overrideWithValue('test-node'),
+      ...overrides,
     ],
   );
   addTearDown(() async {

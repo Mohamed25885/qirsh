@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/save_or_show_error.dart';
 import '../../data/database.dart';
 import '../../data/providers.dart';
 import '../../domain/calendar_day.dart';
@@ -37,24 +38,23 @@ class _LogExpenseScreenState extends ConsumerState<LogExpenseScreen> {
     // the disabled button is drawn.
     if (_saving || !_form.currentState!.validate()) return;
     setState(() => _saving = true);
-    try {
-      await ref
+    final saved = await saveOrShowError(
+      context,
+      () => ref
           .read(entriesRepositoryProvider)
           .logExpense(
             accountId: widget.account.id,
             amount: Money.tryParse(_amount.text, widget.account.currency)!,
             categoryId: _categoryId!,
             paidDate: CalendarDay.of(_paidDate),
-          );
-    } catch (error) {
-      debugPrint('Logging an Expense failed: $error');
-      if (!mounted) return;
+          ),
+    );
+    if (!mounted) return;
+    if (saved) {
+      Navigator.of(context).pop();
+    } else {
       setState(() => _saving = false);
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(context.tr('saveFailed'))));
-      return;
     }
-    if (mounted) Navigator.of(context).pop();
   }
 
   Future<void> _pickDate() async {

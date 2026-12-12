@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/languages.dart';
+import '../../core/save_or_show_error.dart';
 import '../../data/providers.dart';
 import '../../domain/money.dart';
 
@@ -20,21 +21,19 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   bool _saving = false;
 
   Future<void> _start() async {
+    // Checked here as well as on the button: a second tap can arrive before
+    // the disabled button is drawn.
+    if (_saving) return;
     setState(() => _saving = true);
-    try {
+    // On success the app switches to Home on its own.
+    final saved = await saveOrShowError(context, () async {
       // Keeps the language shown now, even if it was only the phone's.
       await context.setLocale(context.locale);
       await ref
           .read(settingsRepositoryProvider)
           .completeOnboarding(defaultCurrency: _currency!);
-      // On success the app switches to Home on its own.
-    } catch (error) {
-      debugPrint('Onboarding failed: $error');
-      if (!mounted) return;
-      setState(() => _saving = false);
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(context.tr('saveFailed'))));
-    }
+    });
+    if (!saved && mounted) setState(() => _saving = false);
   }
 
   Future<void> _pickCurrency() async {
