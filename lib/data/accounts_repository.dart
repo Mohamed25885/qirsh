@@ -7,6 +7,13 @@ import '../domain/money.dart';
 import 'database.dart';
 import 'tables.dart';
 
+/// Deleting an Account whose balance isn't exactly zero would silently drop
+/// money from the totals (ADR 0015).
+class AccountNotSettledException implements Exception {
+  @override
+  String toString() => 'AccountNotSettledException';
+}
+
 typedef AccountBalance = ({Account account, Money balance});
 
 class AccountsRepository {
@@ -119,10 +126,21 @@ class AccountsRepository {
   }
 
   /// Deletes a Bank Account or Credit Card, and a Bank Account's Debit Cards,
-  /// by marking them (ADR 0003). Entries paid from it stay, but its balance
-  /// is no longer shown.
+  /// by marking them (ADR 0003). Only when its balance is exactly zero,
+  /// otherwise [AccountNotSettledException]: money must never silently leave
+  /// the totals (ADR 0015).
   Future<void> delete(String id) => _db.transaction(() async {
-    await _live(id);
+    final account = await _live(id);
+    final row = await _db
+        .customSelect(
+          'SELECT COALESCE(SUM(amount), 0) AS legs FROM legs WHERE account_id = ? '
+          'AND entry_id IN (SELECT id FROM entries WHERE deleted = 0)',
+          variables: [Variable.withString(id)],
+        )
+        .getSingle();
+    if (account.openingBalance + row.read<int>('legs') != 0) {
+      throw AccountNotSettledException();
+    }
     await _write(id, const AccountsCompanion(deleted: Value(true)));
     final cards = await (_db.select(
       _db.debitCards,

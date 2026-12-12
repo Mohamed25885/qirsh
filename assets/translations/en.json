@@ -67,6 +67,8 @@
   "dayInvalid": "Enter a day from 1 to 31",
   "last4Invalid": "Enter exactly 4 digits",
   "cancel": "Cancel",
+  "ok": "OK",
+  "settleFirst": "This account still has a balance. Settle it or move it first, then delete it.",
   "delete": "Delete",
   "deleteConfirm": "Delete {}?",
   "limitLabel": "Limit {}",

@@ -128,6 +128,27 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
 
   Future<void> _delete() async {
     final account = widget.account!;
+    final balance = ref
+        .read(balancesProvider)
+        .value
+        ?.firstWhere((b) => b.account.id == account.id)
+        .balance;
+    if (balance == null || balance.minorUnits != 0) {
+      await showDialog<void>(
+        context: context,
+        builder: (context) => AlertDialog(
+          scrollable: true,
+          content: Text(context.tr('settleFirst')),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: Text(context.tr('ok')),
+            ),
+          ],
+        ),
+      );
+      return;
+    }
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(

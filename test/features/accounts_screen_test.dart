@@ -113,6 +113,36 @@ void main() {
     expect(find.text('Platinum'), findsNothing);
   });
 
+  testWidgets('an Account with a balance cannot be deleted, and says why', (
+    tester,
+  ) async {
+    final c = await _onboarded(tester);
+    await tester.runAsync(
+      () => c
+          .read(accountsRepositoryProvider)
+          .createBankAccount(
+            name: 'CIB',
+            currency: 'EGP',
+            openingBalance: Money(1000, 'EGP'),
+          ),
+    );
+    await pumpQirsh(tester, c, phoneStorage: {'locale': 'en'});
+    await _openAccounts(tester);
+    await tester.tap(find.text('CIB'));
+    await settle(tester);
+    await tester.ensureVisible(find.text('Delete'));
+    await tester.tap(find.text('Delete'));
+    await settle(tester);
+    expect(find.textContaining('Settle it or move it first'), findsOneWidget);
+    expect(find.text('Delete CIB?'), findsNothing);
+    await tester.tap(find.text('OK'));
+    await settle(tester);
+    expect(find.byType(AccountFormScreen), findsOneWidget);
+    Navigator.of(tester.element(find.byType(AccountFormScreen))).pop();
+    await settle(tester);
+    expect(find.text('CIB'), findsOneWidget);
+  });
+
   testWidgets('Home shows every Account balance, warns below zero, and an '
       'Expense paid with a Credit Card raises what it owes', (tester) async {
     final c = await _onboarded(tester);

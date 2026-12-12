@@ -117,6 +117,27 @@ void main() {
       },
     );
 
+    test('is not deleted while its balance is not exactly zero', () async {
+      final owing = await accounts.createBankAccount(
+        name: 'Overdrawn',
+        currency: 'EGP',
+      );
+      await spend(owing, 100);
+      final holding = await accounts.createBankAccount(
+        name: 'Holding',
+        currency: 'EGP',
+        openingBalance: Money(500, 'EGP'),
+      );
+      for (final id in [owing, holding]) {
+        await expectLater(
+          accounts.delete(id),
+          throwsA(isA<AccountNotSettledException>()),
+        );
+      }
+      expect(await balanceOf(owing), Money(-100, 'EGP'));
+      expect(await balanceOf(holding), Money(500, 'EGP'));
+    });
+
     test('an Expense cannot be paid from a deleted Account', () async {
       final id = await accounts.createBankAccount(name: 'CIB', currency: 'EGP');
       await accounts.delete(id);
@@ -268,6 +289,15 @@ void main() {
       expect(() => make(limit: 0), throwsArgumentError);
       expect(() => make(s: 0), throwsArgumentError);
       expect(() => make(d: 32), throwsArgumentError);
+    });
+
+    test('is not deleted while it owes', () async {
+      final id = await card();
+      await spend(id, 100);
+      await expectLater(
+        accounts.delete(id),
+        throwsA(isA<AccountNotSettledException>()),
+      );
     });
 
     test('can be deleted as a marker', () async {

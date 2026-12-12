@@ -6,6 +6,8 @@ The **opening balance** is a column on the Account too, not an Entry. It is not 
 
 A **Credit Card's balance is negative when money is owed**, as for every Account: an Expense paid with it is a negative Leg, so what it owes goes up with no special case in the ledger. Only the screens turn that into the word "owed" ("EGP 3,200 owed", never a minus sign). A Credit Card starts owing nothing.
 
+An Account can be **deleted only when its balance is exactly zero**, whatever its type, a Credit Card included. Otherwise the repository refuses (`AccountNotSettledException`) and the screen tells the user, in plain words, to settle or move the balance first. This keeps money from silently dropping out of the totals.
+
 ## Consequences
 
 - A currency can't be changed after an Account is created, because its Legs are in that currency.
