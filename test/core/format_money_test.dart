@@ -2,6 +2,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:qirsh/core/format_money.dart';
 import 'package:qirsh/domain/money.dart';
 
+/// Wrapped in a left-to-right isolate, so right-to-left text around it can't
+/// move the minus sign or the code (docs/design/theme.md, Money text).
+String ltr(String s) => '\u2066$s\u2069';
+
 void main() {
   final cases = <(Money, String)>[
     (Money(-1250, 'EGP'), '-12.50 EGP'),
@@ -14,7 +18,14 @@ void main() {
   ];
   for (final (money, expected) in cases) {
     test('$money shows as $expected', () {
-      expect(formatMoney(money, 'en'), expected);
+      expect(formatMoney(money, 'en'), ltr(expected));
     });
   }
+
+  test('in Arabic the minus stays next to the number, left-to-right', () {
+    final text = formatMoney(Money(-25000, 'EGP'), 'ar');
+    expect(text, startsWith('\u2066'));
+    expect(text, endsWith('\u2069'));
+    expect(text, contains('-250.00 EGP'));
+  });
 }

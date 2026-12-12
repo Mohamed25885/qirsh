@@ -4,6 +4,9 @@ import '../domain/money.dart';
 
 /// [money] for display in [locale], e.g. `-12.50 EGP`. Integer maths only, so
 /// no amount is ever rounded through a double (ADR 0005).
+///
+/// The text is a left-to-right isolate (U+2066 ... U+2069), so in Arabic the
+/// minus sign and the code never flip sides (docs/design/theme.md).
 String formatMoney(Money money, String locale) {
   final decimals = Money.decimalsOf(money.currency);
   final format = NumberFormat.decimalPattern(locale);
@@ -17,6 +20,6 @@ String formatMoney(Money money, String locale) {
   final fraction = decimals == 0
       ? ''
       : '${symbols.DECIMAL_SEP}${(abs % unit).toString().padLeft(decimals, '0')}';
-  final sign = money.minorUnits < 0 ? symbols.MINUS_SIGN : '';
-  return '$sign$whole$fraction ${money.currency}';
+  final sign = money.minorUnits < 0 ? '-' : '';
+  return '\u2066$sign$whole$fraction ${money.currency}\u2069';
 }
