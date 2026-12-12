@@ -1,0 +1,217 @@
+# Qirsh
+
+A personal money tracker for everyday life and for travel. It records where money comes from, where it goes, and which days the spending actually covers.
+
+## Accounts
+
+**Account**:
+A place money is held or owed, with a balance. It is one of these: Bank Account, Credit Card, or Cash Wallet.
+_Avoid_: Source, wallet (unless you mean a Cash Wallet)
+
+**Bank Account**:
+An Account held at a bank. Debit Cards may be attached to it.
+
+**Debit Card**:
+A card that draws from a Bank Account. It is identified only by a name and the last 4 digits of its number. It is not an Account.
+
+**Credit Card**:
+An Account that represents borrowed money. It has a limit, a Statement Day and a Due Day. Its balance is what is owed.
+
+**Statement Day**:
+The day of the month a Credit Card's billing cycle closes.
+
+**Due Day**:
+The day of the month by which a Credit Card's owed amount should be paid.
+
+**Cash Wallet**:
+An Account holding physical cash in exactly one currency.
+_Avoid_: Wallet for anything that isn't cash
+
+**External**:
+The single built-in party for money that comes from, or goes to, somewhere Qirsh doesn't track. It has no balance, and money arriving from it is not Income.
+_Avoid_: Other account, outside source
+
+## Entries
+
+**Entry**:
+Anything recorded that moves money or describes a movement of money: an Expense, Income, Refund, Transfer or Installment.
+_Avoid_: Transaction, record
+
+**Expense**:
+Money spent on something. It has a Paid Date, which is when money left the Account, and a Coverage, which is the days the spending is for.
+_Avoid_: Purchase, spending item
+
+**Income**:
+Money earned, such as salary, freelance work or a gift. It raises an Account's balance and counts as earnings.
+_Avoid_: Deposit, inflow
+
+**Refund**:
+Money given back for spending. It raises an Account's balance and reduces spending: the linked Expense's if there is one, otherwise the chosen Category's. A Refund is never Income.
+_Avoid_: Payback, reimbursement, income
+
+**Transfer**:
+Money moved between two Accounts, or between an Account and External. It is neither spending nor Income.
+_Avoid_: Move, internal transaction
+
+**Card Payment**:
+A Transfer that reduces what a Credit Card owes. It may be partial, early or full, and may come from any Account or from External.
+_Avoid_: Settlement, paying the card off (as a type name)
+
+**Exchange**:
+A Transfer between two currencies, with a sent amount and a received amount. An ATM withdrawal abroad is an Exchange.
+_Avoid_: Conversion
+
+**Fee**:
+An Expense charged for moving money, such as an ATM or bank fee. It is recorded separately from the Exchange or Transfer it came with.
+
+**Paid Date**:
+The day money actually left or entered an Account.
+
+**Coverage**:
+The days an Expense is for, counted in Nights or in Days. A single-day Expense covers only its Paid Date.
+_Avoid_: Duration, period
+
+**Nights**:
+A way of counting Coverage that excludes the end date. A stay from 2 to 6 December covers 4 nights.
+
+**Days**:
+A way of counting Coverage that includes the end date. A tour from 2 to 6 December covers 5 days.
+
+**Pending**:
+The state of an Entry that Qirsh created automatically, or imported, and that the user hasn't confirmed yet. It doesn't count toward balances or budgets and is shown only as projected.
+_Avoid_: Draft, unconfirmed, soft-saved
+
+**Confirmed**:
+The state of an Entry the user has accepted. Only Confirmed Entries count.
+
+**Inbox**:
+Where Pending Entries wait for the user to confirm them.
+
+**Recurring Rule**:
+A schedule that creates a Pending Expense or Income on each occurrence, with a reminder before it. Its amount is either fixed or estimated.
+_Avoid_: Subscription (that is one use of a Recurring Rule), repeating transaction
+
+**Installment Plan**:
+A purchase repaid in scheduled Installments. It has a principal, a rate, a rate type (flat or reducing balance) and a period.
+_Avoid_: Loan, financing
+
+**Installment**:
+One scheduled repayment of an Installment Plan. Each one becomes Pending on its due date.
+
+**True Cost**:
+The real annual cost of an Installment Plan, shown alongside a flat-rate quote.
+
+**Category**:
+What an Expense was for. Each Expense has exactly one.
+
+**Tag**:
+A free label for context that cuts across Categories, such as `work` or `reimbursable`. An Entry can have any number.
+
+## Currency
+
+**Default Currency**:
+The currency the user thinks in. Totals are reported in it.
+
+**Display Currency**:
+An optional second currency whose equivalent is shown next to totals.
+_Avoid_: Backed currency, secondary currency
+
+**Day's Rate**:
+The exchange rate on an Entry's Paid Date. It is filled in automatically and the user can override it.
+_Avoid_: Current rate, today's rate
+
+**Thousands Shorthand**:
+A per-currency setting under which entered amounts mean thousands, so `150` means 150,000.
+
+## Trips
+
+**Trip**:
+A journey with a date range, a Trip Budget and the currencies used along the way. Only one Trip is active at a time.
+_Avoid_: Travel mode (that is the screen, not the thing)
+
+**Trip Mode**:
+The home screen shown while a Trip is active. Home-life Entries don't appear on it.
+
+**Home Mode**:
+The everyday view of all Accounts, budgets and Entries outside a Trip.
+
+**Trip Budget**:
+The total a Trip may cost, in any currency.
+
+**Pre-trip Expense**:
+An Expense tagged to a Trip but paid before the Trip starts, such as flights. It counts toward the Trip total but not toward the Daily Pool.
+
+**One-off**:
+A large Expense during a Trip that counts toward the Trip total but not toward the Daily Pool, such as a tour or a domestic flight.
+
+**Daily Pool**:
+The Trip Budget minus Pre-trip Expenses and One-offs. It is the part spread across the Trip's days.
+
+**Daily Budget**:
+The Daily Pool divided evenly across the Trip's days. It is fixed for the whole Trip.
+
+**Catch-up**:
+A suggested lower or higher daily spend that brings an over- or under-budget Trip back on track within a chosen number of days.
+
+**Write-off**:
+A One-off Expense that zeroes a Cash Wallet's leftover at the end of a Trip, so the Trip total reflects money that won't come back.
+
+## Budgets
+
+**Monthly Budget**:
+An optional limit on all spending in Home Mode for one calendar month.
+
+**Category Limit**:
+An optional monthly limit on one Category.
+
+## Security
+
+**App Lock**:
+The PIN or biometric check that opens Qirsh.
+
+**Passphrase**:
+The user's secret that protects the data for Backups and device pairing.
+_Avoid_: Password, PIN
+
+**Recovery Code**:
+A generated code that restores access if the Passphrase is forgotten.
+
+**Backup**:
+An encrypted file holding all data, restorable on another device with the Passphrase.
+_Avoid_: Export (unless you mean a non-encrypted report)
+
+**Replace Import**:
+Importing a Backup so that it wipes and replaces all of this device's data.
+_Avoid_: Restore
+
+**Merge Import**:
+Importing a Backup by combining it with this device's data. For each record, the newer change wins.
+_Avoid_: Sync (that's the automatic v3 version of the same merge)
+
+**Conflict**:
+A record that was changed on two devices since they last merged. It is resolved for the whole record, either automatically (newer wins) or by the user (Ask me), depending on the conflict setting.
+_Avoid_: Collision, clash
+
+## Relationships
+
+- An **Expense** has exactly one **Category**, any number of **Tags**, and is paid from one **Account**.
+- A **Debit Card** belongs to exactly one **Bank Account**.
+- A **Card Payment** moves money from an **Account** or **External** to a **Credit Card**.
+- An **Installment Plan** produces one or more **Installments**.
+- A **Recurring Rule** produces **Pending** **Entries**.
+- A **Trip** contains **Expenses**, of which some are **Pre-trip Expenses** or **One-offs**. Its **Daily Pool** excludes both.
+- Every **Entry** has a **Day's Rate** for converting to the **Default Currency** and to the **Trip Budget** currency.
+
+## Example dialogue
+
+> **Dev:** "The hostel was paid on 2 December for 2 to 6 December. Is that one Expense or four?"
+> **Domain expert:** "One **Expense**, **Paid Date** 2 December, **Coverage** of 4 **Nights**. The **Account** loses the full amount on the 2nd, and the **Trip**'s daily figures spread it across the four nights."
+
+> **Dev:** "I paid half my **Credit Card** from my sister's account. Is that **Income**?"
+> **Domain expert:** "No. It's a partial **Card Payment** from **External**. The card owes less, and your earnings don't change."
+
+## Flagged ambiguities
+
+- "Backed currency" was used to mean what is now the **Display Currency**.
+- "Payment" was used for both **Paid Date** and **Card Payment**. As a type, only Card Payment is used.
+- "Refund" and "payback" were used interchangeably. Both are now **Refund**, which reduces spending and never counts as Income.
