@@ -286,7 +286,7 @@ class _LogExpenseScreenState extends ConsumerState<LogExpenseScreen> {
                         onAccount: (a) => setState(() {
                           _account = a;
                           // A Refund's Expense is in one currency.
-                          if (_linked != null && a.currency != currency) {
+                          if (_linked?.amount.currency != a.currency) {
                             _linked = null;
                           }
                         }),
