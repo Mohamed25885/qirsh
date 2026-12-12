@@ -18,14 +18,10 @@ final categoriesProvider = StreamProvider<List<Category>>(
 final thisMonthCashFlowProvider = StreamProvider<CashFlow?>((ref) {
   final currency = ref.watch(settingsProvider).value?.defaultCurrency;
   if (currency == null) return Stream.value(null);
-  final today = ref.watch(clockProvider)();
-  final from = CalendarDay(today.year, today.month, 1);
-  final before = today.month == 12
-      ? CalendarDay(today.year + 1, 1, 1)
-      : CalendarDay(today.year, today.month + 1, 1);
+  final today = CalendarDay.of(ref.watch(clockProvider)());
   return ref
       .watch(entriesRepositoryProvider)
-      .watchCashFlow(currency, from, before);
+      .watchCashFlow(currency, today.firstOfMonth, today.firstOfNextMonth);
 });
 
 /// The latest Expenses in one currency, to link a Refund to.

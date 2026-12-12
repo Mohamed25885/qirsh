@@ -14,9 +14,24 @@ final class CalendarDay {
   CalendarDay.of(DateTime dateTime)
     : this(dateTime.year, dateTime.month, dateTime.day);
 
+  /// Reads the `yyyy-mm-dd` form that [toString] writes.
+  factory CalendarDay.parse(String text) {
+    final m = RegExp(r'^(\d{4})-(\d{2})-(\d{2})$').firstMatch(text);
+    if (m == null) throw FormatException('Not a calendar day', text);
+    return CalendarDay(int.parse(m[1]!), int.parse(m[2]!), int.parse(m[3]!));
+  }
+
   final int year;
   final int month;
   final int day;
+
+  /// The first day of this day's month.
+  CalendarDay get firstOfMonth => CalendarDay(year, month, 1);
+
+  /// The first day of the month after this day's.
+  CalendarDay get firstOfNextMonth => month == 12
+      ? CalendarDay(year + 1, 1, 1)
+      : CalendarDay(year, month + 1, 1);
 
   @override
   bool operator ==(Object other) =>

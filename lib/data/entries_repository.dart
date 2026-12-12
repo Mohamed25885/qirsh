@@ -212,11 +212,10 @@ class EntriesRepository {
         readsFrom: {_db.entries, _db.legs},
       )
       .map((row) {
-        final d = row.read<String>('paid_date').split('-').map(int.parse);
         return (
           id: row.read<String>('id'),
           categoryId: row.read<String>('category_id'),
-          paidDate: CalendarDay(d.elementAt(0), d.elementAt(1), d.elementAt(2)),
+          paidDate: CalendarDay.parse(row.read<String>('paid_date')),
           amount: Money(-row.read<int>('net'), currency),
         );
       })
