@@ -60,14 +60,6 @@ List<LegDraft> transferLegs({
   ];
 }
 
-/// A Card Payment into [card] from [from]; null is External. Any amount, so
-/// nothing here looks at what the card owes.
-List<LegDraft> cardPaymentLegs({
-  required String card,
-  required String? from,
-  required Money amount,
-}) => transferLegs(from: from, to: card, amount: amount);
-
 /// What Home needs of one Entry: its type and the sum of its Legs.
 typedef FlowEntry = ({EntryType type, Money net});
 

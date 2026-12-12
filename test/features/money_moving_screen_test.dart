@@ -3,7 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qirsh/core/widgets/widgets.dart';
 import 'package:qirsh/data/accounts_repository.dart';
+import 'package:qirsh/data/database.dart';
 import 'package:qirsh/data/providers.dart';
+import 'package:qirsh/domain/entry.dart';
 import 'package:qirsh/domain/calendar_day.dart';
 import 'package:qirsh/domain/money.dart';
 import 'package:qirsh/features/entries/log_expense_screen.dart';
@@ -64,6 +66,15 @@ void main() {
           .firstWhere((b) => b.account.id == id)
           .balance;
 
+  Future<List<EntryType>> entryTypes(
+    ProviderContainer c,
+    WidgetTester tester,
+  ) async {
+    final db = c.read(databaseProvider);
+    final rows = await tester.runAsync(() => db.select(db.entries).get());
+    return [for (final e in rows!) e.type];
+  }
+
   Future<void> openForm(WidgetTester tester, String tooltip) async {
     await tester.tap(find.byTooltip(tooltip));
     await settle(tester);
@@ -116,6 +127,25 @@ void main() {
     await settle(tester);
     expect(await balanceOf(c, tester, ids.card), egp(50000));
     expect(await balanceOf(c, tester, wallet), egp(-8500));
+    expect(await entryTypes(c, tester), contains(EntryType.cardPayment));
+  });
+
+  testWidgets('a Transfer from an Account to a Credit Card is a Card Payment', (
+    tester,
+  ) async {
+    final c = makeContainer();
+    await setUpAccounts(c, tester);
+    await pumpQirsh(tester, c, phoneStorage: {'locale': 'en'});
+    await openForm(tester, 'Log Expense');
+    await tapKind(tester, 'transfer');
+    await tapChip(tester, find.widgetWithText(ChoiceChip, 'Visa').last);
+    await tester.enterText(find.byType(TextFormField), '20');
+    await tester.tap(find.text('Save'));
+    await settle(tester);
+    expect(
+      await entryTypes(c, tester),
+      containsAll([EntryType.expense, EntryType.cardPayment]),
+    );
   });
 
   testWidgets('a Transfer moves money between two Accounts', (tester) async {

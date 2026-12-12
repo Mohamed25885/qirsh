@@ -11,6 +11,7 @@ import '../../data/accounts_repository.dart';
 import '../../data/database.dart';
 import '../../data/entries_repository.dart';
 import '../../data/providers.dart';
+import '../../domain/account.dart';
 import '../../domain/calendar_day.dart';
 import '../../domain/money.dart';
 import '../accounts/account_display.dart';
@@ -89,6 +90,14 @@ class _LogExpenseScreenState extends ConsumerState<LogExpenseScreen> {
           refundOfEntryId: _linked?.id,
           categoryId: _linked == null ? _categoryId : null,
         ),
+        // Into a Credit Card it is a Card Payment (ADR 0016).
+        _Kind.transfer when to?.type == AccountType.creditCard =>
+          repo.logCardPayment(
+            cardId: to!.id,
+            fromAccountId: from?.id,
+            amount: amount,
+            paidDate: day,
+          ),
         _Kind.transfer => repo.logTransfer(
           fromAccountId: from?.id,
           toAccountId: to?.id,

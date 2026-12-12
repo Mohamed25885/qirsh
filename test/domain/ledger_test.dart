@@ -39,14 +39,14 @@ void main() {
     });
 
     test('a Card Payment raises the card and lowers the paying Account', () {
-      expect(cardPaymentLegs(card: 'visa', from: 'bank', amount: egp(300)), [
+      expect(transferLegs(from: 'bank', to: 'visa', amount: egp(300)), [
         LegDraft('bank', egp(-300)),
         LegDraft('visa', egp(300)),
       ]);
     });
 
     test('a Card Payment from External has one Leg, on the card', () {
-      expect(cardPaymentLegs(card: 'visa', from: null, amount: egp(300)), [
+      expect(transferLegs(from: null, to: 'visa', amount: egp(300)), [
         LegDraft('visa', egp(300)),
       ]);
     });
@@ -67,10 +67,6 @@ void main() {
       );
       expect(
         () => transferLegs(from: null, to: null, amount: egp(1)),
-        throwsArgumentError,
-      );
-      expect(
-        () => cardPaymentLegs(card: 'v', from: 'v', amount: egp(1)),
         throwsArgumentError,
       );
     });
