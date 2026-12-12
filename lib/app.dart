@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'core/languages.dart';
+import 'core/theme.dart';
 import 'data/providers.dart';
 import 'features/home/home_screen.dart';
 import 'features/onboarding/onboarding_screen.dart';
@@ -47,8 +48,9 @@ class _App extends ConsumerWidget {
         ...GlobalMaterialLocalizations.delegates,
         ...context.localizationDelegates,
       ],
-      // shortcut: placeholder seed colour; the real navy theme from docs/design/theme.md lands in #23.
-      theme: ThemeData(colorSchemeSeed: Colors.teal),
+      // Follows the phone's light or dark setting (docs/design/theme.md).
+      theme: qirshTheme(Brightness.light),
+      darkTheme: qirshTheme(Brightness.dark),
       home: switch (settings) {
         AsyncData(value: null) => const OnboardingScreen(),
         AsyncData() => const HomeScreen(),

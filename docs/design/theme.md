@@ -28,6 +28,21 @@ Palette: a navy ramp, with green for good news only, and amber instead of red.
 | neutral text | #F5F5F5 / #0A0A0A on dark / light; muted #7B8085 (dark) and #666666 (light) | |
 | light surfaces | #FDFDFD surface, #F5F5F5 / #F0F1F5 / #E9EBF2 containers | |
 
+ColorScheme roles (lib/core/theme.dart sets every role by hand, never from a seed):
+
+| Role | Dark | Light |
+|---|---|---|
+| primary / onPrimary | light-blue / navy-10 | navy-06 / white |
+| primaryContainer / on | navy-06 / #F5F5F5 | navy-01 / navy-09 |
+| secondary | navy-03 | navy-05 |
+| secondaryContainer / on (selected chips and segments) | navy-07 / #F5F5F5 | navy-01 / navy-09 |
+| tertiary (good news) | green | green |
+| error, errorContainer (form errors) | amber, with #0A0A0A on it | amber, with #0A0A0A on it |
+| surface | navy-10 | #FDFDFD |
+| surfaceContainerLowest / Low / (default) / High / Highest | navy-11 / navy-09 / navy-08 / navy-07 / navy-06 | white / #F5F5F5 / #F0F1F5 / #E9EBF2 / navy-01 |
+| outline (field and chip borders) | navy-02 | navy-02 |
+| outlineVariant (dividers) | navy-07 | navy-01 |
+
 Rules:
 - **No red and no pink, anywhere**: badges, errors on money, charts, the dashed line. Over budget is amber, which stays calm.
 - Category colours are soft and fixed per built-in Category (see the prototype's category list). They appear only in the round Category icon and the charts.
