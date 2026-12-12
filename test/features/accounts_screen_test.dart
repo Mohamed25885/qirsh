@@ -143,6 +143,7 @@ void main() {
     expect(find.textContaining('below zero', findRichText: true), findsWidgets);
 
     // Editing shows it again: the amount without a sign, the switch on.
+    await _reveal(tester, find.text('Overdrawn'));
     await tester.tap(find.text('Overdrawn'));
     await settle(tester);
     expect(find.text('250.00'), findsOneWidget);

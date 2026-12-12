@@ -86,39 +86,24 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
     final currency = _currency!;
     var amount = Money.tryParse(_amount.text, currency);
     if (amount != null && _belowZero && !_isCredit) amount = -amount;
-    final saved = await saveOrShowError(context, () async {
-      final id = widget.account?.id;
-      if (_isCredit) {
-        final statement = parseWholeNumber(_statement.text)!;
-        final due = parseWholeNumber(_due.text)!;
-        id == null
-            ? await repo.createCreditCard(
-                name: _name.text,
-                limit: amount!,
-                statementDay: statement,
-                dueDay: due,
-              )
-            : await repo.updateCreditCard(
-                id,
-                name: _name.text,
-                limit: amount!,
-                statementDay: statement,
-                dueDay: due,
-              );
-      } else {
-        id == null
-            ? await repo.createBankAccount(
-                name: _name.text,
-                currency: currency,
-                openingBalance: amount,
-              )
-            : await repo.updateBankAccount(
-                id,
-                name: _name.text,
-                openingBalance: amount,
-              );
-      }
-    });
+    final id = widget.account?.id;
+    final saved = await saveOrShowError(
+      context,
+      () => _isCredit
+          ? repo.saveCreditCard(
+              id,
+              name: _name.text,
+              limit: amount!,
+              statementDay: parseWholeNumber(_statement.text)!,
+              dueDay: parseWholeNumber(_due.text)!,
+            )
+          : repo.saveBankAccount(
+              id,
+              name: _name.text,
+              currency: currency,
+              openingBalance: amount,
+            ),
+    );
     if (!mounted) return;
     if (saved) {
       Navigator.of(context).pop();

@@ -313,6 +313,34 @@ void main() {
     });
   });
 
+  test('saveBankAccount and saveCreditCard create, then edit', () async {
+    await accounts.saveBankAccount(null, name: 'CIB', currency: 'EGP');
+    final bank = (await latest(
+      c,
+      balancesProvider.future,
+    )).firstWhere((b) => b.account.name == 'CIB').account;
+    await accounts.saveBankAccount(
+      bank.id,
+      name: 'NBE',
+      currency: 'EGP',
+      openingBalance: Money(-100, 'EGP'),
+    );
+    await accounts.saveCreditCard(
+      null,
+      name: 'Gold',
+      limit: Money(1000, 'EGP'),
+      statementDay: 1,
+      dueDay: 2,
+    );
+    final rows = await latest(c, balancesProvider.future);
+    expect(rows.firstWhere((b) => b.account.id == bank.id).account.name, 'NBE');
+    expect(
+      rows.firstWhere((b) => b.account.id == bank.id).balance.minorUnits,
+      -100,
+    );
+    expect(rows.where((b) => b.account.name == 'Gold'), hasLength(1));
+  });
+
   test('the Cash Wallet cannot be edited or deleted here', () async {
     final wallet = AccountsRepository.cashWalletId('EGP');
     expect(() => accounts.delete(wallet), throwsArgumentError);

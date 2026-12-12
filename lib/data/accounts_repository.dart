@@ -125,6 +125,43 @@ class AccountsRepository {
     );
   }
 
+  /// Creates the Bank Account, or edits it if [id] is given (a currency
+  /// can't change, so [currency] only counts when creating).
+  Future<void> saveBankAccount(
+    String? id, {
+    required String name,
+    required String currency,
+    Money? openingBalance,
+  }) => id == null
+      ? createBankAccount(
+          name: name,
+          currency: currency,
+          openingBalance: openingBalance,
+        )
+      : updateBankAccount(id, name: name, openingBalance: openingBalance);
+
+  /// Creates the Credit Card, or edits it if [id] is given.
+  Future<void> saveCreditCard(
+    String? id, {
+    required String name,
+    required Money limit,
+    required int statementDay,
+    required int dueDay,
+  }) => id == null
+      ? createCreditCard(
+          name: name,
+          limit: limit,
+          statementDay: statementDay,
+          dueDay: dueDay,
+        )
+      : updateCreditCard(
+          id,
+          name: name,
+          limit: limit,
+          statementDay: statementDay,
+          dueDay: dueDay,
+        );
+
   /// Deletes a Bank Account or Credit Card, and a Bank Account's Debit Cards,
   /// by marking them (ADR 0003). Only when its balance is exactly zero,
   /// otherwise [AccountNotSettledException]: money must never silently leave
