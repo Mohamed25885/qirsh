@@ -24,11 +24,29 @@ void main() {
       await settle(tester);
       expectRtl(tester, OnboardingScreen);
 
-      await tester.tap(find.byType(DropdownMenu<String>));
+      // Opening the currency list and closing it picks nothing: Start stays
+      // off until the user taps a currency.
+      await tester.tap(find.byKey(const Key('defaultCurrency')));
       await settle(tester);
-      await tester.enterText(find.byType(TextField), 'EGP');
+      Navigator.of(tester.element(find.byType(BottomSheet))).pop();
       await settle(tester);
-      await tester.tap(find.text('EGP').last);
+      expect(find.text('AFN'), findsNothing);
+      expect(
+        tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
+        isNull,
+      );
+
+      await tester.tap(find.byKey(const Key('defaultCurrency')));
+      await settle(tester);
+      await tester.enterText(
+        find.descendant(
+          of: find.byType(BottomSheet),
+          matching: find.byType(TextField),
+        ),
+        'EGP',
+      );
+      await settle(tester);
+      await tester.tap(find.widgetWithText(ListTile, 'EGP'));
       await settle(tester);
       await tester.tap(find.text('ابدأ'));
       await settle(tester);

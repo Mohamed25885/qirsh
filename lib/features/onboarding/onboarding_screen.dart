@@ -37,6 +37,15 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     }
   }
 
+  Future<void> _pickCurrency() async {
+    final picked = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => const _CurrencySheet(),
+    );
+    if (picked != null) setState(() => _currency = picked);
+  }
+
   @override
   Widget build(BuildContext context) {
     // The app is already in the language picked here (or the phone's).
@@ -46,16 +55,20 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          DropdownMenu<String>(
-            label: Text(context.tr('defaultCurrency')),
-            expandedInsets: EdgeInsets.zero,
-            enableFilter: true,
-            requestFocusOnTap: true,
-            onSelected: (c) => setState(() => _currency = c),
-            dropdownMenuEntries: [
-              for (final c in Money.currencies)
-                DropdownMenuEntry(value: c, label: c),
-            ],
+          // A sheet that only picks on an explicit tap: the DropdownMenu this
+          // replaces could select its first entry before the user chose.
+          InkWell(
+            key: const Key('defaultCurrency'),
+            onTap: _pickCurrency,
+            child: InputDecorator(
+              decoration: InputDecoration(
+                labelText: context.tr('defaultCurrency'),
+                border: const OutlineInputBorder(),
+                suffixIcon: const Icon(Icons.arrow_drop_down),
+              ),
+              isEmpty: _currency == null,
+              child: Text(_currency ?? ''),
+            ),
           ),
           const SizedBox(height: 24),
           Text(
@@ -78,6 +91,59 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             child: Text(context.tr('start')),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Every currency, filtered by what the user types. Returns the tapped code.
+class _CurrencySheet extends StatefulWidget {
+  const _CurrencySheet();
+
+  @override
+  State<_CurrencySheet> createState() => _CurrencySheetState();
+}
+
+class _CurrencySheetState extends State<_CurrencySheet> {
+  String _query = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final query = _query.trim().toUpperCase();
+    final matches = [
+      for (final c in Money.currencies)
+        if (c.contains(query)) c,
+    ];
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: FractionallySizedBox(
+        heightFactor: 0.8,
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: TextField(
+                autofocus: true,
+                decoration: InputDecoration(
+                  hintText: context.tr('searchCurrency'),
+                  prefixIcon: const Icon(Icons.search),
+                ),
+                onChanged: (text) => setState(() => _query = text),
+              ),
+            ),
+            Expanded(
+              child: ListView(
+                children: [
+                  for (final c in matches)
+                    ListTile(
+                      title: Text(c),
+                      onTap: () => Navigator.of(context).pop(c),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
