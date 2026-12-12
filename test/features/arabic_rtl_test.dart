@@ -54,7 +54,8 @@ void main() {
       expectRtl(tester, HomeScreen);
       expect(find.text('محفظة نقدية'), findsWidgets);
       expect(find.byType(QuickEntryBar), findsOneWidget);
-      expect(find.byType(AccountChip), findsOneWidget);
+      // One Account: the hero shows it, so there are no chips.
+      expect(find.byType(AccountChip), findsNothing);
       expect(
         tester.widget<MoneyText>(find.byType(MoneyText).first).hero,
         isTrue,

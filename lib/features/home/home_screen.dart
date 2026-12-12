@@ -10,7 +10,7 @@ import '../entries/log_expense_screen.dart';
 import 'home_providers.dart';
 
 /// Home Mode: the Cash Wallet's balance as the hero figure, every Account
-/// as a chip, and the quick-entry bar to log an Expense.
+/// as a chip when there is more than one, and the quick-entry bar to log an Expense.
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
@@ -32,21 +32,25 @@ class HomeScreen extends ConsumerWidget {
             SectionCaption(context.tr('cashWallet')),
             MoneyText(wallet.balance, hero: true),
           ],
-          SectionCaption(context.tr('nav.accounts')),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                // Only Cash Wallets exist so far.
-                for (final b in balances)
-                  AccountChip(
-                    icon: Icons.payments_outlined,
-                    name: context.tr('cashWallet'),
-                    balance: b.balance,
-                  ),
-              ],
+          // The hero already shows the one Account there is.
+          if (balances.length > 1) ...[
+            SectionCaption(context.tr('nav.accounts')),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  // Only Cash Wallets exist so far.
+                  for (final b in balances)
+                    AccountChip(
+                      icon: Icons.payments_outlined,
+                      name:
+                          '${context.tr('cashWallet')} · ${b.balance.currency}',
+                      balance: b.balance,
+                    ),
+                ],
+              ),
             ),
-          ),
+          ],
         ],
       ),
       bottomNavigationBar: wallet == null
