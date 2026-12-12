@@ -19,15 +19,20 @@ final class Money {
   /// Reads a positive amount the user typed, or returns null if it isn't one.
   ///
   /// `.` is the only decimal point. A comma only groups thousands, in groups
-  /// of three (`1,000.50`). Arabic-Indic digits are accepted. More decimals
-  /// than [currency] has, or a number too big to store, give null.
+  /// of three (`1,000.50`). Arabic-Indic digits and the Arabic marks `٫`
+  /// (decimal) and `٬` (thousands) are accepted. More decimals than
+  /// [currency] has, or a number too big to store, give null.
   static Money? tryParse(String input, String currency) {
     final decimals = _decimals[currency];
     if (decimals == null) return null;
-    final normalised = input.trim().replaceAllMapped(
-      RegExp('[٠-٩]'),
-      (m) => '${m[0]!.codeUnitAt(0) - 0x0660}',
-    );
+    final normalised = input
+        .trim()
+        .replaceAll('٫', '.')
+        .replaceAll('٬', ',')
+        .replaceAllMapped(
+          RegExp('[٠-٩]'),
+          (m) => '${m[0]!.codeUnitAt(0) - 0x0660}',
+        );
     final match = RegExp(r'^(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d*))?$')
         .firstMatch(normalised);
     if (match == null) return null;

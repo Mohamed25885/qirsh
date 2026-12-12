@@ -12,6 +12,8 @@ void main() {
       ('150000', 'VND', 150000), // VND has no minor unit
       ('1.234', 'KWD', 1234), // KWD has three decimals
       ('١٢.٥', 'EGP', 1250), // Arabic-Indic digits
+      ('١٢٫٥', 'EGP', 1250), // Arabic decimal mark, as Arabic keypads type it
+      ('١٬٠٠٠', 'KWD', 1000000), // Arabic thousands mark
       // A comma only ever groups thousands; "." is the only decimal point.
       ('1,000', 'EGP', 100000),
       ('1,000', 'KWD', 1000000),
@@ -24,7 +26,6 @@ void main() {
       (',100', 'EGP', null),
       ('1,000,', 'EGP', null),
       ('1.000,5', 'EGP', null),
-      ('١٢٫٥', 'EGP', null),
       // Too big for an integer: refused, not a crash.
       ('99999999999999999999', 'EGP', null),
       ('92233720368547758.08', 'EGP', null),
