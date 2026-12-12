@@ -31,3 +31,19 @@ class Accounts extends Table with SyncRecord {
   TextColumn get type => textEnum<AccountType>()();
   TextColumn get currency => text()();
 }
+
+/// Built-in Categories, seeded on first launch in this order.
+const builtInCategories = [
+  'food',
+  'transport',
+  'lodging',
+  'shopping',
+  'bills',
+  'other',
+];
+
+class Categories extends Table with SyncRecord {
+  /// The key of a built-in Category, from [builtInCategories]; its name comes
+  /// from the translations.
+  TextColumn get builtIn => text().nullable()();
+}

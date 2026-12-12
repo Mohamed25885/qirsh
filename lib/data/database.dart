@@ -5,11 +5,12 @@ import 'package:drift/native.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 import '../domain/account.dart';
+import '../domain/hlc.dart';
 import 'tables.dart';
 
 part 'database.g.dart';
 
-@DriftDatabase(tables: [AppSettings, Accounts])
+@DriftDatabase(tables: [AppSettings, Accounts, Categories])
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
@@ -39,4 +40,24 @@ class AppDatabase extends _$AppDatabase {
 
   @override
   int get schemaVersion => 1;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+    onCreate: (m) async {
+      await m.createAll();
+      // Seeded with the oldest possible stamp, so any edit the user makes wins
+      // a Merge.
+      final seed = const Hlc(0, 0, 'seed').toString();
+      await batch(
+        (b) => b.insertAll(categories, [
+          for (final key in builtInCategories)
+            CategoriesCompanion.insert(
+              id: stableId('category/$key'),
+              hlc: seed,
+              builtIn: Value(key),
+            ),
+        ]),
+      );
+    },
+  );
 }

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../domain/hlc.dart';
 import 'accounts_repository.dart';
+import 'categories_repository.dart';
 import 'database.dart';
 import 'settings_repository.dart';
 
@@ -38,4 +39,8 @@ final settingsRepositoryProvider = Provider(
     ref.watch(hlcClockProvider),
     ref.watch(accountsRepositoryProvider),
   ),
+);
+
+final categoriesRepositoryProvider = Provider(
+  (ref) => CategoriesRepository(ref.watch(databaseProvider)),
 );
