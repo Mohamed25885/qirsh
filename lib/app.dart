@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'core/languages.dart';
 import 'features/home/home_screen.dart';
 import 'features/onboarding/onboarding_screen.dart';
 import 'features/settings/settings_provider.dart';
@@ -13,12 +14,16 @@ class QirshApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => EasyLocalization(
-    supportedLocales: const [Locale('en'), Locale('ar')],
+    supportedLocales: [
+      for (final code in supportedLanguages.keys) Locale(code),
+    ],
     path: 'assets/translations',
     fallbackLocale: const Locale('en'),
     useOnlyLangCode: true,
-    // The chosen language lives in the database with the other settings.
-    saveLocale: false,
+    // The language is a device preference: easy_localization keeps it on this
+    // phone, never in the synced database (ADR 0011). Until one is picked,
+    // the phone's language is used.
+    saveLocale: true,
     child: const _App(),
   );
 }
@@ -28,13 +33,6 @@ class _App extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // Before onboarding the phone's language is used; after it, the saved one.
-    ref.listen(settingsProvider, (_, next) {
-      final language = next.value?.language;
-      if (language != null && language != context.locale.languageCode) {
-        context.setLocale(Locale(language));
-      }
-    });
     final settings = ref.watch(settingsProvider);
     return MaterialApp(
       onGenerateTitle: (context) => context.tr('appTitle'),
@@ -53,11 +51,27 @@ class _App extends ConsumerWidget {
       home: switch (settings) {
         AsyncData(value: null) => const OnboardingScreen(),
         AsyncData() => const HomeScreen(),
-        AsyncError(:final error) => Scaffold(
-          body: Center(child: Text('$error')),
-        ),
+        // Most likely the database couldn't be opened (for example its key
+        // is gone). Details go to the log, not to the screen.
+        AsyncError(:final error) => _DataError(error),
         _ => const Scaffold(body: Center(child: CircularProgressIndicator())),
       },
     );
   }
+}
+
+class _DataError extends StatelessWidget {
+  _DataError(Object error) {
+    debugPrint('Could not load settings: $error');
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Text(context.tr('dataError'), textAlign: TextAlign.center),
+      ),
+    ),
+  );
 }

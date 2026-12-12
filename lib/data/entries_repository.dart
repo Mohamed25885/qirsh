@@ -56,9 +56,6 @@ class EntriesRepository {
   /// can be undone (ADR 0003). Its legs stop counting toward balances.
   Future<void> delete(String id) =>
       (_db.update(_db.entries)..where((e) => e.id.equals(id))).write(
-        EntriesCompanion(
-          deleted: const Value(true),
-          hlc: Value(_hlc.stamp()),
-        ),
+        EntriesCompanion(deleted: const Value(true), hlc: Value(_hlc.stamp())),
       );
 }

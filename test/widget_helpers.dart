@@ -1,0 +1,47 @@
+import 'package:easy_localization/easy_localization.dart' hide TextDirection;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:qirsh/app.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// Starts the app like a fresh install on a small phone (320x568) at
+/// [textScale]. Overflow anywhere is a Flutter error, which fails the test.
+Future<void> pumpQirsh(
+  WidgetTester tester,
+  ProviderContainer container, {
+  double textScale = 1,
+  Map<String, Object> phoneStorage = const {},
+}) async {
+  tester.view.physicalSize = const Size(320, 568);
+  tester.view.devicePixelRatio = 1;
+  tester.platformDispatcher.textScaleFactorTestValue = textScale;
+  addTearDown(tester.view.reset);
+  addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+  SharedPreferences.setMockInitialValues(phoneStorage);
+  // Asset futures cached by an earlier test belong to its (finished) fake
+  // clock and would never complete here.
+  rootBundle.clear();
+  await tester.runAsync(EasyLocalization.ensureInitialized);
+  await tester.pumpWidget(
+    UncontrolledProviderScope(container: container, child: const QirshApp()),
+  );
+  await settle(tester);
+}
+
+/// Lets real I/O (translation assets, the database) finish, then settles.
+Future<void> settle(WidgetTester tester) async {
+  for (var i = 0; i < 3; i++) {
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    await tester.pumpAndSettle();
+  }
+}
+
+void expectRtl(WidgetTester tester, Type screen) {
+  expect(find.byType(screen), findsOneWidget);
+  expect(
+    Directionality.of(tester.element(find.byType(screen))),
+    TextDirection.rtl,
+  );
+}

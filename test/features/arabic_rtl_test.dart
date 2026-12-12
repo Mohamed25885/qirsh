@@ -1,69 +1,87 @@
-import 'package:easy_localization/easy_localization.dart' hide TextDirection;
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:qirsh/app.dart';
+import 'package:qirsh/core/format_money.dart';
 import 'package:qirsh/data/providers.dart';
+import 'package:qirsh/domain/money.dart';
 import 'package:qirsh/features/entries/log_expense_screen.dart';
 import 'package:qirsh/features/home/home_screen.dart';
 import 'package:qirsh/features/onboarding/onboarding_screen.dart';
+import 'package:qirsh/features/settings/settings_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../helpers.dart';
+import '../widget_helpers.dart';
 
-// Overflow on any screen is reported as a Flutter error, which fails the test.
 void main() {
-  setUpAll(() async {
-    SharedPreferences.setMockInitialValues({});
-    await EasyLocalization.ensureInitialized();
-  });
+  for (final textScale in [1.0, 1.3]) {
+    testWidgets('a first launch in Arabic is right-to-left on every screen '
+        'without overflow (text scale $textScale)', (tester) async {
+      final c = makeContainer();
+      await pumpQirsh(tester, c, textScale: textScale);
 
-  testWidgets('every screen renders right-to-left in Arabic on a small phone', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(320, 568);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
+      // Onboarding: picking Arabic switches the app to it at once.
+      await tester.tap(find.text('العربية'));
+      await settle(tester);
+      expectRtl(tester, OnboardingScreen);
 
-    // Translations load from assets with real I/O, outside the fake clock.
-    Future<void> settle() async {
-      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
-      await tester.pumpAndSettle();
-    }
+      await tester.tap(find.byType(DropdownMenu<String>));
+      await settle(tester);
+      await tester.enterText(find.byType(TextField), 'EGP');
+      await settle(tester);
+      await tester.tap(find.text('EGP').last);
+      await settle(tester);
+      await tester.tap(find.text('ابدأ'));
+      await settle(tester);
 
-    void expectRtl(Type screen) {
-      expect(find.byType(screen), findsOneWidget);
-      expect(
-        Directionality.of(tester.element(find.byType(screen))),
-        TextDirection.rtl,
+      expectRtl(tester, HomeScreen);
+      expect(find.text('محفظة نقدية'), findsOneWidget);
+      final settings = await tester.runAsync(
+        () => latest(c, settingsProvider.future),
       );
-    }
+      expect(settings?.defaultCurrency, 'EGP');
+      // The language is kept on this phone, not in the synced settings.
+      final phone = await tester.runAsync(SharedPreferences.getInstance);
+      expect(phone!.getString('locale'), 'ar');
 
+      // Log an Expense, hitting the amount check and the date picker on the way.
+      await tester.tap(find.byType(FloatingActionButton));
+      await settle(tester);
+      expectRtl(tester, LogExpenseScreen);
+      await tester.tap(find.text('حفظ'));
+      await settle(tester);
+      expect(find.text('أدخل مبلغًا أكبر من صفر'), findsOneWidget);
+
+      await tester.tap(find.text('تاريخ الدفع'));
+      await settle(tester);
+      expect(find.byType(DatePickerDialog), findsOneWidget);
+      Navigator.of(tester.element(find.byType(DatePickerDialog))).pop();
+      await settle(tester);
+
+      await tester.enterText(find.byType(TextFormField), '12.5');
+      await tester.tap(find.text('حفظ'));
+      await settle(tester);
+
+      expectRtl(tester, HomeScreen);
+      expect(find.text(formatMoney(Money(-1250, 'EGP'), 'ar')), findsOneWidget);
+    });
+  }
+
+  testWidgets('the language stays on the phone across restarts, and the '
+      'synced settings have no language', (tester) async {
     final c = makeContainer();
-    await tester.pumpWidget(
-      UncontrolledProviderScope(container: c, child: const QirshApp()),
-    );
-    await settle();
-
-    // Picking Arabic on first launch switches the app to it at once.
-    await tester.tap(find.text('العربية'));
-    await settle();
-    expectRtl(OnboardingScreen);
-    expect(find.text('العملة الافتراضية'), findsWidgets);
-
     await tester.runAsync(
       () => c
           .read(settingsRepositoryProvider)
-          .completeOnboarding(defaultCurrency: 'EGP', language: 'ar'),
+          .completeOnboarding(defaultCurrency: 'EGP'),
     );
-    await settle();
-    expectRtl(HomeScreen);
-    expect(find.text('محفظة نقدية'), findsOneWidget);
 
-    await tester.tap(find.byType(FloatingActionButton));
-    await settle();
-    expectRtl(LogExpenseScreen);
-    expect(find.text('المبلغ'), findsOneWidget);
-    expect(find.text('طعام'), findsOneWidget);
+    await pumpQirsh(tester, c, phoneStorage: {'locale': 'ar'});
+
+    expectRtl(tester, HomeScreen);
+    final db = c.read(databaseProvider);
+    expect(
+      db.appSettings.$columns.map((col) => col.name),
+      isNot(contains('language')),
+    );
   });
 }

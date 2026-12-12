@@ -13,7 +13,6 @@ class SettingsRepository {
   final HlcClock _hlc;
   final AccountsRepository _accounts;
 
-  static const languages = ['ar', 'en'];
   static final _id = stableId('settings');
 
   /// The user's settings, or null until onboarding is finished.
@@ -21,17 +20,11 @@ class SettingsRepository {
     _db.appSettings,
   )..where((s) => s.id.equals(_id) & s.deleted.not())).watchSingleOrNull();
 
-  /// Saves the first-launch choices and creates the Cash Wallet in
-  /// [defaultCurrency].
-  Future<void> completeOnboarding({
-    required String defaultCurrency,
-    required String language,
-  }) async {
+  /// Saves the Default Currency and creates its Cash Wallet. The language is
+  /// a device preference and isn't saved here (ADR 0011).
+  Future<void> completeOnboarding({required String defaultCurrency}) async {
     if (!Money.currencies.contains(defaultCurrency)) {
       throw ArgumentError.value(defaultCurrency, 'defaultCurrency');
-    }
-    if (!languages.contains(language)) {
-      throw ArgumentError.value(language, 'language');
     }
     await _db.transaction(() async {
       await _accounts.ensureCashWallet(defaultCurrency);
@@ -42,7 +35,6 @@ class SettingsRepository {
               id: _id,
               hlc: _hlc.stamp(),
               defaultCurrency: defaultCurrency,
-              language: language,
             ),
           );
     });

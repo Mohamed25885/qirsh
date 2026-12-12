@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/languages.dart';
 import '../../data/providers.dart';
 import '../../domain/money.dart';
 
@@ -16,6 +17,25 @@ class OnboardingScreen extends ConsumerStatefulWidget {
 
 class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   String? _currency;
+  bool _saving = false;
+
+  Future<void> _start() async {
+    setState(() => _saving = true);
+    try {
+      // Keeps the language shown now, even if it was only the phone's.
+      await context.setLocale(context.locale);
+      await ref
+          .read(settingsRepositoryProvider)
+          .completeOnboarding(defaultCurrency: _currency!);
+      // On success the app switches to Home on its own.
+    } catch (error) {
+      debugPrint('Onboarding failed: $error');
+      if (!mounted) return;
+      setState(() => _saving = false);
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(context.tr('saveFailed'))));
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -44,24 +64,17 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           ),
           const SizedBox(height: 8),
           SegmentedButton<String>(
-            segments: const [
-              // Each language is named in itself.
-              ButtonSegment(value: 'ar', label: Text('العربية')),
-              ButtonSegment(value: 'en', label: Text('English')),
+            segments: [
+              for (final MapEntry(key: code, value: name)
+                  in supportedLanguages.entries)
+                ButtonSegment(value: code, label: Text(name)),
             ],
             selected: {language},
             onSelectionChanged: (s) => context.setLocale(Locale(s.single)),
           ),
           const SizedBox(height: 32),
           FilledButton(
-            onPressed: _currency == null
-                ? null
-                : () => ref
-                      .read(settingsRepositoryProvider)
-                      .completeOnboarding(
-                        defaultCurrency: _currency!,
-                        language: language,
-                      ),
+            onPressed: _currency == null || _saving ? null : _start,
             child: Text(context.tr('start')),
           ),
         ],

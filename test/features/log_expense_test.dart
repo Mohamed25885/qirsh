@@ -20,7 +20,7 @@ void main() {
     c = makeContainer(clock: clock);
     await c
         .read(settingsRepositoryProvider)
-        .completeOnboarding(defaultCurrency: 'EGP', language: 'en');
+        .completeOnboarding(defaultCurrency: 'EGP');
     walletId = (await latest(c, balancesProvider.future)).single.id;
     foodId = (await latest(c, categoriesProvider.future)).first.id;
   });

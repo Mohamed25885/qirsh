@@ -53,25 +53,8 @@ class $AppSettingsTable extends AppSettings
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _languageMeta = const VerificationMeta(
-    'language',
-  );
   @override
-  late final GeneratedColumn<String> language = GeneratedColumn<String>(
-    'language',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  @override
-  List<GeneratedColumn> get $columns => [
-    id,
-    hlc,
-    deleted,
-    defaultCurrency,
-    language,
-  ];
+  List<GeneratedColumn> get $columns => [id, hlc, deleted, defaultCurrency];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -114,14 +97,6 @@ class $AppSettingsTable extends AppSettings
     } else if (isInserting) {
       context.missing(_defaultCurrencyMeta);
     }
-    if (data.containsKey('language')) {
-      context.handle(
-        _languageMeta,
-        language.isAcceptableOrUnknown(data['language']!, _languageMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_languageMeta);
-    }
     return context;
   }
 
@@ -147,10 +122,6 @@ class $AppSettingsTable extends AppSettings
         DriftSqlType.string,
         data['${effectivePrefix}default_currency'],
       )!,
-      language: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}language'],
-      )!,
     );
   }
 
@@ -165,15 +136,11 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
   final String hlc;
   final bool deleted;
   final String defaultCurrency;
-
-  /// `ar` or `en`.
-  final String language;
   const AppSetting({
     required this.id,
     required this.hlc,
     required this.deleted,
     required this.defaultCurrency,
-    required this.language,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -182,7 +149,6 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
     map['hlc'] = Variable<String>(hlc);
     map['deleted'] = Variable<bool>(deleted);
     map['default_currency'] = Variable<String>(defaultCurrency);
-    map['language'] = Variable<String>(language);
     return map;
   }
 
@@ -192,7 +158,6 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
       hlc: Value(hlc),
       deleted: Value(deleted),
       defaultCurrency: Value(defaultCurrency),
-      language: Value(language),
     );
   }
 
@@ -206,7 +171,6 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
       hlc: serializer.fromJson<String>(json['hlc']),
       deleted: serializer.fromJson<bool>(json['deleted']),
       defaultCurrency: serializer.fromJson<String>(json['defaultCurrency']),
-      language: serializer.fromJson<String>(json['language']),
     );
   }
   @override
@@ -217,7 +181,6 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
       'hlc': serializer.toJson<String>(hlc),
       'deleted': serializer.toJson<bool>(deleted),
       'defaultCurrency': serializer.toJson<String>(defaultCurrency),
-      'language': serializer.toJson<String>(language),
     };
   }
 
@@ -226,13 +189,11 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
     String? hlc,
     bool? deleted,
     String? defaultCurrency,
-    String? language,
   }) => AppSetting(
     id: id ?? this.id,
     hlc: hlc ?? this.hlc,
     deleted: deleted ?? this.deleted,
     defaultCurrency: defaultCurrency ?? this.defaultCurrency,
-    language: language ?? this.language,
   );
   AppSetting copyWithCompanion(AppSettingsCompanion data) {
     return AppSetting(
@@ -242,7 +203,6 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
       defaultCurrency: data.defaultCurrency.present
           ? data.defaultCurrency.value
           : this.defaultCurrency,
-      language: data.language.present ? data.language.value : this.language,
     );
   }
 
@@ -252,14 +212,13 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
           ..write('id: $id, ')
           ..write('hlc: $hlc, ')
           ..write('deleted: $deleted, ')
-          ..write('defaultCurrency: $defaultCurrency, ')
-          ..write('language: $language')
+          ..write('defaultCurrency: $defaultCurrency')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, hlc, deleted, defaultCurrency, language);
+  int get hashCode => Object.hash(id, hlc, deleted, defaultCurrency);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -267,8 +226,7 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
           other.id == this.id &&
           other.hlc == this.hlc &&
           other.deleted == this.deleted &&
-          other.defaultCurrency == this.defaultCurrency &&
-          other.language == this.language);
+          other.defaultCurrency == this.defaultCurrency);
 }
 
 class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
@@ -276,14 +234,12 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
   final Value<String> hlc;
   final Value<bool> deleted;
   final Value<String> defaultCurrency;
-  final Value<String> language;
   final Value<int> rowid;
   const AppSettingsCompanion({
     this.id = const Value.absent(),
     this.hlc = const Value.absent(),
     this.deleted = const Value.absent(),
     this.defaultCurrency = const Value.absent(),
-    this.language = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   AppSettingsCompanion.insert({
@@ -291,18 +247,15 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
     required String hlc,
     this.deleted = const Value.absent(),
     required String defaultCurrency,
-    required String language,
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        hlc = Value(hlc),
-       defaultCurrency = Value(defaultCurrency),
-       language = Value(language);
+       defaultCurrency = Value(defaultCurrency);
   static Insertable<AppSetting> custom({
     Expression<String>? id,
     Expression<String>? hlc,
     Expression<bool>? deleted,
     Expression<String>? defaultCurrency,
-    Expression<String>? language,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -310,7 +263,6 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
       if (hlc != null) 'hlc': hlc,
       if (deleted != null) 'deleted': deleted,
       if (defaultCurrency != null) 'default_currency': defaultCurrency,
-      if (language != null) 'language': language,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -320,7 +272,6 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
     Value<String>? hlc,
     Value<bool>? deleted,
     Value<String>? defaultCurrency,
-    Value<String>? language,
     Value<int>? rowid,
   }) {
     return AppSettingsCompanion(
@@ -328,7 +279,6 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
       hlc: hlc ?? this.hlc,
       deleted: deleted ?? this.deleted,
       defaultCurrency: defaultCurrency ?? this.defaultCurrency,
-      language: language ?? this.language,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -348,9 +298,6 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
     if (defaultCurrency.present) {
       map['default_currency'] = Variable<String>(defaultCurrency.value);
     }
-    if (language.present) {
-      map['language'] = Variable<String>(language.value);
-    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -364,7 +311,6 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
           ..write('hlc: $hlc, ')
           ..write('deleted: $deleted, ')
           ..write('defaultCurrency: $defaultCurrency, ')
-          ..write('language: $language, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -1221,7 +1167,8 @@ class Entry extends DataClass implements Insertable<Entry> {
   final EntryType type;
   final String? categoryId;
 
-  /// `yyyy-mm-dd`, the day money left or entered the Account.
+  /// A [CalendarDay] as `yyyy-mm-dd`: the day money left or entered the
+  /// Account.
   final String paidDate;
   const Entry({
     required this.id,
@@ -1853,7 +1800,6 @@ typedef $$AppSettingsTableCreateCompanionBuilder =
       required String hlc,
       Value<bool> deleted,
       required String defaultCurrency,
-      required String language,
       Value<int> rowid,
     });
 typedef $$AppSettingsTableUpdateCompanionBuilder =
@@ -1862,7 +1808,6 @@ typedef $$AppSettingsTableUpdateCompanionBuilder =
       Value<String> hlc,
       Value<bool> deleted,
       Value<String> defaultCurrency,
-      Value<String> language,
       Value<int> rowid,
     });
 
@@ -1892,11 +1837,6 @@ class $$AppSettingsTableFilterComposer
 
   ColumnFilters<String> get defaultCurrency => $composableBuilder(
     column: $table.defaultCurrency,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get language => $composableBuilder(
-    column: $table.language,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -1929,11 +1869,6 @@ class $$AppSettingsTableOrderingComposer
     column: $table.defaultCurrency,
     builder: (column) => ColumnOrderings(column),
   );
-
-  ColumnOrderings<String> get language => $composableBuilder(
-    column: $table.language,
-    builder: (column) => ColumnOrderings(column),
-  );
 }
 
 class $$AppSettingsTableAnnotationComposer
@@ -1958,9 +1893,6 @@ class $$AppSettingsTableAnnotationComposer
     column: $table.defaultCurrency,
     builder: (column) => column,
   );
-
-  GeneratedColumn<String> get language =>
-      $composableBuilder(column: $table.language, builder: (column) => column);
 }
 
 class $$AppSettingsTableTableManager
@@ -1998,14 +1930,12 @@ class $$AppSettingsTableTableManager
                 Value<String> hlc = const Value.absent(),
                 Value<bool> deleted = const Value.absent(),
                 Value<String> defaultCurrency = const Value.absent(),
-                Value<String> language = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => AppSettingsCompanion(
                 id: id,
                 hlc: hlc,
                 deleted: deleted,
                 defaultCurrency: defaultCurrency,
-                language: language,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -2014,14 +1944,12 @@ class $$AppSettingsTableTableManager
                 required String hlc,
                 Value<bool> deleted = const Value.absent(),
                 required String defaultCurrency,
-                required String language,
                 Value<int> rowid = const Value.absent(),
               }) => AppSettingsCompanion.insert(
                 id: id,
                 hlc: hlc,
                 deleted: deleted,
                 defaultCurrency: defaultCurrency,
-                language: language,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

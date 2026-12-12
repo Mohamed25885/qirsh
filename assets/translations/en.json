@@ -18,5 +18,7 @@
     "shopping": "Shopping",
     "bills": "Bills",
     "other": "Other"
-  }
+  },
+  "dataError": "Qirsh couldn't open your data. Restart the app; if this keeps happening, restore a Backup.",
+  "saveFailed": "Couldn't save. Please try again."
 }

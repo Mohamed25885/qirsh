@@ -20,12 +20,11 @@ mixin SyncRecord on Table {
 String stableId(String name) =>
     const Uuid().v5('2d7e8c34-c7f5-4e4c-af60-909a81bf70cd', name);
 
-/// The single settings record, with id `stableId('settings')`.
+/// The single settings record, with id `stableId('settings')`. Only money
+/// settings live here, because they sync; device preferences such as the
+/// language stay on the phone (ADR 0011).
 class AppSettings extends Table with SyncRecord {
   TextColumn get defaultCurrency => text()();
-
-  /// `ar` or `en`.
-  TextColumn get language => text()();
 }
 
 class Accounts extends Table with SyncRecord {

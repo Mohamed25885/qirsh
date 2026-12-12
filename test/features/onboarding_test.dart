@@ -13,17 +13,16 @@ void main() {
     expect(await latest(c, settingsProvider.future), isNull);
   });
 
-  test('onboarding saves the Default Currency and language, and creates a '
-      'Cash Wallet in that currency', () async {
+  test('onboarding saves the Default Currency and creates a Cash Wallet in '
+      'that currency', () async {
     final c = makeContainer();
 
     await c
         .read(settingsRepositoryProvider)
-        .completeOnboarding(defaultCurrency: 'EGP', language: 'ar');
+        .completeOnboarding(defaultCurrency: 'EGP');
 
     final settings = await latest(c, settingsProvider.future);
     expect(settings?.defaultCurrency, 'EGP');
-    expect(settings?.language, 'ar');
     final wallets = await latest(c, balancesProvider.future);
     expect(wallets, hasLength(1));
     expect(wallets.single.type, AccountType.cashWallet);
@@ -34,20 +33,16 @@ void main() {
     final c = makeContainer();
     final settings = c.read(settingsRepositoryProvider);
 
-    await settings.completeOnboarding(defaultCurrency: 'EGP', language: 'en');
-    await settings.completeOnboarding(defaultCurrency: 'EGP', language: 'en');
+    await settings.completeOnboarding(defaultCurrency: 'EGP');
+    await settings.completeOnboarding(defaultCurrency: 'EGP');
 
     expect(await latest(c, balancesProvider.future), hasLength(1));
   });
 
-  test('an unknown currency or language is refused', () async {
+  test('an unknown currency is refused', () async {
     final settings = makeContainer().read(settingsRepositoryProvider);
     expect(
-      settings.completeOnboarding(defaultCurrency: 'XYZ', language: 'en'),
-      throwsArgumentError,
-    );
-    expect(
-      settings.completeOnboarding(defaultCurrency: 'EGP', language: 'fr'),
+      settings.completeOnboarding(defaultCurrency: 'XYZ'),
       throwsArgumentError,
     );
   });

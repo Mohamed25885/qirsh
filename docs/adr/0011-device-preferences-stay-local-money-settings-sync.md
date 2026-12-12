@@ -1,0 +1,9 @@
+# Device preferences stay on the phone; money settings sync
+
+Settings come in two kinds. **Money settings**, such as the Default Currency, describe the user's data, so they live in the synced settings record (ADR 0009) and travel with a Backup and a Merge. **Device preferences**, such as the language and, later, the App Lock, describe one phone, so they are kept on that phone and never enter the database. We chose this because the user may run one phone in Arabic and another in English, and a Merge must not switch either.
+
+## Consequences
+
+- The language is saved by easy_localization in the phone's local preferences (`shared_preferences`), not in `AppSettings`. Onboarding saves it as soon as the user picks it, and again when they tap Start, so it stays fixed even if the phone's language changes later.
+- `AppSettings` has no language column, and a test checks this.
+- A new setting must be classed as one or the other before it is added. Secrets for a device preference (such as an App Lock PIN) belong in the Keystore or Keychain, not in plain preferences.
