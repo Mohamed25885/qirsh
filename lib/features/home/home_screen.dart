@@ -86,19 +86,33 @@ class _CashFlowRows extends StatelessWidget {
   Widget build(BuildContext context) {
     final label = Theme.of(context).textTheme.bodyLarge!
         .copyWith(fontWeight: FontWeight.w600);
-    Widget row(String key, Money money, {bool income = false}) => Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      child: Row(
-        children: [
-          Expanded(child: Text(context.tr(key), style: label)),
-          const SizedBox(width: 12),
-          // Flexible, so a long amount wraps instead of overflowing.
-          Flexible(
-            child: MoneyText(money, income: income, style: label),
-          ),
-        ],
-      ),
-    );
+    Widget row(String key, Money money, {bool income = false}) {
+      // Refunds above spending make a negative total, which is not shown as
+      // "below zero": it is money back, in words.
+      final back = money.minorUnits < 0;
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        child: Row(
+          children: [
+            Expanded(child: Text(context.tr(key), style: label)),
+            const SizedBox(width: 12),
+            // Flexible, so a long amount wraps instead of overflowing.
+            Flexible(
+              child: MoneyText(
+                back ? -money : money,
+                income: income,
+                style: label,
+              ),
+            ),
+            if (back) ...[
+              const SizedBox(width: 6),
+              Text(context.tr('moneyBack'), style: label),
+            ],
+          ],
+        ),
+      );
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

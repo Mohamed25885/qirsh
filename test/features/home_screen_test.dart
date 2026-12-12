@@ -85,4 +85,46 @@ void main() {
     expect(find.textContaining('EGP 300', findRichText: true), findsOneWidget);
     expect(find.textContaining('EGP 700', findRichText: true), findsOneWidget);
   });
+
+  testWidgets('Refunds above spending show money out as money back, in words', (
+    tester,
+  ) async {
+    final c = makeContainer();
+    await tester.runAsync(() async {
+      await c
+          .read(settingsRepositoryProvider)
+          .completeOnboarding(defaultCurrency: 'EGP');
+      final wallet = AccountsRepository.cashWalletId('EGP');
+      final repo = c.read(entriesRepositoryProvider);
+      final day = CalendarDay.of(DateTime.now());
+      final food = (await c.read(categoriesRepositoryProvider).watchAll().first)
+          .first
+          .id;
+      // So the Cash Wallet's balance is not also EGP 20.00.
+      await repo.logIncome(
+        accountId: wallet,
+        amount: Money(100000, 'EGP'),
+        paidDate: day,
+      );
+      await repo.logExpense(
+        accountId: wallet,
+        amount: Money(1000, 'EGP'),
+        categoryId: food,
+        paidDate: day,
+      );
+      await repo.logRefund(
+        accountId: wallet,
+        amount: Money(3000, 'EGP'),
+        paidDate: day,
+        categoryId: food,
+      );
+    });
+    await pumpQirsh(tester, c, phoneStorage: {'locale': 'en'});
+    expect(
+      find.textContaining('EGP 20.00', findRichText: true),
+      findsOneWidget,
+    );
+    expect(find.text('back'), findsOneWidget);
+    expect(find.textContaining('below zero', findRichText: true), findsNothing);
+  });
 }
