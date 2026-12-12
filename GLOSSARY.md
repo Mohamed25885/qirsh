@@ -159,7 +159,7 @@ The Trip Budget minus Pre-trip Expenses and One-offs. It is the part spread acro
 The Daily Pool divided evenly across the Trip's days. It is fixed for the whole Trip.
 
 **Catch-up**:
-A suggested lower or higher daily spend that brings an over- or under-budget Trip back on track within a chosen number of days.
+A suggested lower daily spend that brings an over-budget Trip back on track within a chosen number of days. When a Trip is under budget there is no Catch-up: the difference is shown as saved, never as permission to spend more.
 
 **Write-off**:
 A One-off Expense that zeroes a Cash Wallet's leftover at the end of a Trip, so the Trip total reflects money that won't come back.
