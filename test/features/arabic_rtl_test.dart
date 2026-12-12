@@ -108,4 +108,23 @@ void main() {
       isNot(contains('language')),
     );
   });
+
+  testWidgets('the data-error screen shows a translated message, '
+      'right-to-left, without overflow (text scale 1.3)', (tester) async {
+    final c = makeContainer(
+      overrides: [
+        settingsProvider.overrideWith(
+          (ref) => Stream.error(StateError('database key missing')),
+        ),
+      ],
+    );
+    await pumpQirsh(tester, c, textScale: 1.3, phoneStorage: {'locale': 'ar'});
+
+    final message = find.text(
+      'تعذّر على قرش فتح بياناتك. أعد تشغيل التطبيق، وإذا تكرر ذلك فاستعد نسخة احتياطية.',
+    );
+    expect(message, findsOneWidget);
+    expect(Directionality.of(tester.element(message)), TextDirection.rtl);
+    expect(find.textContaining('database key missing'), findsNothing);
+  });
 }
