@@ -1,0 +1,119 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/l10n/app_localizations.dart';
+import '../../data/providers.dart';
+import '../../domain/money.dart';
+import 'entries_providers.dart';
+
+/// The simple Expense form: amount, Category and Paid Date.
+class LogExpenseScreen extends ConsumerStatefulWidget {
+  const LogExpenseScreen({
+    super.key,
+    required this.accountId,
+    required this.currency,
+  });
+
+  final String accountId;
+  final String currency;
+
+  @override
+  ConsumerState<LogExpenseScreen> createState() => _LogExpenseScreenState();
+}
+
+class _LogExpenseScreenState extends ConsumerState<LogExpenseScreen> {
+  final _form = GlobalKey<FormState>();
+  final _amount = TextEditingController();
+  String? _categoryId;
+  late DateTime _paidDate = ref.read(clockProvider)();
+
+  @override
+  void dispose() {
+    _amount.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    if (!_form.currentState!.validate()) return;
+    await ref
+        .read(entriesRepositoryProvider)
+        .logExpense(
+          accountId: widget.accountId,
+          amount: Money.tryParse(_amount.text, widget.currency)!,
+          categoryId: _categoryId!,
+          paidDate: _paidDate,
+        );
+    if (mounted) Navigator.of(context).pop();
+  }
+
+  Future<void> _pickDate() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _paidDate,
+      firstDate: DateTime(2000),
+      lastDate: DateTime(2100),
+    );
+    if (picked != null) setState(() => _paidDate = picked);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final categories = ref.watch(categoriesProvider).value ?? [];
+    _categoryId ??= categories.firstOrNull?.id;
+    return Scaffold(
+      appBar: AppBar(title: Text(l10n.logExpense)),
+      body: Form(
+        key: _form,
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            TextFormField(
+              controller: _amount,
+              autofocus: true,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              decoration: InputDecoration(
+                labelText: l10n.amount,
+                suffixText: widget.currency,
+              ),
+              validator: (text) =>
+                  Money.tryParse(text ?? '', widget.currency) == null
+                  ? l10n.amountInvalid
+                  : null,
+            ),
+            const SizedBox(height: 16),
+            DropdownButtonFormField<String>(
+              initialValue: _categoryId,
+              decoration: InputDecoration(labelText: l10n.category),
+              items: [
+                for (final c in categories)
+                  DropdownMenuItem(
+                    value: c.id,
+                    child: Text(l10n.categoryName(c.builtIn ?? 'other')),
+                  ),
+              ],
+              onChanged: (id) => setState(() => _categoryId = id),
+            ),
+            const SizedBox(height: 8),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.event_outlined),
+              title: Text(l10n.paidDate),
+              subtitle: Text(
+                MaterialLocalizations.of(context).formatMediumDate(_paidDate),
+              ),
+              onTap: _pickDate,
+            ),
+            const SizedBox(height: 24),
+            FilledButton(
+              onPressed: _categoryId == null ? null : _save,
+              child: Text(l10n.save),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

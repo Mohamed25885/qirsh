@@ -1,0 +1,16 @@
+{
+  "@@locale": "ar",
+  "appTitle": "قرش",
+  "welcome": "مرحبًا بك في قرش",
+  "defaultCurrency": "العملة الافتراضية",
+  "language": "اللغة",
+  "start": "ابدأ",
+  "cashWallet": "محفظة نقدية",
+  "logExpense": "تسجيل مصروف",
+  "amount": "المبلغ",
+  "amountInvalid": "أدخل مبلغًا أكبر من صفر",
+  "category": "الفئة",
+  "paidDate": "تاريخ الدفع",
+  "save": "حفظ",
+  "categoryName": "{key, select, food{طعام} transport{مواصلات} lodging{سكن} shopping{تسوق} bills{فواتير} other{أخرى}}"
+}

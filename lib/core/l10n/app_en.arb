@@ -1,0 +1,20 @@
+{
+  "@@locale": "en",
+  "appTitle": "Qirsh",
+  "welcome": "Welcome to Qirsh",
+  "defaultCurrency": "Default Currency",
+  "language": "Language",
+  "start": "Start",
+  "cashWallet": "Cash Wallet",
+  "logExpense": "Log Expense",
+  "amount": "Amount",
+  "amountInvalid": "Enter an amount above zero",
+  "category": "Category",
+  "paidDate": "Paid Date",
+  "save": "Save",
+  "categoryName": "{key, select, food{Food} transport{Transport} lodging{Lodging} shopping{Shopping} bills{Bills} other{Other}}",
+  "@categoryName": {
+    "description": "The name of a built-in Category.",
+    "placeholders": { "key": { "type": "String" } }
+  }
+}
