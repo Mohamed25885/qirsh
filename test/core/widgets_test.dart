@@ -63,6 +63,20 @@ void main() {
       expect(plain, contains('تحت الصفر'));
     });
 
+    testWidgets('in Arabic, "below zero" follows the amount, on its left', (
+      tester,
+    ) async {
+      await pumpInArabic(tester, MoneyText(Money(-1250, 'EGP')));
+      final text = find.byType(RichText).first;
+      final plain = tester.widget<RichText>(text).text.toPlainText();
+
+      final code = _xOf(tester, text, plain, 'E');
+      final words = _xOf(tester, text, plain, 'ت');
+      // Right-to-left reading: the amount first (rightmost), then the words.
+      expect(words, lessThan(code));
+      expect(plain.indexOf('E'), lessThan(plain.indexOf('ت')));
+    });
+
     testWidgets('the hero style is light, with smaller muted code and cents', (
       tester,
     ) async {
