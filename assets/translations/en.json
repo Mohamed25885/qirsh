@@ -13,10 +13,16 @@
   "save": "Save",
   "categoryName": {
     "food": "Food",
+    "groceries": "Groceries",
     "transport": "Transport",
     "lodging": "Lodging",
     "shopping": "Shopping",
-    "bills": "Bills",
+    "bills_utilities": "Bills & utilities",
+    "health": "Health",
+    "entertainment": "Entertainment",
+    "travel_activities": "Travel activities",
+    "fees": "Fees",
+    "gifts": "Gifts",
     "other": "Other"
   },
   "dataError": "Qirsh couldn't open your data. Restart the app; if this keeps happening, restore a Backup.",

@@ -13,10 +13,16 @@
   "save": "حفظ",
   "categoryName": {
     "food": "طعام",
+    "groceries": "بقالة",
     "transport": "مواصلات",
     "lodging": "سكن",
     "shopping": "تسوق",
-    "bills": "فواتير",
+    "bills_utilities": "فواتير ومرافق",
+    "health": "صحة",
+    "entertainment": "ترفيه",
+    "travel_activities": "أنشطة السفر",
+    "fees": "رسوم",
+    "gifts": "هدايا",
     "other": "أخرى"
   },
   "dataError": "تعذّر على قرش فتح بياناتك. أعد تشغيل التطبيق، وإذا تكرر ذلك فاستعد نسخة احتياطية.",

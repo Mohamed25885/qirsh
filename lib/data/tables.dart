@@ -32,13 +32,22 @@ class Accounts extends Table with SyncRecord {
   TextColumn get currency => text()();
 }
 
-/// Built-in Categories, seeded on first launch in this order.
+/// Built-in Categories, seeded on first launch in this order. Each key is
+/// part of its Category's fixed id (`stableId('category/<key>')`), so keys
+/// never change. `lodging` is the Category whose Coverage will default to
+/// Nights.
 const builtInCategories = [
   'food',
+  'groceries',
   'transport',
   'lodging',
   'shopping',
-  'bills',
+  'bills_utilities',
+  'health',
+  'entertainment',
+  'travel_activities',
+  'fees',
+  'gifts',
   'other',
 ];
 
