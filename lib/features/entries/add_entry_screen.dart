@@ -21,6 +21,9 @@ import 'entries_providers.dart';
 /// a Credit Card, so it has no kind of its own (ADR 0016).
 enum _Kind { expense, income, refund, transfer }
 
+/// A side of a Transfer.
+enum _Side { from, to }
+
 /// The Add Entry form (Add Expense in theme.md): the amount first, then the
 /// kind of Entry (Expense, Income, Refund or Transfer), which titles the screen, the Category grid, the Account and
 /// the Paid Date.
@@ -44,7 +47,11 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
   /// Transfer. Ignored by a Transfer from External.
   late Account _account = widget.account;
   Account? _toAccount;
-  bool _fromExternal = false, _toExternal = false;
+
+  /// The side of a Transfer that is External, if any. One field, so both
+  /// sides can never be External.
+  _Side? _external;
+  bool get _fromExternal => _external == _Side.from;
 
   /// The Expense a Refund is linked to, if any.
   ExpenseSummary? _linked;
@@ -117,7 +124,7 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
   /// A Transfer's destination: External (null), or the chosen Account, or
   /// the first one it can go to.
   Account? _to(List<AccountBalance> accounts) {
-    if (_toExternal && !_fromExternal) return null;
+    if (_external == _Side.to) return null;
     final options = _toOptions(accounts);
     return options.where((a) => a.id == _toAccount?.id).firstOrNull ??
         options.firstOrNull;
@@ -322,12 +329,10 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
                         choices: all,
                         onAccount: (a) => setState(() {
                           _account = a;
-                          _fromExternal = false;
+                          if (_fromExternal) _external = null;
                         }),
-                        onExternal: () => setState(() {
-                          _fromExternal = true;
-                          _toExternal = false;
-                        }),
+                        onExternal: () =>
+                            setState(() => _external = _Side.from),
                       ),
                       SectionCaption(context.tr('to')),
                       accountRow(
@@ -335,12 +340,12 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
                         choices: _toOptions(accounts),
                         onAccount: (a) => setState(() {
                           _toAccount = a;
-                          _toExternal = false;
+                          if (_external == _Side.to) _external = null;
                         }),
                         // Not External to External.
                         onExternal: _fromExternal
                             ? null
-                            : () => setState(() => _toExternal = true),
+                            : () => setState(() => _external = _Side.to),
                       ),
                     ],
                     SectionCaption(context.tr('details')),
