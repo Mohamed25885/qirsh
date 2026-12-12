@@ -39,7 +39,6 @@ class MoneyText extends ConsumerWidget {
     final p = moneyParts(
       money,
       Localizations.localeOf(context).toLanguageTag(),
-      arabicIndicDigits: ref.watch(arabicIndicDigitsProvider).value ?? false,
     );
     var base = style ?? (hero ? theme.textTheme.displayMedium : null);
     if (hero) base = base!.copyWith(fontWeight: FontWeight.w300);
@@ -59,8 +58,8 @@ class MoneyText extends ConsumerWidget {
         children: [
           TextSpan(text: '$ltrIsolateStart${income ? '+' : ''}'),
           TextSpan(text: '${p.currency} ', style: small),
-          TextSpan(text: p.whole),
-          TextSpan(text: p.fraction, style: small),
+          TextSpan(text: ref.digits(p.whole)),
+          TextSpan(text: ref.digits(p.fraction), style: small),
           const TextSpan(text: ltrIsolateEnd),
           if (p.sign.isNotEmpty)
             TextSpan(text: ' ${context.tr('belowZero')}', style: small),

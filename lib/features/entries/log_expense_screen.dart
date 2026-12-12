@@ -116,7 +116,7 @@ class _LogExpenseScreenState extends ConsumerState<LogExpenseScreen> {
                               fontWeight: FontWeight.w300,
                             ),
                             decoration: InputDecoration(
-                              hintText: '0',
+                              hintText: ref.digits('0'),
                               hintStyle: muted,
                               border: noBorder,
                               enabledBorder: noBorder,
@@ -165,9 +165,7 @@ class _LogExpenseScreenState extends ConsumerState<LogExpenseScreen> {
                             formatDay(
                               _paidDate,
                               Localizations.localeOf(context).toLanguageTag(),
-                              arabicIndicDigits:
-                                  ref.watch(arabicIndicDigitsProvider).value ??
-                                  false,
+                              arabicIndicDigits: ref.arabicIndic,
                             ),
                             style: muted,
                           ),

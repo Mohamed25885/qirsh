@@ -234,8 +234,6 @@ class InboxBanner extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final arabicIndic = ref.watch(arabicIndicDigitsProvider).value ?? false;
-    final count = '$pending';
     const onNavy = QirshColours.textOnDark;
     return Material(
       color: QirshColours.navy06,
@@ -251,10 +249,7 @@ class InboxBanner extends ConsumerWidget {
               const SizedBox(width: 16),
               Expanded(
                 child: Text(
-                  context.tr(
-                    'pendingCount',
-                    args: [arabicIndic ? toArabicIndic(count) : count],
-                  ),
+                  context.tr('pendingCount', args: [ref.digits('$pending')]),
                   style: Theme.of(context).textTheme.titleMedium!
                       .copyWith(color: onNavy),
                 ),

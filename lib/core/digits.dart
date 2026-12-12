@@ -28,3 +28,11 @@ class ArabicIndicDigits extends AsyncNotifier<bool> {
     state = AsyncData(on);
   }
 }
+
+extension DigitsRef on WidgetRef {
+  /// Whether the phone is set to Arabic-Indic digits.
+  bool get arabicIndic => watch(arabicIndicDigitsProvider).value ?? false;
+
+  /// [number] in the digits the phone is set to. The one way to show a number.
+  String digits(String number) => arabicIndic ? toArabicIndic(number) : number;
+}

@@ -90,7 +90,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               ButtonSegment(value: false, label: Text('123')),
               ButtonSegment(value: true, label: Text('١٢٣')),
             ],
-            selected: {ref.watch(arabicIndicDigitsProvider).value ?? false},
+            selected: {ref.arabicIndic},
             onSelectionChanged: (s) =>
                 ref.read(arabicIndicDigitsProvider.notifier).set(s.single),
           ),

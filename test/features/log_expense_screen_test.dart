@@ -30,4 +30,22 @@ void main() {
     );
     expect(balances!.single.balance, Money(-1000, 'EGP'));
   });
+
+  testWidgets('the amount hint follows the digits setting', (tester) async {
+    final c = makeContainer();
+    await tester.runAsync(
+      () => c
+          .read(settingsRepositoryProvider)
+          .completeOnboarding(defaultCurrency: 'EGP'),
+    );
+    await pumpQirsh(
+      tester,
+      c,
+      phoneStorage: {'locale': 'en', 'arabicIndicDigits': true},
+    );
+    await tester.tap(find.byTooltip('Log Expense'));
+    await settle(tester);
+    expect(find.text('٠'), findsOneWidget);
+    expect(find.text('0'), findsNothing);
+  });
 }
