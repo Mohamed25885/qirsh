@@ -1,0 +1,39 @@
+import 'dart:io';
+
+import 'package:drift/drift.dart';
+import 'package:drift/native.dart';
+import 'package:sqlite3/sqlite3.dart';
+
+part 'database.g.dart';
+
+@DriftDatabase(tables: [])
+class AppDatabase extends _$AppDatabase {
+  AppDatabase(super.e);
+
+  /// Opens the SQLCipher database in [file], or in memory when [file] is null
+  /// (tests). [key] is 32 bytes as 64 hex characters (ADR 0008).
+  factory AppDatabase.encrypted({required String key, File? file}) {
+    if (!RegExp(r'^[0-9a-f]{64}$').hasMatch(key)) {
+      throw ArgumentError.value('<redacted>', 'key', 'Expected 64 hex chars');
+    }
+    void setup(Database db) {
+      // A build without SQLCipher ignores PRAGMA key and would write
+      // plaintext, so refuse to run on one.
+      if (db.select('PRAGMA cipher_version').isEmpty) {
+        throw StateError('SQLCipher is not available');
+      }
+      db.execute("PRAGMA key = \"x'$key'\"");
+      // Fails here, not on first use, when the key is wrong.
+      db.select('SELECT count(*) FROM sqlite_master');
+    }
+
+    return AppDatabase(
+      file == null
+          ? NativeDatabase.memory(setup: setup)
+          : NativeDatabase.createInBackground(file, setup: setup),
+    );
+  }
+
+  @override
+  int get schemaVersion => 1;
+}
