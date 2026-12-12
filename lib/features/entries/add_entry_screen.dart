@@ -211,6 +211,10 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
     );
 
     final all = [for (final b in accounts) b.account];
+    final linked = _linked;
+    final linkedCategory = linked == null
+        ? null
+        : _builtIn(categories, linked.categoryId);
     return Scaffold(
       appBar: AppBar(title: Text(context.tr('addTitle.${_kind.name}'))),
       body: Form(
@@ -354,17 +358,17 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
                         if (_kind == _Kind.refund)
                           ListTile(
                             title: Text(context.tr('refundOf')),
-                            subtitle: _linked == null
+                            subtitle: linked == null
                                 ? Text(context.tr('noLinkedExpense'))
                                 : Wrap(
                                     spacing: 8,
                                     children: [
                                       Text(
                                         context.tr(
-                                          'categoryName.${_builtIn(categories, _linked!.categoryId)}',
+                                          'categoryName.$linkedCategory',
                                         ),
                                       ),
-                                      MoneyText(_linked!.amount),
+                                      MoneyText(linked.amount),
                                     ],
                                   ),
                             trailing: const Icon(Icons.chevron_right),
@@ -405,10 +409,10 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
       ),
     );
   }
-
-  static String _builtIn(List<Category> categories, String id) =>
-      categories.firstWhere((c) => c.id == id).builtIn!;
 }
+
+String _builtIn(List<Category> categories, String id) =>
+    categories.firstWhere((c) => c.id == id).builtIn!;
 
 /// A bottom sheet of the latest Expenses to link a Refund to. It pops the
 /// Expense picked, or false for "None".
@@ -431,21 +435,30 @@ class _ExpensePicker extends ConsumerWidget {
             onTap: () => Navigator.of(context).pop(false),
           ),
           if (expenses.isEmpty) ListTile(title: Text(context.tr('noExpenses'))),
-          for (final e in expenses)
-            InkWell(
-              onTap: () => Navigator.of(context).pop(e),
-              child: EntryRow(
-                category: _AddEntryScreenState._builtIn(
-                  categories,
-                  e.categoryId,
-                ),
-                title:
-                    '${context.tr('categoryName.${_AddEntryScreenState._builtIn(categories, e.categoryId)}')}'
-                    ' · ${formatDay(DateTime(e.paidDate.year, e.paidDate.month, e.paidDate.day), locale, arabicIndicDigits: ref.arabicIndic)}',
-                amount: e.amount,
-              ),
-            ),
+          for (final e in expenses) _expenseRow(context, ref, e, locale),
         ],
+      ),
+    );
+  }
+
+  Widget _expenseRow(
+    BuildContext context,
+    WidgetRef ref,
+    ExpenseSummary e,
+    String locale,
+  ) {
+    final category = _builtIn(categories, e.categoryId);
+    final day = formatDay(
+      DateTime(e.paidDate.year, e.paidDate.month, e.paidDate.day),
+      locale,
+      arabicIndicDigits: ref.arabicIndic,
+    );
+    return InkWell(
+      onTap: () => Navigator.of(context).pop(e),
+      child: EntryRow(
+        category: category,
+        title: '${context.tr('categoryName.$category')} \u00b7 $day',
+        amount: e.amount,
       ),
     );
   }
