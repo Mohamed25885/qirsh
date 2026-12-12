@@ -47,6 +47,7 @@ class _App extends ConsumerWidget {
         ...GlobalMaterialLocalizations.delegates,
         ...context.localizationDelegates,
       ],
+      // shortcut: placeholder seed colour; the real navy theme from docs/design/theme.md lands in #23.
       theme: ThemeData(colorSchemeSeed: Colors.teal),
       home: switch (settings) {
         AsyncData(value: null) => const OnboardingScreen(),
