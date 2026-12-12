@@ -69,12 +69,13 @@ Rules:
 - **Inbox banner**: "3 Pending · Review" as a full-width navy card.
 - **Account chips**: horizontal, outlined, icon plus name plus balance. A Cash Wallet chip opens the wallet card.
   - A Credit Card's balance reads "EGP 3,200 **owed**". Any other Account below zero is allowed and shows an amber warning (a warning icon on its chip, and "Balance is below zero" on the Accounts tab), never red.
-- **Add Expense**: the **amount comes first** (huge, with a currency pill), then Expense / Income / Transfer tabs, the **Category icon grid** (4 columns, each showing this month's spend above it), Account chips, then **inset grouped rows** (Paid Date and Local Time, Coverage, Trip, One-off, Tags, Note), with Save pinned at the bottom.
-  - *Not built yet:* the per-Category monthly spend in the grid arrives with Entries and Budgets (#6, #15), and the Expense / Income / Transfer tabs arrive with #4 (Money moving).
+- **Add Expense**: the **amount comes first** (huge, with a currency pill), then the Expense / Income / Refund / Transfer chips (a wrapping row, so all four show on a small phone), the **Category icon grid** (4 columns, each showing this month's spend above it), Account chips, then **inset grouped rows** (Paid Date and Local Time, Coverage, Trip, One-off, Tags, Note), with Save pinned at the bottom.
+  - Income has no Category grid. A Refund shows the grid, or a "Refund of" row that links an Expense and hides it. A Transfer shows From and To Account chips with an External chip (never External on both sides); a Transfer into a Credit Card is a Card Payment (ADR 0016).
+  - *Not built yet:* the per-Category monthly spend in the grid arrives with Entries and Budgets (#6, #15).
 - **Forms**: an UPPERCASE caption above rounded outlined fields, and one full-width primary button.
 
 ## Screens (layout of record: D · Mix)
-- **Home**: the month header with Today / Week / Month chips, then the hero figure, "of EGP 12,000 · ≈ USD 159", a thin progress bar, and the **remaining line** ("EGP 4,150 left · about EGP 218/day for 19 days"). Then the Inbox banner, Upcoming (the next Recurring Rules and the card due date), Account chips, a 7-day mini bar strip, and the day-grouped Entries feed.
+- **Home**: the month header with Today / Week / Month chips, then the hero figure, "of EGP 12,000 · ≈ USD 159", a thin progress bar, and the **remaining line** ("EGP 4,150 left · about EGP 218/day for 19 days"). Then the Inbox banner, Upcoming (the next Recurring Rules and the card due date), Account chips, a 7-day mini bar strip, and the day-grouped Entries feed. Until those arrive, Home shows the hero, the Account chips and a THIS MONTH group of three semi-bold rows: Money in (green, with a plus), Money out and From External.
 - **Trip**: the flag, title and switcher, a compact Daily Budget ring with the Catch-up or saved line, the day bars against a dashed Daily Budget line, today's Entries with the local currency underneath, the overview rows, and a Cash Wallet chip.
 - **Trip controls**: "✈ New Trip" or an Upcoming-trip card on Home. A "✈ Vietnam · Day 4" pill on Home while a Trip is active. Trip mode has a Home button and a menu with "Pause Trip mode" and "End trip now".
 - **Entries**: In · Out · Net (semi-bold), then Daily / Calendar / Monthly.

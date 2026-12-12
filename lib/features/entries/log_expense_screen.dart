@@ -248,25 +248,20 @@ class _LogExpenseScreenState extends ConsumerState<LogExpenseScreen> {
                         ),
                       ],
                     ),
-                    // Expense / Income / Refund / Transfer. A scrolling row
-                    // of chips, so four fit a small phone at any text size.
-                    SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
-                        children: [
-                          for (final kind in _Kind.values)
-                            Padding(
-                              padding: const EdgeInsetsDirectional.only(end: 8),
-                              child: ChoiceChip(
-                                key: Key('kind.${kind.name}'),
-                                label: Text(context.tr('kind.${kind.name}')),
-                                selected: _kind == kind,
-                                showCheckmark: false,
-                                onSelected: (_) => setState(() => _kind = kind),
-                              ),
-                            ),
-                        ],
-                      ),
+                    // Expense / Income / Refund / Transfer. A Wrap, so all
+                    // four stay in view on a small phone at any text size.
+                    Wrap(
+                      spacing: 8,
+                      children: [
+                        for (final kind in _Kind.values)
+                          ChoiceChip(
+                            key: Key('kind.${kind.name}'),
+                            label: Text(context.tr('kind.${kind.name}')),
+                            selected: _kind == kind,
+                            showCheckmark: false,
+                            onSelected: (_) => setState(() => _kind = kind),
+                          ),
+                      ],
                     ),
                     if (showCategories) ...[
                       SectionCaption(context.tr('category')),
