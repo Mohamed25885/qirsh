@@ -4,9 +4,12 @@ import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:sqlite3/sqlite3.dart';
 
+import '../domain/account.dart';
+import 'tables.dart';
+
 part 'database.g.dart';
 
-@DriftDatabase(tables: [])
+@DriftDatabase(tables: [AppSettings, Accounts])
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
