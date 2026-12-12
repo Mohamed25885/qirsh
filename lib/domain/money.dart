@@ -28,9 +28,8 @@ final class Money {
       RegExp('[٠-٩]'),
       (m) => '${m[0]!.codeUnitAt(0) - 0x0660}',
     );
-    final match = RegExp(
-      r'^(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d*))?$',
-    ).firstMatch(normalised);
+    final match = RegExp(r'^(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d*))?$')
+        .firstMatch(normalised);
     if (match == null) return null;
     final fraction = match[2] ?? '';
     if (fraction.length > decimals) return null;

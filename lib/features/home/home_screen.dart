@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/format_money.dart';
-import '../../domain/account.dart';
+import '../../data/accounts_repository.dart';
 import '../entries/log_expense_screen.dart';
 import '../settings/settings_provider.dart';
 import 'home_providers.dart';
@@ -18,11 +18,12 @@ class HomeScreen extends ConsumerWidget {
     final balances = ref.watch(balancesProvider).value ?? [];
     final currency = ref.watch(settingsProvider).value?.defaultCurrency;
     // Expenses are logged from the Cash Wallet in the Default Currency.
+    final walletId = currency == null
+        ? null
+        : AccountsRepository.cashWalletId(currency);
     final wallet = balances
         .map((b) => b.account)
-        .where(
-          (a) => a.type == AccountType.cashWallet && a.currency == currency,
-        )
+        .where((a) => a.id == walletId)
         .firstOrNull;
     return Scaffold(
       appBar: AppBar(title: Text(context.tr('appTitle'))),
