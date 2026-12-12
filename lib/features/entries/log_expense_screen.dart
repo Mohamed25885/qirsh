@@ -96,6 +96,8 @@ class _LogExpenseScreenState extends ConsumerState<LogExpenseScreen> {
             const SizedBox(height: 16),
             DropdownButtonFormField<String>(
               initialValue: _categoryId,
+              // Long Category names shrink instead of overflowing.
+              isExpanded: true,
               decoration: InputDecoration(labelText: context.tr('category')),
               items: [
                 for (final c in categories)
@@ -103,6 +105,7 @@ class _LogExpenseScreenState extends ConsumerState<LogExpenseScreen> {
                     value: c.id,
                     child: Text(
                       context.tr('categoryName.${c.builtIn ?? 'other'}'),
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
               ],
