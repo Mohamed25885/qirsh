@@ -73,5 +73,22 @@
   "delete": "حذف",
   "deleteConfirm": "حذف {}؟",
   "limitLabel": "الحد {}",
-  "dayOfMonth": "يوم {}"
+  "dayOfMonth": "يوم {}",
+  "kind": {
+    "expense": "مصروف",
+    "income": "دخل",
+    "refund": "استرداد",
+    "transfer": "تحويل"
+  },
+  "from": "من",
+  "to": "إلى",
+  "external": "خارجي",
+  "refundOf": "استرداد عن",
+  "noLinkedExpense": "بلا، استخدم فئة",
+  "chooseExpense": "اختر مصروفًا",
+  "noExpenses": "لا مصروفات بعد",
+  "thisMonth": "هذا الشهر",
+  "moneyIn": "الداخل",
+  "moneyOut": "الخارج",
+  "externalIn": "من خارجي"
 }

@@ -52,14 +52,8 @@ void main() {
     });
 
     test('amounts must be above zero', () {
-      expect(
-        () => expenseLegs(from: 'a', amount: egp(0)),
-        throwsArgumentError,
-      );
-      expect(
-        () => incomeLegs(into: 'a', amount: egp(-1)),
-        throwsArgumentError,
-      );
+      expect(() => expenseLegs(from: 'a', amount: egp(0)), throwsArgumentError);
+      expect(() => incomeLegs(into: 'a', amount: egp(-1)), throwsArgumentError);
       expect(
         () => transferLegs(from: 'a', to: 'b', amount: egp(0)),
         throwsArgumentError,

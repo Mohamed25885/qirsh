@@ -29,8 +29,8 @@ final thisMonthCashFlowProvider = StreamProvider<CashFlow?>((ref) {
 });
 
 /// The latest Expenses in one currency, to link a Refund to.
-final recentExpensesProvider = StreamProvider<List<ExpenseSummary>>((ref) {
-  final currency = ref.watch(settingsProvider).value?.defaultCurrency;
-  if (currency == null) return Stream.value([]);
-  return ref.watch(entriesRepositoryProvider).watchRecentExpenses(currency);
-});
+final recentExpensesProvider =
+    StreamProvider.family<List<ExpenseSummary>, String>(
+      (ref, currency) =>
+          ref.watch(entriesRepositoryProvider).watchRecentExpenses(currency),
+    );

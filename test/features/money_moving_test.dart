@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qirsh/data/accounts_repository.dart';
-import 'package:qirsh/data/database.dart';
 import 'package:qirsh/data/entries_repository.dart';
 import 'package:qirsh/data/providers.dart';
 import 'package:qirsh/domain/calendar_day.dart';
@@ -52,7 +51,11 @@ void main() {
       (await latest<CashFlow?>(c, thisMonthCashFlowProvider.future))!;
 
   test('Income raises an Account and is money in', () async {
-    await repo().logIncome(accountId: bank, amount: egp(2500000), paidDate: day);
+    await repo().logIncome(
+      accountId: bank,
+      amount: egp(2500000),
+      paidDate: day,
+    );
     expect(await balanceOf(bank), egp(2500000));
     expect((await flow()).moneyIn, egp(2500000));
   });
@@ -158,23 +161,26 @@ void main() {
     );
   });
 
-  test('a partial Card Payment from a Bank Account lowers what is owed', () async {
-    await repo().logExpense(
-      accountId: card,
-      amount: egp(300000),
-      categoryId: foodId,
-      paidDate: day,
-    );
-    expect(await balanceOf(card), egp(-300000));
-    await repo().logCardPayment(
-      cardId: card,
-      fromAccountId: bank,
-      amount: egp(100000),
-      paidDate: day,
-    );
-    expect(await balanceOf(card), egp(-200000));
-    expect(await balanceOf(bank), egp(-100000));
-  });
+  test(
+    'a partial Card Payment from a Bank Account lowers what is owed',
+    () async {
+      await repo().logExpense(
+        accountId: card,
+        amount: egp(300000),
+        categoryId: foodId,
+        paidDate: day,
+      );
+      expect(await balanceOf(card), egp(-300000));
+      await repo().logCardPayment(
+        cardId: card,
+        fromAccountId: bank,
+        amount: egp(100000),
+        paidDate: day,
+      );
+      expect(await balanceOf(card), egp(-200000));
+      expect(await balanceOf(bank), egp(-100000));
+    },
+  );
 
   test('an early Card Payment from External reduces what the card owes and '
       'is not Income', () async {
@@ -232,7 +238,10 @@ void main() {
       paidDate: day,
     );
     final db = c.read(databaseProvider);
-    expect((await db.select(db.entries).getSingle()).type, EntryType.cardPayment);
+    expect(
+      (await db.select(db.entries).getSingle()).type,
+      EntryType.cardPayment,
+    );
   });
 
   test('deleting a Transfer restores both balances', () async {
@@ -268,7 +277,7 @@ void main() {
     );
     await repo().delete(gone);
     await repo().logIncome(accountId: wallet, amount: egp(1), paidDate: day);
-    final recent = await latest(c, recentExpensesProvider.future);
+    final recent = await latest(c, recentExpensesProvider('EGP').future);
     expect([for (final r in recent) r.id], [b, a]);
   });
 

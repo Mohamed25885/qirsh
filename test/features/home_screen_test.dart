@@ -1,6 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qirsh/core/widgets/widgets.dart';
+import 'package:qirsh/data/accounts_repository.dart';
 import 'package:qirsh/data/providers.dart';
+import 'package:qirsh/domain/calendar_day.dart';
+import 'package:qirsh/domain/money.dart';
 
 import '../helpers.dart';
 import '../widget_helpers.dart';
@@ -35,5 +38,51 @@ void main() {
     expect(find.byType(AccountChip), findsNWidgets(2));
     expect(find.text('Cash Wallet · EGP'), findsOneWidget);
     expect(find.text('Cash Wallet · USD'), findsOneWidget);
+  });
+
+  testWidgets('Home shows money in, money out and External inflows apart', (
+    tester,
+  ) async {
+    final c = makeContainer();
+    await tester.runAsync(() async {
+      await c
+          .read(settingsRepositoryProvider)
+          .completeOnboarding(defaultCurrency: 'EGP');
+      final wallet = AccountsRepository.cashWalletId('EGP');
+      final repo = c.read(entriesRepositoryProvider);
+      final day = CalendarDay.of(DateTime.now());
+      final food = (await c.read(categoriesRepositoryProvider).watchAll().first)
+          .first
+          .id;
+      await repo.logIncome(
+        accountId: wallet,
+        amount: Money(2500000, 'EGP'),
+        paidDate: day,
+      );
+      await repo.logExpense(
+        accountId: wallet,
+        amount: Money(30000, 'EGP'),
+        categoryId: food,
+        paidDate: day,
+      );
+      await repo.logTransfer(
+        fromAccountId: null,
+        toAccountId: wallet,
+        amount: Money(70000, 'EGP'),
+        paidDate: day,
+      );
+    });
+    await pumpQirsh(tester, c, phoneStorage: {'locale': 'en'});
+    expect(find.text('THIS MONTH'), findsOneWidget);
+    for (final label in ['Money in', 'Money out', 'From External']) {
+      expect(find.text(label), findsOneWidget);
+    }
+    // Each figure on its own line: money in is green and has a plus.
+    expect(
+      find.textContaining('+EGP 25,000', findRichText: true),
+      findsOneWidget,
+    );
+    expect(find.textContaining('EGP 300', findRichText: true), findsOneWidget);
+    expect(find.textContaining('EGP 700', findRichText: true), findsOneWidget);
   });
 }

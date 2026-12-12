@@ -73,5 +73,22 @@
   "delete": "Delete",
   "deleteConfirm": "Delete {}?",
   "limitLabel": "Limit {}",
-  "dayOfMonth": "day {}"
+  "dayOfMonth": "day {}",
+  "kind": {
+    "expense": "Expense",
+    "income": "Income",
+    "refund": "Refund",
+    "transfer": "Transfer"
+  },
+  "from": "From",
+  "to": "To",
+  "external": "External",
+  "refundOf": "Refund of",
+  "noLinkedExpense": "None, use a Category",
+  "chooseExpense": "Choose an Expense",
+  "noExpenses": "No Expenses yet",
+  "thisMonth": "This month",
+  "moneyIn": "Money in",
+  "moneyOut": "Money out",
+  "externalIn": "From External"
 }

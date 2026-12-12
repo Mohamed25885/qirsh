@@ -7,7 +7,10 @@ import '../../core/widgets/widgets.dart';
 import '../../data/accounts_repository.dart';
 import '../../data/providers.dart';
 import '../../domain/account.dart';
+import '../../domain/money.dart';
+import '../../domain/ledger.dart';
 import '../accounts/account_display.dart';
+import '../entries/entries_providers.dart';
 import '../entries/log_expense_screen.dart';
 
 /// Home Mode: the Cash Wallet's balance as the hero figure, every Account
@@ -23,6 +26,7 @@ class HomeScreen extends ConsumerWidget {
     final walletId = currency == null
         ? null
         : AccountsRepository.cashWalletId(currency);
+    final flow = ref.watch(thisMonthCashFlowProvider).value;
     final wallet = balances.where((b) => b.account.id == walletId).firstOrNull;
     return Scaffold(
       appBar: AppBar(title: Text(context.tr('appTitle'))),
@@ -52,6 +56,7 @@ class HomeScreen extends ConsumerWidget {
               ),
             ),
           ],
+          if (flow != null) _CashFlowRows(flow),
         ],
       ),
       bottomNavigationBar: wallet == null
@@ -66,6 +71,46 @@ class HomeScreen extends ConsumerWidget {
                 ),
               ),
             ),
+    );
+  }
+}
+
+/// Money in, money out and External inflows for this month. External is its
+/// own line, never part of money in (ADR 0016).
+class _CashFlowRows extends StatelessWidget {
+  const _CashFlowRows(this.flow);
+
+  final CashFlow flow;
+
+  @override
+  Widget build(BuildContext context) {
+    final label = Theme.of(context).textTheme.bodyLarge!
+        .copyWith(fontWeight: FontWeight.w600);
+    Widget row(String key, Money money, {bool income = false}) => Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      child: Row(
+        children: [
+          Expanded(child: Text(context.tr(key), style: label)),
+          const SizedBox(width: 12),
+          // Flexible, so a long amount wraps instead of overflowing.
+          Flexible(
+            child: MoneyText(money, income: income, style: label),
+          ),
+        ],
+      ),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionCaption(context.tr('thisMonth')),
+        InsetGroupedRows(
+          children: [
+            row('moneyIn', flow.moneyIn, income: flow.moneyIn.minorUnits > 0),
+            row('moneyOut', flow.moneyOut),
+            row('externalIn', flow.externalIn),
+          ],
+        ),
+      ],
     );
   }
 }

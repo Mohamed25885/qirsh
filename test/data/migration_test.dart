@@ -5,44 +5,41 @@ import 'package:qirsh/domain/account.dart';
 import 'package:qirsh/domain/entry.dart';
 
 void main() {
-  test(
-    'a version 1 database upgrades and keeps its Cash Wallet',
-    () async {
-      // The accounts table as version 1 created it.
-      final db = AppDatabase(
-        NativeDatabase.memory(
-          setup: (raw) {
-            raw.execute(
-              'CREATE TABLE accounts (id TEXT NOT NULL PRIMARY KEY, '
-              'hlc TEXT NOT NULL, deleted INTEGER NOT NULL DEFAULT 0 '
-              'CHECK ("deleted" IN (0, 1)), type TEXT NOT NULL, '
-              'currency TEXT NOT NULL)',
-            );
-            raw.execute(
-              "INSERT INTO accounts (id, hlc, type, currency) "
-              "VALUES ('w', 'h', 'cashWallet', 'EGP')",
-            );
-            // Entries as every earlier version had them.
-            raw.execute(
-              'CREATE TABLE entries (id TEXT NOT NULL PRIMARY KEY, '
-              'hlc TEXT NOT NULL, deleted INTEGER NOT NULL DEFAULT 0 '
-              'CHECK ("deleted" IN (0, 1)), type TEXT NOT NULL, '
-              'category_id TEXT NULL, paid_date TEXT NOT NULL)',
-            );
-            raw.execute('PRAGMA user_version = 1');
-          },
-        ),
-      );
-      addTearDown(db.close);
-      final wallet = await db.select(db.accounts).getSingle();
-      expect(wallet.type, AccountType.cashWallet);
-      expect(wallet.name, isNull);
-      expect(wallet.openingBalance, 0);
-      expect(wallet.creditLimit, isNull);
-      // The new table exists and can be used.
-      expect(await db.select(db.debitCards).get(), isEmpty);
-    },
-  );
+  test('a version 1 database upgrades and keeps its Cash Wallet', () async {
+    // The accounts table as version 1 created it.
+    final db = AppDatabase(
+      NativeDatabase.memory(
+        setup: (raw) {
+          raw.execute(
+            'CREATE TABLE accounts (id TEXT NOT NULL PRIMARY KEY, '
+            'hlc TEXT NOT NULL, deleted INTEGER NOT NULL DEFAULT 0 '
+            'CHECK ("deleted" IN (0, 1)), type TEXT NOT NULL, '
+            'currency TEXT NOT NULL)',
+          );
+          raw.execute(
+            "INSERT INTO accounts (id, hlc, type, currency) "
+            "VALUES ('w', 'h', 'cashWallet', 'EGP')",
+          );
+          // Entries as every earlier version had them.
+          raw.execute(
+            'CREATE TABLE entries (id TEXT NOT NULL PRIMARY KEY, '
+            'hlc TEXT NOT NULL, deleted INTEGER NOT NULL DEFAULT 0 '
+            'CHECK ("deleted" IN (0, 1)), type TEXT NOT NULL, '
+            'category_id TEXT NULL, paid_date TEXT NOT NULL)',
+          );
+          raw.execute('PRAGMA user_version = 1');
+        },
+      ),
+    );
+    addTearDown(db.close);
+    final wallet = await db.select(db.accounts).getSingle();
+    expect(wallet.type, AccountType.cashWallet);
+    expect(wallet.name, isNull);
+    expect(wallet.openingBalance, 0);
+    expect(wallet.creditLimit, isNull);
+    // The new table exists and can be used.
+    expect(await db.select(db.debitCards).get(), isEmpty);
+  });
 
   test('a version 2 database upgrades to 3 and keeps its Entries', () async {
     // The entries table as version 2 created it.
