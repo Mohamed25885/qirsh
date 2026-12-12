@@ -17,8 +17,15 @@ class RatesRepository {
   final RateSource _source;
   final DateTime Function() _clock;
 
+  /// When today's rate for each pair was fetched in this run. A cached row for
+  /// today is trusted for [_fresh] after that; a run that has not fetched it
+  /// yet fetches it once.
+  final _fetchedAt = <String, DateTime>{};
+  static const _fresh = Duration(hours: 6);
+
   /// How many [to] one [from] bought on [day]. A day in the future counts as
-  /// today, and today's rate is the latest one. With no network, the cached
+  /// today, and today's rate is the latest one, fetched again when the cached
+  /// one is over 6 hours old. With no network, the cached
   /// rate for the closest other day is returned with `stale` set. Null when
   /// there is neither.
   // shortcut: one direction per cached pair, never inverted from the other
@@ -38,7 +45,12 @@ class RatesRepository {
             .getSingleOrNull();
     // A row that won't parse is a miss: fetch it again.
     final cachedRate = cached == null ? null : Rate.tryParse(cached.rate);
-    if (cachedRate != null) return (rate: cachedRate, stale: false);
+    final key = '$from>$to';
+    final fetchedAt = _fetchedAt[key];
+    final fresh =
+        effective != today ||
+        (fetchedAt != null && _clock().difference(fetchedAt) < _fresh);
+    if (cachedRate != null && fresh) return (rate: cachedRate, stale: false);
     try {
       final fetched = await _source.fetch(
         base: from,
@@ -55,6 +67,7 @@ class RatesRepository {
               rate: fetched.toString(),
             ),
           );
+      if (effective == today) _fetchedAt[key] = _clock();
       return (rate: fetched, stale: false);
     } on RateUnavailableException {
       final nearest = await _db

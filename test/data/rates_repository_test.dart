@@ -46,6 +46,24 @@ void main() {
     });
   });
 
+  test("today's rate is fetched again after 6 hours", () async {
+    final clock = FakeClock();
+    final c = makeContainer(clock: clock, rates: source);
+    final r = c.read(ratesRepositoryProvider);
+    expect((await r.latest('USD', 'EGP'))!.rate.toString(), '54.2');
+    source.rates['USD>EGP'] = '55';
+    clock.now = clock.now.add(const Duration(hours: 5));
+    expect((await r.latest('USD', 'EGP'))!.rate.toString(), '54.2');
+    clock.now = clock.now.add(const Duration(hours: 2));
+    expect((await r.latest('USD', 'EGP'))!.rate.toString(), '55');
+    // Offline after that, the last one is still used, marked older.
+    source.offline = true;
+    clock.now = clock.now.add(const Duration(hours: 7));
+    final old = (await r.latest('USD', 'EGP'))!;
+    expect(old.rate.toString(), '55');
+    expect(old.stale, isTrue);
+  });
+
   test('offline, the closest cached rate is used and marked stale', () async {
     await run((r) async {
       await r.rate('USD', 'EGP', past);
