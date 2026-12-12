@@ -1,5 +1,8 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:http/http.dart' as http;
 
 import '../domain/calendar_day.dart';
@@ -26,6 +29,33 @@ abstract interface class RateSource {
 }
 
 const _timeout = Duration(seconds: 8);
+
+/// GETs [url] and reads a rate out of the JSON with [read]. Null means
+/// unavailable: offline, timed out, a bad status or bad JSON, which are
+/// logged. Anything else is a bug and is left to surface.
+Future<Rate?> _getRate(
+  http.Client client,
+  Uri url,
+  Rate? Function(Object? json) read,
+) async {
+  try {
+    final response = await client.get(url).timeout(_timeout);
+    if (response.statusCode != 200) {
+      debugPrint('Rate source $url answered ${response.statusCode}');
+      return null;
+    }
+    return read(jsonDecode(response.body));
+  } on SocketException catch (e) {
+    debugPrint('Rate source $url unreachable: $e');
+  } on http.ClientException catch (e) {
+    debugPrint('Rate source $url failed: $e');
+  } on TimeoutException catch (e) {
+    debugPrint('Rate source $url timed out: $e');
+  } on FormatException catch (e) {
+    debugPrint('Rate source $url sent bad JSON: $e');
+  }
+  return null;
+}
 
 /// Asks each source in turn and returns the first answer.
 class FallbackRateSource implements RateSource {
@@ -70,16 +100,14 @@ class FawazahmedRateSource implements RateSource {
       'https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@$version/v1/currencies/$from.json',
       'https://$version.currency-api.pages.dev/v1/currencies/$from.json',
     ]) {
-      try {
-        final response = await _client.get(Uri.parse(url)).timeout(_timeout);
-        if (response.statusCode != 200) continue;
-        final value = (jsonDecode(response.body) as Map)[from] as Map;
-        // A JSON number's own text is kept, not a double's maths (ADR 0017).
-        final rate = Rate.tryParse('${value[quote.toLowerCase()]}');
-        if (rate != null) return rate;
-      } catch (_) {
-        continue; // offline, timed out, bad JSON or a cast error: try the next host
-      }
+      // A JSON number's own text is kept, not a double's maths (ADR 0017).
+      final rate = await _getRate(_client, Uri.parse(url), (json) {
+        final value = json is Map ? json[from] : null;
+        return value is Map
+            ? Rate.tryParse('${value[quote.toLowerCase()]}')
+            : null;
+      });
+      if (rate != null) return rate;
     }
     throw const RateUnavailableException();
   }
@@ -102,16 +130,11 @@ class FrankfurterRateSource implements RateSource {
       'quotes': quote,
       if (day != null) 'date': day.toString(),
     });
-    try {
-      final response = await _client.get(url).timeout(_timeout);
-      if (response.statusCode == 200) {
-        final list = jsonDecode(response.body) as List;
-        final rate = Rate.tryParse('${(list.first as Map)['rate']}');
-        if (rate != null) return rate;
-      }
-    } catch (_) {
-      // fall through: offline, timed out, or an empty or odd answer
-    }
+    final rate = await _getRate(_client, url, (json) {
+      final first = json is List && json.isNotEmpty ? json.first : null;
+      return first is Map ? Rate.tryParse('${first['rate']}') : null;
+    });
+    if (rate != null) return rate;
     throw const RateUnavailableException();
   }
 }

@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -31,8 +33,10 @@ void main() {
     test('uses the first source and does not touch the second', () async {
       final a = _Fake(Rate.tryParse('30.93'));
       final b = _Fake(Rate.tryParse('30.901'));
-      final rate = await FallbackRateSource([a, b])
-          .fetch(base: 'USD', quote: 'EGP', day: day);
+      final rate = await FallbackRateSource([
+        a,
+        b,
+      ]).fetch(base: 'USD', quote: 'EGP', day: day);
       expect(rate.toString(), '30.93');
       expect(b.calls, isEmpty);
     });
@@ -40,16 +44,20 @@ void main() {
     test('falls back to the second when the first fails', () async {
       final a = _Fake(null);
       final b = _Fake(Rate.tryParse('30.901'));
-      final rate = await FallbackRateSource([a, b])
-          .fetch(base: 'USD', quote: 'EGP');
+      final rate = await FallbackRateSource([
+        a,
+        b,
+      ]).fetch(base: 'USD', quote: 'EGP');
       expect(rate.toString(), '30.901');
       expect(a.calls, ['USD>EGP@null']);
     });
 
     test('fails when every source fails', () async {
       await expectLater(
-        FallbackRateSource([_Fake(null), _Fake(null)])
-            .fetch(base: 'USD', quote: 'EGP'),
+        FallbackRateSource([
+          _Fake(null),
+          _Fake(null),
+        ]).fetch(base: 'USD', quote: 'EGP'),
         throwsA(isA<RateUnavailableException>()),
       );
     });
@@ -106,8 +114,9 @@ void main() {
                 200,
               );
       });
-      final rate = await FawazahmedRateSource(client)
-          .fetch(base: 'USD', quote: 'EGP', day: day);
+      final rate = await FawazahmedRateSource(
+        client,
+      ).fetch(base: 'USD', quote: 'EGP', day: day);
       expect(rate.toString(), '30.93');
       expect(hosts.length, 2);
     });
@@ -146,8 +155,9 @@ void main() {
           200,
         );
       });
-      final rate = await FrankfurterRateSource(client)
-          .fetch(base: 'USD', quote: 'EGP', day: day);
+      final rate = await FrankfurterRateSource(
+        client,
+      ).fetch(base: 'USD', quote: 'EGP', day: day);
       expect(rate.toString(), '30.901');
       expect(asked.queryParameters, {
         'base': 'USD',
@@ -161,6 +171,39 @@ void main() {
       await expectLater(
         FrankfurterRateSource(client).fetch(base: 'USD', quote: 'EGP'),
         throwsA(isA<RateUnavailableException>()),
+      );
+    });
+  });
+
+  group('errors', () {
+    test('network failures are unavailable, for both sources', () async {
+      for (final error in <Object>[
+        const SocketException('offline'),
+        TimeoutException('slow'),
+        const FormatException('bad'),
+      ]) {
+        final client = MockClient((_) async => throw error);
+        for (final source in [
+          FawazahmedRateSource(client),
+          FrankfurterRateSource(client),
+        ]) {
+          await expectLater(
+            source.fetch(base: 'USD', quote: 'EGP'),
+            throwsA(isA<RateUnavailableException>()),
+          );
+        }
+      }
+    });
+
+    test('a programming error is not swallowed', () async {
+      final client = MockClient((_) async => throw StateError('bug'));
+      await expectLater(
+        FrankfurterRateSource(client).fetch(base: 'USD', quote: 'EGP'),
+        throwsStateError,
+      );
+      await expectLater(
+        FawazahmedRateSource(client).fetch(base: 'USD', quote: 'EGP'),
+        throwsStateError,
       );
     });
   });
