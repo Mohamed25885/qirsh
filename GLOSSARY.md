@@ -67,6 +67,10 @@ An Expense charged for moving money, such as an ATM or bank fee. It is recorded 
 **Paid Date**:
 The day money actually left or entered an Account.
 
+**Leg**:
+One part of an Entry that changes one Account's balance: the Account, a signed amount and its currency. An Expense has one Leg, and a Transfer has two. An Account's balance is the sum of its Legs.
+_Avoid_: Split, line, posting
+
 **Coverage**:
 The days an Expense is for, counted in Nights or in Days. A single-day Expense covers only its Paid Date.
 _Avoid_: Duration, period
@@ -192,6 +196,10 @@ _Avoid_: Sync (that's the automatic v3 version of the same merge)
 A record that was changed on two devices since they last merged. It is resolved for the whole record, either automatically (newer wins) or by the user (Ask me), depending on the conflict setting.
 _Avoid_: Collision, clash
 
+**Delete Marker**:
+What deleting a record leaves behind: the row stays, flagged as deleted, with a new HLC stamp, so a Merge passes the delete on and the user can undo it.
+_Avoid_: Tombstone, soft delete
+
 ## Relationships
 
 - An **Expense** has exactly one **Category**, any number of **Tags**, and is paid from one **Account**.
@@ -214,4 +222,5 @@ _Avoid_: Collision, clash
 
 - "Backed currency" was used to mean what is now the **Display Currency**.
 - "Payment" was used for both **Paid Date** and **Card Payment**. As a type, only Card Payment is used.
+- "Tombstone" (spec, Backup format) means a **Delete Marker**.
 - "Refund" and "payback" were used interchangeably. Both are now **Refund**, which reduces spending and never counts as Income.
