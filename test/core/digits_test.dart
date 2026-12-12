@@ -13,7 +13,7 @@ void main() {
   test('money can show Arabic-Indic digits and separators', () {
     expect(
       formatMoney(Money(123450, 'EGP'), 'ar', arabicIndicDigits: true),
-      '⁦EGP ١٬٢٣٤٫٥٠⁩',
+      '\u2066EGP ١٬٢٣٤٫٥٠\u2069',
     );
   });
 

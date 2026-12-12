@@ -46,5 +46,5 @@ String formatMoney(
   bool arabicIndicDigits = false,
 }) {
   final p = moneyParts(money, locale, arabicIndicDigits: arabicIndicDigits);
-  return '⁦${p.sign}${p.currency} ${p.whole}${p.fraction}⁩';
+  return '\u2066${p.sign}${p.currency} ${p.whole}${p.fraction}\u2069';
 }
