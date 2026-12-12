@@ -1734,6 +1734,20 @@ class $EntriesTable extends Entries with TableInfo<$EntriesTable, Entry> {
       'REFERENCES categories (id)',
     ),
   );
+  static const VerificationMeta _refundOfEntryIdMeta = const VerificationMeta(
+    'refundOfEntryId',
+  );
+  @override
+  late final GeneratedColumn<String> refundOfEntryId = GeneratedColumn<String>(
+    'refund_of_entry_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES entries (id)',
+    ),
+  );
   static const VerificationMeta _paidDateMeta = const VerificationMeta(
     'paidDate',
   );
@@ -1752,6 +1766,7 @@ class $EntriesTable extends Entries with TableInfo<$EntriesTable, Entry> {
     deleted,
     type,
     categoryId,
+    refundOfEntryId,
     paidDate,
   ];
   @override
@@ -1789,6 +1804,15 @@ class $EntriesTable extends Entries with TableInfo<$EntriesTable, Entry> {
       context.handle(
         _categoryIdMeta,
         categoryId.isAcceptableOrUnknown(data['category_id']!, _categoryIdMeta),
+      );
+    }
+    if (data.containsKey('refund_of_entry_id')) {
+      context.handle(
+        _refundOfEntryIdMeta,
+        refundOfEntryId.isAcceptableOrUnknown(
+          data['refund_of_entry_id']!,
+          _refundOfEntryIdMeta,
+        ),
       );
     }
     if (data.containsKey('paid_date')) {
@@ -1830,6 +1854,10 @@ class $EntriesTable extends Entries with TableInfo<$EntriesTable, Entry> {
         DriftSqlType.string,
         data['${effectivePrefix}category_id'],
       ),
+      refundOfEntryId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}refund_of_entry_id'],
+      ),
       paidDate: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}paid_date'],
@@ -1853,6 +1881,9 @@ class Entry extends DataClass implements Insertable<Entry> {
   final EntryType type;
   final String? categoryId;
 
+  /// A Refund's linked Expense, if it has one (ADR 0016).
+  final String? refundOfEntryId;
+
   /// A [CalendarDay] as `yyyy-mm-dd`: the day money left or entered the
   /// Account.
   final String paidDate;
@@ -1862,6 +1893,7 @@ class Entry extends DataClass implements Insertable<Entry> {
     required this.deleted,
     required this.type,
     this.categoryId,
+    this.refundOfEntryId,
     required this.paidDate,
   });
   @override
@@ -1876,6 +1908,9 @@ class Entry extends DataClass implements Insertable<Entry> {
     if (!nullToAbsent || categoryId != null) {
       map['category_id'] = Variable<String>(categoryId);
     }
+    if (!nullToAbsent || refundOfEntryId != null) {
+      map['refund_of_entry_id'] = Variable<String>(refundOfEntryId);
+    }
     map['paid_date'] = Variable<String>(paidDate);
     return map;
   }
@@ -1889,6 +1924,9 @@ class Entry extends DataClass implements Insertable<Entry> {
       categoryId: categoryId == null && nullToAbsent
           ? const Value.absent()
           : Value(categoryId),
+      refundOfEntryId: refundOfEntryId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(refundOfEntryId),
       paidDate: Value(paidDate),
     );
   }
@@ -1906,6 +1944,7 @@ class Entry extends DataClass implements Insertable<Entry> {
         serializer.fromJson<String>(json['type']),
       ),
       categoryId: serializer.fromJson<String?>(json['categoryId']),
+      refundOfEntryId: serializer.fromJson<String?>(json['refundOfEntryId']),
       paidDate: serializer.fromJson<String>(json['paidDate']),
     );
   }
@@ -1920,6 +1959,7 @@ class Entry extends DataClass implements Insertable<Entry> {
         $EntriesTable.$convertertype.toJson(type),
       ),
       'categoryId': serializer.toJson<String?>(categoryId),
+      'refundOfEntryId': serializer.toJson<String?>(refundOfEntryId),
       'paidDate': serializer.toJson<String>(paidDate),
     };
   }
@@ -1930,6 +1970,7 @@ class Entry extends DataClass implements Insertable<Entry> {
     bool? deleted,
     EntryType? type,
     Value<String?> categoryId = const Value.absent(),
+    Value<String?> refundOfEntryId = const Value.absent(),
     String? paidDate,
   }) => Entry(
     id: id ?? this.id,
@@ -1937,6 +1978,9 @@ class Entry extends DataClass implements Insertable<Entry> {
     deleted: deleted ?? this.deleted,
     type: type ?? this.type,
     categoryId: categoryId.present ? categoryId.value : this.categoryId,
+    refundOfEntryId: refundOfEntryId.present
+        ? refundOfEntryId.value
+        : this.refundOfEntryId,
     paidDate: paidDate ?? this.paidDate,
   );
   Entry copyWithCompanion(EntriesCompanion data) {
@@ -1948,6 +1992,9 @@ class Entry extends DataClass implements Insertable<Entry> {
       categoryId: data.categoryId.present
           ? data.categoryId.value
           : this.categoryId,
+      refundOfEntryId: data.refundOfEntryId.present
+          ? data.refundOfEntryId.value
+          : this.refundOfEntryId,
       paidDate: data.paidDate.present ? data.paidDate.value : this.paidDate,
     );
   }
@@ -1960,13 +2007,22 @@ class Entry extends DataClass implements Insertable<Entry> {
           ..write('deleted: $deleted, ')
           ..write('type: $type, ')
           ..write('categoryId: $categoryId, ')
+          ..write('refundOfEntryId: $refundOfEntryId, ')
           ..write('paidDate: $paidDate')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, hlc, deleted, type, categoryId, paidDate);
+  int get hashCode => Object.hash(
+    id,
+    hlc,
+    deleted,
+    type,
+    categoryId,
+    refundOfEntryId,
+    paidDate,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -1976,6 +2032,7 @@ class Entry extends DataClass implements Insertable<Entry> {
           other.deleted == this.deleted &&
           other.type == this.type &&
           other.categoryId == this.categoryId &&
+          other.refundOfEntryId == this.refundOfEntryId &&
           other.paidDate == this.paidDate);
 }
 
@@ -1985,6 +2042,7 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
   final Value<bool> deleted;
   final Value<EntryType> type;
   final Value<String?> categoryId;
+  final Value<String?> refundOfEntryId;
   final Value<String> paidDate;
   final Value<int> rowid;
   const EntriesCompanion({
@@ -1993,6 +2051,7 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
     this.deleted = const Value.absent(),
     this.type = const Value.absent(),
     this.categoryId = const Value.absent(),
+    this.refundOfEntryId = const Value.absent(),
     this.paidDate = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -2002,6 +2061,7 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
     this.deleted = const Value.absent(),
     required EntryType type,
     this.categoryId = const Value.absent(),
+    this.refundOfEntryId = const Value.absent(),
     required String paidDate,
     this.rowid = const Value.absent(),
   }) : id = Value(id),
@@ -2014,6 +2074,7 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
     Expression<bool>? deleted,
     Expression<String>? type,
     Expression<String>? categoryId,
+    Expression<String>? refundOfEntryId,
     Expression<String>? paidDate,
     Expression<int>? rowid,
   }) {
@@ -2023,6 +2084,7 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
       if (deleted != null) 'deleted': deleted,
       if (type != null) 'type': type,
       if (categoryId != null) 'category_id': categoryId,
+      if (refundOfEntryId != null) 'refund_of_entry_id': refundOfEntryId,
       if (paidDate != null) 'paid_date': paidDate,
       if (rowid != null) 'rowid': rowid,
     });
@@ -2034,6 +2096,7 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
     Value<bool>? deleted,
     Value<EntryType>? type,
     Value<String?>? categoryId,
+    Value<String?>? refundOfEntryId,
     Value<String>? paidDate,
     Value<int>? rowid,
   }) {
@@ -2043,6 +2106,7 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
       deleted: deleted ?? this.deleted,
       type: type ?? this.type,
       categoryId: categoryId ?? this.categoryId,
+      refundOfEntryId: refundOfEntryId ?? this.refundOfEntryId,
       paidDate: paidDate ?? this.paidDate,
       rowid: rowid ?? this.rowid,
     );
@@ -2068,6 +2132,9 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
     if (categoryId.present) {
       map['category_id'] = Variable<String>(categoryId.value);
     }
+    if (refundOfEntryId.present) {
+      map['refund_of_entry_id'] = Variable<String>(refundOfEntryId.value);
+    }
     if (paidDate.present) {
       map['paid_date'] = Variable<String>(paidDate.value);
     }
@@ -2085,6 +2152,7 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
           ..write('deleted: $deleted, ')
           ..write('type: $type, ')
           ..write('categoryId: $categoryId, ')
+          ..write('refundOfEntryId: $refundOfEntryId, ')
           ..write('paidDate: $paidDate, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -3784,6 +3852,7 @@ typedef $$EntriesTableCreateCompanionBuilder = EntriesCompanion Function({
   Value<bool> deleted,
   required EntryType type,
   Value<String?> categoryId,
+  Value<String?> refundOfEntryId,
   required String paidDate,
   Value<int> rowid,
 });
@@ -3793,6 +3862,7 @@ typedef $$EntriesTableUpdateCompanionBuilder = EntriesCompanion Function({
   Value<bool> deleted,
   Value<EntryType> type,
   Value<String?> categoryId,
+  Value<String?> refundOfEntryId,
   Value<String> paidDate,
   Value<int> rowid,
 });
@@ -3812,6 +3882,23 @@ final class $$EntriesTableReferences
       $_db.categories,
     ).filter((f) => f.id.sqlEquals($_column));
     final item = $_typedResult.readTableOrNull(_categoryIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $EntriesTable _refundOfEntryIdTable(_$AppDatabase db) =>
+      db.entries.createAlias('entries__refund_of_entry_id__entries__id');
+
+  $$EntriesTableProcessedTableManager? get refundOfEntryId {
+    final $_column = $_itemColumn<String>('refund_of_entry_id');
+    if ($_column == null) return null;
+    final manager = $$EntriesTableTableManager(
+      $_db,
+      $_db.entries,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_refundOfEntryIdTable($_db));
     if (item == null) return manager;
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: [item]),
@@ -3887,6 +3974,29 @@ class $$EntriesTableFilterComposer
           }) => $$CategoriesTableFilterComposer(
             $db: $db,
             $table: $db.categories,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$EntriesTableFilterComposer get refundOfEntryId {
+    final $$EntriesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.refundOfEntryId,
+      referencedTable: $db.entries,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$EntriesTableFilterComposer(
+            $db: $db,
+            $table: $db.entries,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -3978,6 +4088,29 @@ class $$EntriesTableOrderingComposer
     );
     return composer;
   }
+
+  $$EntriesTableOrderingComposer get refundOfEntryId {
+    final $$EntriesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.refundOfEntryId,
+      referencedTable: $db.entries,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$EntriesTableOrderingComposer(
+            $db: $db,
+            $table: $db.entries,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $$EntriesTableAnnotationComposer
@@ -4027,6 +4160,29 @@ class $$EntriesTableAnnotationComposer
     return composer;
   }
 
+  $$EntriesTableAnnotationComposer get refundOfEntryId {
+    final $$EntriesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.refundOfEntryId,
+      referencedTable: $db.entries,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$EntriesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.entries,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
   Expression<T> legsRefs<T extends Object>(
     Expression<T> Function($$LegsTableAnnotationComposer a) f,
   ) {
@@ -4066,7 +4222,11 @@ class $$EntriesTableTableManager
           $$EntriesTableUpdateCompanionBuilder,
           (Entry, $$EntriesTableReferences),
           Entry,
-          PrefetchHooks Function({bool categoryId, bool legsRefs})
+          PrefetchHooks Function({
+            bool categoryId,
+            bool refundOfEntryId,
+            bool legsRefs,
+          })
         > {
   $$EntriesTableTableManager(_$AppDatabase db, $EntriesTable table)
     : super(
@@ -4086,6 +4246,7 @@ class $$EntriesTableTableManager
                 Value<bool> deleted = const Value.absent(),
                 Value<EntryType> type = const Value.absent(),
                 Value<String?> categoryId = const Value.absent(),
+                Value<String?> refundOfEntryId = const Value.absent(),
                 Value<String> paidDate = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => EntriesCompanion(
@@ -4094,6 +4255,7 @@ class $$EntriesTableTableManager
                 deleted: deleted,
                 type: type,
                 categoryId: categoryId,
+                refundOfEntryId: refundOfEntryId,
                 paidDate: paidDate,
                 rowid: rowid,
               ),
@@ -4104,6 +4266,7 @@ class $$EntriesTableTableManager
                 Value<bool> deleted = const Value.absent(),
                 required EntryType type,
                 Value<String?> categoryId = const Value.absent(),
+                Value<String?> refundOfEntryId = const Value.absent(),
                 required String paidDate,
                 Value<int> rowid = const Value.absent(),
               }) => EntriesCompanion.insert(
@@ -4112,6 +4275,7 @@ class $$EntriesTableTableManager
                 deleted: deleted,
                 type: type,
                 categoryId: categoryId,
+                refundOfEntryId: refundOfEntryId,
                 paidDate: paidDate,
                 rowid: rowid,
               ),
@@ -4123,63 +4287,78 @@ class $$EntriesTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({categoryId = false, legsRefs = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [if (legsRefs) db.legs],
-              addJoins:
-                  <
-                    T extends TableManagerState<
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic
-                    >
-                  >(state) {
-                    if (categoryId) {
-                      state = state.withJoin(
-                        currentTable: table,
-                        currentColumn: table.categoryId,
-                        referencedTable: $$EntriesTableReferences
-                            ._categoryIdTable(db),
-                        referencedColumn: $$EntriesTableReferences
-                            ._categoryIdTable(db)
-                            .id,
-                      ) as T;
-                    }
+          prefetchHooksCallback:
+              ({
+                categoryId = false,
+                refundOfEntryId = false,
+                legsRefs = false,
+              }) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [if (legsRefs) db.legs],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (categoryId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.categoryId,
+                            referencedTable: $$EntriesTableReferences
+                                ._categoryIdTable(db),
+                            referencedColumn: $$EntriesTableReferences
+                                ._categoryIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+                        if (refundOfEntryId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.refundOfEntryId,
+                            referencedTable: $$EntriesTableReferences
+                                ._refundOfEntryIdTable(db),
+                            referencedColumn: $$EntriesTableReferences
+                                ._refundOfEntryIdTable(db)
+                                .id,
+                          ) as T;
+                        }
 
-                    return state;
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (legsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Entry,
+                          $EntriesTable,
+                          Leg,
+                          $LegsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$EntriesTableReferences
+                              ._legsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$EntriesTableReferences(db, table, p0).legsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'entry_id',
+                          typedResults: items,
+                        ),
+                    ];
                   },
-              getPrefetchedDataCallback: (items) async {
-                return [
-                  if (legsRefs)
-                    await $_getPrefetchedDataByColumns<
-                      Entry,
-                      $EntriesTable,
-                      Leg,
-                      $LegsTable
-                    >(
-                      currentTable: table,
-                      referencedTable: $$EntriesTableReferences._legsRefsTable(
-                        db,
-                      ),
-                      managerFromTypedResult: (p0) =>
-                          $$EntriesTableReferences(db, table, p0).legsRefs,
-                      currentColumn: 'id',
-                      referencedColumn: 'entry_id',
-                      typedResults: items,
-                    ),
-                ];
+                );
               },
-            );
-          },
         ),
       );
 }
@@ -4196,7 +4375,11 @@ typedef $$EntriesTableProcessedTableManager =
       $$EntriesTableUpdateCompanionBuilder,
       (Entry, $$EntriesTableReferences),
       Entry,
-      PrefetchHooks Function({bool categoryId, bool legsRefs})
+      PrefetchHooks Function({
+        bool categoryId,
+        bool refundOfEntryId,
+        bool legsRefs,
+      })
     >;
 typedef $$LegsTableCreateCompanionBuilder = LegsCompanion Function({
   required String id,

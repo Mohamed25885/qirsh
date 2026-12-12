@@ -43,7 +43,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -57,6 +57,8 @@ class AppDatabase extends _$AppDatabase {
         await m.addColumn(accounts, accounts.dueDay);
         await m.createTable(debitCards);
       }
+      // v3 (ADR 0016): a Refund can link to its Expense.
+      if (from < 3) await m.addColumn(entries, entries.refundOfEntryId);
     },
     onCreate: (m) async {
       await m.createAll();

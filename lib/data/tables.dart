@@ -85,6 +85,10 @@ class Entries extends Table with SyncRecord {
   TextColumn get type => textEnum<EntryType>()();
   TextColumn get categoryId => text().nullable().references(Categories, #id)();
 
+  /// A Refund's linked Expense, if it has one (ADR 0016).
+  TextColumn get refundOfEntryId =>
+      text().nullable().references(Entries, #id)();
+
   /// A [CalendarDay] as `yyyy-mm-dd`: the day money left or entered the
   /// Account.
   TextColumn get paidDate => text()();

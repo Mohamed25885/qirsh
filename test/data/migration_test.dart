@@ -2,10 +2,11 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qirsh/data/database.dart';
 import 'package:qirsh/domain/account.dart';
+import 'package:qirsh/domain/entry.dart';
 
 void main() {
   test(
-    'a version 1 database upgrades to 2 and keeps its Cash Wallet',
+    'a version 1 database upgrades and keeps its Cash Wallet',
     () async {
       // The accounts table as version 1 created it.
       final db = AppDatabase(
@@ -21,6 +22,13 @@ void main() {
               "INSERT INTO accounts (id, hlc, type, currency) "
               "VALUES ('w', 'h', 'cashWallet', 'EGP')",
             );
+            // Entries as every earlier version had them.
+            raw.execute(
+              'CREATE TABLE entries (id TEXT NOT NULL PRIMARY KEY, '
+              'hlc TEXT NOT NULL, deleted INTEGER NOT NULL DEFAULT 0 '
+              'CHECK ("deleted" IN (0, 1)), type TEXT NOT NULL, '
+              'category_id TEXT NULL, paid_date TEXT NOT NULL)',
+            );
             raw.execute('PRAGMA user_version = 1');
           },
         ),
@@ -35,4 +43,29 @@ void main() {
       expect(await db.select(db.debitCards).get(), isEmpty);
     },
   );
+
+  test('a version 2 database upgrades to 3 and keeps its Entries', () async {
+    // The entries table as version 2 created it.
+    final db = AppDatabase(
+      NativeDatabase.memory(
+        setup: (raw) {
+          raw.execute(
+            'CREATE TABLE entries (id TEXT NOT NULL PRIMARY KEY, '
+            'hlc TEXT NOT NULL, deleted INTEGER NOT NULL DEFAULT 0 '
+            'CHECK ("deleted" IN (0, 1)), type TEXT NOT NULL, '
+            'category_id TEXT NULL, paid_date TEXT NOT NULL)',
+          );
+          raw.execute(
+            "INSERT INTO entries (id, hlc, type, paid_date) "
+            "VALUES ('e', 'h', 'expense', '2026-12-12')",
+          );
+          raw.execute('PRAGMA user_version = 2');
+        },
+      ),
+    );
+    addTearDown(db.close);
+    final entry = await db.select(db.entries).getSingle();
+    expect(entry.type, EntryType.expense);
+    expect(entry.refundOfEntryId, isNull);
+  });
 }
