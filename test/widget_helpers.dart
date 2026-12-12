@@ -24,6 +24,8 @@ Future<void> _smallPhone(
   // clock and would never complete here.
   rootBundle.clear();
   await tester.runAsync(EasyLocalization.ensureInitialized);
+  // As main() does.
+  DateFormat.useNativeDigitsByDefaultFor('ar', false);
 }
 
 /// Starts the app like a fresh install on a small phone (320x568) at

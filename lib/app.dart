@@ -15,10 +15,6 @@ class QirshApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Western digits in Arabic dates too, the date picker's included
-    // (docs/design/theme.md). Set before Material loads its date formats,
-    // which it then keeps, so the picker doesn't follow the digits setting.
-    DateFormat.useNativeDigitsByDefaultFor('ar', false);
     return EasyLocalization(
       supportedLocales: [
         for (final code in supportedLanguages.keys) Locale(code),

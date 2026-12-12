@@ -13,6 +13,10 @@ import 'data/providers.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await EasyLocalization.ensureInitialized();
+  // Western digits in Arabic dates too, the date picker's included
+  // (docs/design/theme.md). Set before Material loads its date formats, which
+  // it then keeps, so the picker doesn't follow the digits setting.
+  DateFormat.useNativeDigitsByDefaultFor('ar', false);
   final secrets = await loadDeviceSecrets();
   final dir = await getApplicationSupportDirectory();
   final db = AppDatabase.encrypted(
