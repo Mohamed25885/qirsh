@@ -375,8 +375,71 @@ class $AccountsTable extends Accounts with TableInfo<$AccountsTable, Account> {
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
   @override
-  List<GeneratedColumn> get $columns => [id, hlc, deleted, type, currency];
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _openingBalanceMeta = const VerificationMeta(
+    'openingBalance',
+  );
+  @override
+  late final GeneratedColumn<int> openingBalance = GeneratedColumn<int>(
+    'opening_balance',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _creditLimitMeta = const VerificationMeta(
+    'creditLimit',
+  );
+  @override
+  late final GeneratedColumn<int> creditLimit = GeneratedColumn<int>(
+    'credit_limit',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _statementDayMeta = const VerificationMeta(
+    'statementDay',
+  );
+  @override
+  late final GeneratedColumn<int> statementDay = GeneratedColumn<int>(
+    'statement_day',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _dueDayMeta = const VerificationMeta('dueDay');
+  @override
+  late final GeneratedColumn<int> dueDay = GeneratedColumn<int>(
+    'due_day',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    hlc,
+    deleted,
+    type,
+    currency,
+    name,
+    openingBalance,
+    creditLimit,
+    statementDay,
+    dueDay,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -416,6 +479,45 @@ class $AccountsTable extends Accounts with TableInfo<$AccountsTable, Account> {
     } else if (isInserting) {
       context.missing(_currencyMeta);
     }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    }
+    if (data.containsKey('opening_balance')) {
+      context.handle(
+        _openingBalanceMeta,
+        openingBalance.isAcceptableOrUnknown(
+          data['opening_balance']!,
+          _openingBalanceMeta,
+        ),
+      );
+    }
+    if (data.containsKey('credit_limit')) {
+      context.handle(
+        _creditLimitMeta,
+        creditLimit.isAcceptableOrUnknown(
+          data['credit_limit']!,
+          _creditLimitMeta,
+        ),
+      );
+    }
+    if (data.containsKey('statement_day')) {
+      context.handle(
+        _statementDayMeta,
+        statementDay.isAcceptableOrUnknown(
+          data['statement_day']!,
+          _statementDayMeta,
+        ),
+      );
+    }
+    if (data.containsKey('due_day')) {
+      context.handle(
+        _dueDayMeta,
+        dueDay.isAcceptableOrUnknown(data['due_day']!, _dueDayMeta),
+      );
+    }
     return context;
   }
 
@@ -447,6 +549,26 @@ class $AccountsTable extends Accounts with TableInfo<$AccountsTable, Account> {
         DriftSqlType.string,
         data['${effectivePrefix}currency'],
       )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      ),
+      openingBalance: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}opening_balance'],
+      )!,
+      creditLimit: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}credit_limit'],
+      ),
+      statementDay: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}statement_day'],
+      ),
+      dueDay: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}due_day'],
+      ),
     );
   }
 
@@ -465,12 +587,33 @@ class Account extends DataClass implements Insertable<Account> {
   final bool deleted;
   final AccountType type;
   final String currency;
+
+  /// What the user called it. Null for a Cash Wallet, whose name comes from
+  /// the translations.
+  final String? name;
+
+  /// What the Account held when the user started tracking it, in the
+  /// currency's smallest unit. It counts toward the balance, but is not an
+  /// Entry (ADR 0015).
+  final int openingBalance;
+
+  /// Credit Card only: the limit, in the currency's smallest unit.
+  final int? creditLimit;
+
+  /// Credit Card only: Statement Day and Due Day, 1 to 31.
+  final int? statementDay;
+  final int? dueDay;
   const Account({
     required this.id,
     required this.hlc,
     required this.deleted,
     required this.type,
     required this.currency,
+    this.name,
+    required this.openingBalance,
+    this.creditLimit,
+    this.statementDay,
+    this.dueDay,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -482,6 +625,19 @@ class Account extends DataClass implements Insertable<Account> {
       map['type'] = Variable<String>($AccountsTable.$convertertype.toSql(type));
     }
     map['currency'] = Variable<String>(currency);
+    if (!nullToAbsent || name != null) {
+      map['name'] = Variable<String>(name);
+    }
+    map['opening_balance'] = Variable<int>(openingBalance);
+    if (!nullToAbsent || creditLimit != null) {
+      map['credit_limit'] = Variable<int>(creditLimit);
+    }
+    if (!nullToAbsent || statementDay != null) {
+      map['statement_day'] = Variable<int>(statementDay);
+    }
+    if (!nullToAbsent || dueDay != null) {
+      map['due_day'] = Variable<int>(dueDay);
+    }
     return map;
   }
 
@@ -492,6 +648,17 @@ class Account extends DataClass implements Insertable<Account> {
       deleted: Value(deleted),
       type: Value(type),
       currency: Value(currency),
+      name: name == null && nullToAbsent ? const Value.absent() : Value(name),
+      openingBalance: Value(openingBalance),
+      creditLimit: creditLimit == null && nullToAbsent
+          ? const Value.absent()
+          : Value(creditLimit),
+      statementDay: statementDay == null && nullToAbsent
+          ? const Value.absent()
+          : Value(statementDay),
+      dueDay: dueDay == null && nullToAbsent
+          ? const Value.absent()
+          : Value(dueDay),
     );
   }
 
@@ -508,6 +675,11 @@ class Account extends DataClass implements Insertable<Account> {
         serializer.fromJson<String>(json['type']),
       ),
       currency: serializer.fromJson<String>(json['currency']),
+      name: serializer.fromJson<String?>(json['name']),
+      openingBalance: serializer.fromJson<int>(json['openingBalance']),
+      creditLimit: serializer.fromJson<int?>(json['creditLimit']),
+      statementDay: serializer.fromJson<int?>(json['statementDay']),
+      dueDay: serializer.fromJson<int?>(json['dueDay']),
     );
   }
   @override
@@ -521,6 +693,11 @@ class Account extends DataClass implements Insertable<Account> {
         $AccountsTable.$convertertype.toJson(type),
       ),
       'currency': serializer.toJson<String>(currency),
+      'name': serializer.toJson<String?>(name),
+      'openingBalance': serializer.toJson<int>(openingBalance),
+      'creditLimit': serializer.toJson<int?>(creditLimit),
+      'statementDay': serializer.toJson<int?>(statementDay),
+      'dueDay': serializer.toJson<int?>(dueDay),
     };
   }
 
@@ -530,12 +707,22 @@ class Account extends DataClass implements Insertable<Account> {
     bool? deleted,
     AccountType? type,
     String? currency,
+    Value<String?> name = const Value.absent(),
+    int? openingBalance,
+    Value<int?> creditLimit = const Value.absent(),
+    Value<int?> statementDay = const Value.absent(),
+    Value<int?> dueDay = const Value.absent(),
   }) => Account(
     id: id ?? this.id,
     hlc: hlc ?? this.hlc,
     deleted: deleted ?? this.deleted,
     type: type ?? this.type,
     currency: currency ?? this.currency,
+    name: name.present ? name.value : this.name,
+    openingBalance: openingBalance ?? this.openingBalance,
+    creditLimit: creditLimit.present ? creditLimit.value : this.creditLimit,
+    statementDay: statementDay.present ? statementDay.value : this.statementDay,
+    dueDay: dueDay.present ? dueDay.value : this.dueDay,
   );
   Account copyWithCompanion(AccountsCompanion data) {
     return Account(
@@ -544,6 +731,17 @@ class Account extends DataClass implements Insertable<Account> {
       deleted: data.deleted.present ? data.deleted.value : this.deleted,
       type: data.type.present ? data.type.value : this.type,
       currency: data.currency.present ? data.currency.value : this.currency,
+      name: data.name.present ? data.name.value : this.name,
+      openingBalance: data.openingBalance.present
+          ? data.openingBalance.value
+          : this.openingBalance,
+      creditLimit: data.creditLimit.present
+          ? data.creditLimit.value
+          : this.creditLimit,
+      statementDay: data.statementDay.present
+          ? data.statementDay.value
+          : this.statementDay,
+      dueDay: data.dueDay.present ? data.dueDay.value : this.dueDay,
     );
   }
 
@@ -554,13 +752,29 @@ class Account extends DataClass implements Insertable<Account> {
           ..write('hlc: $hlc, ')
           ..write('deleted: $deleted, ')
           ..write('type: $type, ')
-          ..write('currency: $currency')
+          ..write('currency: $currency, ')
+          ..write('name: $name, ')
+          ..write('openingBalance: $openingBalance, ')
+          ..write('creditLimit: $creditLimit, ')
+          ..write('statementDay: $statementDay, ')
+          ..write('dueDay: $dueDay')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, hlc, deleted, type, currency);
+  int get hashCode => Object.hash(
+    id,
+    hlc,
+    deleted,
+    type,
+    currency,
+    name,
+    openingBalance,
+    creditLimit,
+    statementDay,
+    dueDay,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -569,7 +783,12 @@ class Account extends DataClass implements Insertable<Account> {
           other.hlc == this.hlc &&
           other.deleted == this.deleted &&
           other.type == this.type &&
-          other.currency == this.currency);
+          other.currency == this.currency &&
+          other.name == this.name &&
+          other.openingBalance == this.openingBalance &&
+          other.creditLimit == this.creditLimit &&
+          other.statementDay == this.statementDay &&
+          other.dueDay == this.dueDay);
 }
 
 class AccountsCompanion extends UpdateCompanion<Account> {
@@ -578,6 +797,11 @@ class AccountsCompanion extends UpdateCompanion<Account> {
   final Value<bool> deleted;
   final Value<AccountType> type;
   final Value<String> currency;
+  final Value<String?> name;
+  final Value<int> openingBalance;
+  final Value<int?> creditLimit;
+  final Value<int?> statementDay;
+  final Value<int?> dueDay;
   final Value<int> rowid;
   const AccountsCompanion({
     this.id = const Value.absent(),
@@ -585,6 +809,11 @@ class AccountsCompanion extends UpdateCompanion<Account> {
     this.deleted = const Value.absent(),
     this.type = const Value.absent(),
     this.currency = const Value.absent(),
+    this.name = const Value.absent(),
+    this.openingBalance = const Value.absent(),
+    this.creditLimit = const Value.absent(),
+    this.statementDay = const Value.absent(),
+    this.dueDay = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   AccountsCompanion.insert({
@@ -593,6 +822,11 @@ class AccountsCompanion extends UpdateCompanion<Account> {
     this.deleted = const Value.absent(),
     required AccountType type,
     required String currency,
+    this.name = const Value.absent(),
+    this.openingBalance = const Value.absent(),
+    this.creditLimit = const Value.absent(),
+    this.statementDay = const Value.absent(),
+    this.dueDay = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        hlc = Value(hlc),
@@ -604,6 +838,11 @@ class AccountsCompanion extends UpdateCompanion<Account> {
     Expression<bool>? deleted,
     Expression<String>? type,
     Expression<String>? currency,
+    Expression<String>? name,
+    Expression<int>? openingBalance,
+    Expression<int>? creditLimit,
+    Expression<int>? statementDay,
+    Expression<int>? dueDay,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -612,6 +851,11 @@ class AccountsCompanion extends UpdateCompanion<Account> {
       if (deleted != null) 'deleted': deleted,
       if (type != null) 'type': type,
       if (currency != null) 'currency': currency,
+      if (name != null) 'name': name,
+      if (openingBalance != null) 'opening_balance': openingBalance,
+      if (creditLimit != null) 'credit_limit': creditLimit,
+      if (statementDay != null) 'statement_day': statementDay,
+      if (dueDay != null) 'due_day': dueDay,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -622,6 +866,11 @@ class AccountsCompanion extends UpdateCompanion<Account> {
     Value<bool>? deleted,
     Value<AccountType>? type,
     Value<String>? currency,
+    Value<String?>? name,
+    Value<int>? openingBalance,
+    Value<int?>? creditLimit,
+    Value<int?>? statementDay,
+    Value<int?>? dueDay,
     Value<int>? rowid,
   }) {
     return AccountsCompanion(
@@ -630,6 +879,11 @@ class AccountsCompanion extends UpdateCompanion<Account> {
       deleted: deleted ?? this.deleted,
       type: type ?? this.type,
       currency: currency ?? this.currency,
+      name: name ?? this.name,
+      openingBalance: openingBalance ?? this.openingBalance,
+      creditLimit: creditLimit ?? this.creditLimit,
+      statementDay: statementDay ?? this.statementDay,
+      dueDay: dueDay ?? this.dueDay,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -654,6 +908,21 @@ class AccountsCompanion extends UpdateCompanion<Account> {
     if (currency.present) {
       map['currency'] = Variable<String>(currency.value);
     }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (openingBalance.present) {
+      map['opening_balance'] = Variable<int>(openingBalance.value);
+    }
+    if (creditLimit.present) {
+      map['credit_limit'] = Variable<int>(creditLimit.value);
+    }
+    if (statementDay.present) {
+      map['statement_day'] = Variable<int>(statementDay.value);
+    }
+    if (dueDay.present) {
+      map['due_day'] = Variable<int>(dueDay.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -668,6 +937,423 @@ class AccountsCompanion extends UpdateCompanion<Account> {
           ..write('deleted: $deleted, ')
           ..write('type: $type, ')
           ..write('currency: $currency, ')
+          ..write('name: $name, ')
+          ..write('openingBalance: $openingBalance, ')
+          ..write('creditLimit: $creditLimit, ')
+          ..write('statementDay: $statementDay, ')
+          ..write('dueDay: $dueDay, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $DebitCardsTable extends DebitCards
+    with TableInfo<$DebitCardsTable, DebitCard> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $DebitCardsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _hlcMeta = const VerificationMeta('hlc');
+  @override
+  late final GeneratedColumn<String> hlc = GeneratedColumn<String>(
+    'hlc',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedMeta = const VerificationMeta(
+    'deleted',
+  );
+  @override
+  late final GeneratedColumn<bool> deleted = GeneratedColumn<bool>(
+    'deleted',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("deleted" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _bankAccountIdMeta = const VerificationMeta(
+    'bankAccountId',
+  );
+  @override
+  late final GeneratedColumn<String> bankAccountId = GeneratedColumn<String>(
+    'bank_account_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES accounts (id)',
+    ),
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _last4Meta = const VerificationMeta('last4');
+  @override
+  late final GeneratedColumn<String> last4 = GeneratedColumn<String>(
+    'last4',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    hlc,
+    deleted,
+    bankAccountId,
+    name,
+    last4,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'debit_cards';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<DebitCard> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('hlc')) {
+      context.handle(
+        _hlcMeta,
+        hlc.isAcceptableOrUnknown(data['hlc']!, _hlcMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_hlcMeta);
+    }
+    if (data.containsKey('deleted')) {
+      context.handle(
+        _deletedMeta,
+        deleted.isAcceptableOrUnknown(data['deleted']!, _deletedMeta),
+      );
+    }
+    if (data.containsKey('bank_account_id')) {
+      context.handle(
+        _bankAccountIdMeta,
+        bankAccountId.isAcceptableOrUnknown(
+          data['bank_account_id']!,
+          _bankAccountIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_bankAccountIdMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('last4')) {
+      context.handle(
+        _last4Meta,
+        last4.isAcceptableOrUnknown(data['last4']!, _last4Meta),
+      );
+    } else if (isInserting) {
+      context.missing(_last4Meta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  DebitCard map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return DebitCard(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      hlc: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}hlc'],
+      )!,
+      deleted: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}deleted'],
+      )!,
+      bankAccountId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}bank_account_id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      last4: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last4'],
+      )!,
+    );
+  }
+
+  @override
+  $DebitCardsTable createAlias(String alias) {
+    return $DebitCardsTable(attachedDatabase, alias);
+  }
+}
+
+class DebitCard extends DataClass implements Insertable<DebitCard> {
+  final String id;
+  final String hlc;
+  final bool deleted;
+  final String bankAccountId;
+  final String name;
+  final String last4;
+  const DebitCard({
+    required this.id,
+    required this.hlc,
+    required this.deleted,
+    required this.bankAccountId,
+    required this.name,
+    required this.last4,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['hlc'] = Variable<String>(hlc);
+    map['deleted'] = Variable<bool>(deleted);
+    map['bank_account_id'] = Variable<String>(bankAccountId);
+    map['name'] = Variable<String>(name);
+    map['last4'] = Variable<String>(last4);
+    return map;
+  }
+
+  DebitCardsCompanion toCompanion(bool nullToAbsent) {
+    return DebitCardsCompanion(
+      id: Value(id),
+      hlc: Value(hlc),
+      deleted: Value(deleted),
+      bankAccountId: Value(bankAccountId),
+      name: Value(name),
+      last4: Value(last4),
+    );
+  }
+
+  factory DebitCard.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return DebitCard(
+      id: serializer.fromJson<String>(json['id']),
+      hlc: serializer.fromJson<String>(json['hlc']),
+      deleted: serializer.fromJson<bool>(json['deleted']),
+      bankAccountId: serializer.fromJson<String>(json['bankAccountId']),
+      name: serializer.fromJson<String>(json['name']),
+      last4: serializer.fromJson<String>(json['last4']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'hlc': serializer.toJson<String>(hlc),
+      'deleted': serializer.toJson<bool>(deleted),
+      'bankAccountId': serializer.toJson<String>(bankAccountId),
+      'name': serializer.toJson<String>(name),
+      'last4': serializer.toJson<String>(last4),
+    };
+  }
+
+  DebitCard copyWith({
+    String? id,
+    String? hlc,
+    bool? deleted,
+    String? bankAccountId,
+    String? name,
+    String? last4,
+  }) => DebitCard(
+    id: id ?? this.id,
+    hlc: hlc ?? this.hlc,
+    deleted: deleted ?? this.deleted,
+    bankAccountId: bankAccountId ?? this.bankAccountId,
+    name: name ?? this.name,
+    last4: last4 ?? this.last4,
+  );
+  DebitCard copyWithCompanion(DebitCardsCompanion data) {
+    return DebitCard(
+      id: data.id.present ? data.id.value : this.id,
+      hlc: data.hlc.present ? data.hlc.value : this.hlc,
+      deleted: data.deleted.present ? data.deleted.value : this.deleted,
+      bankAccountId: data.bankAccountId.present
+          ? data.bankAccountId.value
+          : this.bankAccountId,
+      name: data.name.present ? data.name.value : this.name,
+      last4: data.last4.present ? data.last4.value : this.last4,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DebitCard(')
+          ..write('id: $id, ')
+          ..write('hlc: $hlc, ')
+          ..write('deleted: $deleted, ')
+          ..write('bankAccountId: $bankAccountId, ')
+          ..write('name: $name, ')
+          ..write('last4: $last4')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, hlc, deleted, bankAccountId, name, last4);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is DebitCard &&
+          other.id == this.id &&
+          other.hlc == this.hlc &&
+          other.deleted == this.deleted &&
+          other.bankAccountId == this.bankAccountId &&
+          other.name == this.name &&
+          other.last4 == this.last4);
+}
+
+class DebitCardsCompanion extends UpdateCompanion<DebitCard> {
+  final Value<String> id;
+  final Value<String> hlc;
+  final Value<bool> deleted;
+  final Value<String> bankAccountId;
+  final Value<String> name;
+  final Value<String> last4;
+  final Value<int> rowid;
+  const DebitCardsCompanion({
+    this.id = const Value.absent(),
+    this.hlc = const Value.absent(),
+    this.deleted = const Value.absent(),
+    this.bankAccountId = const Value.absent(),
+    this.name = const Value.absent(),
+    this.last4 = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  DebitCardsCompanion.insert({
+    required String id,
+    required String hlc,
+    this.deleted = const Value.absent(),
+    required String bankAccountId,
+    required String name,
+    required String last4,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       hlc = Value(hlc),
+       bankAccountId = Value(bankAccountId),
+       name = Value(name),
+       last4 = Value(last4);
+  static Insertable<DebitCard> custom({
+    Expression<String>? id,
+    Expression<String>? hlc,
+    Expression<bool>? deleted,
+    Expression<String>? bankAccountId,
+    Expression<String>? name,
+    Expression<String>? last4,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (hlc != null) 'hlc': hlc,
+      if (deleted != null) 'deleted': deleted,
+      if (bankAccountId != null) 'bank_account_id': bankAccountId,
+      if (name != null) 'name': name,
+      if (last4 != null) 'last4': last4,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  DebitCardsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? hlc,
+    Value<bool>? deleted,
+    Value<String>? bankAccountId,
+    Value<String>? name,
+    Value<String>? last4,
+    Value<int>? rowid,
+  }) {
+    return DebitCardsCompanion(
+      id: id ?? this.id,
+      hlc: hlc ?? this.hlc,
+      deleted: deleted ?? this.deleted,
+      bankAccountId: bankAccountId ?? this.bankAccountId,
+      name: name ?? this.name,
+      last4: last4 ?? this.last4,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (hlc.present) {
+      map['hlc'] = Variable<String>(hlc.value);
+    }
+    if (deleted.present) {
+      map['deleted'] = Variable<bool>(deleted.value);
+    }
+    if (bankAccountId.present) {
+      map['bank_account_id'] = Variable<String>(bankAccountId.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (last4.present) {
+      map['last4'] = Variable<String>(last4.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DebitCardsCompanion(')
+          ..write('id: $id, ')
+          ..write('hlc: $hlc, ')
+          ..write('deleted: $deleted, ')
+          ..write('bankAccountId: $bankAccountId, ')
+          ..write('name: $name, ')
+          ..write('last4: $last4, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -1778,6 +2464,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
   late final $AppSettingsTable appSettings = $AppSettingsTable(this);
   late final $AccountsTable accounts = $AccountsTable(this);
+  late final $DebitCardsTable debitCards = $DebitCardsTable(this);
   late final $CategoriesTable categories = $CategoriesTable(this);
   late final $EntriesTable entries = $EntriesTable(this);
   late final $LegsTable legs = $LegsTable(this);
@@ -1788,6 +2475,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   List<DatabaseSchemaEntity> get allSchemaEntities => [
     appSettings,
     accounts,
+    debitCards,
     categories,
     entries,
     legs,
@@ -1992,6 +2680,11 @@ typedef $$AccountsTableCreateCompanionBuilder = AccountsCompanion Function({
   Value<bool> deleted,
   required AccountType type,
   required String currency,
+  Value<String?> name,
+  Value<int> openingBalance,
+  Value<int?> creditLimit,
+  Value<int?> statementDay,
+  Value<int?> dueDay,
   Value<int> rowid,
 });
 typedef $$AccountsTableUpdateCompanionBuilder = AccountsCompanion Function({
@@ -2000,12 +2693,35 @@ typedef $$AccountsTableUpdateCompanionBuilder = AccountsCompanion Function({
   Value<bool> deleted,
   Value<AccountType> type,
   Value<String> currency,
+  Value<String?> name,
+  Value<int> openingBalance,
+  Value<int?> creditLimit,
+  Value<int?> statementDay,
+  Value<int?> dueDay,
   Value<int> rowid,
 });
 
 final class $$AccountsTableReferences
     extends BaseReferences<_$AppDatabase, $AccountsTable, Account> {
   $$AccountsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static MultiTypedResultKey<$DebitCardsTable, List<DebitCard>>
+  _debitCardsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.debitCards,
+    aliasName: 'accounts__id__debit_cards__bank_account_id',
+  );
+
+  $$DebitCardsTableProcessedTableManager get debitCardsRefs {
+    final manager = $$DebitCardsTableTableManager(
+      $_db,
+      $_db.debitCards,
+    ).filter((f) => f.bankAccountId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_debitCardsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 
   static MultiTypedResultKey<$LegsTable, List<Leg>> _legsRefsTable(
     _$AppDatabase db,
@@ -2061,6 +2777,56 @@ class $$AccountsTableFilterComposer
     column: $table.currency,
     builder: (column) => ColumnFilters(column),
   );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get openingBalance => $composableBuilder(
+    column: $table.openingBalance,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get creditLimit => $composableBuilder(
+    column: $table.creditLimit,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get statementDay => $composableBuilder(
+    column: $table.statementDay,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get dueDay => $composableBuilder(
+    column: $table.dueDay,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  Expression<bool> debitCardsRefs(
+    Expression<bool> Function($$DebitCardsTableFilterComposer f) f,
+  ) {
+    final $$DebitCardsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.debitCards,
+      getReferencedColumn: (t) => t.bankAccountId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DebitCardsTableFilterComposer(
+            $db: $db,
+            $table: $db.debitCards,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 
   Expression<bool> legsRefs(
     Expression<bool> Function($$LegsTableFilterComposer f) f,
@@ -2121,6 +2887,31 @@ class $$AccountsTableOrderingComposer
     column: $table.currency,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get openingBalance => $composableBuilder(
+    column: $table.openingBalance,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get creditLimit => $composableBuilder(
+    column: $table.creditLimit,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get statementDay => $composableBuilder(
+    column: $table.statementDay,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get dueDay => $composableBuilder(
+    column: $table.dueDay,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$AccountsTableAnnotationComposer
@@ -2146,6 +2937,52 @@ class $$AccountsTableAnnotationComposer
 
   GeneratedColumn<String> get currency =>
       $composableBuilder(column: $table.currency, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<int> get openingBalance => $composableBuilder(
+    column: $table.openingBalance,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get creditLimit => $composableBuilder(
+    column: $table.creditLimit,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get statementDay => $composableBuilder(
+    column: $table.statementDay,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get dueDay =>
+      $composableBuilder(column: $table.dueDay, builder: (column) => column);
+
+  Expression<T> debitCardsRefs<T extends Object>(
+    Expression<T> Function($$DebitCardsTableAnnotationComposer a) f,
+  ) {
+    final $$DebitCardsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.debitCards,
+      getReferencedColumn: (t) => t.bankAccountId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DebitCardsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.debitCards,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 
   Expression<T> legsRefs<T extends Object>(
     Expression<T> Function($$LegsTableAnnotationComposer a) f,
@@ -2186,7 +3023,7 @@ class $$AccountsTableTableManager
           $$AccountsTableUpdateCompanionBuilder,
           (Account, $$AccountsTableReferences),
           Account,
-          PrefetchHooks Function({bool legsRefs})
+          PrefetchHooks Function({bool debitCardsRefs, bool legsRefs})
         > {
   $$AccountsTableTableManager(_$AppDatabase db, $AccountsTable table)
     : super(
@@ -2206,6 +3043,11 @@ class $$AccountsTableTableManager
                 Value<bool> deleted = const Value.absent(),
                 Value<AccountType> type = const Value.absent(),
                 Value<String> currency = const Value.absent(),
+                Value<String?> name = const Value.absent(),
+                Value<int> openingBalance = const Value.absent(),
+                Value<int?> creditLimit = const Value.absent(),
+                Value<int?> statementDay = const Value.absent(),
+                Value<int?> dueDay = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => AccountsCompanion(
                 id: id,
@@ -2213,6 +3055,11 @@ class $$AccountsTableTableManager
                 deleted: deleted,
                 type: type,
                 currency: currency,
+                name: name,
+                openingBalance: openingBalance,
+                creditLimit: creditLimit,
+                statementDay: statementDay,
+                dueDay: dueDay,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -2222,6 +3069,11 @@ class $$AccountsTableTableManager
                 Value<bool> deleted = const Value.absent(),
                 required AccountType type,
                 required String currency,
+                Value<String?> name = const Value.absent(),
+                Value<int> openingBalance = const Value.absent(),
+                Value<int?> creditLimit = const Value.absent(),
+                Value<int?> statementDay = const Value.absent(),
+                Value<int?> dueDay = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => AccountsCompanion.insert(
                 id: id,
@@ -2229,6 +3081,11 @@ class $$AccountsTableTableManager
                 deleted: deleted,
                 type: type,
                 currency: currency,
+                name: name,
+                openingBalance: openingBalance,
+                creditLimit: creditLimit,
+                statementDay: statementDay,
+                dueDay: dueDay,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -2239,13 +3096,35 @@ class $$AccountsTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({legsRefs = false}) {
+          prefetchHooksCallback: ({debitCardsRefs = false, legsRefs = false}) {
             return PrefetchHooks(
               db: db,
-              explicitlyWatchedTables: [if (legsRefs) db.legs],
+              explicitlyWatchedTables: [
+                if (debitCardsRefs) db.debitCards,
+                if (legsRefs) db.legs,
+              ],
               addJoins: null,
               getPrefetchedDataCallback: (items) async {
                 return [
+                  if (debitCardsRefs)
+                    await $_getPrefetchedDataByColumns<
+                      Account,
+                      $AccountsTable,
+                      DebitCard,
+                      $DebitCardsTable
+                    >(
+                      currentTable: table,
+                      referencedTable: $$AccountsTableReferences
+                          ._debitCardsRefsTable(db),
+                      managerFromTypedResult: (p0) => $$AccountsTableReferences(
+                        db,
+                        table,
+                        p0,
+                      ).debitCardsRefs,
+                      currentColumn: 'id',
+                      referencedColumn: 'bank_account_id',
+                      typedResults: items,
+                    ),
                   if (legsRefs)
                     await $_getPrefetchedDataByColumns<
                       Account,
@@ -2283,7 +3162,339 @@ typedef $$AccountsTableProcessedTableManager =
       $$AccountsTableUpdateCompanionBuilder,
       (Account, $$AccountsTableReferences),
       Account,
-      PrefetchHooks Function({bool legsRefs})
+      PrefetchHooks Function({bool debitCardsRefs, bool legsRefs})
+    >;
+typedef $$DebitCardsTableCreateCompanionBuilder = DebitCardsCompanion Function({
+  required String id,
+  required String hlc,
+  Value<bool> deleted,
+  required String bankAccountId,
+  required String name,
+  required String last4,
+  Value<int> rowid,
+});
+typedef $$DebitCardsTableUpdateCompanionBuilder = DebitCardsCompanion Function({
+  Value<String> id,
+  Value<String> hlc,
+  Value<bool> deleted,
+  Value<String> bankAccountId,
+  Value<String> name,
+  Value<String> last4,
+  Value<int> rowid,
+});
+
+final class $$DebitCardsTableReferences
+    extends BaseReferences<_$AppDatabase, $DebitCardsTable, DebitCard> {
+  $$DebitCardsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $AccountsTable _bankAccountIdTable(_$AppDatabase db) =>
+      db.accounts.createAlias('debit_cards__bank_account_id__accounts__id');
+
+  $$AccountsTableProcessedTableManager get bankAccountId {
+    final $_column = $_itemColumn<String>('bank_account_id')!;
+
+    final manager = $$AccountsTableTableManager(
+      $_db,
+      $_db.accounts,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_bankAccountIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$DebitCardsTableFilterComposer
+    extends Composer<_$AppDatabase, $DebitCardsTable> {
+  $$DebitCardsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get hlc => $composableBuilder(
+    column: $table.hlc,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get last4 => $composableBuilder(
+    column: $table.last4,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$AccountsTableFilterComposer get bankAccountId {
+    final $$AccountsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.bankAccountId,
+      referencedTable: $db.accounts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AccountsTableFilterComposer(
+            $db: $db,
+            $table: $db.accounts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$DebitCardsTableOrderingComposer
+    extends Composer<_$AppDatabase, $DebitCardsTable> {
+  $$DebitCardsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get hlc => $composableBuilder(
+    column: $table.hlc,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get last4 => $composableBuilder(
+    column: $table.last4,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$AccountsTableOrderingComposer get bankAccountId {
+    final $$AccountsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.bankAccountId,
+      referencedTable: $db.accounts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AccountsTableOrderingComposer(
+            $db: $db,
+            $table: $db.accounts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$DebitCardsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $DebitCardsTable> {
+  $$DebitCardsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get hlc =>
+      $composableBuilder(column: $table.hlc, builder: (column) => column);
+
+  GeneratedColumn<bool> get deleted =>
+      $composableBuilder(column: $table.deleted, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get last4 =>
+      $composableBuilder(column: $table.last4, builder: (column) => column);
+
+  $$AccountsTableAnnotationComposer get bankAccountId {
+    final $$AccountsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.bankAccountId,
+      referencedTable: $db.accounts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AccountsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.accounts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$DebitCardsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $DebitCardsTable,
+          DebitCard,
+          $$DebitCardsTableFilterComposer,
+          $$DebitCardsTableOrderingComposer,
+          $$DebitCardsTableAnnotationComposer,
+          $$DebitCardsTableCreateCompanionBuilder,
+          $$DebitCardsTableUpdateCompanionBuilder,
+          (DebitCard, $$DebitCardsTableReferences),
+          DebitCard,
+          PrefetchHooks Function({bool bankAccountId})
+        > {
+  $$DebitCardsTableTableManager(_$AppDatabase db, $DebitCardsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$DebitCardsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$DebitCardsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$DebitCardsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> hlc = const Value.absent(),
+                Value<bool> deleted = const Value.absent(),
+                Value<String> bankAccountId = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String> last4 = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => DebitCardsCompanion(
+                id: id,
+                hlc: hlc,
+                deleted: deleted,
+                bankAccountId: bankAccountId,
+                name: name,
+                last4: last4,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String hlc,
+                Value<bool> deleted = const Value.absent(),
+                required String bankAccountId,
+                required String name,
+                required String last4,
+                Value<int> rowid = const Value.absent(),
+              }) => DebitCardsCompanion.insert(
+                id: id,
+                hlc: hlc,
+                deleted: deleted,
+                bankAccountId: bankAccountId,
+                name: name,
+                last4: last4,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$DebitCardsTable, DebitCard>(table),
+                  $$DebitCardsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({bankAccountId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (bankAccountId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.bankAccountId,
+                        referencedTable: $$DebitCardsTableReferences
+                            ._bankAccountIdTable(db),
+                        referencedColumn: $$DebitCardsTableReferences
+                            ._bankAccountIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$DebitCardsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $DebitCardsTable,
+      DebitCard,
+      $$DebitCardsTableFilterComposer,
+      $$DebitCardsTableOrderingComposer,
+      $$DebitCardsTableAnnotationComposer,
+      $$DebitCardsTableCreateCompanionBuilder,
+      $$DebitCardsTableUpdateCompanionBuilder,
+      (DebitCard, $$DebitCardsTableReferences),
+      DebitCard,
+      PrefetchHooks Function({bool bankAccountId})
     >;
 typedef $$CategoriesTableCreateCompanionBuilder = CategoriesCompanion Function({
   required String id,
@@ -3392,6 +4603,8 @@ class $AppDatabaseManager {
       $$AppSettingsTableTableManager(_db, _db.appSettings);
   $$AccountsTableTableManager get accounts =>
       $$AccountsTableTableManager(_db, _db.accounts);
+  $$DebitCardsTableTableManager get debitCards =>
+      $$DebitCardsTableTableManager(_db, _db.debitCards);
   $$CategoriesTableTableManager get categories =>
       $$CategoriesTableTableManager(_db, _db.categories);
   $$EntriesTableTableManager get entries =>

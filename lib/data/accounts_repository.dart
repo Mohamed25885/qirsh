@@ -1,4 +1,5 @@
 import 'package:drift/drift.dart';
+import 'package:uuid/uuid.dart';
 
 import '../domain/account.dart';
 import '../domain/hlc.dart';
@@ -31,11 +32,208 @@ class AccountsRepository {
         mode: InsertMode.insertOrIgnore,
       );
 
-  /// Every Account with its balance, updating live. A balance is the sum of
-  /// the legs of Entries that aren't deleted (ADR 0005).
+  /// Creates a Bank Account. [openingBalance], if given, must be in
+  /// [currency] and counts toward the balance (ADR 0015).
+  Future<String> createBankAccount({
+    required String name,
+    required String currency,
+    Money? openingBalance,
+  }) {
+    if (openingBalance != null && openingBalance.currency != currency) {
+      throw ArgumentError.value(openingBalance, 'openingBalance');
+    }
+    return _create(
+      AccountsCompanion.insert(
+        id: _uuid.v4(),
+        hlc: _hlc.stamp(),
+        type: AccountType.bankAccount,
+        currency: currency,
+        name: Value(_name(name)),
+        openingBalance: Value(openingBalance?.minorUnits ?? 0),
+      ),
+    );
+  }
+
+  Future<void> updateBankAccount(
+    String id, {
+    required String name,
+    Money? openingBalance,
+  }) async {
+    final account = await _live(id, AccountType.bankAccount);
+    if (openingBalance != null && openingBalance.currency != account.currency) {
+      throw ArgumentError.value(openingBalance, 'openingBalance');
+    }
+    await _write(
+      id,
+      AccountsCompanion(
+        name: Value(_name(name)),
+        openingBalance: Value(openingBalance?.minorUnits ?? 0),
+      ),
+    );
+  }
+
+  /// Creates a Credit Card in the currency of its [limit]. What it owes starts
+  /// at nothing.
+  Future<String> createCreditCard({
+    required String name,
+    required Money limit,
+    required int statementDay,
+    required int dueDay,
+  }) {
+    _checkCard(limit, statementDay, dueDay);
+    return _create(
+      AccountsCompanion.insert(
+        id: _uuid.v4(),
+        hlc: _hlc.stamp(),
+        type: AccountType.creditCard,
+        currency: limit.currency,
+        name: Value(_name(name)),
+        creditLimit: Value(limit.minorUnits),
+        statementDay: Value(statementDay),
+        dueDay: Value(dueDay),
+      ),
+    );
+  }
+
+  Future<void> updateCreditCard(
+    String id, {
+    required String name,
+    required Money limit,
+    required int statementDay,
+    required int dueDay,
+  }) async {
+    final account = await _live(id, AccountType.creditCard);
+    if (limit.currency != account.currency) {
+      throw ArgumentError.value(limit, 'limit');
+    }
+    _checkCard(limit, statementDay, dueDay);
+    await _write(
+      id,
+      AccountsCompanion(
+        name: Value(_name(name)),
+        creditLimit: Value(limit.minorUnits),
+        statementDay: Value(statementDay),
+        dueDay: Value(dueDay),
+      ),
+    );
+  }
+
+  /// Deletes a Bank Account or Credit Card, and a Bank Account's Debit Cards,
+  /// by marking them (ADR 0003). Entries paid from it stay, but its balance
+  /// is no longer shown.
+  Future<void> delete(String id) => _db.transaction(() async {
+    await _live(id);
+    await _write(id, const AccountsCompanion(deleted: Value(true)));
+    final cards = await (_db.select(
+      _db.debitCards,
+    )..where((d) => d.bankAccountId.equals(id) & d.deleted.not())).get();
+    for (final card in cards) {
+      await deleteDebitCard(card.id);
+    }
+  });
+
+  /// Attaches a Debit Card to a Bank Account. [last4] is exactly 4 digits.
+  Future<String> addDebitCard(
+    String bankAccountId, {
+    required String name,
+    required String last4,
+  }) async {
+    await _live(bankAccountId, AccountType.bankAccount);
+    final id = _uuid.v4();
+    await _db
+        .into(_db.debitCards)
+        .insert(
+          DebitCardsCompanion.insert(
+            id: id,
+            hlc: _hlc.stamp(),
+            bankAccountId: bankAccountId,
+            name: _name(name),
+            last4: _last4(last4),
+          ),
+        );
+    return id;
+  }
+
+  Future<void> updateDebitCard(
+    String id, {
+    required String name,
+    required String last4,
+  }) => (_db.update(_db.debitCards)..where((d) => d.id.equals(id))).write(
+    DebitCardsCompanion(
+      name: Value(_name(name)),
+      last4: Value(_last4(last4)),
+      hlc: Value(_hlc.stamp()),
+    ),
+  );
+
+  Future<void> deleteDebitCard(String id) =>
+      (_db.update(_db.debitCards)..where((d) => d.id.equals(id))).write(
+        DebitCardsCompanion(
+          deleted: const Value(true),
+          hlc: Value(_hlc.stamp()),
+        ),
+      );
+
+  /// Every Debit Card that isn't deleted, updating live.
+  Stream<List<DebitCard>> watchDebitCards() => (_db.select(
+    _db.debitCards,
+  )..where((d) => d.deleted.not())).watch();
+
+  static const _uuid = Uuid();
+
+  Future<String> _create(AccountsCompanion account) async {
+    await _db.into(_db.accounts).insert(account);
+    return account.id.value;
+  }
+
+  Future<void> _write(String id, AccountsCompanion changes) =>
+      (_db.update(_db.accounts)..where((a) => a.id.equals(id))).write(
+        changes.copyWith(hlc: Value(_hlc.stamp())),
+      );
+
+  /// The Account [id] if it isn't deleted and is of [type]; if [type] is
+  /// omitted, any type but a Cash Wallet, which can't be changed here.
+  Future<Account> _live(String id, [AccountType? type]) async {
+    final account = await (_db.select(
+      _db.accounts,
+    )..where((a) => a.id.equals(id) & a.deleted.not())).getSingleOrNull();
+    if (account == null ||
+        (type == null
+            ? account.type == AccountType.cashWallet
+            : account.type != type)) {
+      throw ArgumentError.value(id, 'id');
+    }
+    return account;
+  }
+
+  static String _name(String name) {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) throw ArgumentError.value(name, 'name');
+    return trimmed;
+  }
+
+  static String _last4(String last4) {
+    if (!RegExp(r'^\d{4}$').hasMatch(last4)) {
+      throw ArgumentError.value(last4, 'last4', 'Must be 4 digits');
+    }
+    return last4;
+  }
+
+  static void _checkCard(Money limit, int statementDay, int dueDay) {
+    if (limit.minorUnits <= 0) throw ArgumentError.value(limit, 'limit');
+    // shortcut: days 29 to 31 are allowed, and short months will need
+    // clamping, when due dates and reminders are built.
+    for (final day in [statementDay, dueDay]) {
+      if (day < 1 || day > 31) throw ArgumentError.value(day, 'day');
+    }
+  }
+
+  /// Every Account with its balance, updating live. A balance is the Account's
+  /// opening balance plus the sum of the legs of Entries that aren't deleted
+  /// (ADR 0005, ADR 0015).
   Stream<List<AccountBalance>> watchBalances() => _db
       .customSelect(
-        'SELECT a.*, COALESCE(SUM(l.amount), 0) AS balance '
+        'SELECT a.*, a.opening_balance + COALESCE(SUM(l.amount), 0) AS balance '
         'FROM accounts a LEFT JOIN legs l ON l.account_id = a.id '
         'AND l.entry_id IN (SELECT id FROM entries WHERE deleted = 0) '
         'WHERE a.deleted = 0 GROUP BY a.id ORDER BY a.currency',

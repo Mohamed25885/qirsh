@@ -7,7 +7,6 @@ import '../../core/widgets/widgets.dart';
 import '../../data/accounts_repository.dart';
 import '../../data/providers.dart';
 import '../entries/log_expense_screen.dart';
-import 'home_providers.dart';
 
 /// Home Mode: the Cash Wallet's balance as the hero figure, every Account
 /// as a chip when there is more than one, and the quick-entry bar to log an Expense.

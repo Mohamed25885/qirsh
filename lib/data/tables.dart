@@ -30,6 +30,30 @@ class AppSettings extends Table with SyncRecord {
 class Accounts extends Table with SyncRecord {
   TextColumn get type => textEnum<AccountType>()();
   TextColumn get currency => text()();
+
+  /// What the user called it. Null for a Cash Wallet, whose name comes from
+  /// the translations.
+  TextColumn get name => text().nullable()();
+
+  /// What the Account held when the user started tracking it, in the
+  /// currency's smallest unit. It counts toward the balance, but is not an
+  /// Entry (ADR 0015).
+  IntColumn get openingBalance => integer().withDefault(const Constant(0))();
+
+  /// Credit Card only: the limit, in the currency's smallest unit.
+  IntColumn get creditLimit => integer().nullable()();
+
+  /// Credit Card only: Statement Day and Due Day, 1 to 31.
+  IntColumn get statementDay => integer().nullable()();
+  IntColumn get dueDay => integer().nullable()();
+}
+
+/// A Debit Card: a name and the last 4 digits of its number, attached to one
+/// Bank Account. Not an Account, so it has no balance and no Legs.
+class DebitCards extends Table with SyncRecord {
+  TextColumn get bankAccountId => text().references(Accounts, #id)();
+  TextColumn get name => text()();
+  TextColumn get last4 => text()();
 }
 
 /// Built-in Categories, seeded on first launch in this order. Each key is

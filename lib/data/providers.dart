@@ -62,3 +62,9 @@ final entriesRepositoryProvider = Provider(
 final settingsProvider = StreamProvider<AppSetting?>(
   (ref) => ref.watch(settingsRepositoryProvider).watch(),
 );
+
+/// Every Account with its balance, live. Shared by Home, the Accounts tab and
+/// the Expense form, so it lives here (ADR 0006).
+final balancesProvider = StreamProvider<List<AccountBalance>>(
+  (ref) => ref.watch(accountsRepositoryProvider).watchBalances(),
+);

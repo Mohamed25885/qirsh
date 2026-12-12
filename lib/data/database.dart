@@ -11,7 +11,7 @@ import 'tables.dart';
 
 part 'database.g.dart';
 
-@DriftDatabase(tables: [AppSettings, Accounts, Categories, Entries, Legs])
+@DriftDatabase(tables: [AppSettings, Accounts, DebitCards, Categories, Entries, Legs])
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
@@ -41,10 +41,21 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
+    onUpgrade: (m, from, to) async {
+      // v2 (ADR 0015): Account details and Debit Cards.
+      if (from < 2) {
+        await m.addColumn(accounts, accounts.name);
+        await m.addColumn(accounts, accounts.openingBalance);
+        await m.addColumn(accounts, accounts.creditLimit);
+        await m.addColumn(accounts, accounts.statementDay);
+        await m.addColumn(accounts, accounts.dueDay);
+        await m.createTable(debitCards);
+      }
+    },
     onCreate: (m) async {
       await m.createAll();
       // Seeded with the oldest possible stamp, so any edit the user makes wins

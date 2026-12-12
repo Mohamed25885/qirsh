@@ -17,6 +17,14 @@ A card that draws from a Bank Account. It is identified only by a name and the l
 **Credit Card**:
 An Account that represents borrowed money. It has a limit, a Statement Day and a Due Day. Its balance is what is owed.
 
+**Opening Balance**:
+What a Bank Account held when the user started tracking it. It counts toward the balance but is not an Entry, so it is never spending or Income.
+_Avoid_: Initial deposit, starting amount
+
+**Owed**:
+How a Credit Card's balance is shown when it is below zero: the amount, then "owed". The balance itself is negative (ADR 0015).
+_Avoid_: Debt, outstanding
+
 **Statement Day**:
 The day of the month a Credit Card's billing cycle closes.
 

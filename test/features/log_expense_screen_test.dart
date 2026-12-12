@@ -2,7 +2,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qirsh/data/providers.dart';
 import 'package:qirsh/domain/money.dart';
-import 'package:qirsh/features/home/home_providers.dart';
 
 import '../helpers.dart';
 import '../widget_helpers.dart';
