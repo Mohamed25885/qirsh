@@ -8,15 +8,15 @@ class CategoriesRepository {
 
   final AppDatabase _db;
 
-  /// Every Category: built-in ones first in their seeded order, then the
-  /// user's own.
+  /// Every Category, in the seeded order. Only built-in Categories exist
+  /// so far.
   Stream<List<Category>> watchAll() =>
       (_db.select(_db.categories)..where((c) => c.deleted.not())).watch().map(
-        (all) => all..sort((a, b) => _rank(a).compareTo(_rank(b))),
+        (all) => all
+          ..sort(
+            (a, b) => builtInCategories
+                .indexOf(a.builtIn!)
+                .compareTo(builtInCategories.indexOf(b.builtIn!)),
+          ),
       );
-
-  static int _rank(Category c) {
-    final i = builtInCategories.indexOf(c.builtIn ?? '');
-    return i == -1 ? builtInCategories.length : i;
-  }
 }

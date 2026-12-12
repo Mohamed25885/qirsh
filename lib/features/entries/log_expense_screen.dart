@@ -104,7 +104,7 @@ class _LogExpenseScreenState extends ConsumerState<LogExpenseScreen> {
                   DropdownMenuItem(
                     value: c.id,
                     child: Text(
-                      context.tr('categoryName.${c.builtIn ?? 'other'}'),
+                      context.tr('categoryName.${c.builtIn}'),
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),

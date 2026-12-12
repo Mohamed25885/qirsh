@@ -1,6 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:qirsh/data/database.dart';
-import 'package:qirsh/data/providers.dart';
 import 'package:qirsh/features/entries/entries_providers.dart';
 
 import '../helpers.dart';
@@ -37,17 +35,4 @@ void main() {
       expect(idOf('lodging'), '9298b1eb-16b7-5edd-bc70-4fb7d9a87ef8');
     },
   );
-
-  test('Categories the user adds come after the built-ins', () async {
-    final c = makeContainer();
-    // No screen adds Categories yet, so the row is written directly.
-    final db = c.read(databaseProvider);
-    await db
-        .into(db.categories)
-        .insert(CategoriesCompanion.insert(id: 'user-category', hlc: 'h'));
-
-    final categories = await latest(c, categoriesProvider.future);
-    expect(categories.first.builtIn, 'food');
-    expect(categories.last.id, 'user-category');
-  });
 }
