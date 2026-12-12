@@ -274,6 +274,21 @@ class _LogExpenseScreenState extends ConsumerState<LogExpenseScreen> {
                     ),
                     if (showCategories) ...[
                       SectionCaption(context.tr('category')),
+                      // Blocks Save with a plain message when there is no
+                      // Category to give the Expense or Refund.
+                      FormField<String>(
+                        validator: (_) => _categoryId == null
+                            ? context.tr('categoryRequired')
+                            : null,
+                        builder: (field) => field.hasError
+                            ? Text(
+                                field.errorText!,
+                                style: TextStyle(
+                                  color: theme.colorScheme.error,
+                                ),
+                              )
+                            : const SizedBox.shrink(),
+                      ),
                       CategoryGrid(
                         categories: [for (final c in categories) c.builtIn!],
                         selected: categories
@@ -375,7 +390,7 @@ class _LogExpenseScreenState extends ConsumerState<LogExpenseScreen> {
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
                 child: FilledButton(
-                  onPressed: _categoryId == null || _saving ? null : _save,
+                  onPressed: _saving ? null : _save,
                   child: Text(context.tr('save')),
                 ),
               ),

@@ -9,6 +9,7 @@
   "amount": "المبلغ",
   "amountInvalid": "أدخل مبلغًا أكبر من صفر",
   "category": "الفئة",
+  "categoryRequired": "اختر فئة",
   "paidDate": "تاريخ الدفع",
   "save": "حفظ",
   "categoryName": {

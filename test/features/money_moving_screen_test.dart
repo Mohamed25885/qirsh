@@ -8,6 +8,7 @@ import 'package:qirsh/data/providers.dart';
 import 'package:qirsh/domain/entry.dart';
 import 'package:qirsh/domain/calendar_day.dart';
 import 'package:qirsh/domain/money.dart';
+import 'package:qirsh/features/entries/entries_providers.dart';
 import 'package:qirsh/features/entries/log_expense_screen.dart';
 
 import '../helpers.dart';
@@ -146,6 +147,26 @@ void main() {
       await entryTypes(c, tester),
       containsAll([EntryType.expense, EntryType.cardPayment]),
     );
+  });
+
+  testWidgets('a Refund with no Expense and no Category is blocked, plainly', (
+    tester,
+  ) async {
+    final c = makeContainer(
+      overrides: [
+        categoriesProvider.overrideWith((ref) => Stream.value(<Category>[])),
+      ],
+    );
+    await setUpAccounts(c, tester);
+    await pumpQirsh(tester, c, phoneStorage: {'locale': 'en'});
+    await openForm(tester, 'Log Expense');
+    await tapKind(tester, 'refund');
+    await tester.enterText(find.byType(TextFormField), '30');
+    await tester.tap(find.text('Save'));
+    await settle(tester);
+    expect(find.text('Choose a Category'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    expect(await balanceOf(c, tester, wallet), egp(-8500));
   });
 
   testWidgets('a Transfer moves money between two Accounts', (tester) async {

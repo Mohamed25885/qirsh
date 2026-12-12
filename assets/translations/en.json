@@ -9,6 +9,7 @@
   "amount": "Amount",
   "amountInvalid": "Enter an amount above zero",
   "category": "Category",
+  "categoryRequired": "Choose a Category",
   "paidDate": "Paid Date",
   "save": "Save",
   "categoryName": {
