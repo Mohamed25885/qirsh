@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:qirsh/core/format_money.dart';
+import 'package:qirsh/core/widgets/money_text.dart';
+import 'package:qirsh/core/widgets/widgets.dart';
 import 'package:qirsh/data/providers.dart';
-import 'package:qirsh/domain/money.dart';
 import 'package:qirsh/features/entries/log_expense_screen.dart';
 import 'package:qirsh/features/home/home_screen.dart';
 import 'package:qirsh/features/onboarding/onboarding_screen.dart';
@@ -22,6 +22,7 @@ void main() {
       await tester.tap(find.text('العربية'));
       await settle(tester);
       expectRtl(tester, OnboardingScreen);
+      expect(find.byType(SectionCaption), findsWidgets);
 
       // Opening the currency list and closing it picks nothing: Start stays
       // off until the user taps a currency.
@@ -51,7 +52,13 @@ void main() {
       await settle(tester);
 
       expectRtl(tester, HomeScreen);
-      expect(find.text('محفظة نقدية'), findsOneWidget);
+      expect(find.text('محفظة نقدية'), findsWidgets);
+      expect(find.byType(QuickEntryBar), findsOneWidget);
+      expect(find.byType(AccountChip), findsOneWidget);
+      expect(
+        tester.widget<MoneyText>(find.byType(MoneyText).first).hero,
+        isTrue,
+      );
       final settings = await tester.runAsync(
         () => latest(c, settingsProvider.future),
       );
@@ -61,23 +68,45 @@ void main() {
       expect(phone!.getString('locale'), 'ar');
 
       // Log an Expense, hitting the amount check and the date picker on the way.
-      await tester.tap(find.byType(FloatingActionButton));
+      await tester.tap(find.byTooltip('تسجيل مصروف'));
       await settle(tester);
       expectRtl(tester, LogExpenseScreen);
+      expect(find.byType(CategoryGrid), findsOneWidget);
+      // The amount comes first; the details are further down.
+      await tester.scrollUntilVisible(
+        find.text('تاريخ الدفع'),
+        100,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.byType(InsetGroupedRows), findsOneWidget);
       // Western digits everywhere, dates included (docs/design/theme.md).
       final paidDate = tester.widget<ListTile>(
         find.widgetWithText(ListTile, 'تاريخ الدفع'),
       );
-      final dateText = (paidDate.subtitle! as Text).data!;
+      final dateText = (paidDate.trailing! as Text).data!;
       expect(dateText, contains('12'));
       expect(dateText, isNot(matches('[٠-٩]')));
       await tester.tap(find.text('حفظ'));
       await settle(tester);
-      expect(find.text('أدخل مبلغًا أكبر من صفر'), findsOneWidget);
+      // Form errors are the theme's amber, never Material red.
+      final error = tester.widget<Text>(find.text('أدخل مبلغًا أكبر من صفر'));
+      expect(error.style!.color, const Color(0xFFE0A23B));
 
       await tester.tap(find.text('تاريخ الدفع'));
       await settle(tester);
       expect(find.byType(DatePickerDialog), findsOneWidget);
+      // The picker shows Western digits too.
+      final pickerText = tester
+          .widgetList<Text>(
+            find.descendant(
+              of: find.byType(DatePickerDialog),
+              matching: find.byType(Text),
+            ),
+          )
+          .map((t) => t.data ?? '')
+          .join(' ');
+      expect(pickerText, contains('12'));
+      expect(pickerText, isNot(matches('[٠-٩]')));
       Navigator.of(tester.element(find.byType(DatePickerDialog))).pop();
       await settle(tester);
 
@@ -86,7 +115,15 @@ void main() {
       await settle(tester);
 
       expectRtl(tester, HomeScreen);
-      expect(find.text(formatMoney(Money(-1250, 'EGP'), 'ar')), findsOneWidget);
+      // Words, not a minus sign, and the code stays before the number.
+      final balance = tester
+          .widget<RichText>(
+            find.textContaining('EGP 12.50', findRichText: true).first,
+          )
+          .text
+          .toPlainText();
+      expect(balance, isNot(contains('-')));
+      expect(balance, contains('تحت الصفر'));
     });
   }
 

@@ -1,7 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:qirsh/core/digits.dart';
 import 'package:qirsh/data/providers.dart';
 import 'package:qirsh/data/settings_repository.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../helpers.dart';
 import '../widget_helpers.dart';
@@ -52,5 +54,19 @@ void main() {
     await settle(tester);
 
     expect(settings.calls, 1);
+  });
+
+  testWidgets('digits are Western until Arabic-Indic is picked, which stays '
+      'on this phone', (tester) async {
+    final c = makeContainer();
+    await pumpQirsh(tester, c, phoneStorage: {'locale': 'en'});
+    expect(c.read(arabicIndicDigitsProvider).value, isFalse);
+
+    await tester.tap(find.text('١٢٣'));
+    await settle(tester);
+
+    expect(c.read(arabicIndicDigitsProvider).value, isTrue);
+    final phone = await tester.runAsync(SharedPreferences.getInstance);
+    expect(phone!.getBool('arabicIndicDigits'), isTrue);
   });
 }

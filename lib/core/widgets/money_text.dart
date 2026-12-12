@@ -62,7 +62,8 @@ class MoneyText extends ConsumerWidget {
           TextSpan(text: p.whole),
           TextSpan(text: p.fraction, style: small),
           const TextSpan(text: ltrIsolateEnd),
-          if (p.sign.isNotEmpty) TextSpan(text: ' ${context.tr('belowZero')}'),
+          if (p.sign.isNotEmpty)
+            TextSpan(text: ' ${context.tr('belowZero')}', style: small),
         ],
       ),
       style: base,

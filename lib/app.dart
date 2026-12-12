@@ -14,19 +14,25 @@ class QirshApp extends StatelessWidget {
   const QirshApp({super.key});
 
   @override
-  Widget build(BuildContext context) => EasyLocalization(
-    supportedLocales: [
-      for (final code in supportedLanguages.keys) Locale(code),
-    ],
-    path: 'assets/translations',
-    fallbackLocale: const Locale('en'),
-    useOnlyLangCode: true,
-    // The language is a device preference: easy_localization keeps it on this
-    // phone, never in the synced database (ADR 0011). Until one is picked,
-    // the phone's language is used.
-    saveLocale: true,
-    child: const _App(),
-  );
+  Widget build(BuildContext context) {
+    // Western digits in Arabic dates too, the date picker's included
+    // (docs/design/theme.md). Set before Material loads its date formats,
+    // which it then keeps, so the picker doesn't follow the digits setting.
+    DateFormat.useNativeDigitsByDefaultFor('ar', false);
+    return EasyLocalization(
+      supportedLocales: [
+        for (final code in supportedLanguages.keys) Locale(code),
+      ],
+      path: 'assets/translations',
+      fallbackLocale: const Locale('en'),
+      useOnlyLangCode: true,
+      // The language is a device preference: easy_localization keeps it on this
+      // phone, never in the synced database (ADR 0011). Until one is picked,
+      // the phone's language is used.
+      saveLocale: true,
+      child: const _App(),
+    );
+  }
 }
 
 class _App extends ConsumerWidget {

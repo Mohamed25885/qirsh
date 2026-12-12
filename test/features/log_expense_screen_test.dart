@@ -17,7 +17,7 @@ void main() {
     );
     await pumpQirsh(tester, c, phoneStorage: {'locale': 'en'});
 
-    await tester.tap(find.byType(FloatingActionButton));
+    await tester.tap(find.byTooltip('Log Expense'));
     await settle(tester);
     await tester.enterText(find.byType(TextFormField), '10');
     // Two taps before the screen can redraw.

@@ -49,17 +49,17 @@ Rules:
 
 ## Typography
 - **IBM Plex Sans** (Latin) and **IBM Plex Sans Arabic** (Arabic), from Google Fonts.
-- **Western digits** by default, even in Arabic. A setting switches to Arabic-Indic.
+- **Western digits** by default, even in Arabic. A setting switches to Arabic-Indic (a Device preference). The date picker always shows Western digits: Material keeps its date formats once loaded, so it cannot follow the setting.
 - **Hero money**: a big light-weight (w300) number, a smaller currency code before it, and **muted, smaller cents** (EGP **7,850**.00).
 - **Section captions**: small UPPERCASE, muted, with letter-spacing (THIS MONTH, UPCOMING, CATEGORY, ACCOUNT).
 - **Summary rows and segmented controls** (In · Out · Net, Daily / Calendar / Monthly, Today / Week / Month): **semi-bold (w600)**, never regular.
 
 ## Shape and spacing
-- Cards and banners: radius 28. Chips and fields: radius 8–16. Buttons are full-width pills.
+- Cards and banners: radius 28. Chips and fields: radius 8–16 (12 in the app), inset grouped rows 16. Buttons are full-width pills.
 - Page padding 16–20. Generous vertical rhythm between sections.
 
 ## Components
-- **Money text**: always wrapped in a left-to-right isolate, so signs never flip in Arabic. Prefer words over signs ("EGP 3,200 owed", not "−3,200"). Income shows as "+EGP 25,000" in green.
+- **Money text**: always wrapped in a left-to-right isolate, so signs never flip in Arabic. Prefer words over signs ("EGP 3,200 owed", not "−3,200"). Income shows as "+EGP 25,000" in green. A negative amount with no better word reads "EGP 12.50 below zero"; screens that have a better word ("owed", "over") add it when they are built.
 - **Entry row**: a round coloured Category icon on the leading side, the name, then the converted amount on the trailing side, with the original amount and currency underneath, small and muted, when they differ (EGP 394.70 above USD 7.99).
 - **Day group header**: the date (Today, Yesterday, Wed 9 Dec) on the leading side and the day total on the trailing side, muted.
 - **Quick-entry bar**: always visible at the bottom of Home and Trip. A text field with a placeholder example ("85 coffee cash"), a mic icon, and a round + button that opens Add Expense.

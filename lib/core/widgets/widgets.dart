@@ -270,7 +270,8 @@ class InboxBanner extends ConsumerWidget {
 }
 
 /// An outlined Account chip: its icon, name and, where it helps, balance.
-/// Lay these out in a horizontal scroll.
+/// Without [onPressed] it only shows the Account. Lay these out in a
+/// horizontal scroll.
 class AccountChip extends StatelessWidget {
   const AccountChip({
     super.key,
@@ -278,36 +279,38 @@ class AccountChip extends StatelessWidget {
     required this.name,
     this.balance,
     this.selected = false,
-    required this.onPressed,
+    this.onPressed,
   });
 
   final IconData icon;
   final String name;
   final Money? balance;
   final bool selected;
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) {
     final balance = this.balance;
+    final onPressed = this.onPressed;
+    final avatar = Icon(icon, size: 18);
+    final label = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(name),
+        if (balance != null) ...[const SizedBox(width: 8), MoneyText(balance)],
+      ],
+    );
     return Padding(
       padding: const EdgeInsetsDirectional.only(end: 8),
-      child: ChoiceChip(
-        avatar: Icon(icon, size: 18),
-        label: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(name),
-            if (balance != null) ...[
-              const SizedBox(width: 8),
-              MoneyText(balance),
-            ],
-          ],
-        ),
-        selected: selected,
-        showCheckmark: false,
-        onSelected: (_) => onPressed(),
-      ),
+      child: onPressed == null
+          ? Chip(avatar: avatar, label: label)
+          : ChoiceChip(
+              avatar: avatar,
+              label: label,
+              selected: selected,
+              showCheckmark: false,
+              onSelected: (_) => onPressed(),
+            ),
     );
   }
 }

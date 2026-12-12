@@ -1,16 +1,19 @@
-import 'package:easy_localization/easy_localization.dart';
+import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/digits.dart';
 import '../../core/format_day.dart';
 import '../../core/save_or_show_error.dart';
+import '../../core/widgets/widgets.dart';
 import '../../data/database.dart';
 import '../../data/providers.dart';
 import '../../domain/calendar_day.dart';
 import '../../domain/money.dart';
 import 'entries_providers.dart';
 
-/// The simple Expense form: amount, Category and Paid Date.
+/// The simple Expense form, laid out as theme.md's Add Expense: the amount
+/// first, then the Category grid, the Account and the Paid Date.
 class LogExpenseScreen extends ConsumerStatefulWidget {
   const LogExpenseScreen({super.key, required this.account});
 
@@ -72,63 +75,121 @@ class _LogExpenseScreenState extends ConsumerState<LogExpenseScreen> {
   Widget build(BuildContext context) {
     final categories = ref.watch(categoriesProvider).value ?? [];
     _categoryId ??= categories.firstOrNull?.id;
+    final theme = Theme.of(context);
+    final muted = TextStyle(color: theme.colorScheme.onSurfaceVariant);
+    final currency = widget.account.currency;
+    const noBorder = OutlineInputBorder(borderSide: BorderSide.none);
     return Scaffold(
       appBar: AppBar(title: Text(context.tr('logExpense'))),
       body: Form(
         key: _form,
-        child: ListView(
-          padding: const EdgeInsets.all(16),
+        child: Column(
           children: [
-            TextFormField(
-              controller: _amount,
-              autofocus: true,
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
-              ),
-              decoration: InputDecoration(
-                labelText: context.tr('amount'),
-                suffixText: widget.account.currency,
-              ),
-              validator: (text) =>
-                  Money.tryParse(text ?? '', widget.account.currency) == null
-                  ? context.tr('amountInvalid')
-                  : null,
-            ),
-            const SizedBox(height: 16),
-            DropdownButtonFormField<String>(
-              initialValue: _categoryId,
-              // Long Category names shrink instead of overflowing.
-              isExpanded: true,
-              decoration: InputDecoration(labelText: context.tr('category')),
-              items: [
-                for (final c in categories)
-                  DropdownMenuItem(
-                    value: c.id,
-                    child: Text(
-                      context.tr('categoryName.${c.builtIn}'),
-                      overflow: TextOverflow.ellipsis,
+            Expanded(
+              // Not a lazy ListView: a field scrolled out of view must stay
+              // built, or the Form would skip validating it.
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SectionCaption(context.tr('amount')),
+                    // The amount comes first, huge, after its currency, and
+                    // left-to-right in every language.
+                    Row(
+                      textDirection: TextDirection.ltr,
+                      children: [
+                        Chip(
+                          label: Text(currency),
+                          shape: const StadiumBorder(),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: TextFormField(
+                            controller: _amount,
+                            autofocus: true,
+                            keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true,
+                            ),
+                            textDirection: TextDirection.ltr,
+                            style: theme.textTheme.displaySmall!.copyWith(
+                              fontWeight: FontWeight.w300,
+                            ),
+                            decoration: InputDecoration(
+                              hintText: '0',
+                              hintStyle: muted,
+                              border: noBorder,
+                              enabledBorder: noBorder,
+                              focusedBorder: noBorder,
+                              errorBorder: noBorder,
+                              focusedErrorBorder: noBorder,
+                            ),
+                            validator: (text) =>
+                                Money.tryParse(text ?? '', currency) == null
+                                ? context.tr('amountInvalid')
+                                : null,
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-              ],
-              onChanged: (id) => setState(() => _categoryId = id),
-            ),
-            const SizedBox(height: 8),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.event_outlined),
-              title: Text(context.tr('paidDate')),
-              subtitle: Text(
-                formatDay(
-                  _paidDate,
-                  Localizations.localeOf(context).toLanguageTag(),
+                    SectionCaption(context.tr('category')),
+                    CategoryGrid(
+                      categories: [for (final c in categories) c.builtIn!],
+                      selected: categories
+                          .where((c) => c.id == _categoryId)
+                          .firstOrNull
+                          ?.builtIn,
+                      onSelected: (key) => setState(
+                        () => _categoryId = categories
+                            .firstWhere((c) => c.builtIn == key)
+                            .id,
+                      ),
+                    ),
+                    SectionCaption(context.tr('account')),
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: AccountChip(
+                        icon: Icons.payments_outlined,
+                        name: '${context.tr('cashWallet')} · $currency',
+                        selected: true,
+                        // The only Account an Expense can be paid from so far.
+                        onPressed: () {},
+                      ),
+                    ),
+                    SectionCaption(context.tr('details')),
+                    InsetGroupedRows(
+                      children: [
+                        ListTile(
+                          title: Text(context.tr('paidDate')),
+                          trailing: Text(
+                            formatDay(
+                              _paidDate,
+                              Localizations.localeOf(context).toLanguageTag(),
+                              arabicIndicDigits:
+                                  ref.watch(arabicIndicDigitsProvider).value ??
+                                  false,
+                            ),
+                            style: muted,
+                          ),
+                          onTap: _pickDate,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 24),
+                  ],
                 ),
               ),
-              onTap: _pickDate,
             ),
-            const SizedBox(height: 24),
-            FilledButton(
-              onPressed: _categoryId == null || _saving ? null : _save,
-              child: Text(context.tr('save')),
+            // Save stays in view, above the keyboard.
+            SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+                child: FilledButton(
+                  onPressed: _categoryId == null || _saving ? null : _save,
+                  child: Text(context.tr('save')),
+                ),
+              ),
             ),
           ],
         ),

@@ -2,12 +2,14 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/digits.dart';
 import '../../core/languages.dart';
 import '../../core/save_or_show_error.dart';
+import '../../core/widgets/widgets.dart';
 import '../../data/providers.dart';
 import '../../domain/money.dart';
 
-/// First launch: pick the Default Currency and the language. Finishing it
+/// First launch: pick the Default Currency, the language and the digits. Finishing it
 /// creates the Cash Wallet, and the app switches to Home on its own.
 class OnboardingScreen extends ConsumerStatefulWidget {
   const OnboardingScreen({super.key});
@@ -52,30 +54,26 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(context.tr('welcome'))),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.symmetric(horizontal: 20),
         children: [
+          SectionCaption(context.tr('defaultCurrency')),
           // A sheet that only picks on an explicit tap: the DropdownMenu this
           // replaces could select its first entry before the user chose.
           InkWell(
             key: const Key('defaultCurrency'),
+            borderRadius: BorderRadius.circular(12),
             onTap: _pickCurrency,
             child: InputDecorator(
-              decoration: InputDecoration(
-                labelText: context.tr('defaultCurrency'),
-                border: const OutlineInputBorder(),
-                suffixIcon: const Icon(Icons.arrow_drop_down),
+              decoration: const InputDecoration(
+                suffixIcon: Icon(Icons.arrow_drop_down),
               ),
               isEmpty: _currency == null,
               child: Text(_currency ?? ''),
             ),
           ),
-          const SizedBox(height: 24),
-          Text(
-            context.tr('language'),
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          const SizedBox(height: 8),
+          SectionCaption(context.tr('language')),
           SegmentedButton<String>(
+            showSelectedIcon: false,
             segments: [
               for (final MapEntry(key: code, value: name)
                   in supportedLanguages.entries)
@@ -83,6 +81,18 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             ],
             selected: {language},
             onSelectionChanged: (s) => context.setLocale(Locale(s.single)),
+          ),
+          SectionCaption(context.tr('digits')),
+          // Shown as themselves, so they read the same in every language.
+          SegmentedButton<bool>(
+            showSelectedIcon: false,
+            segments: const [
+              ButtonSegment(value: false, label: Text('123')),
+              ButtonSegment(value: true, label: Text('١٢٣')),
+            ],
+            selected: {ref.watch(arabicIndicDigitsProvider).value ?? false},
+            onSelectionChanged: (s) =>
+                ref.read(arabicIndicDigitsProvider.notifier).set(s.single),
           ),
           const SizedBox(height: 32),
           FilledButton(
