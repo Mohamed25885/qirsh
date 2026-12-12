@@ -1,0 +1,70 @@
+# Qirsh theme and UI rules
+
+**Every screen follows this file.** It's the single reference for how Qirsh looks and talks. The approved prototype lives on the `prototype/ui` branch (variant **D · Mix**, commit cf3ecc3), and ADR 0013 records why. When a screen needs something this file doesn't cover, add it here first, in the same PR.
+
+## Feel
+Calm and minimal. Lots of space, one strong number per screen, quiet colours. Dark mode is first-class and designed first; light mode must work equally well.
+
+## Colour
+
+Palette: a navy ramp, with green for good news only, and amber instead of red.
+
+| Token | Hex | Use |
+|---|---|---|
+| navy-01 | #CDD3E3 | light containers |
+| navy-02 | #ABB6D0 | light containers, dividers on dark |
+| navy-03 | #8191B8 | accents on dark |
+| navy-04 | #576CA0 | accents on dark |
+| navy-05 | #2D4889 | — |
+| **navy-06** | **#032371** | **primary (light theme)**, primary buttons |
+| navy-07 | #031D5E | dark: surfaceContainerHigh |
+| navy-08 | #02174B | dark: surfaceContainer |
+| navy-09 | #021239 | dark: cards (surfaceContainerLow) |
+| navy-10 | #010C26 | dark: surface |
+| navy-11 | #010717 | dark: deepest background |
+| light-blue | #86A0FA | charts, progress bars, the Daily Budget ring, primary text accents on dark |
+| green | #1E9E1E (light tint #D2ECD2) | **only** Income, Refunds, "saved", "under budget", "on track" |
+| amber | #E0A23B | over a Category Limit or over the Daily Budget |
+| neutral text | #F5F5F5 / #0A0A0A on dark / light; muted #7B8085 (dark) and #666666 (light) | |
+| light surfaces | #FDFDFD surface, #F5F5F5 / #F0F1F5 / #E9EBF2 containers | |
+
+Rules:
+- **No red and no pink, anywhere**: badges, errors on money, charts, the dashed line. Over budget is amber, which stays calm.
+- Category colours are soft and fixed per built-in Category (see the prototype's category list). They appear only in the round Category icon and the charts.
+
+## Typography
+- **IBM Plex Sans** (Latin) and **IBM Plex Sans Arabic** (Arabic), from Google Fonts.
+- **Western digits** by default, even in Arabic. A setting switches to Arabic-Indic.
+- **Hero money**: a big light-weight (w300) number, a smaller currency code before it, and **muted, smaller cents** (EGP **7,850**.00).
+- **Section captions**: small UPPERCASE, muted, with letter-spacing (THIS MONTH, UPCOMING, CATEGORY, ACCOUNT).
+- **Summary rows and segmented controls** (In · Out · Net, Daily / Calendar / Monthly, Today / Week / Month): **semi-bold (w600)**, never regular.
+
+## Shape and spacing
+- Cards and banners: radius 28. Chips and fields: radius 8–16. Buttons are full-width pills.
+- Page padding 16–20. Generous vertical rhythm between sections.
+
+## Components
+- **Money text**: always wrapped in a left-to-right isolate, so signs never flip in Arabic. Prefer words over signs ("EGP 3,200 owed", not "−3,200"). Income shows as "+EGP 25,000" in green.
+- **Entry row**: a round coloured Category icon on the leading side, the name, then the converted amount on the trailing side, with the original amount and currency underneath, small and muted, when they differ (EGP 394.70 above USD 7.99).
+- **Day group header**: the date (Today, Yesterday, Wed 9 Dec) on the leading side and the day total on the trailing side, muted.
+- **Quick-entry bar**: always visible at the bottom of Home and Trip. A text field with a placeholder example ("85 coffee cash"), a mic icon, and a round + button that opens Add Expense.
+- **Floating navigation**: a pill-shaped bottom bar over the content. Home, Entries, Reports, Accounts.
+- **Inbox banner**: "3 Pending · Review" as a full-width navy card.
+- **Account chips**: horizontal, outlined, icon plus name plus balance. A Cash Wallet chip opens the wallet card.
+- **Add Expense**: the **amount comes first** (huge, with a currency pill), then Expense / Income / Transfer tabs, the **Category icon grid** (4 columns, each showing this month's spend above it), Account chips, then **inset grouped rows** (Paid Date and Local Time, Coverage, Trip, One-off, Tags, Note), with Save pinned at the bottom.
+- **Forms**: an UPPERCASE caption above rounded outlined fields, and one full-width primary button.
+
+## Screens (layout of record: D · Mix)
+- **Home**: the month header with Today / Week / Month chips, then the hero figure, "of EGP 12,000 · ≈ USD 159", a thin progress bar, and the **remaining line** ("EGP 4,150 left · about EGP 218/day for 19 days"). Then the Inbox banner, Upcoming (the next Recurring Rules and the card due date), Account chips, a 7-day mini bar strip, and the day-grouped Entries feed.
+- **Trip**: the flag, title and switcher, a compact Daily Budget ring with the Catch-up or saved line, the day bars against a dashed Daily Budget line, today's Entries with the local currency underneath, the overview rows, and a Cash Wallet chip.
+- **Trip controls**: "✈ New Trip" or an Upcoming-trip card on Home. A "✈ Vietnam · Day 4" pill on Home while a Trip is active. Trip mode has a Home button and a menu with "Pause Trip mode" and "End trip now".
+- **Entries**: In · Out · Net (semi-bold), then Daily / Calendar / Monthly.
+- **Reports**: a category donut with the icons around the ring and the total in the centre, Category rows with limit bars and %, and money in vs out over 6 months.
+
+## Words (copy rules)
+- **Never encourage spending.** Under budget shows "USD 18 saved so far · on track", never "you can spend more". Catch-up only ever suggests spending **less**.
+- Use GLOSSARY.md terms in the UI (Pending, Inbox, Cash Wallet, Daily Budget, and so on), translated consistently in en.json and ar.json.
+
+## Right-to-left
+- Every screen is checked in Arabic RTL and at text scale 1.3, with no overflow.
+- Directional icons mirror. Charts keep time running in reading direction (day 1 on the right in Arabic).
