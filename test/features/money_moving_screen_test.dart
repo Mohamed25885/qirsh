@@ -9,7 +9,7 @@ import 'package:qirsh/domain/entry.dart';
 import 'package:qirsh/domain/calendar_day.dart';
 import 'package:qirsh/domain/money.dart';
 import 'package:qirsh/features/entries/entries_providers.dart';
-import 'package:qirsh/features/entries/log_expense_screen.dart';
+import 'package:qirsh/features/entries/add_entry_screen.dart';
 
 import '../helpers.dart';
 import '../widget_helpers.dart';
@@ -169,6 +169,23 @@ void main() {
     expect(await balanceOf(c, tester, wallet), egp(-8500));
   });
 
+  testWidgets('the screen title follows the chosen kind', (tester) async {
+    final c = makeContainer();
+    await setUpAccounts(c, tester);
+    await pumpQirsh(tester, c, phoneStorage: {'locale': 'en'});
+    await openForm(tester, 'Log Expense');
+    for (final kind in ['Expense', 'Income', 'Refund', 'Transfer']) {
+      await tapKind(tester, kind.toLowerCase());
+      expect(
+        find.descendant(
+          of: find.byType(AppBar),
+          matching: find.text('Add $kind'),
+        ),
+        findsOneWidget,
+      );
+    }
+  });
+
   testWidgets('a Transfer moves money between two Accounts', (tester) async {
     final c = makeContainer();
     final ids = await setUpAccounts(c, tester);
@@ -220,7 +237,7 @@ void main() {
     );
     await pumpQirsh(tester, c, textScale: 1.3, phoneStorage: {'locale': 'ar'});
     await openForm(tester, 'تسجيل مصروف');
-    expectRtl(tester, LogExpenseScreen);
+    expectRtl(tester, AddEntryScreen);
     for (final kind in ['expense', 'income', 'refund', 'transfer']) {
       await tapKind(tester, kind);
       expect(tester.takeException(), isNull, reason: kind);

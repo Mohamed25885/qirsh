@@ -21,21 +21,21 @@ import 'entries_providers.dart';
 /// a Credit Card, so it has no kind of its own (ADR 0016).
 enum _Kind { expense, income, refund, transfer }
 
-/// The Add Expense form of theme.md: the amount first, then the kind of Entry
-/// (Expense, Income, Refund or Transfer), the Category grid, the Account and
+/// The Add Entry form (Add Expense in theme.md): the amount first, then the
+/// kind of Entry (Expense, Income, Refund or Transfer), which titles the screen, the Category grid, the Account and
 /// the Paid Date.
-class LogExpenseScreen extends ConsumerStatefulWidget {
-  const LogExpenseScreen({super.key, required this.account});
+class AddEntryScreen extends ConsumerStatefulWidget {
+  const AddEntryScreen({super.key, required this.account});
 
   /// The Account the Expense is paid from at first; the user can pick any
   /// other. The amount is in the chosen Account's currency.
   final Account account;
 
   @override
-  ConsumerState<LogExpenseScreen> createState() => _LogExpenseScreenState();
+  ConsumerState<AddEntryScreen> createState() => _AddEntryScreenState();
 }
 
-class _LogExpenseScreenState extends ConsumerState<LogExpenseScreen> {
+class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
   final _form = GlobalKey<FormState>();
   final _amount = TextEditingController();
   _Kind _kind = _Kind.expense;
@@ -205,7 +205,7 @@ class _LogExpenseScreenState extends ConsumerState<LogExpenseScreen> {
 
     final all = [for (final b in accounts) b.account];
     return Scaffold(
-      appBar: AppBar(title: Text(context.tr('logExpense'))),
+      appBar: AppBar(title: Text(context.tr('addTitle.${_kind.name}'))),
       body: Form(
         key: _form,
         child: Column(
@@ -430,12 +430,12 @@ class _ExpensePicker extends ConsumerWidget {
             InkWell(
               onTap: () => Navigator.of(context).pop(e),
               child: EntryRow(
-                category: _LogExpenseScreenState._builtIn(
+                category: _AddEntryScreenState._builtIn(
                   categories,
                   e.categoryId,
                 ),
                 title:
-                    '${context.tr('categoryName.${_LogExpenseScreenState._builtIn(categories, e.categoryId)}')}'
+                    '${context.tr('categoryName.${_AddEntryScreenState._builtIn(categories, e.categoryId)}')}'
                     ' · ${formatDay(DateTime(e.paidDate.year, e.paidDate.month, e.paidDate.day), locale, arabicIndicDigits: ref.arabicIndic)}',
                 amount: e.amount,
               ),

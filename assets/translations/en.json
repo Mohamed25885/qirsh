@@ -75,7 +75,13 @@
   "deleteConfirm": "Delete {}?",
   "limitLabel": "Limit {}",
   "dayOfMonth": "day {}",
-  "kind": {
+    "addTitle": {
+    "expense": "Add Expense",
+    "income": "Add Income",
+    "refund": "Add Refund",
+    "transfer": "Add Transfer"
+  },
+"kind": {
     "expense": "Expense",
     "income": "Income",
     "refund": "Refund",

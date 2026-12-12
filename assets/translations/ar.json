@@ -75,7 +75,13 @@
   "deleteConfirm": "حذف {}؟",
   "limitLabel": "الحد {}",
   "dayOfMonth": "يوم {}",
-  "kind": {
+    "addTitle": {
+    "expense": "إضافة مصروف",
+    "income": "إضافة دخل",
+    "refund": "إضافة استرداد",
+    "transfer": "إضافة تحويل"
+  },
+"kind": {
     "expense": "مصروف",
     "income": "دخل",
     "refund": "استرداد",

@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:qirsh/core/widgets/widgets.dart';
 import 'package:qirsh/data/providers.dart';
 import 'package:qirsh/domain/money.dart';
-import 'package:qirsh/features/entries/log_expense_screen.dart';
+import 'package:qirsh/features/entries/add_entry_screen.dart';
 
 import '../helpers.dart';
 import '../widget_helpers.dart';
@@ -71,7 +71,7 @@ void main() {
     await settle(tester);
     expect(
       find.descendant(
-        of: find.byType(LogExpenseScreen),
+        of: find.byType(AddEntryScreen),
         matching: find.byType(AccountChip, skipOffstage: false),
       ),
       findsNWidgets(6),

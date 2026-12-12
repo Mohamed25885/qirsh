@@ -11,7 +11,7 @@ import '../../domain/money.dart';
 import '../../domain/ledger.dart';
 import '../accounts/account_display.dart';
 import '../entries/entries_providers.dart';
-import '../entries/log_expense_screen.dart';
+import '../entries/add_entry_screen.dart';
 
 /// Home Mode: the Cash Wallet's balance as the hero figure, every Account
 /// and its balance as a chip when there is more than one, and the quick-entry bar to log an Expense.
@@ -66,7 +66,7 @@ class HomeScreen extends ConsumerWidget {
               child: QuickEntryBar(
                 onAdd: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
-                    builder: (_) => LogExpenseScreen(account: wallet.account),
+                    builder: (_) => AddEntryScreen(account: wallet.account),
                   ),
                 ),
               ),

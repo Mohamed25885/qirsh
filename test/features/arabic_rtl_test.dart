@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:qirsh/core/widgets/money_text.dart';
 import 'package:qirsh/core/widgets/widgets.dart';
 import 'package:qirsh/data/providers.dart';
-import 'package:qirsh/features/entries/log_expense_screen.dart';
+import 'package:qirsh/features/entries/add_entry_screen.dart';
 import 'package:qirsh/features/home/home_screen.dart';
 import 'package:qirsh/features/onboarding/onboarding_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -71,7 +71,7 @@ void main() {
       // Log an Expense, hitting the amount check and the date picker on the way.
       await tester.tap(find.byTooltip('تسجيل مصروف'));
       await settle(tester);
-      expectRtl(tester, LogExpenseScreen);
+      expectRtl(tester, AddEntryScreen);
       expect(find.byType(CategoryGrid), findsOneWidget);
       // The amount comes first; the details are further down.
       await tester.scrollUntilVisible(
