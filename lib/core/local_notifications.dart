@@ -12,7 +12,7 @@ import 'digits.dart';
 /// - **Android:** inexact alarms (`inexactAllowWhileIdle`), so no exact-alarm
 ///   permission is asked for: a Reminder may arrive a few minutes late, which a
 ///   morning bill reminder can bear. `POST_NOTIFICATIONS` is asked on Android
-///   13 and up, and only when the user saves their first rule.
+///   13 and up, and only once, when a Reminder first needs scheduling.
 /// - **iOS: unverified.** Written from the plugin's documentation and not built
 ///   or run here (no Mac). It asks for alert, sound and badge permission the
 ///   same way, and iOS keeps at most 64 scheduled notifications, which
@@ -33,8 +33,8 @@ class LocalNotificationScheduler implements ReminderScheduler {
 
   Future<void>? _ready;
 
-  /// Initialised once, and without asking for permission: that waits for the
-  /// user's first rule.
+  /// Initialised once, and without asking for permission: that waits until a
+  /// Reminder first needs scheduling.
   Future<void> _init() => _ready ??= _plugin.initialize(
     settings: const InitializationSettings(
       android: AndroidInitializationSettings('@mipmap/ic_launcher'),

@@ -16,17 +16,40 @@ import '../entries/entries_providers.dart';
 import '../entries/rate_dialog.dart';
 import 'import_listener.dart';
 import 'inbox_providers.dart';
+import '../reminders/reminder_permission.dart';
 import 'real_amount_dialog.dart';
 
 /// Pending Entries waiting for the user (ADR 0022): each shows the amount it
 /// would be, marked projected, and can be confirmed, edited (tap) or
 /// discarded. Paste adds one from the clipboard. Nothing here confirms or
 /// expires by itself.
-class InboxScreen extends ConsumerWidget {
+class InboxScreen extends ConsumerStatefulWidget {
   const InboxScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<InboxScreen> createState() => _InboxScreenState();
+}
+
+class _InboxScreenState extends ConsumerState<InboxScreen> {
+  @override
+  void initState() {
+    super.initState();
+    // Opening the Inbox with Pending Entries in it is when the Inbox
+    // Reminder first matters (ADR 0024).
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _askIfWaiting(ref.read(pendingEntriesProvider).value),
+    );
+  }
+
+  void _askIfWaiting(List<EntryItem>? items) {
+    if (mounted && items != null && items.isNotEmpty) {
+      askToRemindOnce(context, ref);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    ref.listen(pendingEntriesProvider, (_, next) => _askIfWaiting(next.value));
     final items = ref.watch(pendingEntriesProvider).value ?? [];
     final home = ref.watch(settingsProvider).value?.defaultCurrency;
     final muted = TextStyle(

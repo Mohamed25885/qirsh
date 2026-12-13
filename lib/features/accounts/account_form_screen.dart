@@ -12,6 +12,7 @@ import '../../data/database.dart';
 import '../../data/providers.dart';
 import '../../domain/account.dart';
 import '../../domain/money.dart';
+import '../reminders/reminder_permission.dart';
 import 'accounts_providers.dart';
 
 /// Adds or edits a Bank Account or a Credit Card ([account] given). A Bank
@@ -106,7 +107,10 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
     );
     if (!mounted) return;
     if (saved) {
-      Navigator.of(context).pop();
+      // A Credit Card has a Due Day, so a Reminder for it may be wanted
+      // (ADR 0024).
+      if (_isCredit) await askToRemindOnce(context, ref);
+      if (mounted) Navigator.of(context).pop();
     } else {
       setState(() => _saving = false);
     }

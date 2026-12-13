@@ -17,7 +17,7 @@ import '../../domain/recurring_rule.dart';
 import '../accounts/account_display.dart';
 import '../entries/category_display.dart';
 import '../entries/entries_providers.dart';
-import '../reminders/reminders_providers.dart';
+import '../reminders/reminder_permission.dart';
 
 /// Adds a Recurring Rule (ADR 0023): Expense or Income (salary), a name, the
 /// amount (fixed or an estimate), the Account, the Category of an Expense, how
@@ -71,8 +71,6 @@ class _RecurringRuleFormState extends ConsumerState<RecurringRuleForm> {
     if (_saving || !_form.currentState!.validate()) return;
     setState(() => _saving = true);
     final repo = ref.read(recurringRepositoryProvider);
-    final messenger = ScaffoldMessenger.of(context);
-    final off = context.tr('remindersOff');
     final today = CalendarDay.of(ref.read(clockProvider)());
     final saved = await saveOrShowError(context, () async {
       await repo.add(
@@ -96,15 +94,9 @@ class _RecurringRuleFormState extends ConsumerState<RecurringRuleForm> {
       setState(() => _saving = false);
       return;
     }
-    if (_remind != null) {
-      // Asked only now, because the user wants a reminder. A "no" doesn't
-      // undo the rule: it says Reminders are off (ADR 0024).
-      final granted = await ref
-          .read(reminderSchedulerProvider)
-          .requestPermission()
-          .catchError((Object _) => false);
-      if (!granted) messenger.showSnackBar(SnackBar(content: Text(off)));
-    }
+    // Asked only now, because the user wants a reminder. A "no" doesn't undo
+    // the rule: it says Reminders are off (ADR 0024).
+    if (_remind != null) await askToRemindOnce(context, ref);
     if (mounted) Navigator.of(context).pop();
   }
 
