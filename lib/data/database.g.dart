@@ -2492,6 +2492,16 @@ class $EntriesTable extends Entries with TableInfo<$EntriesTable, Entry> {
         type: DriftSqlType.string,
         requiredDuringInsert: true,
       ).withConverter<EntryType>($EntriesTable.$convertertype);
+  @override
+  late final GeneratedColumnWithTypeConverter<EntryStatus, String> status =
+      GeneratedColumn<String>(
+        'status',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: Constant(EntryStatus.confirmed.name),
+      ).withConverter<EntryStatus>($EntriesTable.$converterstatus);
   static const VerificationMeta _categoryIdMeta = const VerificationMeta(
     'categoryId',
   );
@@ -2599,6 +2609,7 @@ class $EntriesTable extends Entries with TableInfo<$EntriesTable, Entry> {
     hlc,
     deleted,
     type,
+    status,
     categoryId,
     refundOfEntryId,
     paidDate,
@@ -2720,6 +2731,12 @@ class $EntriesTable extends Entries with TableInfo<$EntriesTable, Entry> {
           data['${effectivePrefix}type'],
         )!,
       ),
+      status: $EntriesTable.$converterstatus.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}status'],
+        )!,
+      ),
       categoryId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}category_id'],
@@ -2770,6 +2787,8 @@ class $EntriesTable extends Entries with TableInfo<$EntriesTable, Entry> {
 
   static JsonTypeConverter2<EntryType, String, String> $convertertype =
       const EnumNameConverter<EntryType>(EntryType.values);
+  static JsonTypeConverter2<EntryStatus, String, String> $converterstatus =
+      const EnumNameConverter<EntryStatus>(EntryStatus.values);
   static JsonTypeConverter2<CoverageUnit, String, String>
   $convertercoverageUnit = const EnumNameConverter<CoverageUnit>(
     CoverageUnit.values,
@@ -2789,6 +2808,9 @@ class Entry extends DataClass implements Insertable<Entry> {
   final String hlc;
   final bool deleted;
   final EntryType type;
+
+  /// Confirmed Entries count; Pending ones wait in the Inbox (ADR 0022).
+  final EntryStatus status;
   final String? categoryId;
 
   /// A Refund's linked Expense, if it has one (ADR 0016).
@@ -2816,6 +2838,7 @@ class Entry extends DataClass implements Insertable<Entry> {
     required this.hlc,
     required this.deleted,
     required this.type,
+    required this.status,
     this.categoryId,
     this.refundOfEntryId,
     required this.paidDate,
@@ -2834,6 +2857,11 @@ class Entry extends DataClass implements Insertable<Entry> {
     map['deleted'] = Variable<bool>(deleted);
     {
       map['type'] = Variable<String>($EntriesTable.$convertertype.toSql(type));
+    }
+    {
+      map['status'] = Variable<String>(
+        $EntriesTable.$converterstatus.toSql(status),
+      );
     }
     if (!nullToAbsent || categoryId != null) {
       map['category_id'] = Variable<String>(categoryId);
@@ -2873,6 +2901,7 @@ class Entry extends DataClass implements Insertable<Entry> {
       hlc: Value(hlc),
       deleted: Value(deleted),
       type: Value(type),
+      status: Value(status),
       categoryId: categoryId == null && nullToAbsent
           ? const Value.absent()
           : Value(categoryId),
@@ -2913,6 +2942,9 @@ class Entry extends DataClass implements Insertable<Entry> {
       type: $EntriesTable.$convertertype.fromJson(
         serializer.fromJson<String>(json['type']),
       ),
+      status: $EntriesTable.$converterstatus.fromJson(
+        serializer.fromJson<String>(json['status']),
+      ),
       categoryId: serializer.fromJson<String?>(json['categoryId']),
       refundOfEntryId: serializer.fromJson<String?>(json['refundOfEntryId']),
       paidDate: serializer.fromJson<String>(json['paidDate']),
@@ -2938,6 +2970,9 @@ class Entry extends DataClass implements Insertable<Entry> {
       'type': serializer.toJson<String>(
         $EntriesTable.$convertertype.toJson(type),
       ),
+      'status': serializer.toJson<String>(
+        $EntriesTable.$converterstatus.toJson(status),
+      ),
       'categoryId': serializer.toJson<String?>(categoryId),
       'refundOfEntryId': serializer.toJson<String?>(refundOfEntryId),
       'paidDate': serializer.toJson<String>(paidDate),
@@ -2959,6 +2994,7 @@ class Entry extends DataClass implements Insertable<Entry> {
     String? hlc,
     bool? deleted,
     EntryType? type,
+    EntryStatus? status,
     Value<String?> categoryId = const Value.absent(),
     Value<String?> refundOfEntryId = const Value.absent(),
     String? paidDate,
@@ -2973,6 +3009,7 @@ class Entry extends DataClass implements Insertable<Entry> {
     hlc: hlc ?? this.hlc,
     deleted: deleted ?? this.deleted,
     type: type ?? this.type,
+    status: status ?? this.status,
     categoryId: categoryId.present ? categoryId.value : this.categoryId,
     refundOfEntryId: refundOfEntryId.present
         ? refundOfEntryId.value
@@ -2993,6 +3030,7 @@ class Entry extends DataClass implements Insertable<Entry> {
       hlc: data.hlc.present ? data.hlc.value : this.hlc,
       deleted: data.deleted.present ? data.deleted.value : this.deleted,
       type: data.type.present ? data.type.value : this.type,
+      status: data.status.present ? data.status.value : this.status,
       categoryId: data.categoryId.present
           ? data.categoryId.value
           : this.categoryId,
@@ -3024,6 +3062,7 @@ class Entry extends DataClass implements Insertable<Entry> {
           ..write('hlc: $hlc, ')
           ..write('deleted: $deleted, ')
           ..write('type: $type, ')
+          ..write('status: $status, ')
           ..write('categoryId: $categoryId, ')
           ..write('refundOfEntryId: $refundOfEntryId, ')
           ..write('paidDate: $paidDate, ')
@@ -3043,6 +3082,7 @@ class Entry extends DataClass implements Insertable<Entry> {
     hlc,
     deleted,
     type,
+    status,
     categoryId,
     refundOfEntryId,
     paidDate,
@@ -3061,6 +3101,7 @@ class Entry extends DataClass implements Insertable<Entry> {
           other.hlc == this.hlc &&
           other.deleted == this.deleted &&
           other.type == this.type &&
+          other.status == this.status &&
           other.categoryId == this.categoryId &&
           other.refundOfEntryId == this.refundOfEntryId &&
           other.paidDate == this.paidDate &&
@@ -3077,6 +3118,7 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
   final Value<String> hlc;
   final Value<bool> deleted;
   final Value<EntryType> type;
+  final Value<EntryStatus> status;
   final Value<String?> categoryId;
   final Value<String?> refundOfEntryId;
   final Value<String> paidDate;
@@ -3092,6 +3134,7 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
     this.hlc = const Value.absent(),
     this.deleted = const Value.absent(),
     this.type = const Value.absent(),
+    this.status = const Value.absent(),
     this.categoryId = const Value.absent(),
     this.refundOfEntryId = const Value.absent(),
     this.paidDate = const Value.absent(),
@@ -3108,6 +3151,7 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
     required String hlc,
     this.deleted = const Value.absent(),
     required EntryType type,
+    this.status = const Value.absent(),
     this.categoryId = const Value.absent(),
     this.refundOfEntryId = const Value.absent(),
     required String paidDate,
@@ -3127,6 +3171,7 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
     Expression<String>? hlc,
     Expression<bool>? deleted,
     Expression<String>? type,
+    Expression<String>? status,
     Expression<String>? categoryId,
     Expression<String>? refundOfEntryId,
     Expression<String>? paidDate,
@@ -3143,6 +3188,7 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
       if (hlc != null) 'hlc': hlc,
       if (deleted != null) 'deleted': deleted,
       if (type != null) 'type': type,
+      if (status != null) 'status': status,
       if (categoryId != null) 'category_id': categoryId,
       if (refundOfEntryId != null) 'refund_of_entry_id': refundOfEntryId,
       if (paidDate != null) 'paid_date': paidDate,
@@ -3161,6 +3207,7 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
     Value<String>? hlc,
     Value<bool>? deleted,
     Value<EntryType>? type,
+    Value<EntryStatus>? status,
     Value<String?>? categoryId,
     Value<String?>? refundOfEntryId,
     Value<String>? paidDate,
@@ -3177,6 +3224,7 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
       hlc: hlc ?? this.hlc,
       deleted: deleted ?? this.deleted,
       type: type ?? this.type,
+      status: status ?? this.status,
       categoryId: categoryId ?? this.categoryId,
       refundOfEntryId: refundOfEntryId ?? this.refundOfEntryId,
       paidDate: paidDate ?? this.paidDate,
@@ -3205,6 +3253,11 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
     if (type.present) {
       map['type'] = Variable<String>(
         $EntriesTable.$convertertype.toSql(type.value),
+      );
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(
+        $EntriesTable.$converterstatus.toSql(status.value),
       );
     }
     if (categoryId.present) {
@@ -3251,6 +3304,7 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
           ..write('hlc: $hlc, ')
           ..write('deleted: $deleted, ')
           ..write('type: $type, ')
+          ..write('status: $status, ')
           ..write('categoryId: $categoryId, ')
           ..write('refundOfEntryId: $refundOfEntryId, ')
           ..write('paidDate: $paidDate, ')
@@ -6481,6 +6535,7 @@ typedef $$EntriesTableCreateCompanionBuilder = EntriesCompanion Function({
   required String hlc,
   Value<bool> deleted,
   required EntryType type,
+  Value<EntryStatus> status,
   Value<String?> categoryId,
   Value<String?> refundOfEntryId,
   required String paidDate,
@@ -6497,6 +6552,7 @@ typedef $$EntriesTableUpdateCompanionBuilder = EntriesCompanion Function({
   Value<String> hlc,
   Value<bool> deleted,
   Value<EntryType> type,
+  Value<EntryStatus> status,
   Value<String?> categoryId,
   Value<String?> refundOfEntryId,
   Value<String> paidDate,
@@ -6612,6 +6668,12 @@ class $$EntriesTableFilterComposer
   ColumnWithTypeConverterFilters<EntryType, EntryType, String> get type =>
       $composableBuilder(
         column: $table.type,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnWithTypeConverterFilters<EntryStatus, EntryStatus, String> get status =>
+      $composableBuilder(
+        column: $table.status,
         builder: (column) => ColumnWithTypeConverterFilters(column),
       );
 
@@ -6778,6 +6840,11 @@ class $$EntriesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get paidDate => $composableBuilder(
     column: $table.paidDate,
     builder: (column) => ColumnOrderings(column),
@@ -6880,6 +6947,9 @@ class $$EntriesTableAnnotationComposer
 
   GeneratedColumnWithTypeConverter<EntryType, String> get type =>
       $composableBuilder(column: $table.type, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<EntryStatus, String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
 
   GeneratedColumn<String> get paidDate =>
       $composableBuilder(column: $table.paidDate, builder: (column) => column);
@@ -7046,6 +7116,7 @@ class $$EntriesTableTableManager
                 Value<String> hlc = const Value.absent(),
                 Value<bool> deleted = const Value.absent(),
                 Value<EntryType> type = const Value.absent(),
+                Value<EntryStatus> status = const Value.absent(),
                 Value<String?> categoryId = const Value.absent(),
                 Value<String?> refundOfEntryId = const Value.absent(),
                 Value<String> paidDate = const Value.absent(),
@@ -7061,6 +7132,7 @@ class $$EntriesTableTableManager
                 hlc: hlc,
                 deleted: deleted,
                 type: type,
+                status: status,
                 categoryId: categoryId,
                 refundOfEntryId: refundOfEntryId,
                 paidDate: paidDate,
@@ -7078,6 +7150,7 @@ class $$EntriesTableTableManager
                 required String hlc,
                 Value<bool> deleted = const Value.absent(),
                 required EntryType type,
+                Value<EntryStatus> status = const Value.absent(),
                 Value<String?> categoryId = const Value.absent(),
                 Value<String?> refundOfEntryId = const Value.absent(),
                 required String paidDate,
@@ -7093,6 +7166,7 @@ class $$EntriesTableTableManager
                 hlc: hlc,
                 deleted: deleted,
                 type: type,
+                status: status,
                 categoryId: categoryId,
                 refundOfEntryId: refundOfEntryId,
                 paidDate: paidDate,

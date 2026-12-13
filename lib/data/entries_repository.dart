@@ -64,6 +64,77 @@ class EntriesRepository {
     coverage: coverage,
   );
 
+  /// Records a Pending Expense, which an import made: it waits in the Inbox
+  /// and counts toward nothing until [confirm]ed (ADR 0022). A foreign one
+  /// with no rate to hand is still saved, and asks for a rate when confirmed.
+  Future<String> logPendingExpense({
+    required String accountId,
+    required Money amount,
+    required String categoryId,
+    required CalendarDay paidDate,
+  }) => _record(
+    EntryType.expense,
+    expenseLegs(from: accountId, amount: amount),
+    paidDate,
+    categoryId: categoryId,
+    status: EntryStatus.pending,
+  );
+
+  /// Makes a Pending Entry count. A foreign one that has no Day's Rate takes
+  /// [dayRate], else the fetched or cached one, else this throws
+  /// [RateUnavailableException] and it stays Pending. Throws
+  /// [RestoreBlockedException] when one of its Accounts has been deleted.
+  Future<void> confirm(String id, {DayRate? dayRate}) async {
+    final entry = await _pending(id);
+    final legs = await (_db.select(
+      _db.legs,
+    )..where((l) => l.entryId.equals(id))).get();
+    if (await _usesDeletedAccount(id)) throw const RestoreBlockedException();
+    DayRate? rate;
+    final home = (await _db.select(_db.appSettings).getSingleOrNull())
+        ?.defaultCurrency;
+    final currency = legs.firstOrNull?.currency;
+    if (entry.dayRate == null &&
+        home != null &&
+        currency != null &&
+        currency != home &&
+        legs.length == 1) {
+      rate =
+          dayRate ??
+          await _rates.dayRate(currency, home, CalendarDay.parse(entry.paidDate)) ??
+          (throw RateUnavailableException(from: currency, to: home));
+    }
+    await (_db.update(_db.entries)..where((e) => e.id.equals(id))).write(
+      EntriesCompanion(
+        status: const Value(EntryStatus.confirmed),
+        hlc: Value(_hlc.stamp()),
+        dayRate: rate == null ? const Value.absent() : Value(rate.rate.toString()),
+        dayRateTo: rate == null ? const Value.absent() : Value(rate.to),
+        dayRateKind: rate == null ? const Value.absent() : Value(rate.kind),
+      ),
+    );
+  }
+
+  /// Removes a Pending Entry. It never counted, and like any delete it can
+  /// be brought back from Recently deleted (ADR 0019).
+  Future<void> discard(String id) async {
+    await _pending(id);
+    await delete(id);
+  }
+
+  Future<Entry> _pending(String id) async {
+    final entry =
+        await (_db.select(_db.entries)..where(
+              (e) =>
+                  e.id.equals(id) &
+                  e.deleted.not() &
+                  e.status.equalsValue(EntryStatus.pending),
+            ))
+            .getSingleOrNull();
+    if (entry == null) throw ArgumentError.value(id, 'id', 'Not Pending');
+    return entry;
+  }
+
   /// Records Income of [amount] into [accountId].
   Future<String> logIncome({
     required String accountId,
@@ -249,6 +320,7 @@ class EntriesRepository {
     DayRate? dayRate,
     Set<String> tagIds = const {},
     Coverage? coverage,
+    EntryStatus status = EntryStatus.confirmed,
   }) async {
     final draft = await _draft(
       type,
@@ -259,6 +331,7 @@ class EntriesRepository {
       dayRate: dayRate,
       tagIds: tagIds,
       coverage: coverage,
+      status: status,
     );
     await _db.transaction(() => _insert(draft));
     return draft.id;
@@ -279,6 +352,7 @@ class EntriesRepository {
     DayRate? dayRate,
     Set<String> tagIds = const {},
     Coverage? coverage,
+    EntryStatus status = EntryStatus.confirmed,
   }) async {
     for (final leg in legs) {
       final account = await _liveOrNewWallet(leg);
@@ -305,9 +379,12 @@ class EntriesRepository {
             'Must convert to $home',
           );
         }
-        rate ??=
-            await _rates.dayRate(currency, home, paidDate) ??
-            (throw RateUnavailableException(from: currency, to: home));
+        rate ??= await _rates.dayRate(currency, home, paidDate);
+        // A Pending Entry waits for its rate: confirming asks for one
+        // (ADR 0022). A Confirmed one can't be saved without.
+        if (rate == null && status == EntryStatus.confirmed) {
+          throw RateUnavailableException(from: currency, to: home);
+        }
       }
     }
     return _Draft(
@@ -320,6 +397,7 @@ class EntriesRepository {
       rate,
       tagIds,
       coverage,
+      status,
     );
   }
 
@@ -332,6 +410,7 @@ class EntriesRepository {
             id: d.id,
             hlc: _hlc.stamp(),
             type: d.type,
+            status: Value(d.status),
             categoryId: Value(d.categoryId),
             refundOfEntryId: Value(d.refundOfEntryId),
             paidDate: d.paidDate.toString(),
@@ -396,15 +475,7 @@ class EntriesRepository {
   /// [RestoreBlockedException] when one of its Accounts has been deleted
   /// since: its Legs would count in an Account that is gone.
   Future<bool> restore(String id) => _db.transaction(() async {
-    final blocked = await _db
-        .customSelect(
-          'SELECT 1 FROM legs l JOIN accounts a ON a.id = l.account_id '
-          'WHERE l.entry_id = ? AND a.deleted = 1 LIMIT 1',
-          variables: [Variable.withString(id)],
-          readsFrom: {_db.legs, _db.accounts},
-        )
-        .get();
-    if (blocked.isNotEmpty) throw const RestoreBlockedException();
+    if (await _usesDeletedAccount(id)) throw const RestoreBlockedException();
     return await (_db.update(_db.entries)..where(
               (e) =>
                   e.id.equals(id) &
@@ -419,6 +490,17 @@ class EntriesRepository {
             ) >
         0;
   });
+
+  Future<bool> _usesDeletedAccount(String id) async =>
+      (await _db
+              .customSelect(
+                'SELECT 1 FROM legs l JOIN accounts a ON a.id = l.account_id '
+                'WHERE l.entry_id = ? AND a.deleted = 1 LIMIT 1',
+                variables: [Variable.withString(id)],
+                readsFrom: {_db.legs, _db.accounts},
+              )
+              .get())
+          .isNotEmpty;
 
   /// Removes the content of every Entry deleted over 30 days ago, its Legs
   /// and Tag links, and returns how many (ADR 0019). A bare Delete Marker (id
@@ -596,15 +678,23 @@ class EntriesRepository {
     }
   });
 
-  /// Every live Entry, newest Paid Date first.
+  /// Every live Confirmed Entry, newest Paid Date first. Pending ones are in
+  /// [watchPending].
   // shortcut: loads every Entry into memory and filters there; page it (and
   // filter in SQL) when a list gets long enough to be slow.
   Stream<List<EntryItem>> watchEntries() => _watchItems(deleted: false);
 
+  /// The Inbox: live Pending Entries, newest Paid Date first (ADR 0022).
+  Stream<List<EntryItem>> watchPending() =>
+      _watchItems(deleted: false, status: EntryStatus.pending);
+
   /// Entries deleted in the last 30 days, the latest first (ADR 0019).
   Stream<List<EntryItem>> watchDeleted() => _watchItems(deleted: true);
 
-  Stream<List<EntryItem>> _watchItems({required bool deleted}) => _db
+  Stream<List<EntryItem>> _watchItems({
+    required bool deleted,
+    EntryStatus status = EntryStatus.confirmed,
+  }) => _db
       .customSelect(
         'SELECT 1',
         readsFrom: {_db.entries, _db.legs, _db.entryTags},
@@ -613,7 +703,7 @@ class EntriesRepository {
       .asyncMap((_) async {
         Expression<bool> shown($EntriesTable e) => deleted
             ? e.deleted & e.hlc.isBiggerOrEqualValue(_purgeCutoff)
-            : e.deleted.not();
+            : e.deleted.not() & e.status.equalsValue(status);
         final rows =
             await (_db.select(_db.entries)
                   ..where(shown)
@@ -685,7 +775,8 @@ class EntriesRepository {
       .customSelect(
         'SELECT e.id, e.category_id, e.paid_date, SUM(l.amount) AS net '
         'FROM entries e JOIN legs l ON l.entry_id = e.id '
-        "WHERE e.deleted = 0 AND e.type = 'expense' AND l.currency = ? "
+        "WHERE e.deleted = 0 AND e.status = 'confirmed' "
+        "AND e.type = 'expense' AND l.currency = ? "
         'GROUP BY e.id ORDER BY e.paid_date DESC, e.hlc DESC LIMIT 30',
         variables: [Variable.withString(currency)],
         readsFrom: {_db.entries, _db.legs},
@@ -714,7 +805,7 @@ class EntriesRepository {
       .customSelect(
         'SELECT e.type, l.currency, SUM(l.amount) AS net, e.day_rate, '
         'e.day_rate_to FROM entries e JOIN legs l ON l.entry_id = e.id '
-        'WHERE e.deleted = 0 AND e.paid_date >= ? '
+        "WHERE e.deleted = 0 AND e.status = 'confirmed' AND e.paid_date >= ? "
         'AND e.paid_date < ? GROUP BY e.id, l.currency',
         variables: [
           Variable.withString(from.toString()),
@@ -765,6 +856,7 @@ class _Draft {
     this.dayRate,
     this.tagIds,
     this.coverage,
+    this.status,
   );
 
   final String id;
@@ -776,4 +868,5 @@ class _Draft {
   final DayRate? dayRate;
   final Set<String> tagIds;
   final Coverage? coverage;
+  final EntryStatus status;
 }

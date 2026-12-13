@@ -117,14 +117,18 @@ The code that reads a quick-entry line, using fixed rules, not a model. It sits 
 A remembered correction: a keyword and the Category the user chose for it. Quick entry suggests that Category the next time the keyword appears, before the built-in words (ADR 0021).
 
 **Pending**:
-The state of an Entry that Qirsh created automatically, or imported, and that the user hasn't confirmed yet. It doesn't count toward balances or budgets and is shown only as projected.
+The state of an Entry that Qirsh created automatically, or imported, and that the user hasn't confirmed yet. It doesn't count toward balances, totals or budgets, and is shown only in the Inbox, as a projected amount (ADR 0022).
 _Avoid_: Draft, unconfirmed, soft-saved
 
 **Confirmed**:
 The state of an Entry the user has accepted. Only Confirmed Entries count.
 
 **Inbox**:
-Where Pending Entries wait for the user to confirm them.
+Where Pending Entries wait for the user to confirm them, edit them or discard them. Its badge is the number of Pending Entries. Nothing in it confirms or expires by itself (ADR 0022).
+
+**Import**:
+Turning text from outside Qirsh into a Pending Expense with the parser. There are three ways in: sharing text to Qirsh, opening a `qirsh://import?text=...` link (what an iOS Shortcut does), and pasting into the Inbox. Imported text is untrusted: it is length-capped, and one that can't be read clearly saves nothing (ADR 0022).
+_Avoid_: Share import (that is one way in), sync
 
 **Recurring Rule**:
 A schedule that creates a Pending Expense or Income on each occurrence, with a reminder before it. Its amount is either fixed or estimated.

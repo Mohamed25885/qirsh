@@ -204,7 +204,8 @@ class AccountsRepository {
     final row = await _db
         .customSelect(
           'SELECT COALESCE(SUM(amount), 0) AS legs FROM legs WHERE account_id = ? '
-          'AND entry_id IN (SELECT id FROM entries WHERE deleted = 0)',
+          'AND entry_id IN (SELECT id FROM entries '
+          "WHERE deleted = 0 AND status = 'confirmed')",
           variables: [Variable.withString(id)],
         )
         .getSingle();
@@ -320,13 +321,14 @@ class AccountsRepository {
   }
 
   /// Every Account with its balance, updating live. A balance is the Account's
-  /// opening balance plus the sum of the legs of Entries that aren't deleted
-  /// (ADR 0005, ADR 0015).
+  /// opening balance plus the sum of the legs of Entries that are Confirmed
+  /// and aren't deleted: a Pending Entry never counts (ADR 0005, ADR 0022).
   Stream<List<AccountBalance>> watchBalances() => _db
       .customSelect(
         'SELECT a.*, a.opening_balance + COALESCE(SUM(l.amount), 0) AS balance '
         'FROM accounts a LEFT JOIN legs l ON l.account_id = a.id '
-        'AND l.entry_id IN (SELECT id FROM entries WHERE deleted = 0) '
+        'AND l.entry_id IN (SELECT id FROM entries '
+        "WHERE deleted = 0 AND status = 'confirmed') "
         'WHERE a.deleted = 0 GROUP BY a.id ORDER BY a.currency',
         readsFrom: {_db.accounts, _db.legs, _db.entries},
       )

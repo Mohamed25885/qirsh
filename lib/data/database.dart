@@ -57,7 +57,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 8;
+  int get schemaVersion => 9;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -98,6 +98,9 @@ class AppDatabase extends _$AppDatabase {
       }
       // v8 (ADR 0021): what quick entry learned from Category corrections.
       if (from < 8) await m.createTable(categoryRules);
+      // v9 (ADR 0022): Entries are Confirmed or Pending; every old one is
+      // Confirmed.
+      if (from < 9) await m.addColumn(entries, entries.status);
     },
     onCreate: (m) async {
       await m.createAll();

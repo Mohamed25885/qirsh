@@ -117,6 +117,11 @@ class EntryTags extends Table {
 
 class Entries extends Table with SyncRecord {
   TextColumn get type => textEnum<EntryType>()();
+
+  /// Confirmed Entries count; Pending ones wait in the Inbox (ADR 0022).
+  TextColumn get status => textEnum<EntryStatus>().withDefault(
+    Constant(EntryStatus.confirmed.name),
+  )();
   TextColumn get categoryId => text().nullable().references(Categories, #id)();
 
   /// A Refund's linked Expense, if it has one (ADR 0016).

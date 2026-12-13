@@ -1,0 +1,27 @@
+# Pending Entries wait in the Inbox, and imported text is untrusted
+
+An Entry is **Confirmed** or **Pending** (`entries.status`, schema version 9; every older Entry is Confirmed). A Pending Entry is one Qirsh made or imported by itself. **It counts toward nothing**: not a balance, not Home's totals, not a Category's spending, not the list a Refund links to, and it is not in the Entries tab. Every query that adds money up filters on `status = 'confirmed'`, so a new report has to do the same. It shows only in the **Inbox**, as the amount it would be ("projected"). It **never confirms or expires by itself**: only the user's Confirm does, and Discard is the same delete marker as any delete (ADR 0019), so Recently deleted can bring it back to the Inbox.
+
+**Confirm** changes `status`, takes a new HLC stamp, and needs the same things a Confirmed save needs. A foreign-currency Pending Entry that had no rate to hand is stored without a Day's Rate (the import must not fail for being offline); Confirm then uses the rate the user typed, else the fetched or cached one, else it stays Pending and says a rate is needed (ADR 0017). Confirm is refused when one of the Entry's Accounts has been deleted, as Restore is. A Pending Entry can be edited first, with the same edit screen as any Entry.
+
+## Importing text
+
+Three ways in, one path: **share to Qirsh**, the **`qirsh://import?text=...` link**, and **paste in the Inbox**. All run the quick-entry parser (ADR 0021) with the user's current Accounts, Categories and corrections, and save a **Pending Expense**, never a Confirmed one. Text the parser can't read clearly saves nothing and says so; a line is never guessed.
+
+**Imported text is untrusted input**, whoever sent it (a message, a web page, another app, a crafted link). So:
+- A link is accepted only as scheme `qirsh`, host `import`, no other path, and exactly one query parameter, `text`, once. Anything else is dropped without an error screen. Unknown extra parameters are refused, not ignored, so a future parameter can't be smuggled past an older app.
+- Text is capped at 500 characters (a bank SMS is under 200). Longer is refused, not truncated, because a cut-off amount would be a wrong amount. Control characters other than spaces and newlines refuse it too; newlines become spaces.
+- A link never opens a screen that writes, and never confirms. The worst a hostile link can do is add one Pending Entry the user discards.
+- A malformed link, a bad percent-escape or a missing parameter never throws into the UI.
+
+## Platform wiring
+
+- **Packages.** `app_links` (7.x, last published 2026-10, 4M downloads a month, 160/160 pub points) for the `qirsh://` link on Android and iOS. `receive_sharing_intent` (1.9.x, last published 2026-06, 160k downloads a month, 150/160 points) for text shared from other apps. Both are plugins, so the code reaches them only through one small interface, `IncomingSource` (`features/inbox/incoming.dart`), and tests use a fake one. Replacing either plugin changes one file.
+- **Android.** `MainActivity` gets an intent filter for `ACTION_SEND` with `text/plain`, and one for `VIEW` of `qirsh://import`. Both go to the running activity (`singleTop`).
+- **iOS: the URL scheme is declared, the share extension is not.** `Info.plist` declares the `qirsh` URL scheme, which is all an iOS Shortcut needs (`Open URLs` on `qirsh://import?text=...`). A share extension is a second Xcode target (its own Info.plist, `ShareViewController`, an App Group and entitlements) and its project file can't be edited reliably, or built, from Windows. **It is not done in this ticket** and nothing in the iOS code claims it is. Until it is, on iPhone use the Shortcut, or paste in the Inbox. `docs/research/0001-open-facts.md` lists what is still unconfirmed about Shortcuts (whether the Message trigger can pass the message text on, and any confirmation prompt when a Shortcut opens a custom scheme): test those on a device. **The whole iOS config is unverified.**
+
+## Consequences
+
+- Schema version 9 adds `entries.status`, with a migration and a migration test.
+- Only quick-entry imports are Pending today. Recurring Rules and Installments (later tickets) create Pending Entries through the same repository call and show in the same Inbox.
+- A `qirsh://` link is public to every app on the phone. That is why it can only add a Pending Entry.
