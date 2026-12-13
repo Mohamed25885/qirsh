@@ -145,4 +145,22 @@ void main() {
       expect(body.fontFamilyFallback, ['IBM Plex Sans Arabic']);
     }
   });
+
+  test('a selected segment is secondaryContainer (navy-07 on dark)', () {
+    final bg = dark.segmentedButtonTheme.style!.backgroundColor!.resolve({
+      WidgetState.selected,
+    });
+    expect(bg, const Color(0xFF031D5E));
+  });
+
+  test('a switch that is off does not look on', () {
+    for (final theme in [dark, light]) {
+      final s = theme.colorScheme;
+      final track = theme.switchTheme.trackColor!.resolve({});
+      // Off: the track is a plain container, never the primary fill.
+      expect(track, isNot(s.primary));
+      expect(track, isNot(s.primaryContainer));
+      expect(theme.switchTheme.thumbColor!.resolve({}), s.outline);
+    }
+  });
 }

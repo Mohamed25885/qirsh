@@ -198,6 +198,37 @@ ThemeData qirshTheme(Brightness brightness) {
       style: ButtonStyle(
         textStyle: WidgetStatePropertyAll(semiBold.copyWith(fontSize: 14)),
         side: WidgetStatePropertyAll(BorderSide(color: scheme.outline)),
+        backgroundColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? scheme.secondaryContainer
+              : Colors.transparent,
+        ),
+        foregroundColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.disabled)
+              ? scheme.onSurfaceVariant
+              : states.contains(WidgetState.selected)
+              ? scheme.onSecondaryContainer
+              : scheme.onSurface,
+        ),
+      ),
+    ),
+    // Off is an outlined, empty-looking track; on is the primary fill. The
+    // Material default off track on dark navy read as on.
+    switchTheme: SwitchThemeData(
+      trackColor: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.selected)
+            ? scheme.primary
+            : scheme.surfaceContainerHigh,
+      ),
+      thumbColor: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.selected)
+            ? scheme.onPrimary
+            : scheme.outline,
+      ),
+      trackOutlineColor: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.selected)
+            ? Colors.transparent
+            : scheme.outline,
       ),
     ),
   );
