@@ -11,6 +11,10 @@ import '../../data/providers.dart';
 String categoryLabel(BuildContext context, Category c) =>
     c.builtIn != null ? context.tr('categoryName.${c.builtIn}') : c.name ?? '';
 
+/// The Category with [id] among [categories], or null.
+Category? categoryById(List<Category> categories, String? id) =>
+    categories.where((c) => c.id == id).firstOrNull;
+
 CategoryChoice categoryChoice(BuildContext context, Category c) =>
     CategoryChoice(
       id: c.id,

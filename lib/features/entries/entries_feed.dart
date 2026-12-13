@@ -18,7 +18,7 @@ import 'entries_providers.dart';
 String entryTitle(BuildContext context, EntryItem e, WidgetRef ref) {
   final categories = ref.watch(categoriesProvider).value ?? [];
   final tags = ref.watch(tagsProvider).value ?? [];
-  final category = categories.where((c) => c.id == e.categoryId).firstOrNull;
+  final category = categoryById(categories, e.categoryId);
   final kind = context.tr('kind.${e.type.name}');
   final base = switch (e.type) {
     EntryType.expense =>
@@ -90,9 +90,7 @@ class SliverEntriesFeed extends ConsumerWidget {
         }
         final e = row as EntryItem;
         final shown = e.shownIn(home);
-        final category = categories
-            .where((c) => c.id == e.categoryId)
-            .firstOrNull;
+        final category = categoryById(categories, e.categoryId);
         return Column(
           children: [
             InkWell(
