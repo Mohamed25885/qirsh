@@ -8,6 +8,7 @@ import 'package:qirsh/domain/entry_item.dart';
 import 'package:qirsh/domain/money.dart';
 import 'package:qirsh/features/entries/entries_providers.dart';
 import 'package:qirsh/features/home/home_screen.dart';
+import 'package:qirsh/features/quick_entry/quick_entry.dart';
 import 'package:qirsh/features/quick_entry/quick_entry_confirm_screen.dart';
 
 import '../helpers.dart';
@@ -130,6 +131,40 @@ void main() {
     );
     expect(find.textContaining("Couldn't read that"), findsNothing);
     expect(await expenses(tester, c), isEmpty);
+  });
+
+  testWidgets('before the app is set up, a line is ignored, not thrown', (
+    tester,
+  ) async {
+    final c = makeContainer(); // no onboarding: there are no settings yet
+    bool? result;
+    // Home keeps the context loaded; so does this.
+    final sub = c.listen(quickEntryContextProvider, (_, _) {});
+    addTearDown(sub.close);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: c,
+        child: MaterialApp(
+          home: Consumer(
+            builder: (context, ref, _) => TextButton(
+              onPressed: () async =>
+                  result = await runQuickEntry(context, ref, '12.5 coffee'),
+              child: const Text('go'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('go'));
+    for (var i = 0; i < 20 && result == null; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await tester.pump();
+    }
+    expect(result, isFalse);
+    expect(tester.takeException(), isNull);
+    expect(find.byType(QuickEntryConfirmScreen), findsNothing);
   });
 
   testWidgets('with Thousands Shorthand on, 150 pho in VND is 150,000', (

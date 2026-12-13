@@ -25,8 +25,9 @@ final categoryRulesProvider = StreamProvider<Map<String, String>>(
 /// What the parser should know: the Default Currency, the bank and credit
 /// Accounts with their Debit Cards, and the Categories and the corrections
 /// made to them. Home watches it, so it is ready when a line is typed. Its
-/// `today` is only a placeholder; [runQuickEntry] sets the real day.
-final quickEntryContextProvider = FutureProvider<QuickEntryContext>((
+/// `today` is only a placeholder; [runQuickEntry] sets the real day. Null
+/// until onboarding has set the Default Currency.
+final quickEntryContextProvider = FutureProvider<QuickEntryContext?>((
   ref,
 ) async {
   final categories = await ref.watch(categoriesProvider.future);
@@ -34,9 +35,10 @@ final quickEntryContextProvider = FutureProvider<QuickEntryContext>((
   final cards = await ref.watch(debitCardsProvider.future);
   final balances = await ref.watch(balancesProvider.future);
   final settings = await ref.watch(settingsProvider.future);
+  if (settings == null) return null;
   final ids = {for (final c in categories) c.id};
   return QuickEntryContext(
-    defaultCurrency: settings!.defaultCurrency,
+    defaultCurrency: settings.defaultCurrency,
     today: CalendarDay.of(ref.read(clockProvider)()),
     categoryIds: {
       for (final c in categories)
@@ -69,7 +71,7 @@ final quickEntryContextProvider = FutureProvider<QuickEntryContext>((
 
 /// Reads [text] and, when it is clear, opens the confirm screen. Returns
 /// whether an Expense was saved. A line that can't be read says so and saves
-/// nothing.
+/// nothing, and nothing happens before the app is set up.
 Future<bool> runQuickEntry(
   BuildContext context,
   WidgetRef ref,
@@ -77,6 +79,7 @@ Future<bool> runQuickEntry(
 ) async {
   if (text.trim().isEmpty) return false;
   final known = await ref.read(quickEntryContextProvider.future);
+  if (known == null) return false;
   final ParsedExpense? read;
   try {
     read = ref
