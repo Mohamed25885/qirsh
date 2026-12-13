@@ -136,24 +136,13 @@ class _RecurringRuleFormState extends ConsumerState<RecurringRuleForm> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     SectionCaption(context.tr('amount')),
-                    Row(
-                      textDirection: TextDirection.ltr,
-                      children: [
-                        Chip(
-                          label: Text(currency),
-                          shape: const StadiumBorder(),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: HeroAmountField(
-                            key: const Key('amount'),
-                            controller: _amount,
-                            currency: currency,
-                            hintText: ref.digits('0'),
-                          ),
-                        ),
-                      ],
+                    HeroAmountField(
+                      key: const Key('amount'),
+                      controller: _amount,
+                      currency: currency,
+                      hintText: ref.digits('0'),
                     ),
+                    const SizedBox(height: 12),
                     Wrap(
                       spacing: 8,
                       children: [

@@ -46,14 +46,17 @@ class AccountsScreen extends ConsumerWidget {
           section('creditCards', AccountType.creditCard),
           section('cashWallets', AccountType.cashWallet),
           const SizedBox(height: 24),
-          FilledButton.tonal(
+          // Ghost pills: adding is a second action here, not the screen's one.
+          OutlinedButton.icon(
+            icon: const Icon(Icons.add),
             onPressed: () => _open(context, AccountType.bankAccount),
-            child: Text(context.tr('addBankAccount')),
+            label: Text(context.tr('addBankAccount')),
           ),
-          const SizedBox(height: 12),
-          FilledButton.tonal(
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+            icon: const Icon(Icons.add),
             onPressed: () => _open(context, AccountType.creditCard),
-            child: Text(context.tr('addCreditCard')),
+            label: Text(context.tr('addCreditCard')),
           ),
         ],
       ),
@@ -83,7 +86,10 @@ class _AccountTile extends ConsumerWidget {
     final warn = account.type.warnsBelowZero(item.balance);
     return ListTile(
       leading: Icon(accountIcon(account.type)),
-      title: Text(accountName(context, account)),
+      title: Text(
+        accountName(context, account),
+        style: theme.textTheme.bodyLarge!.copyWith(fontWeight: FontWeight.w600),
+      ),
       // The balance sits under the name, not beside it, so a long amount never
       // squeezes the name on a small phone.
       subtitle: Column(

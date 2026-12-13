@@ -446,39 +446,25 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     SectionCaption(context.tr(exchange ? 'sent' : 'amount')),
-                    // The amount comes first, huge, after its currency, and
-                    // left-to-right in every language.
-                    Row(
-                      textDirection: TextDirection.ltr,
-                      children: [
-                        // Tapping it picks another currency (and its Cash
-                        // Wallet). A Transfer's and an Exchange's currency
-                        // comes from their Accounts.
-                        if (transfer || exchange)
-                          Chip(
-                            label: Text(currency),
-                            shape: const StadiumBorder(),
-                          )
-                        else
-                          ActionChip(
-                            key: const Key('currencyPill'),
-                            label: Text(currency),
-                            shape: const StadiumBorder(),
-                            onPressed: () => _pickCurrency(received: false),
-                          ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: HeroAmountField(
-                            key: const Key('amount'),
-                            controller: _amount,
-                            currency: currency,
-                            autofocus: true,
-                            hintText: ref.digits('0'),
-                            onChanged: (_) => setState(() {}),
-                          ),
-                        ),
-                      ],
+                    // The amount comes first, huge, after its currency.
+                    // Tapping the currency picks another (and its Cash
+                    // Wallet). A Transfer's and an Exchange's currency comes
+                    // from their Accounts.
+                    HeroAmountField(
+                      key: const Key('amount'),
+                      controller: _amount,
+                      currency: currency,
+                      currencyKey: transfer || exchange
+                          ? null
+                          : const Key('currencyPill'),
+                      onCurrency: transfer || exchange
+                          ? null
+                          : () => _pickCurrency(received: false),
+                      autofocus: true,
+                      hintText: ref.digits('0'),
+                      onChanged: (_) => setState(() {}),
                     ),
+                    const SizedBox(height: 12),
                     // Expense / Income / Refund / Transfer / Exchange. A Wrap, so
                     // all of them stay in view on a small phone at any text size.
                     Wrap(

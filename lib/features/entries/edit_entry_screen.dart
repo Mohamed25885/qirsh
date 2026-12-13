@@ -219,22 +219,10 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
                         ),
                       ),
                     ] else
-                      Row(
-                        textDirection: TextDirection.ltr,
-                        children: [
-                          Chip(
-                            label: Text(currency),
-                            shape: const StadiumBorder(),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: HeroAmountField(
-                              key: const Key('amount'),
-                              controller: _amount,
-                              currency: currency,
-                            ),
-                          ),
-                        ],
+                      HeroAmountField(
+                        key: const Key('amount'),
+                        controller: _amount,
+                        currency: currency,
                       ),
                     if (_hasCategory) ...[
                       SectionCaption(context.tr('category')),

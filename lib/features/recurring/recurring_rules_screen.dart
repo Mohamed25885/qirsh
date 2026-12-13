@@ -7,6 +7,7 @@ import '../../core/format_day.dart';
 import '../../core/format_money.dart';
 import '../../core/save_or_show_error.dart';
 import '../../core/widgets/money_text.dart';
+import '../../core/widgets/widgets.dart';
 import '../../data/providers.dart';
 import '../../domain/calendar_day.dart';
 import '../../domain/entry.dart';
@@ -39,8 +40,12 @@ class RecurringRulesScreen extends ConsumerWidget {
             child: rules.isEmpty
                 ? emptyNote(context, 'noRecurringRules')
                 : ListView(
-                    padding: const EdgeInsets.only(bottom: 16),
-                    children: [for (final r in rules) _RuleRow(r)],
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                    children: [
+                      InsetGroupedRows(
+                        children: [for (final r in rules) _RuleRow(r)],
+                      ),
+                    ],
                   ),
           ),
           SafeArea(
@@ -82,20 +87,33 @@ class _RuleRow extends ConsumerWidget {
       Localizations.localeOf(context).toLanguageTag(),
       arabicIndicDigits: ref.arabicIndic,
     );
+    // As an Upcoming row: icon, semi-bold name, muted schedule, then the
+    // amount on the trailing side and the bin.
     return Padding(
-      padding: const EdgeInsetsDirectional.fromSTEB(20, 8, 8, 8),
+      padding: const EdgeInsetsDirectional.fromSTEB(16, 12, 4, 12),
       child: Row(
         children: [
+          Icon(
+            Icons.event_repeat_outlined,
+            size: 20,
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(isolate(rule.name), style: theme.textTheme.bodyLarge),
                 Text(
-                  repeatSummary(context, rule.recurrence, ref),
+                  isolate(rule.name),
+                  style: theme.textTheme.bodyLarge!.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                Text(
+                  '${repeatSummary(context, rule.recurrence, ref)} · '
+                  '${context.tr('nextOn', args: [nextText])}',
                   style: muted,
                 ),
-                Text(context.tr('nextOn', args: [nextText]), style: muted),
                 Wrap(
                   spacing: 6,
                   children: [
@@ -103,7 +121,9 @@ class _RuleRow extends ConsumerWidget {
                     MoneyText(
                       rule.amount,
                       income: rule.kind == EntryType.income,
-                      style: theme.textTheme.bodyMedium,
+                      style: theme.textTheme.bodyMedium!.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ],
                 ),
@@ -113,6 +133,7 @@ class _RuleRow extends ConsumerWidget {
           IconButton(
             key: const Key('deleteRule'),
             tooltip: context.tr('delete'),
+            color: theme.colorScheme.onSurfaceVariant,
             icon: const Icon(Icons.delete_outline),
             onPressed: () => _delete(context, ref),
           ),

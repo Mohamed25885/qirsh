@@ -81,20 +81,37 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
               padding: const EdgeInsets.only(bottom: 24),
               children: [
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
                   child: Text(context.tr('inboxNote'), style: muted),
                 ),
-                for (final e in items) ...[
-                  InkWell(
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => EditEntryScreen(entry: e),
+                // One card per Pending Entry: the row, then its actions.
+                for (final e in items)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                    child: Card(
+                      clipBehavior: Clip.antiAlias,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          InkWell(
+                            onTap: () => Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => EditEntryScreen(entry: e),
+                              ),
+                            ),
+                            child: Padding(
+                              padding: const EdgeInsets.only(top: 8),
+                              child: _PendingRow(e, home),
+                            ),
+                          ),
+                          _Actions(e, home, key: ValueKey(e.id)),
+                        ],
                       ),
                     ),
-                    child: _PendingRow(e, home),
                   ),
-                  _Actions(e, home, key: ValueKey(e.id)),
-                ],
               ],
             ),
     );
@@ -233,9 +250,11 @@ class _ActionsState extends ConsumerState<_Actions> {
           ),
         ],
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
+          padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
           child: Wrap(
             alignment: WrapAlignment.end,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
             children: [
               TextButton(
                 key: const Key('discardPending'),
@@ -245,8 +264,11 @@ class _ActionsState extends ConsumerState<_Actions> {
                 ),
                 child: Text(context.tr('discard')),
               ),
+              // A compact pill: the theme's full-width one is for a screen's
+              // single main action.
               FilledButton.tonal(
                 key: const Key('confirmPending'),
+                style: FilledButton.styleFrom(minimumSize: const Size(96, 40)),
                 onPressed: _confirm,
                 child: Text(context.tr('confirm')),
               ),

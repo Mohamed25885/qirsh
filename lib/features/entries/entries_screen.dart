@@ -76,7 +76,11 @@ class EntriesScreen extends ConsumerWidget {
               children: [
                 Row(
                   children: [
-                    _Figure(context.tr('summaryIn'), flow.moneyIn),
+                    _Figure(
+                      context.tr('summaryIn'),
+                      flow.moneyIn,
+                      income: flow.moneyIn.minorUnits > 0,
+                    ),
                     _Figure(context.tr('summaryOut'), flow.moneyOut),
                     _Figure(context.tr('summaryNet'), net),
                   ],
@@ -198,30 +202,32 @@ enum _EntriesView { daily, calendar, monthly }
 
 /// One of In, Out or Net: a small caption over a semi-bold amount.
 class _Figure extends StatelessWidget {
-  const _Figure(this.label, this.money);
+  const _Figure(this.label, this.money, {this.income = false});
 
   final String label;
   final Money money;
+  final bool income;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Expanded(
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             label,
-            style: theme.textTheme.labelSmall!.copyWith(
+            style: theme.textTheme.labelMedium!.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),
           ),
+          const SizedBox(height: 4),
           FittedBox(
             fit: BoxFit.scaleDown,
-            alignment: AlignmentDirectional.centerStart,
             child: MoneyText(
               money,
+              income: income,
               style: theme.textTheme.titleSmall!.copyWith(
+                fontSize: 15,
                 fontWeight: FontWeight.w600,
               ),
             ),
