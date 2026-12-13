@@ -29,6 +29,32 @@ final deletedEntriesProvider = StreamProvider<List<EntryItem>>(
   (ref) => ref.watch(entriesRepositoryProvider).watchDeleted(),
 );
 
+/// What the Entries tab is narrowed to: the filters, and the search text.
+class EntriesQuery {
+  const EntriesQuery({this.filter = const EntryFilter(), this.text = ''});
+
+  final EntryFilter filter;
+  final String text;
+}
+
+class EntriesQueryNotifier extends Notifier<EntriesQuery> {
+  @override
+  EntriesQuery build() => const EntriesQuery();
+
+  void setFilter(EntryFilter filter) =>
+      state = EntriesQuery(filter: filter, text: state.text);
+
+  void setText(String text) =>
+      state = EntriesQuery(filter: state.filter, text: text);
+}
+
+/// The Entries tab's filters and search, kept while the user moves between
+/// tabs.
+final entriesQueryProvider =
+    NotifierProvider<EntriesQueryNotifier, EntriesQuery>(
+      EntriesQueryNotifier.new,
+    );
+
 /// Home's money in, money out and External inflows for the current calendar
 /// month, in the Default Currency. Empty until onboarding is done.
 // shortcut: this calendar month only; Home's Today / Week / Month chips and

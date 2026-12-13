@@ -20,6 +20,7 @@ import '../../domain/rate.dart';
 import '../accounts/account_display.dart';
 import 'category_display.dart';
 import 'entries_providers.dart';
+import 'rate_dialog.dart';
 import 'tag_picker.dart';
 
 /// What the form is adding. A Card Payment is a Transfer whose destination is
@@ -256,7 +257,7 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
   Future<void> _typeRate(String currency, String home) async {
     final rate = await showDialog<Rate>(
       context: context,
-      builder: (_) => _RateDialog(currency: currency, home: home),
+      builder: (_) => RateDialog(currency: currency, home: home),
     );
     if (rate == null) return;
     setState(() {
@@ -799,60 +800,4 @@ class _ExpensePicker extends ConsumerWidget {
       ),
     );
   }
-}
-
-/// Asks for a rate: how many of [home] one [currency] buys.
-class _RateDialog extends StatefulWidget {
-  const _RateDialog({required this.currency, required this.home});
-
-  final String currency;
-  final String home;
-
-  @override
-  State<_RateDialog> createState() => _RateDialogState();
-}
-
-class _RateDialogState extends State<_RateDialog> {
-  final _text = TextEditingController();
-  bool _invalid = false;
-
-  @override
-  void dispose() {
-    _text.dispose();
-    super.dispose();
-  }
-
-  void _ok() {
-    final rate = Rate.tryParse(_text.text);
-    if (rate == null) {
-      setState(() => _invalid = true);
-    } else {
-      Navigator.of(context).pop(rate);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: Text(context.tr('typeRate')),
-    content: TextField(
-      key: const Key('rateField'),
-      controller: _text,
-      autofocus: true,
-      keyboardType: const TextInputType.numberWithOptions(decimal: true),
-      textDirection: TextDirection.ltr,
-      decoration: InputDecoration(
-        prefixText: '1 ${widget.currency} = ',
-        suffixText: ' ${widget.home}',
-        errorText: _invalid ? context.tr('rateInvalid') : null,
-      ),
-      onSubmitted: (_) => _ok(),
-    ),
-    actions: [
-      TextButton(
-        onPressed: () => Navigator.of(context).pop(),
-        child: Text(context.tr('cancel')),
-      ),
-      TextButton(onPressed: _ok, child: Text(context.tr('ok'))),
-    ],
-  );
 }

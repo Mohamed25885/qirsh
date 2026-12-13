@@ -1,0 +1,360 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:qirsh/core/widgets/widgets.dart';
+import 'package:qirsh/data/accounts_repository.dart';
+import 'package:qirsh/data/providers.dart';
+import 'package:qirsh/domain/calendar_day.dart';
+import 'package:qirsh/domain/money.dart';
+import 'package:qirsh/features/entries/entries_providers.dart';
+import 'package:qirsh/features/entries/entries_screen.dart';
+
+import '../helpers.dart';
+import '../widget_helpers.dart';
+
+Money egp(int minor) => Money(minor, 'EGP');
+
+void main() {
+  late ProviderContainer c;
+  late String bank, petsId, work;
+
+  /// Seeds a month of Entries on the fake clock's day, 12 Dec 2026.
+  Future<void> seed(WidgetTester tester) async {
+    c = makeContainer(rates: FakeRateSource()..rates['USD>EGP'] = '50');
+    await tester.runAsync(() async {
+      await c
+          .read(settingsRepositoryProvider)
+          .completeOnboarding(defaultCurrency: 'EGP');
+      final accounts = c.read(accountsRepositoryProvider);
+      bank = await accounts.createBankAccount(name: 'CIB', currency: 'EGP');
+      final categories = await latest(c, categoriesProvider.future);
+      petsId = await c.read(categoriesRepositoryProvider).add('Pets');
+      work = await c.read(tagsRepositoryProvider).add('work');
+      final repo = c.read(entriesRepositoryProvider);
+      final wallet = AccountsRepository.cashWalletId('EGP');
+      await repo.logExpense(
+        accountId: wallet,
+        amount: egp(8500),
+        categoryId: categories.first.id,
+        paidDate: CalendarDay(2026, 12, 12),
+      );
+      await repo.logExpense(
+        accountId: bank,
+        amount: egp(25000),
+        categoryId: petsId,
+        paidDate: CalendarDay(2026, 12, 12),
+        tagIds: {work},
+      );
+      await repo.logIncome(
+        accountId: bank,
+        amount: egp(1000000),
+        paidDate: CalendarDay(2026, 12, 11),
+      );
+      await repo.logExpense(
+        accountId: wallet,
+        amount: egp(4000),
+        categoryId: categories.firstWhere((x) => x.builtIn == 'transport').id,
+        paidDate: CalendarDay(2026, 12, 3),
+      );
+    });
+  }
+
+  Future<void> open(
+    WidgetTester tester, {
+    String locale = 'en',
+    double scale = 1,
+  }) async {
+    await pumpQirsh(
+      tester,
+      c,
+      textScale: scale,
+      phoneStorage: {'locale': locale},
+    );
+    await tester.tap(find.byTooltip(locale == 'en' ? 'Entries' : 'القيود'));
+    await settle(tester);
+  }
+
+  Future<void> pick(WidgetTester tester, String chip, String option) async {
+    await tester.ensureVisible(find.byKey(Key('filter.$chip')));
+    await tester.tap(find.byKey(Key('filter.$chip')));
+    await settle(tester);
+    // The sheet scrolls, and a small phone shows only the first few options.
+    final choice = find.descendant(
+      of: find.byType(BottomSheet),
+      matching: find.text(option),
+    );
+    await tester.dragUntilVisible(
+      choice,
+      find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.byType(ListView),
+      ),
+      const Offset(0, -100),
+    );
+    await tester.tap(choice);
+    await settle(tester);
+  }
+
+  testWidgets('Entries are grouped by day, newest first, with day totals', (
+    tester,
+  ) async {
+    await seed(tester);
+    await open(tester);
+    expect(find.byType(EntriesScreen), findsOneWidget);
+    final headers = find.byType(DayGroupHeader);
+    expect(headers, findsNWidgets(2));
+    expect(find.text('Today'), findsOneWidget);
+    expect(find.text('Yesterday'), findsOneWidget);
+    // Today's total is what was spent that day: 85.00 + 250.00.
+    expect(
+      find.descendant(
+        of: headers.first,
+        matching: find.textContaining('EGP 335.00', findRichText: true),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Food'), findsOneWidget);
+    // An older day is headed by its date.
+    await tester.dragUntilVisible(
+      find.text('Thu, Dec 3'),
+      find.byType(CustomScrollView),
+      const Offset(0, -200),
+    );
+    expect(find.text('Transport'), findsOneWidget);
+    await tester.dragUntilVisible(
+      find.text('Today'),
+      find.byType(CustomScrollView),
+      const Offset(0, 200),
+    );
+    // A Category the user added shows by name, and Tags show beside it.
+    expect(find.text('Pets · work'), findsOneWidget);
+    // Income is shown with a plus, not a sign on money out.
+    expect(
+      find.textContaining('+EGP 10,000.00', findRichText: true),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('In, Out and Net are shown, and only Daily can be chosen yet', (
+    tester,
+  ) async {
+    await seed(tester);
+    await open(tester);
+    expect(find.text('In'), findsOneWidget);
+    expect(find.text('Out'), findsOneWidget);
+    expect(find.text('Net'), findsOneWidget);
+    expect(
+      find.textContaining('EGP 9,625.00', findRichText: true),
+      findsWidgets,
+    );
+    expect(find.text('Daily'), findsOneWidget);
+    expect(find.text('Calendar'), findsOneWidget);
+    expect(find.text('Monthly'), findsOneWidget);
+  });
+
+  testWidgets('search narrows by Category, Tag and Account names', (
+    tester,
+  ) async {
+    await seed(tester);
+    await open(tester);
+    await tester.enterText(find.byKey(const Key('search')), 'pets');
+    await settle(tester);
+    expect(find.text('Pets · work'), findsOneWidget);
+    expect(find.text('Food'), findsNothing);
+    await tester.enterText(find.byKey(const Key('search')), 'WORK');
+    await settle(tester);
+    expect(find.text('Pets · work'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('search')), 'transport');
+    await settle(tester);
+    expect(find.text('Transport'), findsOneWidget);
+    expect(find.text('Pets · work'), findsNothing);
+    await tester.enterText(find.byKey(const Key('search')), 'zzz');
+    await settle(tester);
+    expect(find.text('No Entries match'), findsOneWidget);
+  });
+
+  testWidgets('each filter narrows the list, and All clears it', (
+    tester,
+  ) async {
+    await seed(tester);
+    await open(tester);
+    await pick(tester, 'category', 'Pets');
+    expect(find.text('Pets · work'), findsOneWidget);
+    expect(find.text('Food'), findsNothing);
+    await pick(tester, 'category', 'All categories');
+    expect(find.text('Food'), findsOneWidget);
+
+    await pick(tester, 'tag', 'work');
+    expect(find.text('Pets · work'), findsOneWidget);
+    expect(find.text('Food'), findsNothing);
+    await pick(tester, 'tag', 'All tags');
+
+    await pick(tester, 'account', 'CIB');
+    expect(find.text('Pets · work'), findsOneWidget);
+    expect(find.text('Income'), findsOneWidget);
+    expect(find.text('Food'), findsNothing);
+    await pick(tester, 'account', 'All accounts');
+
+    await pick(tester, 'type', 'Income');
+    expect(find.text('Income'), findsNWidgets(2)); // the chip and the row
+    expect(find.text('Food'), findsNothing);
+  });
+
+  testWidgets('editing an Entry changes the list and keeps its day', (
+    tester,
+  ) async {
+    await seed(tester);
+    await open(tester);
+    await tester.tap(find.text('Food'));
+    await settle(tester);
+    expect(find.text('Edit Entry'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('amount')), '99.50');
+    await tester.tap(find.text('Save'));
+    await settle(tester);
+    expect(find.text('Edit Entry'), findsNothing);
+    expect(
+      find.textContaining('EGP 99.50', findRichText: true),
+      findsOneWidget,
+    );
+    expect(find.text('Today'), findsOneWidget);
+  });
+
+  testWidgets('an Entry can be given a user Category and Tags when edited', (
+    tester,
+  ) async {
+    await seed(tester);
+    await open(tester);
+    await tester.tap(find.text('Food'));
+    await settle(tester);
+    await tester.ensureVisible(find.text('Pets'));
+    await tester.tap(find.text('Pets'));
+    await tester.ensureVisible(find.byKey(const Key('tags')));
+    await tester.tap(find.byKey(const Key('tags')));
+    await settle(tester);
+    await tester.tap(find.text('work'));
+    await tester.tap(find.text('Done'));
+    await settle(tester);
+    await tester.tap(find.text('Save'));
+    await settle(tester);
+    expect(find.text('Pets · work'), findsNWidgets(2));
+    expect(find.text('Food'), findsNothing);
+  });
+
+  testWidgets('deleting offers Undo, and Undo brings the Entry back', (
+    tester,
+  ) async {
+    await seed(tester);
+    await open(tester);
+    await tester.tap(find.text('Food'));
+    await settle(tester);
+    await tester.tap(find.byTooltip('Delete'));
+    await settle(tester);
+    expect(find.text('Food'), findsNothing);
+    expect(find.text('Entry deleted'), findsWidgets);
+    await tester.tap(find.text('Undo').first);
+    await settle(tester);
+    expect(find.text('Food'), findsOneWidget);
+  });
+
+  testWidgets('a deleted Entry is under Recently deleted until restored', (
+    tester,
+  ) async {
+    await seed(tester);
+    await open(tester);
+    await tester.tap(find.text('Food'));
+    await settle(tester);
+    await tester.tap(find.byTooltip('Delete'));
+    await settle(tester);
+    await tester.tap(find.byTooltip('Recently deleted'));
+    await settle(tester);
+    expect(find.text('Food'), findsOneWidget);
+    await tester.tap(find.text('Restore'));
+    await settle(tester);
+    expect(find.text('Nothing deleted in the last 30 days'), findsOneWidget);
+    await tester.pageBack();
+    await settle(tester);
+    expect(find.text('Food'), findsOneWidget);
+  });
+
+  testWidgets('an empty list says so', (tester) async {
+    c = makeContainer();
+    await tester.runAsync(
+      () => c
+          .read(settingsRepositoryProvider)
+          .completeOnboarding(defaultCurrency: 'EGP'),
+    );
+    await open(tester);
+    expect(find.text('No Entries yet'), findsOneWidget);
+  });
+
+  for (final scale in [1.0, 1.3]) {
+    testWidgets('Entries, Edit and Recently deleted fit in Arabic at $scale', (
+      tester,
+    ) async {
+      await seed(tester);
+      await open(tester, locale: 'ar', scale: scale);
+      expectRtl(tester, EntriesScreen);
+      expect(find.text('اليوم'), findsOneWidget);
+      await tester.tap(find.text('Pets · work'));
+      await settle(tester);
+      expect(find.text('تعديل القيد'), findsOneWidget);
+      await tester.tap(find.byTooltip('حذف'));
+      await settle(tester);
+      await tester.tap(find.byTooltip('المحذوفة مؤخرًا'));
+      await settle(tester);
+      expect(find.text('استعادة'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  for (final locale in ['en', 'ar']) {
+    testWidgets(
+      'a foreign Entry shows both amounts; editing keeps its rate ($locale)',
+      (tester) async {
+        c = makeContainer(rates: FakeRateSource()..rates['USD>EGP'] = '50');
+        late String id;
+        await tester.runAsync(() async {
+          await c
+              .read(settingsRepositoryProvider)
+              .completeOnboarding(defaultCurrency: 'EGP');
+          final usd =
+              (await c.read(accountsRepositoryProvider).cashWallet('USD')).id;
+          final food = (await latest(c, categoriesProvider.future)).first.id;
+          id = await c
+              .read(entriesRepositoryProvider)
+              .logExpense(
+                accountId: usd,
+                amount: Money(1000, 'USD'),
+                categoryId: food,
+                paidDate: CalendarDay(2026, 12, 12),
+              );
+        });
+        await open(tester, locale: locale, scale: 1.3);
+        expect(
+          find.textContaining('EGP 500.00', findRichText: true),
+          findsWidgets,
+        );
+        expect(
+          find.textContaining('USD 10.00', findRichText: true),
+          findsOneWidget,
+        );
+        await tester.tap(find.textContaining('USD 10.00', findRichText: true));
+        await settle(tester);
+        expect(find.textContaining('1 USD = 50 EGP'), findsOneWidget);
+        await tester.enterText(find.byKey(const Key('amount')), '20');
+        await tester.tap(find.byType(FilledButton));
+        await settle(tester);
+        final stored = await tester.runAsync(
+          () => latest(c, entryItemsProvider.future),
+        );
+        expect(stored!.single.id, id);
+        expect(stored.single.amount, Money(2000, 'USD'));
+        expect(stored.single.dayRate!.rate.toString(), '50');
+        expect(
+          find.textContaining('EGP 1,000.00', findRichText: true),
+          findsWidgets,
+        );
+      },
+    );
+  }
+}

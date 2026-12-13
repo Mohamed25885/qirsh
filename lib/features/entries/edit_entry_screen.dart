@@ -1,0 +1,344 @@
+import 'package:easy_localization/easy_localization.dart' hide TextDirection;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/digits.dart';
+import '../../core/format_day.dart';
+import '../../core/format_money.dart';
+import '../../core/save_or_show_error.dart';
+import '../../core/widgets/money_text.dart';
+import '../../core/widgets/widgets.dart';
+import '../../data/providers.dart';
+import '../../domain/calendar_day.dart';
+import '../../domain/entry.dart';
+import '../../domain/entry_item.dart';
+import '../../domain/money.dart';
+import '../../domain/rate.dart';
+import '../accounts/account_display.dart';
+import 'category_display.dart';
+import 'entries_providers.dart';
+import 'rate_dialog.dart';
+import 'tag_picker.dart';
+
+/// Edits one Entry: its amount, Category, Account, Paid Date and Tags, and,
+/// for an Entry in a foreign currency, its Day's Rate, which stays as it was
+/// unless the user types another (ADR 0004, ADR 0019). What an Entry's type
+/// can't change is not shown. Deleting offers Undo.
+class EditEntryScreen extends ConsumerStatefulWidget {
+  const EditEntryScreen({super.key, required this.entry});
+
+  final EntryItem entry;
+
+  @override
+  ConsumerState<EditEntryScreen> createState() => _EditEntryScreenState();
+}
+
+class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
+  final _form = GlobalKey<FormState>();
+  late final _amount = TextEditingController(
+    text: plainAmount(widget.entry.amount),
+  );
+  late String? _categoryId = widget.entry.categoryId;
+  late String? _accountId = widget.entry.legs.first.accountId;
+  late Set<String> _tagIds = {...widget.entry.tagIds};
+  late DateTime _paidDate = DateTime(
+    widget.entry.paidDate.year,
+    widget.entry.paidDate.month,
+    widget.entry.paidDate.day,
+  );
+  Rate? _typedRate;
+  bool _saving = false;
+
+  EntryItem get _entry => widget.entry;
+  bool get _exchange => _entry.type == EntryType.exchange;
+  bool get _singleLeg =>
+      _entry.legs.length == 1 &&
+      const [
+        EntryType.expense,
+        EntryType.income,
+        EntryType.refund,
+      ].contains(_entry.type);
+  bool get _hasCategory =>
+      _entry.type == EntryType.expense ||
+      (_entry.type == EntryType.refund && _entry.refundOfEntryId == null);
+
+  @override
+  void dispose() {
+    _amount.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    if (_saving || !_form.currentState!.validate()) return;
+    setState(() => _saving = true);
+    final currency = _entry.amount.currency;
+    final rate = _typedRate;
+    final saved = await saveOrShowError(
+      context,
+      () => ref
+          .read(entriesRepositoryProvider)
+          .update(
+            _entry.id,
+            amount: _exchange ? null : Money.tryParse(_amount.text, currency),
+            accountId: _singleLeg ? _accountId : null,
+            categoryId: _hasCategory ? _categoryId : null,
+            paidDate: CalendarDay.of(_paidDate),
+            tagIds: _tagIds,
+            dayRate: rate == null
+                ? null
+                : DayRate(rate, _entry.dayRate!.to, RateKind.manual),
+          ),
+    );
+    if (!mounted) return;
+    if (saved) {
+      Navigator.of(context).pop();
+    } else {
+      setState(() => _saving = false);
+    }
+  }
+
+  /// Deletes the Entry and offers Undo on the screen underneath.
+  Future<void> _delete() async {
+    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+    final repo = ref.read(entriesRepositoryProvider);
+    final id = _entry.id;
+    final done = context.tr('entryDeleted');
+    final undo = context.tr('undo');
+    if (!await saveOrShowError(context, () => repo.delete(id))) return;
+    navigator.pop();
+    messenger
+      ..clearSnackBars()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(done),
+          action: SnackBarAction(
+            label: undo,
+            onPressed: () => repo.restore(id),
+          ),
+        ),
+      );
+  }
+
+  Future<void> _pickDate() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _paidDate,
+      firstDate: DateTime(2000),
+      lastDate: DateTime(2100),
+    );
+    if (picked != null) setState(() => _paidDate = picked);
+  }
+
+  Future<void> _pickTags() async {
+    final picked = await showModalBottomSheet<Set<String>>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => TagPicker(selected: _tagIds),
+    );
+    if (picked != null) setState(() => _tagIds = picked);
+  }
+
+  Future<void> _addCategory() async {
+    final id = await addCategoryDialog(context, ref);
+    if (id != null && mounted) setState(() => _categoryId = id);
+  }
+
+  Future<void> _typeRate() async {
+    final rate = await showDialog<Rate>(
+      context: context,
+      builder: (_) => RateDialog(
+        currency: _entry.amount.currency,
+        home: _entry.dayRate!.to,
+      ),
+    );
+    if (rate != null) setState(() => _typedRate = rate);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final muted = TextStyle(color: theme.colorScheme.onSurfaceVariant);
+    final currency = _entry.amount.currency;
+    final categories = ref.watch(categoriesProvider).value ?? [];
+    final accounts = ref.watch(balancesProvider).value ?? [];
+    final stored = _entry.dayRate;
+    final rate = _typedRate ?? stored?.rate;
+    final kind = _typedRate != null ? RateKind.manual : stored?.kind;
+    const noBorder = OutlineInputBorder(borderSide: BorderSide.none);
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(context.tr('editEntry')),
+        actions: [
+          IconButton(
+            tooltip: context.tr('delete'),
+            icon: const Icon(Icons.delete_outline),
+            onPressed: _delete,
+          ),
+        ],
+      ),
+      body: Form(
+        key: _form,
+        child: Column(
+          children: [
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SectionCaption(context.tr('kind.${_entry.type.name}')),
+                    if (_exchange)
+                      // Both amounts stay as they were: the rate they imply
+                      // is what the Exchange is.
+                      Wrap(
+                        spacing: 12,
+                        children: [
+                          for (final l in _entry.legs)
+                            MoneyText(
+                              l.amount.minorUnits < 0 ? -l.amount : l.amount,
+                              style: theme.textTheme.titleLarge,
+                            ),
+                        ],
+                      )
+                    else
+                      Row(
+                        textDirection: TextDirection.ltr,
+                        children: [
+                          Chip(
+                            label: Text(currency),
+                            shape: const StadiumBorder(),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: TextFormField(
+                              key: const Key('amount'),
+                              controller: _amount,
+                              keyboardType:
+                                  const TextInputType.numberWithOptions(
+                                    decimal: true,
+                                  ),
+                              textDirection: TextDirection.ltr,
+                              style: theme.textTheme.displaySmall!.copyWith(
+                                fontWeight: FontWeight.w300,
+                              ),
+                              decoration: const InputDecoration(
+                                border: noBorder,
+                                enabledBorder: noBorder,
+                                focusedBorder: noBorder,
+                                errorBorder: noBorder,
+                                focusedErrorBorder: noBorder,
+                              ),
+                              validator: (text) =>
+                                  Money.tryParse(text ?? '', currency) == null
+                                  ? context.tr('amountInvalid')
+                                  : null,
+                            ),
+                          ),
+                        ],
+                      ),
+                    if (_hasCategory) ...[
+                      SectionCaption(context.tr('category')),
+                      CategoryGrid(
+                        categories: [
+                          for (final c in categories)
+                            categoryChoice(context, c),
+                        ],
+                        selected: _categoryId,
+                        onSelected: (id) => setState(() => _categoryId = id),
+                        onAdd: _addCategory,
+                      ),
+                    ],
+                    if (_singleLeg) ...[
+                      SectionCaption(context.tr('account')),
+                      SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: [
+                            // Only Accounts in the Entry's currency, so its
+                            // Day's Rate still fits.
+                            for (final b in accounts)
+                              if (b.account.currency == currency)
+                                AccountChip(
+                                  icon: accountIcon(b.account.type),
+                                  name: accountName(context, b.account),
+                                  selected: b.account.id == _accountId,
+                                  onPressed: () =>
+                                      setState(() => _accountId = b.account.id),
+                                ),
+                          ],
+                        ),
+                      ),
+                    ],
+                    SectionCaption(context.tr('details')),
+                    InsetGroupedRows(
+                      children: [
+                        if (stored != null && rate != null)
+                          ListTile(
+                            key: const Key('dayRate'),
+                            title: Text(context.tr('dayRate')),
+                            subtitle: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  '$ltrIsolateStart${ref.digits('1')} $currency = '
+                                  '${ref.digits(rate.toString())} ${stored.to}'
+                                  '$ltrIsolateEnd',
+                                ),
+                                if (kind == RateKind.stale)
+                                  Text(context.tr('rateStale'), style: muted),
+                                if (kind == RateKind.manual)
+                                  Text(context.tr('rateTyped'), style: muted),
+                              ],
+                            ),
+                            trailing: const Icon(Icons.chevron_right),
+                            onTap: _typeRate,
+                          ),
+                        ListTile(
+                          key: const Key('tags'),
+                          title: Text(context.tr('tags')),
+                          subtitle: Text(
+                            tagNames(
+                              context,
+                              ref.watch(tagsProvider).value ?? [],
+                              _tagIds,
+                            ),
+                          ),
+                          trailing: const Icon(Icons.chevron_right),
+                          onTap: _pickTags,
+                        ),
+                        ListTile(
+                          title: Text(context.tr('paidDate')),
+                          trailing: Text(
+                            formatDay(
+                              _paidDate,
+                              Localizations.localeOf(context).toLanguageTag(),
+                              arabicIndicDigits: ref.arabicIndic,
+                            ),
+                            style: muted,
+                          ),
+                          onTap: _pickDate,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 24),
+                  ],
+                ),
+              ),
+            ),
+            SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+                child: FilledButton(
+                  onPressed: _saving ? null : _save,
+                  child: Text(context.tr('save')),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

@@ -1,0 +1,294 @@
+import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/widgets/money_text.dart';
+import '../../data/providers.dart';
+import '../../domain/entry.dart';
+import '../../domain/entry_item.dart';
+import '../../domain/money.dart';
+import '../accounts/account_display.dart';
+import 'category_display.dart';
+import 'edit_entry_screen.dart';
+import 'entries_feed.dart';
+import 'entries_providers.dart';
+import 'recently_deleted_screen.dart';
+
+/// The Entries tab: In, Out and Net, the view switch, search and filters, and
+/// the Entries grouped by day (docs/design/theme.md).
+class EntriesScreen extends ConsumerWidget {
+  const EntriesScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final all = ref.watch(entryItemsProvider).value ?? [];
+    final query = ref.watch(entriesQueryProvider);
+    final home = ref.watch(settingsProvider).value?.defaultCurrency ?? 'EGP';
+    final categories = ref.watch(categoriesProvider).value ?? [];
+    final tags = ref.watch(tagsProvider).value ?? [];
+    final accounts = ref.watch(balancesProvider).value ?? [];
+    final text = query.text.trim().toLowerCase();
+
+    // The search matches what a row shows, and the Accounts it touches.
+    bool matches(EntryItem e) {
+      if (!query.filter.matches(e)) return false;
+      if (text.isEmpty) return true;
+      final haystack = [
+        entryTitle(context, e, ref),
+        for (final l in e.legs)
+          for (final b in accounts)
+            if (b.account.id == l.accountId) accountName(context, b.account),
+      ].join(' ').toLowerCase();
+      return haystack.contains(text);
+    }
+
+    final shown = [
+      for (final e in all)
+        if (matches(e)) e,
+    ];
+    final flow = summaryOf(shown, home);
+    final net = Money(flow.moneyIn.minorUnits - flow.moneyOut.minorUnits, home);
+    final notifier = ref.read(entriesQueryProvider.notifier);
+    final filter = query.filter;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(context.tr('nav.entries')),
+        actions: [
+          IconButton(
+            tooltip: context.tr('recentlyDeleted'),
+            icon: const Icon(Icons.history),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const RecentlyDeletedScreen(),
+              ),
+            ),
+          ),
+        ],
+      ),
+      body: CustomScrollView(
+        slivers: [
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
+            sliver: SliverList.list(
+              children: [
+                Row(
+                  children: [
+                    _Figure(
+                      context.tr('summaryIn'),
+                      flow.moneyIn,
+                      income: true,
+                    ),
+                    _Figure(context.tr('summaryOut'), flow.moneyOut),
+                    _Figure(context.tr('summaryNet'), net),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                // Calendar and Monthly come with Reports.
+                // shortcut: only Daily is built, upgrade when Reports lands.
+                SizedBox(
+                  width: double.infinity,
+                  child: SegmentedButton<String>(
+                    showSelectedIcon: false,
+                    segments: [
+                      ButtonSegment(
+                        value: 'daily',
+                        label: Text(context.tr('entriesView.daily')),
+                      ),
+                      ButtonSegment(
+                        value: 'calendar',
+                        enabled: false,
+                        label: Text(context.tr('entriesView.calendar')),
+                      ),
+                      ButtonSegment(
+                        value: 'monthly',
+                        enabled: false,
+                        label: Text(context.tr('entriesView.monthly')),
+                      ),
+                    ],
+                    selected: const {'daily'},
+                    onSelectionChanged: (_) {},
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  key: const Key('search'),
+                  onChanged: notifier.setText,
+                  decoration: InputDecoration(
+                    hintText: context.tr('searchEntries'),
+                    prefixIcon: const Icon(Icons.search),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      _FilterChip<EntryType>(
+                        id: 'type',
+                        all: context.tr('allTypes'),
+                        value: filter.type,
+                        options: [
+                          for (final t in EntryType.values)
+                            (t, context.tr('kind.${t.name}')),
+                        ],
+                        onChanged: (v) =>
+                            notifier.setFilter(filter.withType(v)),
+                      ),
+                      _FilterChip<String>(
+                        id: 'account',
+                        all: context.tr('allAccounts'),
+                        value: filter.accountId,
+                        options: [
+                          for (final b in accounts)
+                            (b.account.id, accountName(context, b.account)),
+                        ],
+                        onChanged: (v) =>
+                            notifier.setFilter(filter.withAccount(v)),
+                      ),
+                      _FilterChip<String>(
+                        id: 'category',
+                        all: context.tr('allCategories'),
+                        value: filter.categoryId,
+                        options: [
+                          for (final c in categories)
+                            (c.id, categoryLabel(context, c)),
+                        ],
+                        onChanged: (v) =>
+                            notifier.setFilter(filter.withCategory(v)),
+                      ),
+                      _FilterChip<String>(
+                        id: 'tag',
+                        all: context.tr('allTags'),
+                        value: filter.tagId,
+                        options: [for (final t in tags) (t.id, t.name)],
+                        onChanged: (v) => notifier.setFilter(filter.withTag(v)),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          SliverEntriesFeed(
+            items: shown,
+            onTap: (e) => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => EditEntryScreen(entry: e),
+              ),
+            ),
+          ),
+          if (shown.isEmpty)
+            SliverToBoxAdapter(
+              child: emptyNote(
+                context,
+                all.isEmpty ? 'noEntries' : 'noMatches',
+              ),
+            ),
+          const SliverToBoxAdapter(child: SizedBox(height: 24)),
+        ],
+      ),
+    );
+  }
+}
+
+/// One of In, Out or Net: a small caption over a semi-bold amount.
+class _Figure extends StatelessWidget {
+  const _Figure(this.label, this.money, {this.income = false});
+
+  final String label;
+  final Money money;
+  final bool income;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: theme.textTheme.labelSmall!.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: AlignmentDirectional.centerStart,
+            child: MoneyText(
+              money,
+              style: theme.textTheme.titleSmall!.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A chip that shows what one filter is set to, and opens a list of its
+/// options, with "All" first.
+class _FilterChip<T> extends StatelessWidget {
+  const _FilterChip({
+    required this.id,
+    required this.all,
+    required this.value,
+    required this.options,
+    required this.onChanged,
+  });
+
+  final String id;
+  final String all;
+  final T? value;
+  final List<(T, String)> options;
+  final ValueChanged<T?> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final current = options.where((o) => o.$1 == value).firstOrNull;
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(end: 8),
+      child: FilterChip(
+        key: Key('filter.$id'),
+        label: Text(current?.$2 ?? all),
+        selected: current != null,
+        showCheckmark: false,
+        onSelected: (_) async {
+          // A wrapper tells "All" (null) from a sheet closed without a pick.
+          final picked = await showModalBottomSheet<_Pick<T>>(
+            context: context,
+            isScrollControlled: true,
+            builder: (context) => SafeArea(
+              child: ListView(
+                shrinkWrap: true,
+                children: [
+                  ListTile(
+                    title: Text(all),
+                    selected: current == null,
+                    onTap: () => Navigator.of(context).pop(_Pick<T>(null)),
+                  ),
+                  for (final (v, label) in options)
+                    ListTile(
+                      title: Text(label),
+                      selected: v == value,
+                      onTap: () => Navigator.of(context).pop(_Pick<T>(v)),
+                    ),
+                ],
+              ),
+            ),
+          );
+          if (picked != null) onChanged(picked.value);
+        },
+      ),
+    );
+  }
+}
+
+class _Pick<T> {
+  const _Pick(this.value);
+
+  final T? value;
+}

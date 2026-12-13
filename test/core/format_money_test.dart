@@ -23,4 +23,18 @@ void main() {
     expect((p.whole, p.fraction), ('12', '.50'));
     expect(p.sign, isNotEmpty);
   });
+
+  test('plainAmount writes what an amount field takes back', () {
+    for (final money in [
+      Money(39470, 'EGP'),
+      Money(5, 'EGP'),
+      Money(150000000, 'VND'),
+      Money(1234, 'KWD'),
+      Money(120000, 'USD'),
+    ]) {
+      expect(Money.tryParse(plainAmount(money), money.currency), money);
+    }
+    expect(plainAmount(Money(120000, 'USD')), '1200.00');
+    expect(plainAmount(Money(150000000, 'VND')), '150000000');
+  });
 }

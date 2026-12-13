@@ -86,8 +86,33 @@ final class EntryFilter {
   final String? categoryId;
   final String? tagId;
 
-  bool get isEmpty =>
-      type == null && accountId == null && categoryId == null && tagId == null;
+  EntryFilter withType(EntryType? v) => EntryFilter(
+    type: v,
+    accountId: accountId,
+    categoryId: categoryId,
+    tagId: tagId,
+  );
+
+  EntryFilter withAccount(String? v) => EntryFilter(
+    type: type,
+    accountId: v,
+    categoryId: categoryId,
+    tagId: tagId,
+  );
+
+  EntryFilter withCategory(String? v) => EntryFilter(
+    type: type,
+    accountId: accountId,
+    categoryId: v,
+    tagId: tagId,
+  );
+
+  EntryFilter withTag(String? v) => EntryFilter(
+    type: type,
+    accountId: accountId,
+    categoryId: categoryId,
+    tagId: v,
+  );
 
   bool matches(EntryItem e) =>
       (type == null || e.type == type) &&

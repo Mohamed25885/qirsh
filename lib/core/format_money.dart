@@ -31,3 +31,14 @@ import '../domain/money.dart';
 
 /// Starts and ends a left-to-right isolate inside text of either direction.
 const ltrIsolateStart = '\u2066', ltrIsolateEnd = '\u2069';
+
+/// [money] as plain digits with no grouping, such as `1200.00`: what an
+/// amount field is filled with, and what [Money.tryParse] reads back.
+String plainAmount(Money money) {
+  final decimals = Money.decimalsOf(money.currency);
+  final digits = money.minorUnits.abs().toString().padLeft(decimals + 1, '0');
+  final cut = digits.length - decimals;
+  return decimals == 0
+      ? digits
+      : '${digits.substring(0, cut)}.${digits.substring(cut)}';
+}

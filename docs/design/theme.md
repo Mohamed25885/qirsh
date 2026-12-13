@@ -79,6 +79,9 @@ Rules:
 - **Trip**: the flag, title and switcher, a compact Daily Budget ring with the Catch-up or saved line, the day bars against a dashed Daily Budget line, today's Entries with the local currency underneath, the overview rows, and a Cash Wallet chip.
 - **Trip controls**: "✈ New Trip" or an Upcoming-trip card on Home. A "✈ Vietnam · Day 4" pill on Home while a Trip is active. Trip mode has a Home button and a menu with "Pause Trip mode" and "End trip now".
 - **Entries**: In · Out · Net (semi-bold), then Daily / Calendar / Monthly.
+  - Then a search field, filter chips (Type, Account, Category, Tag; each opens a list with "All" first), and the day-grouped feed: a DayGroupHeader with what was spent that day, then EntryRows. A Category the user added has the same round icon as every other user Category (a label, in blue). Income and Refunds show a green plus.
+  - *Not built yet:* Calendar and Monthly are shown but disabled until Reports; only Daily works.
+  - Tapping a row edits it; the edit screen's bin deletes it and offers Undo. Deleted Entries are under the history icon, "Recently deleted", for 30 days, each with Restore (ADR 0019).
 - **Reports**: a category donut with the icons around the ring and the total in the centre, Category rows with limit bars and %, and money in vs out over 6 months.
 
 ## Words (copy rules)
