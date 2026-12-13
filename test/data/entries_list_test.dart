@@ -255,6 +255,32 @@ void main() {
     });
   });
 
+  group('edit validation', () {
+    test('an unknown Category or Tag is an ArgumentError', () async {
+      final id = await expense();
+      await expectLater(
+        repo().update(id, categoryId: 'nope'),
+        throwsA(isA<ArgumentError>()),
+      );
+      await expectLater(
+        repo().update(id, tagIds: {work, 'nope'}),
+        throwsA(isA<ArgumentError>()),
+      );
+      // Nothing was half-written.
+      expect((await items()).single.tagIds, isEmpty);
+    });
+
+    test('an Entry with no Legs is an ArgumentError', () async {
+      final id = await expense();
+      final db = c.read(databaseProvider);
+      await db.delete(db.legs).go();
+      await expectLater(
+        repo().update(id, paidDate: day),
+        throwsA(isA<ArgumentError>()),
+      );
+    });
+  });
+
   group('delete, restore and purge', () {
     test(
       'a deleted Entry leaves the list, the balance and the totals',

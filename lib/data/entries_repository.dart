@@ -473,6 +473,7 @@ class EntriesRepository {
     final legs = await (_db.select(
       _db.legs,
     )..where((l) => l.entryId.equals(id))).get();
+    if (legs.isEmpty) throw ArgumentError.value(id, 'id', 'Has no Legs');
     final currency = legs.first.currency;
     final single =
         legs.length == 1 &&
@@ -497,6 +498,22 @@ class EntriesRepository {
       if (!single) throw ArgumentError('This Entry keeps its Account');
       if ((await _live(accountId)).currency != currency) {
         throw ArgumentError.value(accountId, 'accountId', 'Not in $currency');
+      }
+    }
+    if (categoryId != null &&
+        await (_db.select(_db.categories)..where(
+              (c) => c.id.equals(categoryId) & c.deleted.not(),
+            ))
+            .getSingleOrNull() ==
+            null) {
+      throw ArgumentError.value(categoryId, 'categoryId', 'Unknown Category');
+    }
+    if (tagIds != null) {
+      final known = await (_db.select(
+        _db.tags,
+      )..where((t) => t.id.isIn(tagIds) & t.deleted.not())).get();
+      if (known.length != tagIds.length) {
+        throw ArgumentError.value(tagIds, 'tagIds', 'Unknown Tag');
       }
     }
     if (categoryId != null &&
