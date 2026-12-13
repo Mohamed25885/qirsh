@@ -16,6 +16,16 @@ final class Money {
   /// How many decimal places [currency] has, e.g. 2 for EGP, 0 for VND.
   static int decimalsOf(String currency) => _decimals[currency]!;
 
+  /// [text] with Arabic-Indic digits and the Arabic marks `٫` (decimal) and
+  /// `٬` (thousands) turned into their Western `0-9`, `.` and `,`.
+  static String normaliseDigits(String text) => text
+      .replaceAll('٫', '.')
+      .replaceAll('٬', ',')
+      .replaceAllMapped(
+        RegExp('[٠-٩]'),
+        (m) => '${m[0]!.codeUnitAt(0) - 0x0660}',
+      );
+
   /// Reads a positive amount the user typed, or returns null if it isn't one.
   ///
   /// `.` is the only decimal point. A comma only groups thousands, in groups
@@ -25,14 +35,7 @@ final class Money {
   static Money? tryParse(String input, String currency) {
     final decimals = _decimals[currency];
     if (decimals == null) return null;
-    final normalised = input
-        .trim()
-        .replaceAll('٫', '.')
-        .replaceAll('٬', ',')
-        .replaceAllMapped(
-          RegExp('[٠-٩]'),
-          (m) => '${m[0]!.codeUnitAt(0) - 0x0660}',
-        );
+    final normalised = normaliseDigits(input.trim());
     final match = RegExp(r'^(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d*))?$')
         .firstMatch(normalised);
     if (match == null) return null;

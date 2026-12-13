@@ -1,0 +1,351 @@
+import 'calendar_day.dart';
+import 'money.dart';
+import 'quick_entry_keywords.dart';
+
+export 'quick_entry_keywords.dart';
+
+/// A bank or credit Account the parser can name. A Cash Wallet isn't listed:
+/// "cash" always means the Cash Wallet of the amount's currency.
+final class ParserAccount {
+  const ParserAccount({
+    required this.id,
+    required this.currency,
+    this.names = const [],
+    this.last4s = const [],
+  });
+
+  final String id;
+  final String currency;
+
+  /// What the user may call it: its name, and its Debit Cards' names.
+  final List<String> names;
+
+  /// The last 4 digits of its Debit Cards.
+  final List<String> last4s;
+}
+
+/// Everything the parser needs to know about the user, so it stays pure.
+final class QuickEntryContext {
+  const QuickEntryContext({
+    required this.defaultCurrency,
+    required this.today,
+    required this.categoryIds,
+    this.accounts = const [],
+    this.learned = const {},
+    this.thousandsShorthand = defaultThousandsShorthand,
+  });
+
+  /// The currency of an amount that names none. In a Trip it will be the
+  /// Trip's last-used currency; the Trip arrives with its ticket (#12).
+  final String defaultCurrency;
+  final CalendarDay today;
+  final List<ParserAccount> accounts;
+
+  /// A Category's id by its built-in key, including `other`.
+  final Map<String, String> categoryIds;
+
+  /// The Category ids the user corrected to, by keyword (see
+  /// [ParsedExpense.keyword]). They beat the built-in words.
+  final Map<String, String> learned;
+
+  /// The currencies that have Thousands Shorthand on.
+  final Set<String> thousandsShorthand;
+}
+
+/// Thousands Shorthand is on for these currencies until the user changes it.
+// shortcut: no screen changes this per currency yet, so the default is the
+// only setting; add the Money setting when a Settings ticket needs it.
+const defaultThousandsShorthand = {'VND', 'IDR'};
+
+/// A line of quick entry, read. It is a draft: the user confirms it before
+/// anything is saved.
+final class ParsedExpense {
+  const ParsedExpense({
+    required this.amount,
+    required this.categoryId,
+    required this.paidDate,
+    this.accountId,
+    this.keyword,
+  });
+
+  final Money amount;
+
+  /// A named bank or credit Account, or null for the Cash Wallet of
+  /// [amount]'s currency.
+  final String? accountId;
+  final String categoryId;
+  final CalendarDay paidDate;
+
+  /// The word that chose the Category, or else the first word nothing
+  /// recognised. Corrections are remembered under it. Null if there was none.
+  final String? keyword;
+}
+
+/// Turns one typed line into a draft Expense. Everything that reads quick
+/// entry goes through this interface, so a phone's built-in language model
+/// can replace the rules in v2 (ADR 0021).
+abstract interface class QuickEntryParser {
+  /// The draft [text] describes, or null if it isn't clear: nothing is
+  /// guessed.
+  ParsedExpense? parse(String text, QuickEntryContext context);
+}
+
+/// The v1 parser: deterministic rules, no model (ADR 0021).
+final class RuleQuickEntryParser implements QuickEntryParser {
+  RuleQuickEntryParser();
+
+  static final _keywordCategory = {
+    for (final e in quickEntryKeywords.entries)
+      for (final w in e.value) _norm(w): e.key,
+  };
+
+  static const _symbols = {
+    r'$': 'USD',
+    '€': 'EUR',
+    '£': 'GBP',
+    '₫': 'VND',
+    '¥': 'JPY',
+    '₹': 'INR',
+    '₩': 'KRW',
+    '₽': 'RUB',
+    '₺': 'TRY',
+    '₪': 'ILS',
+    '฿': 'THB',
+    '₱': 'PHP',
+    '₴': 'UAH',
+    '₦': 'NGN',
+  };
+
+  /// Currency words in Arabic. Ambiguous ones (ريال, دينار) are left out.
+  static const _currencyWords = {
+    'جنيه': 'EGP',
+    'دولار': 'USD',
+    'يورو': 'EUR',
+    'درهم': 'AED',
+    'دونج': 'VND',
+  };
+
+  /// Currency codes that are also English words: they count only in capitals.
+  static const _wordLike = {
+    'all', 'try', 'top', 'pen', 'mad', 'sos', 'cup', 'gel', 'bam', 'lak', //
+    'mop', 'bob', 'ron', 'won', 'rub',
+  };
+
+  static final _cashWords = {
+    for (final w in ['cash', 'كاش', 'نقد', 'نقدا']) _norm(w),
+  };
+  static final _today = {
+    for (final w in ['today', 'اليوم']) _norm(w),
+  };
+  static final _yesterday = {
+    for (final w in ['yesterday', 'أمس']) _norm(w),
+  };
+
+  /// A number, a k or m suffix and a currency code stuck together: `150k`,
+  /// `20usd`, `2kusd`.
+  static final _amountToken = RegExp(r'^([\d.,]+)([km]?)([a-z]{3})?$');
+
+  /// Lower case, no Arabic diacritics, and one spelling of the letters Arabic
+  /// writers mix up, so a word matches however it was typed.
+  static String _norm(String word) => word
+      .toLowerCase()
+      .replaceAll(RegExp('[ً-ٟـ]'), '')
+      .replaceAll(RegExp('[أإآٱ]'), 'ا')
+      .replaceAll('ى', 'ي')
+      .replaceAll('ة', 'ه');
+
+  @override
+  ParsedExpense? parse(String text, QuickEntryContext context) {
+    final tokens = [
+      for (final t in text.trim().split(RegExp(r'\s+')))
+        t.replaceAll(RegExp(r'^[,;:!?،؛]+|[,;:!?،؛]+$'), ''),
+    ].where((t) => t.isNotEmpty).toList();
+
+    // First pass: what each token is.
+    String? number, suffix;
+    int? numberAt;
+    final currencies = <String>{};
+    final extraNumbers = <String>[];
+    final codeAt =
+        <int, String>{}; // loose code words, kept if next to the amount
+    final words = <int, String>{}; // everything else, by position
+    var wantsToday = false, wantsYesterday = false;
+    for (final (i, raw) in tokens.indexed) {
+      var t = Money.normaliseDigits(raw);
+      // A currency symbol stuck to the front or the back of a number.
+      final symbol = _symbols[t[0]] ?? _symbols[t[t.length - 1]];
+      if (symbol != null && RegExp(r'\d').hasMatch(t)) {
+        currencies.add(symbol);
+        t = t.replaceAll(
+          RegExp('[${RegExp.escape(_symbols.keys.join())}]'),
+          '',
+        );
+      } else if (_symbols.containsKey(t)) {
+        codeAt[i] = _symbols[t]!;
+        continue;
+      }
+      if (RegExp(r'^[\d.,]*\d').hasMatch(t)) {
+        final m = _amountToken.firstMatch(t.toLowerCase());
+        if (m == null) return null;
+        final code = m[3]?.toUpperCase();
+        if (code != null) {
+          if (!Money.currencies.contains(code)) return null;
+          currencies.add(code);
+        }
+        if (numberAt == null) {
+          number = m[1];
+          suffix = m[2];
+          numberAt = i;
+        } else if (m[2]!.isEmpty && code == null && m[1]!.length == 4) {
+          extraNumbers.add(m[1]!);
+        } else {
+          return null;
+        }
+        continue;
+      }
+      final word = _norm(raw);
+      if (_today.contains(word)) {
+        wantsToday = true;
+      } else if (_yesterday.contains(word)) {
+        wantsYesterday = true;
+      } else if (_currencyWords.containsKey(word)) {
+        codeAt[i] = _currencyWords[word]!;
+      } else if (RegExp(r'^[A-Za-z]{3}$').hasMatch(raw) &&
+          Money.currencies.contains(raw.toUpperCase()) &&
+          (raw == raw.toUpperCase() ||
+              !_wordLike.contains(raw.toLowerCase()))) {
+        codeAt[i] = raw.toUpperCase();
+      } else {
+        words[i] = word;
+      }
+    }
+    if (numberAt == null || (wantsToday && wantsYesterday)) return null;
+
+    // A loose currency counts only right next to the amount.
+    for (final e in codeAt.entries) {
+      if ((e.key - numberAt).abs() == 1) {
+        currencies.add(e.value);
+      } else if (!_symbols.containsValue(e.value) || tokens[e.key].length > 1) {
+        words[e.key] = _norm(tokens[e.key]);
+      } else {
+        return null; // a lone symbol away from the amount
+      }
+    }
+    if (currencies.length > 1) return null;
+
+    // Accounts: cash, names and last 4 digits.
+    var cash = false;
+    final named = <String>{};
+    final remaining = words.entries.toList()..sort((a, b) => a.key - b.key);
+    final rest = [for (final e in remaining) e.value];
+    for (final a in context.accounts) {
+      for (final name in a.names) {
+        final n = _norm(name).split(' ');
+        for (var s = 0; s + n.length <= rest.length; s++) {
+          if (_sameWords(rest.sublist(s, s + n.length), n)) {
+            named.add(a.id);
+            for (var k = 0; k < n.length; k++) {
+              rest[s + k] = '';
+            }
+          }
+        }
+      }
+    }
+    for (var i = 0; i < rest.length; i++) {
+      if (_cashWords.contains(rest[i])) {
+        cash = true;
+        rest[i] = '';
+      }
+    }
+    for (final last4 in extraNumbers) {
+      final owners = context.accounts.where((a) => a.last4s.contains(last4));
+      if (owners.isEmpty) return null;
+      named.addAll(owners.map((a) => a.id));
+    }
+    if (named.length > 1 || (cash && named.isNotEmpty)) return null;
+    final account = named.isEmpty
+        ? null
+        : context.accounts.firstWhere((a) => a.id == named.single);
+
+    final explicit = currencies.firstOrNull;
+    if (account != null && explicit != null && explicit != account.currency) {
+      return null; // an Expense is in its Account's currency
+    }
+    final currency = explicit ?? account?.currency ?? context.defaultCurrency;
+
+    final scale = switch (suffix) {
+      'k' => 1000,
+      'm' => 1000000,
+      _ => context.thousandsShorthand.contains(currency) ? 1000 : 1,
+    };
+    final amount = _amount(number!, currency, scale);
+    if (amount == null) return null;
+
+    // The Category: the user's corrections first, then the built-in words.
+    final unread = [
+      for (final w in rest)
+        if (w.isNotEmpty) w,
+    ];
+    String? keyword;
+    String? categoryId;
+    for (final w in unread) {
+      for (final candidate in [w, if (w.startsWith('ال')) w.substring(2)]) {
+        final learned = context.learned[candidate];
+        if (learned != null && categoryId == null) {
+          categoryId = learned;
+          keyword = candidate;
+        }
+      }
+    }
+    if (categoryId == null) {
+      for (final w in unread) {
+        for (final candidate in [w, if (w.startsWith('ال')) w.substring(2)]) {
+          final key = _keywordCategory[candidate];
+          if (key != null && categoryId == null) {
+            categoryId = context.categoryIds[key];
+            keyword = candidate;
+          }
+        }
+      }
+    }
+    categoryId ??= context.categoryIds['other'];
+    if (categoryId == null) return null;
+    keyword ??= unread.firstOrNull;
+
+    return ParsedExpense(
+      amount: amount,
+      accountId: account?.id,
+      categoryId: categoryId,
+      paidDate: wantsYesterday ? context.today.plusDays(-1) : context.today,
+      keyword: keyword,
+    );
+  }
+
+  static bool _sameWords(List<String> a, List<String> b) {
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
+
+  /// [number] times [scale], in [currency], or null when it is not a number,
+  /// has more decimals than the result can hold, or is too big.
+  ///
+  /// The number is read by [Money.tryParse], in a currency with three
+  /// decimals so that `1.25` in `1.25k` isn't refused for a Dong.
+  static Money? _amount(String number, String currency, int scale) {
+    if (scale == 1) return Money.tryParse(number, currency);
+    final thousandths = Money.tryParse(number, 'KWD')?.minorUnits;
+    if (thousandths == null) return null;
+    var factor = scale;
+    for (var i = 0; i < Money.decimalsOf(currency); i++) {
+      factor *= 10;
+    }
+    // The result in minor units is thousandths * factor / 1000, which must be
+    // whole, and must fit.
+    if (thousandths > 0x7fffffffffffffff ~/ factor) return null;
+    final scaled = thousandths * factor;
+    if (scaled % 1000 != 0) return null;
+    return Money(scaled ~/ 1000, currency);
+  }
+}

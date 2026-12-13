@@ -106,6 +106,16 @@ A way of counting Coverage that includes the end date. A tour from 2 to 6 Decemb
 An Expense's amount divided over the days its Coverage covers, in whole minor units. Each day gets the same share, and the remainder goes one minor unit at a time to the first days, so the shares add up to the amount exactly (ADR 0020). The Account balance is not spread: it takes the full amount on the Paid Date.
 _Avoid_: Split, allocation
 
+**Quick entry**:
+Typing one line such as `150k pho cash` in the bar at the bottom of Home. The parser reads it into a draft Expense and the user confirms it before it is saved, so it is Confirmed at once, never Pending (ADR 0021).
+_Avoid_: Quick add, smart entry
+
+**Parser**:
+The code that reads a quick-entry line, using fixed rules, not a model. It sits behind one interface so a phone's built-in model can replace it in v2. A line it can't read clearly gives nothing (ADR 0021).
+
+**Category rule**:
+A remembered correction: a keyword and the Category the user chose for it. Quick entry suggests that Category the next time the keyword appears, before the built-in words (ADR 0021).
+
 **Pending**:
 The state of an Entry that Qirsh created automatically, or imported, and that the user hasn't confirmed yet. It doesn't count toward balances or budgets and is shown only as projected.
 _Avoid_: Draft, unconfirmed, soft-saved
@@ -168,7 +178,7 @@ Pre-selecting the currency of the country the user is in when they add an Entry.
 _Avoid_: Auto currency, GPS currency
 
 **Thousands Shorthand**:
-A per-currency setting under which entered amounts mean thousands, so `150` means 150,000.
+A per-currency setting under which a bare number typed in quick entry means thousands, so `150` means 150,000. A number with `k` or `m` is never multiplied twice. It is on for VND and IDR (ADR 0021).
 
 ## Trips
 
