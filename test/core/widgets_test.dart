@@ -168,15 +168,39 @@ void main() {
     );
   });
 
-  testWidgets('QuickEntryBar shows an example and opens the form on +', (
+  testWidgets('QuickEntryBar types, submits, and opens the form on +', (
     tester,
   ) async {
     var opened = 0;
-    await pumpInArabic(tester, QuickEntryBar(onAdd: () => opened++));
+    final submitted = <String>[];
+    var accept = false;
+    await pumpInArabic(
+      tester,
+      QuickEntryBar(
+        onAdd: () => opened++,
+        onSubmit: (text) async {
+          submitted.add(text);
+          return accept;
+        },
+      ),
+    );
     expect(find.text('85 قهوة كاش'), findsOneWidget);
     expect(find.byIcon(Icons.mic_none), findsOneWidget);
     await tester.tap(find.byIcon(Icons.add));
     expect(opened, 1);
+
+    // It is a plain text field, so dictation from the keyboard lands in it.
+    await tester.enterText(find.byType(TextField), '٨٥ قهوة');
+    await tester.testTextInput.receiveAction(TextInputAction.send);
+    await settle(tester);
+    expect(submitted, ['٨٥ قهوة']);
+    // Not accepted (could not be read): the text stays to be fixed.
+    expect(find.text('٨٥ قهوة'), findsOneWidget);
+
+    accept = true;
+    await tester.testTextInput.receiveAction(TextInputAction.send);
+    await settle(tester);
+    expect(find.text('٨٥ قهوة'), findsNothing);
   });
 
   testWidgets('FloatingNavBar offers Home, Entries, Reports and Accounts', (

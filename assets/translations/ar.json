@@ -31,6 +31,9 @@
   "searchCurrency": "ابحث عن عملة",
   "belowZero": "تحت الصفر",
   "quickEntryHint": "85 قهوة كاش",
+  "quickEntryUnreadable": "ما فهمت السطر. جرّب مثل 85 قهوة كاش.",
+  "dictate": "إملاء",
+  "confirmExpense": "تأكيد المصروف",
   "pendingCount": "{} معلّقة",
   "review": "راجِع",
   "nav": {

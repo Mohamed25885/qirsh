@@ -15,6 +15,7 @@ import '../../domain/ledger.dart';
 import '../accounts/account_display.dart';
 import '../entries/entries_providers.dart';
 import '../entries/add_entry_screen.dart';
+import '../quick_entry/quick_entry.dart';
 
 /// Home Mode: the Cash Wallet's balance as the hero figure, every Account
 /// and its balance as a chip when there is more than one, and the quick-entry bar to log an Expense.
@@ -23,6 +24,8 @@ class HomeScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Kept loaded, so a line typed in the bar is read at once.
+    ref.watch(quickEntryContextProvider);
     final balances = ref.watch(balancesProvider).value ?? [];
     final settings = ref.watch(settingsProvider).value;
     final currency = settings?.defaultCurrency;
@@ -87,6 +90,7 @@ class HomeScreen extends ConsumerWidget {
           : SafeArea(
               top: false,
               child: QuickEntryBar(
+                onSubmit: (text) => runQuickEntry(context, ref, text),
                 onAdd: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
                     builder: (_) => AddEntryScreen(account: wallet.account),

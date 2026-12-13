@@ -50,6 +50,16 @@ final class QuickEntryContext {
 
   /// The currencies that have Thousands Shorthand on.
   final Set<String> thousandsShorthand;
+
+  /// The same, on another [day].
+  QuickEntryContext on(CalendarDay day) => QuickEntryContext(
+    defaultCurrency: defaultCurrency,
+    today: day,
+    categoryIds: categoryIds,
+    accounts: accounts,
+    learned: learned,
+    thousandsShorthand: thousandsShorthand,
+  );
 }
 
 /// Thousands Shorthand is on for these currencies until the user changes it.

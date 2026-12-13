@@ -31,6 +31,9 @@
   "searchCurrency": "Search currencies",
   "belowZero": "below zero",
   "quickEntryHint": "85 coffee cash",
+  "quickEntryUnreadable": "Couldn't read that. Try something like 85 coffee cash.",
+  "dictate": "Dictate",
+  "confirmExpense": "Confirm Expense",
   "pendingCount": "{} Pending",
   "review": "Review",
   "nav": {

@@ -138,12 +138,35 @@ class DayGroupHeader extends StatelessWidget {
   }
 }
 
-/// The always-visible line at the bottom of Home and Trip. Visual only for
-/// now: tapping the field or + opens the form through [onAdd].
-class QuickEntryBar extends StatelessWidget {
-  const QuickEntryBar({super.key, required this.onAdd});
+/// The always-visible line at the bottom of Home and Trip. It is a plain text
+/// field, so the keyboard's own microphone dictates into it. Submitting
+/// (the keyboard's send key) hands the text to [onSubmit], and the field is
+/// cleared only when that returns true. The + opens the full form through
+/// [onAdd].
+class QuickEntryBar extends StatefulWidget {
+  const QuickEntryBar({super.key, required this.onSubmit, required this.onAdd});
 
+  final Future<bool> Function(String text) onSubmit;
   final VoidCallback onAdd;
+
+  @override
+  State<QuickEntryBar> createState() => _QuickEntryBarState();
+}
+
+class _QuickEntryBarState extends State<QuickEntryBar> {
+  final _text = TextEditingController();
+  final _focus = FocusNode();
+
+  @override
+  void dispose() {
+    _text.dispose();
+    _focus.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit(String text) async {
+    if (await widget.onSubmit(text)) _text.clear();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -157,8 +180,13 @@ class QuickEntryBar extends StatelessWidget {
         children: [
           Expanded(
             child: TextField(
-              readOnly: true,
-              onTap: onAdd,
+              key: const Key('quickEntryField'),
+              controller: _text,
+              focusNode: _focus,
+              textInputAction: TextInputAction.send,
+              // Not onSubmitted: this keeps the focus, so a line that can't be read can
+              // be fixed at once.
+              onEditingComplete: () => _submit(_text.text),
               decoration: InputDecoration(
                 hintText: context.tr('quickEntryHint'),
                 filled: true,
@@ -167,14 +195,19 @@ class QuickEntryBar extends StatelessWidget {
                 enabledBorder: none,
                 focusedBorder: none,
                 contentPadding: const EdgeInsetsDirectional.only(start: 20),
-                suffixIcon: const Icon(Icons.mic_none),
+                // Opens the keyboard, whose own microphone dictates.
+                suffixIcon: IconButton(
+                  tooltip: context.tr('dictate'),
+                  onPressed: _focus.requestFocus,
+                  icon: const Icon(Icons.mic_none),
+                ),
               ),
             ),
           ),
           const SizedBox(width: 8),
           IconButton.filled(
             tooltip: context.tr('logExpense'),
-            onPressed: onAdd,
+            onPressed: widget.onAdd,
             iconSize: 28,
             icon: const Icon(Icons.add),
           ),
