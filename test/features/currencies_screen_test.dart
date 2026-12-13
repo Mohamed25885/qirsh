@@ -11,6 +11,7 @@ import 'package:qirsh/domain/money.dart';
 import 'package:qirsh/domain/rate.dart';
 import 'package:qirsh/features/entries/add_entry_screen.dart';
 import 'package:qirsh/features/home/home_screen.dart';
+import 'package:qirsh/features/entries/entries_providers.dart';
 
 import '../helpers.dart';
 import '../widget_helpers.dart';
@@ -284,6 +285,27 @@ void main() {
     await settle(tester);
     expect(find.text('Enter an amount above zero'), findsOneWidget);
     expect((await entries(tester)).length, before);
+  });
+
+  testWidgets('Home says how many entries it could not count', (tester) async {
+    await onboard(tester);
+    await tester.runAsync(() async {
+      await c
+          .read(entriesRepositoryProvider)
+          .logExpense(
+            accountId:
+                (await c.read(accountsRepositoryProvider).cashWallet('USD')).id,
+            amount: usd(1000),
+            categoryId: (await latest(c, categoriesProvider.future)).first.id,
+            paidDate: CalendarDay.of(DateTime.now()),
+            dayRate: DayRate(Rate.tryParse('0.9')!, 'EGP', RateKind.manual),
+          );
+      await c
+          .read(databaseProvider)
+          .customStatement("UPDATE entries SET day_rate_to = 'EUR'");
+    });
+    await pumpQirsh(tester, c, phoneStorage: {'locale': 'en'});
+    expect(find.text('Entries not counted, no rate yet: 1'), findsOneWidget);
   });
 
   testWidgets('Home shows the Display Currency equivalent at the latest rate', (

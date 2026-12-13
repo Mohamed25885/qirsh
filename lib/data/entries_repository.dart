@@ -342,8 +342,10 @@ class EntriesRepository {
 
   /// Money in, money out and External inflows for Paid Dates from [from] up
   /// to, not including, [before], in [currency] (ADR 0016). Entries in other
-  /// currencies are converted with their own Day's Rate (ADR 0017); one with
-  /// no rate into [currency] is left out.
+  /// currencies are converted with their own Day's Rate (ADR 0017). When that
+  /// rate targets some other currency than [currency], the result goes a
+  /// second hop at the latest rate (the CashFlow is then approximate); with
+  /// no rate at all the Entry is counted in `uncounted`, not hidden.
   Stream<CashFlow> watchCashFlow(
     String currency,
     CalendarDay from,
@@ -360,22 +362,35 @@ class EntriesRepository {
         ],
         readsFrom: {_db.entries, _db.legs},
       )
-      .map((row) {
-        final own = row.read<String>('currency');
-        var net = Money(row.read<int>('net'), own);
-        final rate = Rate.tryParse(row.readNullable<String>('day_rate') ?? '');
-        if (own != currency &&
-            rate != null &&
-            row.readNullable<String>('day_rate_to') == currency) {
-          net = rate.convert(net, currency);
-        }
-        return (
-          type: EntryType.values.byName(row.read<String>('type')),
-          net: net,
-        );
-      })
       .watch()
-      .map((entries) => CashFlow.of(entries, currency));
+      .asyncMap((rows) async {
+        final hops = <String, RateLookup?>{};
+        var approximate = false;
+        final entries = <FlowEntry>[];
+        for (final row in rows) {
+          final own = row.read<String>('currency');
+          var net = Money(row.read<int>('net'), own);
+          final rate = Rate.tryParse(
+            row.readNullable<String>('day_rate') ?? '',
+          );
+          final to = row.readNullable<String>('day_rate_to');
+          if (own != currency && rate != null && to != null) {
+            net = rate.convert(net, to);
+            if (to != currency) {
+              final hop = hops[to] ??= await _rates.latest(to, currency);
+              if (hop != null) {
+                net = hop.rate.convert(net, currency);
+                approximate = true;
+              }
+            }
+          }
+          entries.add((
+            type: EntryType.values.byName(row.read<String>('type')),
+            net: net,
+          ));
+        }
+        return CashFlow.of(entries, currency, approximate: approximate);
+      });
 }
 
 /// An Entry that has been checked and has its Day's Rate, ready to store.

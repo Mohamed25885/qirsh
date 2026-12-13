@@ -10,7 +10,7 @@ A rate is stored as a **decimal string** (`30.93`, `0.0000395`), parsed into an 
 
 ## Consequences
 
-- Home's month totals now convert every Entry with its own Day's Rate. An Entry whose rate converts into some other currency than today's Default Currency is left out of them.
+- Home's month totals now convert every Entry with its own Day's Rate. An Entry whose rate converts into some other currency than today's Default Currency (it was saved before the Default Currency changed) goes a second hop at the latest rate, each hop rounded once, and Home says the totals are approximate. With no rate for that hop it is left out of the sums but never hidden: Home shows how many Entries were not counted.
 - The Display Currency (a Money setting, so it syncs) is converted at the latest rate each time Home is shown, and is never stored.
 - A rate is one direction. The cache doesn't invert a rate, because the inverse of a rounded decimal isn't exact.
 - Changing the stored format of a rate (or its rounding) would change old Entries' converted values, so both are fixed.

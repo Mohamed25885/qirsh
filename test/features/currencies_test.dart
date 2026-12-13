@@ -177,6 +177,40 @@ void main() {
     },
   );
 
+  group('an Entry whose rate targets another currency', () {
+    Future<void> retarget() async {
+      await repo().logExpense(
+        accountId: usdWallet,
+        amount: usd(1000),
+        categoryId: foodId,
+        paidDate: day,
+      );
+      // As if the Default Currency was EUR when it was saved: 10.00 USD is
+      // 9.00 EUR.
+      final db = c.read(databaseProvider);
+      await db.customStatement(
+        "UPDATE entries SET day_rate = '0.9', day_rate_to = 'EUR'",
+      );
+    }
+
+    test('goes a second hop at the latest rate, marked approximate', () async {
+      source.rates['EUR>EGP'] = '60';
+      await retarget();
+      final f = await flow();
+      // 9.00 EUR at 60 is 540.00 EGP.
+      expect(f.moneyOut, egp(54000));
+      expect(f.approximate, isTrue);
+      expect(f.uncounted, 0);
+    });
+
+    test('with no rate at all is counted as not counted', () async {
+      await retarget();
+      final f = await flow();
+      expect(f.moneyOut, egp(0));
+      expect(f.uncounted, 1);
+    });
+  });
+
   test('a Transfer between two foreign Accounts needs no rate', () async {
     source.offline = true;
     await repo().logTransfer(

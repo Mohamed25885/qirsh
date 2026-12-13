@@ -119,5 +119,7 @@
   "none": "None",
   "olderRateNote": "Using an older rate",
   "rateUnavailable": "No rate from {} to {} yet. Type one and try again.",
-  "feeRate": "Fee's rate"
+  "feeRate": "Fee's rate",
+  "entriesNotCounted": "Entries not counted, no rate yet: {}",
+  "approximateTotals": "Some entries use today's rate, so totals are approximate"
 }

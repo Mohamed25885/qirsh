@@ -83,7 +83,13 @@ typedef FlowEntry = ({EntryType type, Money net});
 /// Money in, money out and External inflows over some Entries, in one
 /// currency (GLOSSARY).
 final class CashFlow {
-  CashFlow._(this.moneyIn, this.moneyOut, this.externalIn);
+  CashFlow._(
+    this.moneyIn,
+    this.moneyOut,
+    this.externalIn,
+    this.uncounted,
+    this.approximate,
+  );
 
   /// Income only. A Refund is never money in.
   final Money moneyIn;
@@ -95,12 +101,29 @@ final class CashFlow {
   /// not Income.
   final Money externalIn;
 
+  /// How many Entries are left out of the totals because no rate into the
+  /// currency is known (Home says so, rather than hiding them).
+  final int uncounted;
+
+  /// Whether some Entry was converted in two steps, the second at today's
+  /// rate, so the totals are not exact.
+  final bool approximate;
+
   /// [entries] are already converted to [currency] with each Entry's Day's
-  /// Rate; any still in another currency (no usable rate) are left out.
-  factory CashFlow.of(Iterable<FlowEntry> entries, String currency) {
-    var income = 0, out = 0, external = 0;
+  /// Rate; any still in another currency (no usable rate) are left out, and
+  /// counted in [uncounted] unless they net to nothing or are Exchanges.
+  /// [approximate] is set by whoever did a second conversion step.
+  factory CashFlow.of(
+    Iterable<FlowEntry> entries,
+    String currency, {
+    bool approximate = false,
+  }) {
+    var income = 0, out = 0, external = 0, uncounted = 0;
     for (final e in entries) {
-      if (e.net.currency != currency) continue;
+      if (e.net.currency != currency) {
+        if (e.net.minorUnits != 0 && e.type != EntryType.exchange) uncounted++;
+        continue;
+      }
       final net = e.net.minorUnits;
       switch (e.type) {
         case EntryType.income:
@@ -123,6 +146,8 @@ final class CashFlow {
       Money(income, currency),
       Money(out, currency),
       Money(external, currency),
+      uncounted,
+      approximate,
     );
   }
 }

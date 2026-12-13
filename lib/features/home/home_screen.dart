@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/digits.dart';
 import '../../core/widgets/currency_sheet.dart';
 import '../../core/widgets/money_text.dart';
 import '../../core/widgets/widgets.dart';
@@ -117,7 +118,7 @@ Future<void> _pickDisplay(
 
 /// Money in, money out and External inflows for this month. External is its
 /// own line, never part of money in (ADR 0016).
-class _CashFlowRows extends StatelessWidget {
+class _CashFlowRows extends ConsumerWidget {
   const _CashFlowRows(this.flow, {this.displayCurrency, this.displayRate});
 
   final CashFlow flow;
@@ -128,11 +129,13 @@ class _CashFlowRows extends StatelessWidget {
   final RateLookup? displayRate;
 
   @override
-  Widget build(BuildContext context) {
-    final label = Theme.of(context).textTheme.bodyLarge!
-        .copyWith(fontWeight: FontWeight.w600);
-    final muted = Theme.of(context).textTheme.bodyMedium!
-        .copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
+  Widget build(BuildContext context, WidgetRef ref) {
+    final label = Theme.of(
+      context,
+    ).textTheme.bodyLarge!.copyWith(fontWeight: FontWeight.w600);
+    final muted = Theme.of(context).textTheme.bodyMedium!.copyWith(
+      color: Theme.of(context).colorScheme.onSurfaceVariant,
+    );
     Widget row(String key, Money money, {bool income = false}) {
       // Refunds above spending make a negative total, which is not shown as
       // "below zero": it is money back, in words.
@@ -188,6 +191,22 @@ class _CashFlowRows extends StatelessWidget {
             row('externalIn', flow.externalIn),
           ],
         ),
+        if (flow.uncounted > 0)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: Text(
+              context.tr(
+                'entriesNotCounted',
+                args: [ref.digits('${flow.uncounted}')],
+              ),
+              style: muted,
+            ),
+          ),
+        if (flow.approximate)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: Text(context.tr('approximateTotals'), style: muted),
+          ),
         if (displayRate?.stale ?? false)
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),

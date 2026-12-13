@@ -173,6 +173,19 @@ void main() {
       expect(flow.moneyIn, egp(0));
       expect(flow.moneyOut, egp(0));
       expect(flow.externalIn, egp(0));
+      expect(flow.uncounted, 0);
+    });
+
+    test('counts foreign entries it could not convert, not Exchanges', () {
+      final flow = CashFlow.of([
+        (type: EntryType.expense, net: Money(-1000, 'USD')),
+        (type: EntryType.expense, net: Money(0, 'USD')),
+        (type: EntryType.exchange, net: Money(-1000, 'USD')),
+        (type: EntryType.expense, net: egp(-500)),
+      ], 'EGP');
+      expect(flow.moneyOut, egp(500));
+      expect(flow.uncounted, 1);
+      expect(flow.approximate, isFalse);
     });
   });
 }
