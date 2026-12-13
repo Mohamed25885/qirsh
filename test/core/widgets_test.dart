@@ -2,6 +2,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qirsh/core/theme.dart';
+import 'package:qirsh/core/widgets/hero_amount_field.dart';
 import 'package:qirsh/core/widgets/money_text.dart';
 import 'package:qirsh/core/widgets/widgets.dart';
 import 'package:qirsh/data/tables.dart';
@@ -363,4 +364,68 @@ void main() {
       );
     },
   );
+
+  group('fix round (#35)', () {
+    testWidgets('OneLineMoney keeps "owed" on one line in Arabic at 1.3x', (
+      tester,
+    ) async {
+      await pumpInArabic(
+        tester,
+        Row(
+          children: [
+            const Expanded(child: Text('موعد سداد Visa الطويل جدًا')),
+            OneLineMoney(Money(-430500, 'EGP'), owed: true),
+          ],
+        ),
+      );
+      final money = find.descendant(
+        of: find.byType(OneLineMoney),
+        matching: find.byType(RichText),
+      );
+      final paragraph = tester.renderObject<RenderParagraph>(money.first);
+      // One line at 14 x 1.3 is under 30 high; two would be over 45.
+      expect(paragraph.size.height, lessThan(32));
+    });
+
+    testWidgets('ChipRow keeps its chips on one line and scrolls', (
+      tester,
+    ) async {
+      await pumpInArabic(
+        tester,
+        ChipRow(
+          children: [
+            for (var i = 0; i < 6; i++)
+              ChoiceChip(label: Text('نوع $i'), selected: i == 0),
+          ],
+        ),
+      );
+      final tops = {
+        for (final e in find.byType(ChoiceChip).evaluate())
+          tester.getTopLeft(find.byWidget(e.widget)).dy,
+      };
+      expect(tops, hasLength(1));
+      expect(find.byType(Scrollable), findsOneWidget);
+    });
+
+    test('HeroAmountController mutes and shrinks the cents', () {
+      final c = HeroAmountController(text: '85.50');
+      addTearDown(c.dispose);
+      final span = c.buildTextSpan(
+        context: _FakeContext(),
+        style: const TextStyle(fontSize: 56),
+        withComposing: false,
+      );
+      final parts = span.children!.cast<TextSpan>();
+      expect(parts.first.text, '85');
+      expect(parts.last.text, '.50');
+      expect(parts.last.style!.fontSize, 22);
+    });
+  });
+}
+
+class _FakeContext extends Fake implements BuildContext {
+  @override
+  T? dependOnInheritedWidgetOfExactType<T extends InheritedWidget>({
+    Object? aspect,
+  }) => null;
 }

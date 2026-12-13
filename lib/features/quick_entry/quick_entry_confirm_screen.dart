@@ -134,70 +134,62 @@ class _ConfirmState extends ConsumerState<QuickEntryConfirmScreen> {
         : _typedRate != null
         ? DayRate(_typedRate!, home, RateKind.manual)
         : lookup?.value;
-    final muted = TextStyle(
-      color: Theme.of(context).colorScheme.onSurfaceVariant,
-    );
 
     return Scaffold(
       appBar: AppBar(title: Text(context.tr('confirmExpense'))),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-        children: [
-          const SizedBox(height: 16),
-          MoneyText(p.amount, hero: true),
-          SectionCaption(context.tr('category')),
-          CategoryGrid(
-            categories: [
-              for (final c in categories) categoryChoice(context, c),
-            ],
-            selected: _categoryId,
-            onSelected: (id) => setState(() => _categoryId = id),
-          ),
-          const SizedBox(height: 8),
-          if (_rateError && shownRate == null)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Text(
-                context.tr('rateRequired'),
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
-              ),
-            ),
-          InsetGroupedRows(
+      // Not lazy, so the Day's Rate row is built even below the fold.
+      body: BottomFade(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, kBottomFade + 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              ListTile(
-                title: Text(context.tr('account')),
-                trailing: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 160),
-                  child: Text(
-                    accountLabel,
-                    style: muted,
-                    textAlign: TextAlign.end,
-                  ),
-                ),
+              const SizedBox(height: 16),
+              MoneyText(p.amount, hero: true),
+              SectionCaption(context.tr('category')),
+              CategoryGrid(
+                categories: [
+                  for (final c in categories) categoryChoice(context, c),
+                ],
+                selected: _categoryId,
+                onSelected: (id) => setState(() => _categoryId = id),
               ),
-              if (foreign)
-                DayRateTile(
-                  currency: currency,
-                  home: home,
-                  loading: lookup!.isLoading && _typedRate == null,
-                  amount: p.amount,
-                  rate: shownRate,
-                  onTap: () => _typeRate(home),
-                ),
-              ListTile(
-                title: Text(context.tr('paidDate')),
-                trailing: Text(
-                  formatDay(
-                    day,
-                    Localizations.localeOf(context).toLanguageTag(),
-                    arabicIndicDigits: ref.arabicIndic,
+              const SizedBox(height: 8),
+              if (_rateError && shownRate == null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Text(
+                    context.tr('rateRequired'),
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
                   ),
-                  style: muted,
                 ),
+              InsetGroupedRows(
+                children: [
+                  ValueRow(label: context.tr('account'), value: accountLabel),
+                  if (foreign)
+                    DayRateTile(
+                      currency: currency,
+                      home: home,
+                      loading: lookup!.isLoading && _typedRate == null,
+                      amount: p.amount,
+                      rate: shownRate,
+                      onTap: () => _typeRate(home),
+                    ),
+                  ValueRow(
+                    label: context.tr('paidDate'),
+                    value: formatDay(
+                      day,
+                      Localizations.localeOf(context).toLanguageTag(),
+                      arabicIndicDigits: ref.arabicIndic,
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
-        ],
+        ),
       ),
       bottomNavigationBar: SafeArea(
         child: Padding(

@@ -67,6 +67,7 @@ class EntryRow extends StatelessWidget {
     required this.amount,
     this.original,
     this.income = false,
+    this.note,
   });
 
   /// The built-in Category's key, or null for a Category the user added.
@@ -78,10 +79,16 @@ class EntryRow extends StatelessWidget {
   /// Income or a Refund: the amount shows with a plus, in green.
   final bool income;
 
+  /// A small caption under the amount, such as "Projected".
+  final String? note;
+
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final original = this.original;
+    final muted = text.bodySmall!.copyWith(
+      color: Theme.of(context).colorScheme.onSurfaceVariant,
+    );
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
       child: Row(
@@ -106,12 +113,9 @@ class EntryRow extends StatelessWidget {
               children: [
                 MoneyText(amount, income: income, style: text.bodyLarge),
                 if (original != null && original.currency != amount.currency)
-                  MoneyText(
-                    original,
-                    style: text.bodySmall!.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
-                  ),
+                  MoneyText(original, style: muted),
+                if (note != null)
+                  Text(note!, textAlign: TextAlign.end, style: muted),
               ],
             ),
           ),
@@ -605,9 +609,10 @@ class _CategoryCell extends StatelessWidget {
                   : _CategoryIcon(category, radius: 22),
             ),
             const SizedBox(height: 6),
+            // Two lines, so "Travel activities" is not cut short.
             Text(
               label,
-              maxLines: 1,
+              maxLines: 2,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.bodySmall!.copyWith(
@@ -619,4 +624,132 @@ class _CategoryCell extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// An amount kept on one line, such as "EGP 4,305.00 owed", on the trailing
+/// side of a row: it takes up to half the screen's width, and only shrinks
+/// when even that is too narrow.
+class OneLineMoney extends StatelessWidget {
+  const OneLineMoney(
+    this.money, {
+    super.key,
+    this.owed = false,
+    this.income = false,
+    this.style,
+  });
+
+  final Money money;
+  final bool owed;
+  final bool income;
+  final TextStyle? style;
+
+  @override
+  Widget build(BuildContext context) => ConstrainedBox(
+    constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width / 2),
+    child: FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: AlignmentDirectional.centerEnd,
+      child: MoneyText(money, owed: owed, income: income, style: style),
+    ),
+  );
+}
+
+/// How far a [BottomFade] fades, and so the least bottom padding of the
+/// scroll view inside it.
+const kBottomFade = 24.0;
+
+/// Fades a scroll view out above a pinned bar (Save, the quick-entry bar),
+/// as the design canvas does, instead of cutting it with a hard edge. Give
+/// the scroll view at least [kBottomFade] more bottom padding, so its last
+/// row scrolls fully clear of the fade.
+class BottomFade extends StatelessWidget {
+  const BottomFade({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => ShaderMask(
+    blendMode: BlendMode.dstIn,
+    shaderCallback: (rect) => LinearGradient(
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
+      colors: const [Colors.black, Colors.black, Colors.transparent],
+      stops: [
+        0,
+        1 - kBottomFade / rect.height.clamp(kBottomFade, double.infinity),
+        1,
+      ],
+    ).createShader(rect),
+    child: child,
+  );
+}
+
+/// A row of chips that scrolls sideways and never wraps. It reaches the
+/// screen's edges past its parent's [inset] (the page padding) and starts its
+/// chips at that inset, on the start side in either direction, with a soft
+/// fade where chips run under the edge.
+class ChipRow extends StatelessWidget {
+  const ChipRow({super.key, required this.children, this.inset = 20});
+
+  final List<Widget> children;
+
+  /// The parent's horizontal padding, which the row bleeds through.
+  final double inset;
+
+  @override
+  Widget build(BuildContext context) {
+    const fade = 16.0;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth + 2 * inset;
+        return OverflowBox(
+          minWidth: width,
+          maxWidth: width,
+          child: ShaderMask(
+            blendMode: BlendMode.dstIn,
+            shaderCallback: (rect) => LinearGradient(
+              colors: const [
+                Colors.transparent,
+                Colors.black,
+                Colors.black,
+                Colors.transparent,
+              ],
+              stops: [0, fade / rect.width, 1 - fade / rect.width, 1],
+            ).createShader(rect),
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: EdgeInsetsDirectional.symmetric(horizontal: inset),
+              child: Row(children: children),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// A row of an [InsetGroupedRows]: a label on the leading side and its value
+/// on the trailing side at body size; either wraps rather than overflowing.
+class ValueRow extends StatelessWidget {
+  const ValueRow({super.key, required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = Theme.of(context).textTheme.bodyLarge;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      child: Row(
+        children: [
+          Expanded(child: Text(label, style: style)),
+          const SizedBox(width: 12),
+          Flexible(
+            child: Text(value, textAlign: TextAlign.end, style: style),
+          ),
+        ],
+      ),
+    );
+  }
 }
