@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -22,6 +24,16 @@ import '../../domain/money.dart';
 
 const _quickCurrencies = ['EGP', 'USD', 'EUR', 'SAR', 'AED'];
 const _steps = 3;
+
+/// The space above the coin so that it sits [canvas] from the screen's top
+/// on the 844-high canvas, less what is already above it ([above], and the
+/// status bar). It shrinks with a shorter screen so 320x568 still has room
+/// for the pinned Continue.
+double _topGap(BuildContext context, double canvas, {double above = 0}) {
+  final media = MediaQuery.of(context);
+  final scale = (media.size.height / 844).clamp(0.0, 1.0);
+  return max(8, canvas * scale - media.padding.top - above);
+}
 
 /// First launch, in three steps: Welcome and language, Default Currency and
 /// digits, and a suggestion to lock the app. The language and digits are
@@ -133,7 +145,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SizedBox(height: 32),
+        SizedBox(height: _topGap(context, 96)),
         const CoinMark(),
         const SizedBox(height: 24),
         Text(
@@ -331,7 +343,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SizedBox(height: 24),
+        SizedBox(height: _topGap(context, 120, above: kToolbarHeight)),
         const CoinMark(icon: Icons.shield_outlined),
         const SizedBox(height: 24),
         Text(
