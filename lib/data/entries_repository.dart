@@ -98,24 +98,17 @@ class EntriesRepository {
       _db.legs,
     )..where((l) => l.entryId.equals(id))).get();
     if (await _usesDeletedAccount(id)) throw const ConfirmBlockedException();
-    DayRate? rate;
-    final home =
-        (await _db.select(_db.appSettings).getSingleOrNull())?.defaultCurrency;
-    final currency = legs.firstOrNull?.currency;
-    if (entry.dayRate == null &&
-        home != null &&
-        currency != null &&
-        currency != home &&
-        legs.length == 1) {
-      rate =
-          dayRate ??
-          await _rates.dayRate(
-            currency,
-            home,
+    // The same rate rules as saving a Confirmed Entry.
+    final rate = entry.dayRate != null || legs.isEmpty
+        ? null
+        : await _settleRate(
+            entry.type,
+            legs.first.currency,
+            legs.length,
             CalendarDay.parse(entry.paidDate),
-          ) ??
-          (throw RateUnavailableException(from: currency, to: home));
-    }
+            dayRate,
+            EntryStatus.confirmed,
+          );
     await (_db.update(_db.entries)..where((e) => e.id.equals(id))).write(
       EntriesCompanion(
         status: const Value(EntryStatus.confirmed),
@@ -351,6 +344,33 @@ class EntriesRepository {
     return draft.id;
   }
 
+  /// The Day's Rate an Entry is saved with: none for an Exchange (its own
+  /// rate is [dayRate]), for the home currency or for an Entry with two Legs;
+  /// otherwise [dayRate] if given, else the cached or fetched one. With none
+  /// to use, a Confirmed Entry throws [RateUnavailableException] and the user
+  /// has to type one; a Pending one waits for its rate (ADR 0022).
+  Future<DayRate?> _settleRate(
+    EntryType type,
+    String currency,
+    int legCount,
+    CalendarDay paidDate,
+    DayRate? dayRate,
+    EntryStatus status,
+  ) async {
+    if (type == EntryType.exchange) return dayRate;
+    final home =
+        (await _db.select(_db.appSettings).getSingleOrNull())?.defaultCurrency;
+    if (home == null || currency == home || legCount > 1) return null;
+    if (dayRate != null && dayRate.to != home) {
+      throw ArgumentError.value(dayRate.to, 'dayRate', 'Must convert to $home');
+    }
+    final rate = dayRate ?? await _rates.dayRate(currency, home, paidDate);
+    if (rate == null && status == EntryStatus.confirmed) {
+      throw RateUnavailableException(from: currency, to: home);
+    }
+    return rate;
+  }
+
   /// Checks an Entry and settles its Day's Rate, before anything is written
   /// (the network is never used inside a transaction). Every Leg's Account
   /// must exist and hold the Leg's currency. An Entry in a foreign currency
@@ -378,29 +398,14 @@ class EntriesRepository {
         );
       }
     }
-    var rate = dayRate;
-    if (type != EntryType.exchange) {
-      final currency = legs.first.amount.currency;
-      final settings = await _db.select(_db.appSettings).getSingleOrNull();
-      final home = settings?.defaultCurrency;
-      if (home == null || currency == home || legs.length > 1) {
-        rate = null;
-      } else {
-        if (rate != null && rate.to != home) {
-          throw ArgumentError.value(
-            rate.to,
-            'dayRate',
-            'Must convert to $home',
-          );
-        }
-        rate ??= await _rates.dayRate(currency, home, paidDate);
-        // A Pending Entry waits for its rate: confirming asks for one
-        // (ADR 0022). A Confirmed one can't be saved without.
-        if (rate == null && status == EntryStatus.confirmed) {
-          throw RateUnavailableException(from: currency, to: home);
-        }
-      }
-    }
+    final rate = await _settleRate(
+      type,
+      legs.first.amount.currency,
+      legs.length,
+      paidDate,
+      dayRate,
+      status,
+    );
     return _Draft(
       _uuid.v4(),
       type,
@@ -637,9 +642,21 @@ class EntriesRepository {
         entry.type != EntryType.expense) {
       throw ArgumentError('Only an Expense has Coverage');
     }
-    if (dayRate != null &&
-        (entry.dayRate == null || dayRate.to != entry.dayRateTo)) {
-      throw ArgumentError.value(dayRate, 'dayRate', 'This Entry has no rate');
+    if (dayRate != null) {
+      // A Pending foreign Entry may have none yet: typing one gives it its
+      // first (ADR 0022). Any other Entry keeps the rate it has.
+      final home = (await _db.select(_db.appSettings).getSingleOrNull())
+          ?.defaultCurrency;
+      final firstRate =
+          entry.dayRate == null &&
+          entry.status == EntryStatus.pending &&
+          single &&
+          currency != home &&
+          dayRate.to == home;
+      if (!firstRate &&
+          (entry.dayRate == null || dayRate.to != entry.dayRateTo)) {
+        throw ArgumentError.value(dayRate, 'dayRate', 'This Entry has no rate');
+      }
     }
     // A Coverage column is set, cleared to null, or left alone.
     Value<T?> change<T>(T? set) => set != null
@@ -662,6 +679,7 @@ class EntriesRepository {
         dayRate: dayRate == null
             ? const Value.absent()
             : Value(dayRate.rate.toString()),
+        dayRateTo: dayRate == null ? const Value.absent() : Value(dayRate.to),
         dayRateKind: dayRate == null
             ? const Value.absent()
             : Value(dayRate.kind),

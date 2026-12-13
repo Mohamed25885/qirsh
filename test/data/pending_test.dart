@@ -122,6 +122,36 @@ void main() {
     expect((await items()).single.dayRate?.rate, Rate.tryParse('50'));
   });
 
+  test(
+    'a foreign Pending Entry with no rate can be edited with a typed one',
+    () async {
+      final id = await logPending(Money(2000, 'USD'));
+      await repo().update(
+        id,
+        amount: Money(3000, 'USD'),
+        dayRate: DayRate(Rate.tryParse('50')!, 'EGP', RateKind.manual),
+      );
+      final edited = (await pending()).single;
+      expect(edited.amount, Money(3000, 'USD'));
+      expect(edited.dayRate?.rate, Rate.tryParse('50'));
+      expect(edited.dayRate?.to, 'EGP');
+      // It still waits in the Inbox, and confirming needs nothing more.
+      await repo().confirm(id);
+      expect((await items()).single.dayRate?.kind, RateKind.manual);
+    },
+  );
+
+  test('a rate is refused for a Pending Entry in the home currency', () async {
+    final id = await logPending(egp(5000));
+    await expectLater(
+      repo().update(
+        id,
+        dayRate: DayRate(Rate.tryParse('50')!, 'EGP', RateKind.manual),
+      ),
+      throwsArgumentError,
+    );
+  });
+
   test('a foreign Pending Entry takes the fetched rate on confirm', () async {
     source.rates['USD>EGP'] = '51';
     final id = await logPending(Money(2000, 'USD'));
