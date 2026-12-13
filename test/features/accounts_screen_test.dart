@@ -217,7 +217,10 @@ void main() {
     expect(find.byType(HomeScreen), findsOneWidget);
     // On the card's chip and in its Due Day row under Upcoming, one of
     // which may be scrolled out of the list's built range.
-    expect(find.textContaining('owed', findRichText: true), findsWidgets);
+    expect(
+      find.textContaining('owed', findRichText: true, skipOffstage: false),
+      findsWidgets,
+    );
     expect(
       (await tester.runAsync(() => latest(c, balancesProvider.future)))!
           .firstWhere((b) => b.account.id == card)
