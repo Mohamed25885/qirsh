@@ -1648,7 +1648,7 @@ class Category extends DataClass implements Insertable<Category> {
   /// shows its translated name.
   final String? name;
 
-  /// One of `categoryColours` as an ARGB value; null shows the default look
+  /// One of `swatchColourValues` as an ARGB value; null shows the default look
   /// of a built-in Category, or the one colour of a Category the user added.
   /// Synced with the record's stamp.
   final int? colour;
@@ -2471,7 +2471,7 @@ class Tag extends DataClass implements Insertable<Tag> {
   final bool deleted;
   final String name;
 
-  /// One of `categoryColours` as an ARGB value; null shows the default blue.
+  /// One of `swatchColourValues` as an ARGB value; null shows the default blue.
   /// Synced.
   final int? colour;
 

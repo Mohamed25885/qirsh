@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme.dart';
 
-/// The 12 soft colours of [categoryColours] as round swatches, 6 to a row.
+/// The 12 soft colours of [swatchColours] as round swatches, 6 to a row.
 /// The chosen one has a gap and a primary ring around it and a check. Used by
 /// Edit Category and Edit Tag.
 class ColourSwatchPicker extends StatelessWidget {
@@ -20,12 +20,12 @@ class ColourSwatchPicker extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     return Column(
       children: [
-        for (var row = 0; row < categoryColours.length; row += 6)
+        for (var row = 0; row < swatchColours.length; row += 6)
           Padding(
             padding: EdgeInsets.only(top: row == 0 ? 0 : 14),
             child: Row(
               children: [
-                for (final c in categoryColours.skip(row).take(6))
+                for (final c in swatchColours.skip(row).take(6))
                   Expanded(
                     child: Center(
                       child: Semantics(

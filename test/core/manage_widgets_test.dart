@@ -12,18 +12,18 @@ import '../widget_helpers.dart';
 /// 320x568 phone at text scale 1.3. Overflow anywhere fails the test.
 void main() {
   test('the swatches and icons are the fixed sets, with no red or pink', () {
-    expect(categoryColours, hasLength(12));
-    expect(categoryColourValues, hasLength(12));
+    expect(swatchColours, hasLength(12));
+    expect(swatchColourValues, hasLength(12));
     expect(categoryIcons.keys.toList(), categoryIconKeys);
     expect(categoryIcons, hasLength(24));
-    for (final c in categoryColours) {
+    for (final c in swatchColours) {
       final hsl = HSLColor.fromColor(c);
       final redOrPink = hsl.hue < 20 || hsl.hue > 300;
       expect(redOrPink && hsl.saturation > 0.3, isFalse, reason: '$c');
     }
     // Each built-in default is one of the swatches and one of the icons.
     for (final v in builtInColours.values) {
-      expect(categoryColours, contains(v));
+      expect(swatchColours, contains(v));
     }
     for (final k in builtInIconKeys.values) {
       expect(categoryIcons, contains(k));
@@ -47,7 +47,7 @@ void main() {
           Padding(
             padding: const EdgeInsets.all(20),
             child: ColourSwatchPicker(
-              selected: categoryColours[6],
+              selected: swatchColours[6],
               onChanged: (c) => picked = c,
             ),
           ),
@@ -60,7 +60,7 @@ void main() {
           const Size(44, 44),
         );
         await tester.tap(find.byType(GestureDetector).at(2));
-        expect(picked, categoryColours[2]);
+        expect(picked, swatchColours[2]);
         // The first swatch is on the reading-direction start.
         final first = tester.getCenter(find.byType(GestureDetector).first).dx;
         final last = tester.getCenter(find.byType(GestureDetector).at(5)).dx;
@@ -75,7 +75,7 @@ void main() {
             padding: const EdgeInsets.all(20),
             child: IconPicker(
               selected: 'dumbbell',
-              colour: categoryColours[6],
+              colour: swatchColours[6],
               onChanged: (k) => picked = k,
             ),
           ),

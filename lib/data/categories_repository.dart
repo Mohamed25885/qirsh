@@ -74,11 +74,11 @@ class CategoriesRepository {
   }
 
   static void _check(int? colour, String? icon) {
-    if (colour != null && !categoryColourValues.contains(colour)) {
-      throw ArgumentError.value(colour, 'colour', 'Not one of the 12 swatches');
+    if (colour != null && !swatchColourValues.contains(colour)) {
+      throw ArgumentError.value(colour, 'colour', 'Not one of the swatches');
     }
     if (icon != null && !categoryIconKeys.contains(icon)) {
-      throw ArgumentError.value(icon, 'icon', 'Not one of the 24 icons');
+      throw ArgumentError.value(icon, 'icon', 'Not one of the icons');
     }
   }
 

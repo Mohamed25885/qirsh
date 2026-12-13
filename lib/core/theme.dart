@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../data/tables.dart' show categoryColourValues;
+import '../data/tables.dart' show swatchColourValues;
 
 /// Qirsh's colour tokens, named as in docs/design/theme.md. No red and no
 /// pink anywhere: amber stands in for warnings and errors.
@@ -46,7 +46,7 @@ typedef CategoryStyle = ({IconData icon, Color colour});
 
 /// The 12 soft colours of the colour picker, shared by Categories and Tags:
 /// ambers, greens, teals and blues, never red or pink.
-final categoryColours = [for (final v in categoryColourValues) Color(v)];
+final swatchColours = [for (final v in swatchColourValues) Color(v)];
 
 /// The 24 icons of the icon picker, by the key stored on a Category.
 const categoryIcons = <String, IconData>{

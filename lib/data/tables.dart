@@ -88,7 +88,7 @@ const builtInCategories = [
 /// The 12 soft colours a Category or Tag can have, as ARGB values, in the
 /// order of the colour picker: ambers, greens, teals, blues, greys. No red or
 /// pink (docs/design/theme.md).
-const categoryColourValues = [
+const swatchColourValues = [
   0xFFE0A23B,
   0xFFFFB74D,
   0xFF3FA66B,
@@ -167,7 +167,7 @@ class Categories extends Table with SyncRecord {
   /// shows its translated name.
   TextColumn get name => text().nullable()();
 
-  /// One of `categoryColours` as an ARGB value; null shows the default look
+  /// One of `swatchColourValues` as an ARGB value; null shows the default look
   /// of a built-in Category, or the one colour of a Category the user added.
   /// Synced with the record's stamp.
   IntColumn get colour => integer().nullable()();
@@ -193,7 +193,7 @@ class CategoryRules extends Table with SyncRecord {
 class Tags extends Table with SyncRecord {
   TextColumn get name => text()();
 
-  /// One of `categoryColours` as an ARGB value; null shows the default blue.
+  /// One of `swatchColourValues` as an ARGB value; null shows the default blue.
   /// Synced.
   IntColumn get colour => integer().nullable()();
 

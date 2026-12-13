@@ -159,12 +159,11 @@ void main() {
       await tap(tester, find.byIcon(categoryIcons['dumbbell']!));
       await tap(tester, find.byType(GestureDetector).at(2));
       await tap(tester, find.byKey(const Key('saveCategory')));
-      final food = (await categories(
-        tester,
-      )).firstWhere((x) => x.builtIn == 'food');
+      final food = (await categories(tester))
+          .firstWhere((x) => x.builtIn == 'food');
       expect(food.name, 'Eating out');
       expect(food.icon, 'dumbbell');
-      expect(food.colour, categoryColourValues[2]);
+      expect(food.colour, swatchColourValues[2]);
       expect(find.byType(ManageCategoriesScreen), findsOneWidget);
       expect(find.text('Eating out'), findsOneWidget);
     });
@@ -256,9 +255,8 @@ void main() {
       await tap(tester, find.byKey(const Key('chooseTarget')));
       await tap(tester, find.text('Groceries'));
       await tap(tester, find.text('Delete and move 1 Entry'));
-      final groceries = (await categories(
-        tester,
-      )).firstWhere((x) => x.builtIn == 'groceries');
+      final groceries = (await categories(tester))
+          .firstWhere((x) => x.builtIn == 'groceries');
       final entries = await db(
         tester,
         () => c.read(entriesRepositoryProvider).watchEntries().first,
@@ -384,7 +382,7 @@ void main() {
       await tap(tester, find.byKey(const Key('saveTag')));
       final saved = (await tags(tester)).firstWhere((t) => t.id == work);
       expect(saved.name, 'job');
-      expect(saved.colour, categoryColourValues[5]);
+      expect(saved.colour, swatchColourValues[5]);
       expect(find.byType(ManageTagsScreen), findsOneWidget);
     });
 
