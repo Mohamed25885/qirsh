@@ -1,0 +1,110 @@
+import 'package:material_ui/material_ui.dart';
+
+/// A tappable row of an [InsetGroupedRows]: an optional leading icon, a
+/// title with an optional muted line under it, an optional muted value and a
+/// chevron that faces the reading direction.
+class NavRow extends StatelessWidget {
+  const NavRow({
+    super.key,
+    required this.title,
+    this.icon,
+    this.subtitle,
+    this.value,
+    this.onTap,
+    this.chevron = true,
+  });
+
+  final String title;
+  final IconData? icon;
+  final String? subtitle;
+  final String? value;
+  final VoidCallback? onTap;
+
+  /// False for a row that does not lead to another screen (a date picker).
+  final bool chevron;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final muted = theme.textTheme.bodyMedium!.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        child: Row(
+          children: [
+            if (icon != null) ...[
+              Icon(icon, size: 22, color: theme.colorScheme.onSurfaceVariant),
+              const SizedBox(width: 12),
+            ],
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: theme.textTheme.bodyLarge),
+                  if (subtitle != null) Text(subtitle!, style: muted),
+                ],
+              ),
+            ),
+            if (value != null) ...[
+              const SizedBox(width: 12),
+              Flexible(
+                child: Text(value!, textAlign: TextAlign.end, style: muted),
+              ),
+            ],
+            if (chevron) ...[
+              const SizedBox(width: 4),
+              Icon(
+                Icons.chevron_right,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A row of an [InsetGroupedRows] with a Switch on the trailing side; the
+/// whole row flips it.
+class ToggleRow extends StatelessWidget {
+  const ToggleRow({
+    super.key,
+    required this.title,
+    required this.value,
+    required this.onChanged,
+    this.icon,
+  });
+
+  final String title;
+  final bool value;
+  final ValueChanged<bool>? onChanged;
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return MergeSemantics(
+      child: InkWell(
+        onTap: onChanged == null ? null : () => onChanged!(!value),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          child: Row(
+            children: [
+              if (icon != null) ...[
+                Icon(icon, size: 22, color: theme.colorScheme.onSurfaceVariant),
+                const SizedBox(width: 12),
+              ],
+              Expanded(child: Text(title, style: theme.textTheme.bodyLarge)),
+              const SizedBox(width: 12),
+              Switch(value: value, onChanged: onChanged),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

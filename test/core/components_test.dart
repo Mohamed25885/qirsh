@@ -1,0 +1,305 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:qirsh/core/theme.dart';
+import 'package:qirsh/core/widgets/big_money.dart';
+import 'package:qirsh/core/widgets/captioned_field.dart';
+import 'package:qirsh/core/widgets/confirm_sheet.dart';
+import 'package:qirsh/core/widgets/pill_button.dart';
+import 'package:qirsh/core/widgets/rows.dart';
+import 'package:qirsh/core/widgets/segmented_control.dart';
+import 'package:qirsh/core/widgets/widgets.dart';
+import 'package:qirsh/domain/money.dart';
+
+import '../widget_helpers.dart';
+
+/// Each shared component from the component sheet, shown in English (LTR)
+/// and Arabic (RTL) at text scale 1.3. Overflow anywhere fails the test.
+void main() {
+  for (final (language, dir) in [
+    ('en', TextDirection.ltr),
+    ('ar', TextDirection.rtl),
+  ]) {
+    group('$language $dir', () {
+      Future<void> pump(WidgetTester tester, Widget child) =>
+          pumpInLocale(tester, child, language: language);
+
+      testWidgets('BigMoney: a light figure, code and cents smaller', (
+        tester,
+      ) async {
+        await pump(tester, BigMoney(Money(785000, 'EGP')));
+        final span = tester.widget<RichText>(find.byType(RichText).first).text;
+        expect(span.toPlainText(), contains('7,850'));
+        final style = (span as TextSpan).style!;
+        expect(style.fontWeight, FontWeight.w300);
+        expect(style.fontSize, 52);
+        // Under the hero a negative amount is words, never a sign.
+        await pump(tester, BigMoney(Money(-1250, 'EGP'), size: 34));
+        expect(find.textContaining('-'), findsNothing);
+        final small = tester.widget<RichText>(find.byType(RichText).first);
+        expect((small.text as TextSpan).style!.fontSize, 34);
+      });
+
+      testWidgets('PillButton: primary, outlined and amber destructive', (
+        tester,
+      ) async {
+        var taps = 0;
+        await pump(
+          tester,
+          Column(
+            children: [
+              PillButton(label: 'Save', onPressed: () => taps++),
+              const PillButton(label: 'Later', kind: PillKind.outlined),
+              PillButton(
+                label: 'Wipe',
+                kind: PillKind.destructive,
+                onPressed: () {},
+              ),
+            ],
+          ),
+        );
+        await tester.tap(find.text('Save'));
+        expect(taps, 1);
+        expect(tester.getSize(find.byType(FilledButton).first).height, 52);
+        expect(find.byType(OutlinedButton), findsOneWidget);
+        final wipe = tester.widget<FilledButton>(
+          find.widgetWithText(FilledButton, 'Wipe'),
+        );
+        expect(wipe.style!.backgroundColor!.resolve({}), QirshColours.amber);
+        expect(
+          wipe.style!.foregroundColor!.resolve({}),
+          QirshColours.textOnLight,
+        );
+      });
+
+      testWidgets('SegmentedControl: the picked segment is filled', (
+        tester,
+      ) async {
+        String? picked;
+        await pump(
+          tester,
+          SegmentedControl<String>(
+            selected: 'a',
+            onChanged: (v) => picked = v,
+            options: const [
+              SegmentedOption('a', 'Daily'),
+              SegmentedOption('b', 'Calendar'),
+              SegmentedOption('c', 'Monthly', enabled: false),
+            ],
+          ),
+        );
+        final scheme = qirshTheme(Brightness.dark).colorScheme;
+        Color? fill(String label) =>
+            (tester
+                        .widget<AnimatedContainer>(
+                          find
+                              .ancestor(
+                                of: find.text(label),
+                                matching: find.byType(AnimatedContainer),
+                              )
+                              .first,
+                        )
+                        .decoration
+                    as BoxDecoration)
+                .color;
+        expect(fill('Daily'), scheme.secondaryContainer);
+        expect(fill('Calendar'), isNot(scheme.secondaryContainer));
+        await tester.tap(find.text('Calendar'));
+        expect(picked, 'b');
+        picked = null;
+        await tester.tap(find.text('Monthly'));
+        expect(picked, isNull);
+        final text = tester.widget<Text>(find.text('Daily'));
+        expect(text.style!.fontWeight, FontWeight.w600);
+      });
+
+      testWidgets('Switch: off is an outlined empty track', (tester) async {
+        await pump(
+          tester,
+          Row(
+            children: [
+              Switch(value: false, onChanged: (_) {}),
+              Switch(value: true, onChanged: (_) {}),
+            ],
+          ),
+        );
+        final scheme = qirshTheme(Brightness.dark).colorScheme;
+        final off = tester.widget<Switch>(find.byType(Switch).first);
+        final theme = Theme.of(tester.element(find.byType(Switch).first));
+        expect(off.value, isFalse);
+        expect(theme.switchTheme.trackColor!.resolve({}), Colors.transparent);
+        expect(
+          theme.switchTheme.trackOutlineColor!.resolve({}),
+          scheme.outline,
+        );
+        expect(
+          theme.switchTheme.thumbColor!.resolve({}),
+          scheme.onSurfaceVariant,
+        );
+        expect(
+          theme.switchTheme.trackColor!.resolve({WidgetState.selected}),
+          scheme.primary,
+        );
+      });
+
+      testWidgets('Badge: primary on onPrimary, never amber', (tester) async {
+        await pump(
+          tester,
+          const Badge(label: Text('3'), child: Icon(Icons.inbox_outlined)),
+        );
+        final scheme = qirshTheme(Brightness.dark).colorScheme;
+        final badge = tester.widget<Badge>(find.byType(Badge));
+        final theme = Theme.of(tester.element(find.byType(Badge)));
+        expect(badge.backgroundColor, isNull);
+        expect(theme.badgeTheme.backgroundColor, scheme.primary);
+        expect(theme.badgeTheme.backgroundColor, isNot(QirshColours.amber));
+        expect(theme.badgeTheme.textColor, scheme.onPrimary);
+        expect(theme.badgeTheme.largeSize, 20);
+        expect(find.text('3'), findsOneWidget);
+      });
+
+      testWidgets('CaptionedField: a caption over a field, amber error', (
+        tester,
+      ) async {
+        await pump(
+          tester,
+          Column(
+            children: [
+              CaptionedField(caption: 'Name', child: const TextField()),
+              CaptionedField(
+                caption: 'Statement Day',
+                errorText: 'Enter a day from 1 to 31',
+                child: const TextField(),
+              ),
+            ],
+          ),
+        );
+        expect(find.text('NAME'), findsOneWidget);
+        expect(find.text('STATEMENT DAY'), findsOneWidget);
+        final error = tester.widget<Text>(
+          find.text('Enter a day from 1 to 31'),
+        );
+        expect(error.style!.color, QirshColours.amber);
+        expect(error.style!.fontSize, 12);
+      });
+
+      testWidgets('CaptionedField: a form error on a TextFormField is amber', (
+        tester,
+      ) async {
+        final form = GlobalKey<FormState>();
+        await pump(
+          tester,
+          Form(
+            key: form,
+            child: CaptionedField(
+              caption: 'Day',
+              child: TextFormField(validator: (_) => 'Nope'),
+            ),
+          ),
+        );
+        form.currentState!.validate();
+        await tester.pump();
+        final error = tester.widget<Text>(find.text('Nope'));
+        expect(error.style!.color, QirshColours.amber);
+      });
+
+      testWidgets('NavRow: title, value, chevron; tapping it calls back', (
+        tester,
+      ) async {
+        var taps = 0;
+        await pump(
+          tester,
+          InsetGroupedRows(
+            children: [
+              NavRow(
+                icon: Icons.event_outlined,
+                title: 'Coverage',
+                value: 'Just the Paid Date',
+                onTap: () => taps++,
+              ),
+              NavRow(title: 'Tags', subtitle: 'None', onTap: () {}),
+            ],
+          ),
+        );
+        await tester.tap(find.text('Coverage'));
+        expect(taps, 1);
+        expect(find.text('None'), findsOneWidget);
+        // The chevron turns to face the reading direction.
+        final chevron = tester.widget<Icon>(
+          find.byIcon(Icons.chevron_right).first,
+        );
+        expect(chevron.icon!.matchTextDirection, isTrue);
+      });
+
+      testWidgets('ToggleRow: the whole row flips the switch', (tester) async {
+        var on = false;
+        await pump(
+          tester,
+          StatefulBuilder(
+            builder: (context, setState) => ToggleRow(
+              icon: Icons.place_outlined,
+              title: 'Location-Based Currency',
+              value: on,
+              onChanged: (v) => setState(() => on = v),
+            ),
+          ),
+        );
+        await tester.tap(find.text('Location-Based Currency'));
+        await tester.pump();
+        expect(on, isTrue);
+        expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
+      });
+
+      testWidgets('ConfirmSheet: amber confirm, never red; Cancel pops false', (
+        tester,
+      ) async {
+        bool? result;
+        await pump(
+          tester,
+          Builder(
+            builder: (context) => TextButton(
+              onPressed: () async => result = await showConfirmSheet(
+                context,
+                title: 'Delete Gym?',
+                message: '14 Entries move to Other.',
+                confirmLabel: 'Delete and move',
+                cancelLabel: 'Cancel',
+              ),
+              child: const Text('open'),
+            ),
+          ),
+        );
+        await tester.tap(find.text('open'));
+        await tester.pumpAndSettle();
+        expect(find.text('Delete Gym?'), findsOneWidget);
+        expect(find.text('14 Entries move to Other.'), findsOneWidget);
+        final button = tester.widget<FilledButton>(
+          find.widgetWithText(FilledButton, 'Delete and move'),
+        );
+        expect(button.style!.backgroundColor!.resolve({}), QirshColours.amber);
+        await tester.tap(find.text('Cancel'));
+        await tester.pumpAndSettle();
+        expect(result, isFalse);
+
+        await tester.tap(find.text('open'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Delete and move'));
+        await tester.pumpAndSettle();
+        expect(result, isTrue);
+      });
+    });
+  }
+
+  testWidgets('light theme: an error is amber-dark', (tester) async {
+    await pumpInArabic(
+      tester,
+      CaptionedField(
+        caption: 'Day',
+        errorText: 'Nope',
+        child: const TextField(),
+      ),
+      brightness: Brightness.light,
+    );
+    final error = tester.widget<Text>(find.text('Nope'));
+    expect(error.style!.color, QirshColours.amberDark);
+  });
+}

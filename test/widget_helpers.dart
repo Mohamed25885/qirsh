@@ -50,6 +50,22 @@ Future<void> pumpInArabic(
   WidgetTester tester,
   Widget child, {
   Map<String, Object> phoneStorage = const {},
+  Brightness brightness = Brightness.dark,
+}) => pumpInLocale(
+  tester,
+  child,
+  language: 'ar',
+  phoneStorage: phoneStorage,
+  brightness: brightness,
+);
+
+/// As [pumpInArabic], in [language] ('en' is left to right).
+Future<void> pumpInLocale(
+  WidgetTester tester,
+  Widget child, {
+  required String language,
+  Map<String, Object> phoneStorage = const {},
+  Brightness brightness = Brightness.dark,
 }) async {
   await _smallPhone(tester, 1.3, phoneStorage);
   await tester.pumpWidget(
@@ -57,7 +73,7 @@ Future<void> pumpInArabic(
       child: EasyLocalization(
         supportedLocales: const [Locale('ar'), Locale('en')],
         path: 'assets/translations',
-        startLocale: const Locale('ar'),
+        startLocale: Locale(language),
         fallbackLocale: const Locale('en'),
         saveLocale: false,
         child: Builder(
@@ -68,7 +84,7 @@ Future<void> pumpInArabic(
               ...GlobalMaterialLocalizations.delegates,
               ...context.localizationDelegates,
             ],
-            theme: qirshTheme(Brightness.dark),
+            theme: qirshTheme(brightness),
             home: Scaffold(body: SafeArea(child: child)),
           ),
         ),

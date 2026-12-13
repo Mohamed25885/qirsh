@@ -158,6 +158,8 @@ ThemeData qirshTheme(Brightness brightness) {
     badgeTheme: BadgeThemeData(
       backgroundColor: scheme.primary,
       textColor: scheme.onPrimary,
+      largeSize: 20,
+      textStyle: semiBold.copyWith(fontSize: 10),
     ),
     // Outlined in navy-02; a selected chip is filled, with no border.
     chipTheme: ChipThemeData(
@@ -178,6 +180,14 @@ ThemeData qirshTheme(Brightness brightness) {
       enabledBorder: fieldShape.copyWith(
         borderSide: BorderSide(color: scheme.outline),
       ),
+      // A form error is amber (the `error` role), 2 thick, 12 text.
+      errorBorder: fieldShape.copyWith(
+        borderSide: BorderSide(color: scheme.error, width: 2),
+      ),
+      focusedErrorBorder: fieldShape.copyWith(
+        borderSide: BorderSide(color: scheme.error, width: 2),
+      ),
+      errorStyle: plex.copyWith(fontSize: 12, color: scheme.error),
     ),
     // Buttons are full-width pills.
     filledButtonTheme: FilledButtonThemeData(
@@ -217,18 +227,18 @@ ThemeData qirshTheme(Brightness brightness) {
         ),
       ),
     ),
-    // Off is an outlined, empty-looking track; on is the primary fill. The
-    // Material default off track on dark navy read as on.
+    // Off is an outlined, empty track with a muted thumb; on is the primary
+    // fill. The Material default off track on dark navy read as on.
     switchTheme: SwitchThemeData(
       trackColor: WidgetStateProperty.resolveWith(
         (states) => states.contains(WidgetState.selected)
             ? scheme.primary
-            : scheme.surfaceContainerHigh,
+            : Colors.transparent,
       ),
       thumbColor: WidgetStateProperty.resolveWith(
         (states) => states.contains(WidgetState.selected)
             ? scheme.onPrimary
-            : scheme.outline,
+            : scheme.onSurfaceVariant,
       ),
       trackOutlineColor: WidgetStateProperty.resolveWith(
         (states) => states.contains(WidgetState.selected)

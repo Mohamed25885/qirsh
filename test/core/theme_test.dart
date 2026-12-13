@@ -157,10 +157,11 @@ void main() {
     for (final theme in [dark, light]) {
       final s = theme.colorScheme;
       final track = theme.switchTheme.trackColor!.resolve({});
-      // Off: the track is a plain container, never the primary fill.
+      // Off: an empty (transparent) track, never the primary fill.
       expect(track, isNot(s.primary));
       expect(track, isNot(s.primaryContainer));
-      expect(theme.switchTheme.thumbColor!.resolve({}), s.outline);
+      expect(theme.switchTheme.thumbColor!.resolve({}), s.onSurfaceVariant);
+      expect(theme.switchTheme.trackOutlineColor!.resolve({}), s.outline);
     }
   });
 
