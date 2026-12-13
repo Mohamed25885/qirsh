@@ -36,7 +36,9 @@ List<UpcomingItem> upcoming({
   items.sort((a, b) {
     final byDay = a.day.daysUntil(b.day);
     if (byDay != 0) return -byDay;
-    return (a.rule?.name ?? a.card!.name).compareTo(b.rule?.name ?? b.card!.name);
+    return (a.rule?.name ?? a.card!.name).compareTo(
+      b.rule?.name ?? b.card!.name,
+    );
   });
   return items.length > limit ? items.sublist(0, limit) : items;
 }

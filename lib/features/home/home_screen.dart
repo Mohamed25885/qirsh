@@ -18,6 +18,8 @@ import '../entries/add_entry_screen.dart';
 import '../inbox/inbox_providers.dart';
 import '../inbox/inbox_screen.dart';
 import '../quick_entry/quick_entry.dart';
+import '../recurring/recurring_rules_screen.dart';
+import '../recurring/upcoming_section.dart';
 
 /// Home Mode: the Cash Wallet's balance as the hero figure, every Account
 /// and its balance as a chip when there is more than one, and the quick-entry bar to log an Expense.
@@ -47,6 +49,16 @@ class HomeScreen extends ConsumerWidget {
         title: Text(context.tr('appTitle')),
         actions: [
           IconButton(
+            key: const Key('openRecurring'),
+            tooltip: context.tr('recurringRules'),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const RecurringRulesScreen(),
+              ),
+            ),
+            icon: const Icon(Icons.event_repeat_outlined),
+          ),
+          IconButton(
             key: const Key('openInbox'),
             tooltip: context.tr('inbox'),
             onPressed: openInbox,
@@ -69,6 +81,7 @@ class HomeScreen extends ConsumerWidget {
             const SizedBox(height: 16),
             InboxBanner(pending: pending, onTap: openInbox),
           ],
+          const UpcomingSection(),
           // The hero already shows the one Account there is.
           if (balances.length > 1) ...[
             SectionCaption(context.tr('nav.accounts')),

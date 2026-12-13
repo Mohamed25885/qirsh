@@ -153,8 +153,9 @@ class EntriesRepository {
       _db.legs,
     )..where((l) => l.entryId.equals(id))).get();
     if (await _usesDeletedAccount(id)) throw const ConfirmBlockedException();
-    if (entry.estimated && amount == null)
+    if (entry.estimated && amount == null) {
       throw const AmountRequiredException();
+    }
     if (amount != null &&
         (amount.minorUnits <= 0 ||
             legs.length != 1 ||

@@ -44,35 +44,48 @@ void main() {
     ]);
   });
 
-  test('today counts, and what is beyond 30 days or over the limit is left out', () {
-    expect(
-      upcoming(
-        today: today,
-        rules: [
-          rule('Today', d(2026, 12, 12)),
-          rule('Far', d(2026, 12, 12), const Recurrence(RecurrenceUnit.years)),
-        ],
-        cards: const [],
-      ).map((i) => i.rule!.name),
-      // Both fall today, so the name breaks the tie.
-      ['Far', 'Today'],
-    );
-    expect(
-      upcoming(
-        today: today,
-        rules: [rule('Yearly', d(2026, 6, 1), const Recurrence(RecurrenceUnit.years))],
-        cards: const [],
-      ),
-      isEmpty,
-    );
-    expect(
-      upcoming(
-        today: today,
-        rules: [for (var i = 0; i < 9; i++) rule('r$i', d(2026, 12, 13 + i))],
-        cards: const [],
-        limit: 5,
-      ),
-      hasLength(5),
-    );
-  });
+  test(
+    'today counts, and what is beyond 30 days or over the limit is left out',
+    () {
+      expect(
+        upcoming(
+          today: today,
+          rules: [
+            rule('Today', d(2026, 12, 12)),
+            rule(
+              'Far',
+              d(2026, 12, 12),
+              const Recurrence(RecurrenceUnit.years),
+            ),
+          ],
+          cards: const [],
+        ).map((i) => i.rule!.name),
+        // Both fall today, so the name breaks the tie.
+        ['Far', 'Today'],
+      );
+      expect(
+        upcoming(
+          today: today,
+          rules: [
+            rule(
+              'Yearly',
+              d(2026, 6, 1),
+              const Recurrence(RecurrenceUnit.years),
+            ),
+          ],
+          cards: const [],
+        ),
+        isEmpty,
+      );
+      expect(
+        upcoming(
+          today: today,
+          rules: [for (var i = 0; i < 9; i++) rule('r$i', d(2026, 12, 13 + i))],
+          cards: const [],
+          limit: 5,
+        ),
+        hasLength(5),
+      );
+    },
+  );
 }

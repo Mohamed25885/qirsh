@@ -203,5 +203,49 @@
     "cardDays": "مستحق بعد {} أيام. ما زال عليك مبلغ في هذه البطاقة.",
     "pendingTitle": "قيود بانتظارك",
     "pendingBody": "افتح صندوق الوارد لتأكيدها أو حذفها."
-  }
+  },
+  "upcoming": "القادم",
+  "recurringRules": "القواعد المتكررة",
+  "addRecurringRule": "إضافة قاعدة متكررة",
+  "noRecurringRules": "لا توجد قواعد متكررة بعد. أضف راتبك أو فاتورة، وستنتظر كل مرة في صندوق الوارد عند استحقاقها.",
+  "ruleName": "الاسم",
+  "ruleNameRequired": "أدخل اسمًا",
+  "estimatedAmount": "يتغير المبلغ كل مرة (تقدير)",
+  "every": "كل",
+  "everyInvalid": "أدخل عددًا صحيحًا، 1 أو أكثر",
+  "startDate": "أول تاريخ",
+  "remindMe": "ذكّرني",
+  "remindOff": "بدون",
+  "remindOnDay": "في اليوم نفسه",
+  "remindDayBefore": "قبل يوم",
+  "remindDaysBefore": "قبل {} أيام",
+  "remindersOff": "التذكيرات متوقفة. اسمح بإشعارات قرش من إعدادات هاتفك لتصلك.",
+  "deleteRule": "حذف هذه القاعدة المتكررة؟",
+  "deleteRuleBody": "لن تضيف قيودًا بعد الآن. وما أضافته من قبل يبقى.",
+  "iPaid": "دفعت",
+  "cardPaymentDue": "موعد سداد {}",
+  "projectedEstimated": "متوقع · تقدير",
+  "realAmount": "أدخل المبلغ الفعلي",
+  "repeat": {
+    "one": {
+      "days": "كل يوم",
+      "weeks": "كل أسبوع",
+      "months": "كل شهر",
+      "years": "كل سنة"
+    },
+    "many": "كل {} {}"
+  },
+  "unit": {
+    "days": "أيام",
+    "weeks": "أسابيع",
+    "months": "أشهر",
+    "years": "سنوات"
+  },
+  "unitMany": {
+    "days": "أيام",
+    "weeks": "أسابيع",
+    "months": "أشهر",
+    "years": "سنوات"
+  },
+  "nextOn": "التالي: {}"
 }

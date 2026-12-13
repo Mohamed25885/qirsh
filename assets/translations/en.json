@@ -203,5 +203,49 @@
     "cardDays": "Due in {} days. Something is still owed on this card.",
     "pendingTitle": "Entries are waiting",
     "pendingBody": "Open the Inbox to confirm or discard them."
-  }
+  },
+  "upcoming": "Upcoming",
+  "recurringRules": "Recurring Rules",
+  "addRecurringRule": "Add Recurring Rule",
+  "noRecurringRules": "No Recurring Rules yet. Add your salary or a bill, and each one waits in the Inbox when it is due.",
+  "ruleName": "Name",
+  "ruleNameRequired": "Enter a name",
+  "estimatedAmount": "The amount changes each time (estimate)",
+  "every": "Every",
+  "everyInvalid": "Enter a whole number, 1 or more",
+  "startDate": "First date",
+  "remindMe": "Remind me",
+  "remindOff": "Off",
+  "remindOnDay": "On the day",
+  "remindDayBefore": "1 day before",
+  "remindDaysBefore": "{} days before",
+  "remindersOff": "Reminders are off. Allow notifications for Qirsh in your phone's settings to get them.",
+  "deleteRule": "Delete this Recurring Rule?",
+  "deleteRuleBody": "It makes no more entries. What it already made stays.",
+  "iPaid": "I paid",
+  "cardPaymentDue": "{} payment due",
+  "projectedEstimated": "Projected · estimate",
+  "realAmount": "Enter the real amount",
+  "repeat": {
+    "one": {
+      "days": "Every day",
+      "weeks": "Every week",
+      "months": "Every month",
+      "years": "Every year"
+    },
+    "many": "Every {} {}"
+  },
+  "unit": {
+    "days": "Days",
+    "weeks": "Weeks",
+    "months": "Months",
+    "years": "Years"
+  },
+  "unitMany": {
+    "days": "days",
+    "weeks": "weeks",
+    "months": "months",
+    "years": "years"
+  },
+  "nextOn": "Next: {}"
 }

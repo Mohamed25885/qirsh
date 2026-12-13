@@ -7,6 +7,7 @@ import '../../core/save_or_show_error.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/providers.dart';
 import '../../domain/entry_item.dart';
+import '../../domain/money.dart';
 import '../../domain/rate.dart';
 import '../entries/edit_entry_screen.dart';
 import '../entries/entries_feed.dart';
@@ -15,6 +16,7 @@ import '../entries/entries_providers.dart';
 import '../entries/rate_dialog.dart';
 import 'import_listener.dart';
 import 'inbox_providers.dart';
+import 'real_amount_dialog.dart';
 
 /// Pending Entries waiting for the user (ADR 0022): each shows the amount it
 /// would be, marked projected, and can be confirmed, edited (tap) or
@@ -101,7 +103,7 @@ class _PendingRow extends ConsumerWidget {
         Padding(
           padding: const EdgeInsetsDirectional.only(start: 76, end: 20),
           child: Text(
-            context.tr('projected'),
+            context.tr(entry.estimated ? 'projectedEstimated' : 'projected'),
             style: Theme.of(context).textTheme.bodySmall!.copyWith(
               color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
@@ -152,6 +154,12 @@ class _ActionsState extends ConsumerState<_Actions> {
   }
 
   Future<void> _confirm() async {
+    // An estimate is confirmed only with the real amount (ADR 0023).
+    Money? real;
+    if (_entry.estimated) {
+      real = await askRealAmount(context, _entry.amount);
+      if (real == null || !mounted) return;
+    }
     final typed = _typedRate;
     if (_needsRate &&
         typed == null &&
@@ -165,6 +173,7 @@ class _ActionsState extends ConsumerState<_Actions> {
           .read(entriesRepositoryProvider)
           .confirm(
             _entry.id,
+            amount: real,
             dayRate: typed == null
                 ? null
                 : DayRate(typed, widget.home, RateKind.manual),

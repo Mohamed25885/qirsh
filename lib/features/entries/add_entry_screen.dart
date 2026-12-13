@@ -38,11 +38,15 @@ enum _Side { from, to }
 /// titles the screen, the Category grid, the Account and the Paid Date. An
 /// amount in a foreign currency also shows its Day's Rate (ADR 0017).
 class AddEntryScreen extends ConsumerStatefulWidget {
-  const AddEntryScreen({super.key, required this.account});
+  const AddEntryScreen({super.key, required this.account, this.payCard});
 
   /// The Account the Expense is paid from at first; the user can pick any
   /// other. The amount is in the chosen Account's currency.
   final Account account;
+
+  /// A Credit Card to pay: the form opens as a Card Payment of what it owes
+  /// (an "I paid" from Upcoming).
+  final AccountBalance? payCard;
 
   @override
   ConsumerState<AddEntryScreen> createState() => _AddEntryScreenState();
@@ -78,6 +82,30 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
 
   bool _saving = false;
   late DateTime _paidDate = ref.read(clockProvider)();
+
+  @override
+  void initState() {
+    super.initState();
+    final card = widget.payCard;
+    if (card == null) return;
+    _kind = _Kind.transfer;
+    _toAccount = card.account;
+    _amount.text = plainAmount(-card.balance);
+    // Paid from an Account in the card's currency, else from External.
+    final from = (ref.read(balancesProvider).value ?? [])
+        .where(
+          (b) =>
+              b.account.type != AccountType.creditCard &&
+              b.account.currency == card.account.currency,
+        )
+        .firstOrNull;
+    if (from != null) {
+      _account = from.account;
+    } else {
+      _account = card.account;
+      _external = _Side.from;
+    }
+  }
 
   @override
   void dispose() {

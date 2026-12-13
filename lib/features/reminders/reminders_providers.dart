@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/digits.dart';
 import '../../core/local_notifications.dart';
+import '../../data/accounts_repository.dart';
 import '../../data/providers.dart';
 import '../../domain/account.dart';
 import '../../domain/money.dart';
@@ -17,6 +18,29 @@ final reminderSchedulerProvider = Provider<ReminderScheduler>(
   ),
 );
 
+/// The Credit Cards that owe something and have a Due Day, with their
+/// balances: what Due Day Reminders and Home's Upcoming are about
+/// (ADR 0024).
+final owingCardsProvider =
+    Provider<List<({AccountBalance balance, CardDue due})>>(
+      (ref) => [
+        for (final b in ref.watch(balancesProvider).value ?? <AccountBalance>[])
+          // A Credit Card's balance is negative when it owes (ADR 0015).
+          if (b.account.type == AccountType.creditCard &&
+              b.account.dueDay != null &&
+              b.balance.minorUnits < 0)
+            (
+              balance: b,
+              due: CardDue(
+                id: b.account.id,
+                name: b.account.name ?? '',
+                dueDay: b.account.dueDay!,
+                owed: Money(-b.balance.minorUnits, b.balance.currency),
+              ),
+            ),
+      ],
+    );
+
 /// Every Reminder that should be scheduled now, or null until what it is
 /// planned from has loaded.
 final reminderPlanProvider = Provider<List<Reminder>?>((ref) {
@@ -27,19 +51,7 @@ final reminderPlanProvider = Provider<List<Reminder>?>((ref) {
   return planReminders(
     now: ref.watch(clockProvider)(),
     rules: rules.requireValue,
-    cards: [
-      for (final b in balances.requireValue)
-        // A Credit Card's balance is negative when it owes (ADR 0015).
-        if (b.account.type == AccountType.creditCard &&
-            b.account.dueDay != null &&
-            b.balance.minorUnits < 0)
-          CardDue(
-            id: b.account.id,
-            name: b.account.name ?? '',
-            dueDay: b.account.dueDay!,
-            owed: Money(-b.balance.minorUnits, b.balance.currency),
-          ),
-    ],
+    cards: [for (final c in ref.watch(owingCardsProvider)) c.due],
     pendingCount: pending.requireValue,
   );
 });
