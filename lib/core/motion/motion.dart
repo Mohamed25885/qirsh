@@ -29,11 +29,12 @@ abstract final class Motion {
   /// How long a new Entry's row glows before it settles.
   static const glow = Duration(milliseconds: 1200);
 
-  /// Things arriving: a new Entry, a dialog, bars filling.
+  /// Things arriving: a screen or sheet opening, a new Entry, a dialog, bars
+  /// filling.
   static const Curve emphasizedDecelerate = Easing.emphasizedDecelerate;
 
-  /// Screens and sheets.
-  static const Curve emphasized = Curves.easeInOutCubicEmphasized;
+  /// A screen or sheet leaving.
+  static const Curve emphasizedAccelerate = Easing.emphasizedAccelerate;
 
   /// Things moving between places: the pill, a fold, a cross-fade.
   static const Curve standard = Easing.standard;
@@ -59,7 +60,7 @@ abstract final class Motion {
           duration: long,
           reverseDuration: short,
           curve: emphasizedDecelerate,
-          reverseCurve: accelerate,
+          reverseCurve: emphasizedAccelerate,
         );
 
   /// Passes [child] through, or [wrap]s it when animation is on, so a motion
@@ -190,11 +191,27 @@ class FadeThroughSwitcher extends StatelessWidget {
     if (Motion.off(context)) return keyed;
     return PageTransitionSwitcher(
       duration: Motion.short,
-      transitionBuilder: (child, animation, secondary) => FadeThroughTransition(
-        animation: animation,
-        secondaryAnimation: secondary,
-        fillColor: Colors.transparent,
-        child: child,
+      // The package's FadeThroughTransition fixes the scale at 0.92; the board
+      // says 0.98.
+      transitionBuilder: (child, animation, secondary) => FadeTransition(
+        opacity: Tween<double>(begin: 1, end: 0).animate(
+          CurvedAnimation(
+            parent: secondary,
+            curve: const Interval(0, 0.3, curve: Curves.linear),
+          ),
+        ),
+        child: FadeTransition(
+          opacity: CurvedAnimation(
+            parent: animation,
+            curve: const Interval(0.3, 1, curve: Curves.linear),
+          ),
+          child: ScaleTransition(
+            scale: Tween<double>(begin: 0.98, end: 1).animate(
+              CurvedAnimation(parent: animation, curve: Motion.standard),
+            ),
+            child: child,
+          ),
+        ),
       ),
       child: keyed,
     );

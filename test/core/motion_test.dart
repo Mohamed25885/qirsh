@@ -62,6 +62,9 @@ void main() {
       expect(Motion.duration(ctx, Motion.long), Motion.long);
       expect(Motion.sheet(ctx).duration, Motion.long);
       expect(Motion.sheet(ctx).reverseDuration, Motion.short);
+      // Screens and sheets are "emphasized": decelerate in, accelerate out.
+      expect(Motion.sheet(ctx).curve, Easing.emphasizedDecelerate);
+      expect(Motion.sheet(ctx).reverseCurve, Easing.emphasizedAccelerate);
       await tester.pumpWidget(probe(reduce: true));
       expect(Motion.short.inMilliseconds, 200);
       expect(Motion.medium.inMilliseconds, 250);
@@ -240,8 +243,20 @@ void main() {
       );
       await tester.pumpWidget(tab(0));
       await tester.pumpWidget(tab(1));
-      await tester.pump(const Duration(milliseconds: 50));
+      await tester.pump(const Duration(milliseconds: 1));
       expect(find.text('tab0'), findsOneWidget);
+      // The new tab grows from 0.98 (the board), not the package's 0.92.
+      final scale = tester
+          .widgetList<ScaleTransition>(
+            find.ancestor(
+              of: find.text('tab1'),
+              matching: find.byType(ScaleTransition),
+            ),
+          )
+          .first
+          .scale
+          .value;
+      expect(scale, closeTo(0.98, 0.002));
       await tester.pumpAndSettle();
       expect(find.text('tab0'), findsNothing);
       expect(find.text('tab1'), findsOneWidget);

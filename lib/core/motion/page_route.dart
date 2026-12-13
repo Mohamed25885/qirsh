@@ -47,7 +47,7 @@ Widget sharedAxisX(
   Animation<double> curved(Animation<double> a) => CurvedAnimation(
     parent: a,
     curve: Motion.emphasizedDecelerate,
-    reverseCurve: Motion.accelerate,
+    reverseCurve: Motion.emphasizedAccelerate,
   );
   // The screen coming in (and going out again on Back).
   final incoming = curved(animation);
