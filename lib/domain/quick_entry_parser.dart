@@ -348,21 +348,25 @@ final class RuleQuickEntryParser implements QuickEntryParser {
   /// [number] times [scale], in [currency], or null when it is not a number,
   /// has more decimals than the result can hold, or is too big.
   ///
-  /// The number is read by [Money.tryParse], in a currency with three
-  /// decimals so that `1.25` in `1.25k` isn't refused for a Dong.
+  /// Read like [Money.tryParse] reads an amount, but the decimals are counted
+  /// after scaling, so `1.25` in `1.25k` isn't refused for a Dong.
   static Money? _amount(String number, String currency, int scale) {
-    if (scale == 1) return Money.tryParse(number, currency);
-    final thousandths = Money.tryParse(number, 'KWD')?.minorUnits;
-    if (thousandths == null) return null;
-    var factor = scale;
-    for (var i = 0; i < Money.decimalsOf(currency); i++) {
-      factor *= 10;
-    }
-    // The result in minor units is thousandths * factor / 1000, which must be
-    // whole, and must fit.
-    if (thousandths > 0x7fffffffffffffff ~/ factor) return null;
-    final scaled = thousandths * factor;
-    if (scaled % 1000 != 0) return null;
-    return Money(scaled ~/ 1000, currency);
+    final match = RegExp(
+      r'^(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d*))?$',
+    ).firstMatch(Money.normaliseDigits(number));
+    if (match == null) return null;
+    final fraction = match[2] ?? '';
+    // digits / 10^fraction.length is the number; its minor units are that
+    // times scale times 10^decimals, which must come out whole.
+    final scaled =
+        BigInt.parse(match[1]!.replaceAll(',', '') + fraction) *
+        BigInt.from(scale) *
+        BigInt.from(10).pow(Money.decimalsOf(currency));
+    final unit = BigInt.from(10).pow(fraction.length);
+    if (scaled % unit != BigInt.zero) return null;
+    final minor = scaled ~/ unit;
+    return minor.isValidInt && minor > BigInt.zero
+        ? Money(minor.toInt(), currency)
+        : null;
   }
 }
