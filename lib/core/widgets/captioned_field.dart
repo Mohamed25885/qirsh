@@ -19,7 +19,6 @@ class CaptionedField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -30,10 +29,7 @@ class CaptionedField extends StatelessWidget {
             padding: const EdgeInsetsDirectional.only(start: 16, top: 8),
             child: Text(
               errorText!,
-              style: Theme.of(context).textTheme.bodySmall!.copyWith(
-                fontSize: 12,
-                color: scheme.error,
-              ),
+              style: Theme.of(context).inputDecorationTheme.errorStyle,
             ),
           ),
       ],

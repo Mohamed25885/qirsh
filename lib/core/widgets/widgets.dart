@@ -811,11 +811,10 @@ class DisplayCurrencyLine extends ConsumerWidget {
     final below = converted.minorUnits < 0 && whole.minorUnits != 0
         ? ' ${context.tr('belowZero')}'
         : '';
+    final base = style ?? theme.textTheme.bodyMedium!.copyWith(fontSize: 13);
     return Text(
       '≈ $ltrIsolateStart${p.currency} ${ref.digits(p.whole)}$ltrIsolateEnd$below',
-      style: (style ?? theme.textTheme.bodyMedium!.copyWith(fontSize: 13)).copyWith(
-        color: theme.colorScheme.onSurfaceVariant,
-      ),
+      style: base.copyWith(color: theme.colorScheme.onSurfaceVariant),
     );
   }
 }
