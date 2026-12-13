@@ -16,6 +16,13 @@ abstract final class Motion {
   /// A screen opening, a sheet opening.
   static const long = Duration(milliseconds: 300);
 
+  /// A row lifting when a reorder starts.
+  static const lift = Duration(milliseconds: 150);
+
+  /// The other rows making room in a reorder. (Flutter's list fixes this at
+  /// 250 ms and can't be told otherwise, so it is the board's number only.)
+  static const reorderMove = Duration(milliseconds: 200);
+
   /// Bars filling when a screen opens.
   static const fill = Duration(milliseconds: 600);
 
@@ -215,6 +222,9 @@ class CrossFade extends StatelessWidget {
   );
 }
 
+/// How long ReorderableListView's drag animation runs (fixed by Flutter).
+const _dragClock = Duration(milliseconds: 250);
+
 /// Lifts a row being dragged in a ReorderableListView: 1.02 scale and a
 /// primary outline, no shadow. Pass as `proxyDecorator`.
 Widget liftRow(
@@ -236,10 +246,17 @@ Widget liftRow(
   );
   if (Motion.off(context)) return lifted;
   return ScaleTransition(
-    scale: Tween<double>(
-      begin: 1,
-      end: 1.02,
-    ).animate(CurvedAnimation(parent: animation, curve: Motion.standard)),
+    scale: Tween<double>(begin: 1, end: 1.02).animate(
+      CurvedAnimation(
+        parent: animation,
+        // The list's drag clock runs [_dragClock]; the lift is its first part.
+        curve: Interval(
+          0,
+          Motion.lift.inMilliseconds / _dragClock.inMilliseconds,
+          curve: Motion.standard,
+        ),
+      ),
+    ),
     child: lifted,
   );
 }

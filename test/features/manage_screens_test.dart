@@ -2,6 +2,7 @@ import 'package:drift/drift.dart' show InsertMode, Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:qirsh/core/motion/motion.dart';
 import 'package:qirsh/core/theme.dart';
 import 'package:qirsh/core/widgets/colour_swatch_picker.dart';
 import 'package:qirsh/core/widgets/icon_picker.dart';
@@ -105,6 +106,50 @@ void main() {
         tagIds: tags,
       );
 
+  /// Long-presses the first handle and checks the lifted row: 1.02, a primary
+  /// outline, no shadow, reached within [Motion.lift].
+  Future<void> expectLiftedRow(WidgetTester tester) async {
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.byIcon(Icons.drag_handle).first),
+    );
+    await tester.pump(const Duration(milliseconds: 600));
+    await gesture.moveBy(const Offset(0, 20));
+    // The first frame starts the lift's clock; the next one runs it.
+    await tester.pump();
+    // The lift takes 150 ms (the drag's clock runs 250).
+    await tester.pump(Motion.lift + const Duration(milliseconds: 10));
+    final lifted = find.byWidgetPredicate(
+      (w) =>
+          w is DecoratedBox &&
+          w.position == DecorationPosition.foreground &&
+          (w.decoration as BoxDecoration).border != null,
+    );
+    expect(lifted, findsOneWidget);
+    final border =
+        (tester.widget<DecoratedBox>(lifted).decoration as BoxDecoration)
+            .border!;
+    expect(
+      (border as Border).top.color,
+      Theme.of(tester.element(lifted)).colorScheme.primary,
+    );
+    // Some ScaleTransition above the row (the sheet's own, say) may sit at
+    // 1; the lifted row's is at 1.02.
+    final scales = tester
+        .widgetList<ScaleTransition>(
+          find.ancestor(of: lifted, matching: find.byType(ScaleTransition)),
+        )
+        .map((t) => t.scale.value);
+    expect(scales, contains(closeTo(1.02, 0.001)));
+    // No elevation: the lifted row casts no shadow.
+    expect(
+      find.ancestor(of: lifted, matching: find.byType(PhysicalModel)),
+      findsNothing,
+    );
+    await gesture.up();
+    await drain(tester);
+    expect(lifted, findsNothing);
+  }
+
   group('Categories', () {
     testWidgets('lists every Category, built-in ones too, with its look', (
       tester,
@@ -149,44 +194,7 @@ void main() {
       (tester) async {
         await start(tester);
         await openFromSettings(tester, 'openCategories');
-        final gesture = await tester.startGesture(
-          tester.getCenter(find.byIcon(Icons.drag_handle).first),
-        );
-        await tester.pump(const Duration(milliseconds: 600));
-        await gesture.moveBy(const Offset(0, 20));
-        // The first frame starts the lift's clock; the next one runs it.
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 300));
-        final lifted = find.byWidgetPredicate(
-          (w) =>
-              w is DecoratedBox &&
-              w.position == DecorationPosition.foreground &&
-              (w.decoration as BoxDecoration).border != null,
-        );
-        expect(lifted, findsOneWidget);
-        final border =
-            (tester.widget<DecoratedBox>(lifted).decoration as BoxDecoration)
-                .border!;
-        expect(
-          (border as Border).top.color,
-          Theme.of(tester.element(lifted)).colorScheme.primary,
-        );
-        // Some ScaleTransition above the row (the sheet's own, say) may sit at
-        // 1; the lifted row's is at 1.02.
-        final scales = tester
-            .widgetList<ScaleTransition>(
-              find.ancestor(of: lifted, matching: find.byType(ScaleTransition)),
-            )
-            .map((t) => t.scale.value);
-        expect(scales, contains(closeTo(1.02, 0.001)));
-        // No elevation: the lifted row casts no shadow.
-        expect(
-          find.ancestor(of: lifted, matching: find.byType(PhysicalModel)),
-          findsNothing,
-        );
-        await gesture.up();
-        await drain(tester);
-        expect(lifted, findsNothing);
+        await expectLiftedRow(tester);
       },
     );
 
@@ -420,6 +428,14 @@ void main() {
       expect(find.byIcon(Icons.drag_handle), findsNWidgets(2));
       expect(find.byKey(const Key('addTag')), findsOneWidget);
       expect(find.byKey(const Key('mergeTags')), findsNothing);
+    });
+
+    testWidgets('a lifted Tag scales to 1.02 with a primary outline', (
+      tester,
+    ) async {
+      await start(tester, seed: seedTags);
+      await openFromSettings(tester, 'openTags');
+      await expectLiftedRow(tester);
     });
 
     testWidgets('dragging a handle reorders the Tags', (tester) async {

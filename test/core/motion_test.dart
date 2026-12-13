@@ -67,6 +67,8 @@ void main() {
       expect(Motion.medium.inMilliseconds, 250);
       expect(Motion.long.inMilliseconds, 300);
       expect(Motion.fill.inMilliseconds, 600);
+      expect(Motion.lift.inMilliseconds, 150);
+      expect(Motion.reorderMove.inMilliseconds, 200);
       expect(Motion.off(ctx), isTrue);
       expect(Motion.duration(ctx, Motion.long), Duration.zero);
       expect(Motion.sheet(ctx), AnimationStyle.noAnimation);
