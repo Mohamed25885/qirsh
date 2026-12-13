@@ -112,4 +112,20 @@ void main() {
     expect(() => repo().update(id, coverage: stay), throwsArgumentError);
     expect(() => repo().update(id, clearCoverage: true), throwsArgumentError);
   });
+
+  test('a bad stored Coverage reads as none instead of throwing', () async {
+    final id = await repo().logExpense(
+      accountId: wallet,
+      amount: egp(500),
+      categoryId: food,
+      paidDate: paid,
+      coverage: stay,
+    );
+    // An end before the start, as a bad sync or hand edit could leave it.
+    final db = c.read(databaseProvider);
+    await db.customStatement(
+      "UPDATE entries SET coverage_end = '2026-12-01' WHERE id = '$id'",
+    );
+    expect((await only()).coverage, isNull);
+  });
 }

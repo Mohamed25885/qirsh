@@ -1,4 +1,5 @@
 import 'package:drift/drift.dart';
+import 'package:flutter/foundation.dart' show debugPrint;
 
 import 'package:uuid/uuid.dart';
 
@@ -655,12 +656,18 @@ class EntriesRepository {
         ];
       });
 
+  /// A bad stored row reads as no Coverage and is logged, rather than
+  /// taking the whole list down.
   static Coverage? _storedCoverage(Entry e) {
     final start = e.coverageStart, end = e.coverageEnd;
     final unit = e.coverageUnit;
-    return start == null || end == null || unit == null
-        ? null
-        : Coverage(CalendarDay.parse(start), CalendarDay.parse(end), unit);
+    if (start == null || end == null || unit == null) return null;
+    try {
+      return Coverage(CalendarDay.parse(start), CalendarDay.parse(end), unit);
+    } on Object catch (error) {
+      debugPrint('Entry ${e.id} has a bad Coverage ($start, $end): $error');
+      return null;
+    }
   }
 
   static DayRate? _storedRate(Entry e) {
