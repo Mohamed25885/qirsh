@@ -17,16 +17,23 @@ class SectionCaption extends StatelessWidget {
   final String text;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsetsDirectional.fromSTEB(4, 24, 4, 8),
-    child: Text(
-      text.toUpperCase(),
-      style: Theme.of(context).textTheme.labelSmall!.copyWith(
-        color: Theme.of(context).colorScheme.onSurfaceVariant,
-        letterSpacing: 1.2,
+  Widget build(BuildContext context) {
+    // Arabic has no capitals, and spaced-out letters break its joins: it is
+    // set semi-bold instead.
+    final arabic = Localizations.localeOf(context).languageCode == 'ar';
+    return Padding(
+      padding: const EdgeInsetsDirectional.fromSTEB(4, 24, 4, 8),
+      child: Text(
+        text.toUpperCase(),
+        style: Theme.of(context).textTheme.labelSmall!.copyWith(
+          fontSize: 11,
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+          letterSpacing: arabic ? 0 : 1.3,
+          fontWeight: arabic ? FontWeight.w600 : FontWeight.w500,
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// A Category's round, softly coloured icon. A null [category] is one the
@@ -170,12 +177,13 @@ class _QuickEntryBarState extends State<QuickEntryBar> {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     final none = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(28),
+      borderRadius: BorderRadius.circular(24),
       borderSide: BorderSide.none,
     );
     return Padding(
-      padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 16, 12),
+      padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 16, 10),
       child: Row(
         children: [
           Expanded(
@@ -189,17 +197,25 @@ class _QuickEntryBarState extends State<QuickEntryBar> {
               onEditingComplete: () => _submit(_text.text),
               decoration: InputDecoration(
                 hintText: context.tr('quickEntryHint'),
+                hintStyle: TextStyle(color: scheme.onSurfaceVariant),
                 filled: true,
-                fillColor: Theme.of(context).colorScheme.surfaceContainerHigh,
+                fillColor: scheme.surfaceContainer,
                 border: none,
                 enabledBorder: none,
                 focusedBorder: none,
-                contentPadding: const EdgeInsetsDirectional.only(start: 20),
+                isDense: true,
+                contentPadding: const EdgeInsetsDirectional.fromSTEB(
+                  16,
+                  14,
+                  6,
+                  14,
+                ),
                 // Opens the keyboard, whose own microphone dictates.
                 suffixIcon: IconButton(
                   tooltip: context.tr('dictate'),
                   onPressed: _focus.requestFocus,
-                  icon: const Icon(Icons.mic_none),
+                  color: scheme.onSurfaceVariant,
+                  icon: const Icon(Icons.mic_none, size: 20),
                 ),
               ),
             ),
@@ -208,7 +224,8 @@ class _QuickEntryBarState extends State<QuickEntryBar> {
           IconButton.filled(
             tooltip: context.tr('logExpense'),
             onPressed: widget.onAdd,
-            iconSize: 28,
+            style: IconButton.styleFrom(fixedSize: const Size.square(48)),
+            iconSize: 24,
             icon: const Icon(Icons.add),
           ),
         ],
@@ -236,34 +253,105 @@ class FloatingNavBar extends StatelessWidget {
 
   static const _icons = {
     NavTab.home: Icons.home_outlined,
-    NavTab.entries: Icons.receipt_long_outlined,
-    NavTab.reports: Icons.insights_outlined,
+    NavTab.entries: Icons.format_list_bulleted,
+    NavTab.reports: Icons.bar_chart,
     NavTab.accounts: Icons.account_balance_wallet_outlined,
   };
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(40, 0, 40, 12),
-    child: Material(
-      color: Theme.of(context).colorScheme.surfaceContainerHighest,
-      elevation: 6,
-      shape: const StadiumBorder(),
-      child: Padding(
-        padding: const EdgeInsets.all(6),
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    // A flat pill with a hairline border: no shadow, as the design canvas.
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      child: Container(
+        padding: const EdgeInsets.all(4),
+        decoration: ShapeDecoration(
+          color: scheme.surfaceContainer,
+          shape: StadiumBorder(side: BorderSide(color: scheme.outlineVariant)),
+        ),
         child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceAround,
           children: [
             for (final tab in tabs)
-              (tab == selected ? IconButton.filledTonal : IconButton.new)(
-                tooltip: context.tr('nav.${tab.name}'),
-                onPressed: () => onSelected(tab),
-                icon: Icon(_icons[tab]),
+              Expanded(
+                child: _NavItem(
+                  icon: _icons[tab]!,
+                  label: context.tr('nav.${tab.name}'),
+                  selected: tab == selected,
+                  onTap: () => onSelected(tab),
+                ),
               ),
           ],
         ),
       ),
-    ),
-  );
+    );
+  }
+}
+
+class _NavItem extends StatelessWidget {
+  const _NavItem({
+    required this.icon,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final colour = selected ? scheme.onSurface : scheme.onSurfaceVariant;
+    // A tooltip as Material's NavigationBar has; it names the item, so the
+    // visible label is kept out of semantics and read once.
+    return Tooltip(
+      message: label,
+      child: Semantics(
+        selected: selected,
+        button: true,
+        child: Material(
+          color: selected ? scheme.secondaryContainer : Colors.transparent,
+          shape: const StadiumBorder(),
+          child: InkWell(
+            customBorder: const StadiumBorder(),
+            onTap: onTap,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 52),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(icon, size: 20, color: colour),
+                    const SizedBox(height: 2),
+                    ExcludeSemantics(
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.labelSmall!.copyWith(
+                          fontSize: 11,
+                          color: colour,
+                          fontWeight: selected
+                              ? FontWeight.w600
+                              : FontWeight.w400,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// "3 Pending · Review": a full-width navy card leading to the Inbox.
@@ -275,7 +363,10 @@ class InboxBanner extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    const onNavy = QirshColours.textOnDark;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final onNavy = dark ? QirshColours.textOnDark : Colors.white;
+    final strong = Theme.of(context).textTheme.bodyLarge!
+        .copyWith(fontSize: 15, fontWeight: FontWeight.w600, color: onNavy);
     return Material(
       color: QirshColours.navy06,
       borderRadius: BorderRadius.circular(28),
@@ -283,20 +374,25 @@ class InboxBanner extends ConsumerWidget {
         borderRadius: BorderRadius.circular(28),
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
           child: Row(
             children: [
-              const Icon(Icons.inbox_outlined, color: onNavy),
-              const SizedBox(width: 16),
+              Icon(Icons.inbox_outlined, size: 20, color: onNavy),
+              const SizedBox(width: 12),
               Expanded(
                 child: Text(
                   context.tr('pendingCount', args: [ref.digits('$pending')]),
-                  style: Theme.of(context).textTheme.titleMedium!
-                      .copyWith(color: onNavy),
+                  style: strong,
                 ),
               ),
-              Text(context.tr('review'), style: const TextStyle(color: onNavy)),
-              const Icon(Icons.chevron_right, color: onNavy),
+              const SizedBox(width: 8),
+              // Light blue on dark; on light the navy card keeps white.
+              Text(
+                context.tr('review'),
+                style: strong.copyWith(
+                  color: dark ? QirshColours.lightBlue : Colors.white,
+                ),
+              ),
             ],
           ),
         ),
@@ -508,13 +604,15 @@ class _CategoryCell extends StatelessWidget {
                     )
                   : _CategoryIcon(category, radius: 22),
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: 6),
             Text(
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.labelSmall,
+              style: Theme.of(context).textTheme.bodySmall!.copyWith(
+                fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+              ),
             ),
           ],
         ),

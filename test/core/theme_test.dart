@@ -108,6 +108,36 @@ void main() {
     }
   });
 
+  test('buttons, segments and app bar titles keep IBM Plex Sans', () {
+    // A theme text style without a family replaces the inherited one, and
+    // the button would fall back to the platform font.
+    for (final theme in [dark, light]) {
+      final styles = {
+        'filled': theme.filledButtonTheme.style!.textStyle!.resolve({}),
+        'outlined': theme.outlinedButtonTheme.style!.textStyle!.resolve({}),
+        'text': theme.textButtonTheme.style!.textStyle!.resolve({}),
+        'segmented': theme.segmentedButtonTheme.style!.textStyle!.resolve({}),
+        'appBar': theme.appBarTheme.titleTextStyle,
+      };
+      for (final MapEntry(key: name, value: style) in styles.entries) {
+        expect(style!.fontFamily, 'IBM Plex Sans', reason: name);
+        expect(style.fontFamilyFallback, [
+          'IBM Plex Sans Arabic',
+        ], reason: name);
+      }
+    }
+  });
+
+  test('green money text meets WCAG AA on the surfaces, in both themes', () {
+    for (final theme in [dark, light]) {
+      final s = theme.colorScheme;
+      for (final surface in [s.surface, s.surfaceContainerLow]) {
+        expect(_contrast(goodNewsText(s), surface), greaterThanOrEqualTo(4.5));
+      }
+    }
+    expect(goodNewsText(light.colorScheme), const Color(0xFF177A17));
+  });
+
   test('text is IBM Plex Sans, falling back to IBM Plex Sans Arabic', () {
     for (final theme in [dark, light]) {
       final body = theme.textTheme.bodyMedium!;

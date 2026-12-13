@@ -22,6 +22,10 @@ abstract final class QirshColours {
   static const green = Color(0xFF1E9E1E);
   static const greenTint = Color(0xFFD2ECD2);
 
+  /// Green text on light surfaces: #1E9E1E is only about 3.3:1 there, this
+  /// is 5.4:1. Fills keep [green].
+  static const greenDark = Color(0xFF177A17);
+
   /// Over a limit or budget, and form errors.
   static const amber = Color(0xFFE0A23B);
 
@@ -68,6 +72,12 @@ const customCategoryStyle = (
   colour: Color(0xFF5B8DEF),
 );
 
+/// The colour of good-news text (Income, Refunds, saved): green, darker on
+/// light surfaces so it stays readable.
+Color goodNewsText(ColorScheme scheme) => scheme.brightness == Brightness.light
+    ? QirshColours.greenDark
+    : QirshColours.green;
+
 /// The app theme for [brightness]. Dark is designed first; the ColorScheme
 /// roles are mapped in docs/design/theme.md.
 ThemeData qirshTheme(Brightness brightness) {
@@ -110,19 +120,32 @@ ThemeData qirshTheme(Brightness brightness) {
     // Flat surfaces: elevation doesn't tint them.
     surfaceTint: Colors.transparent,
   );
-  const semiBold = TextStyle(fontWeight: FontWeight.w600);
+  // Theme text styles below replace the inherited style rather than merge
+  // with it, so each names the family, or it would fall back to the
+  // platform font.
+  const plex = TextStyle(
+    fontFamily: 'IBM Plex Sans',
+    fontFamilyFallback: ['IBM Plex Sans Arabic'],
+  );
+  final semiBold = plex.copyWith(fontWeight: FontWeight.w600);
   final fieldShape = OutlineInputBorder(
     borderRadius: BorderRadius.circular(12),
   );
+  final chipLabel = plex.copyWith(fontSize: 14, color: scheme.onSurface);
   return ThemeData(
     colorScheme: scheme,
     scaffoldBackgroundColor: scheme.surface,
     // Plex Sans has no Arabic letters, so they come from Plex Sans Arabic.
-    fontFamily: 'IBM Plex Sans',
-    fontFamilyFallback: const ['IBM Plex Sans Arabic'],
+    fontFamily: plex.fontFamily,
+    fontFamilyFallback: plex.fontFamilyFallback,
     appBarTheme: AppBarTheme(
       backgroundColor: scheme.surface,
       scrolledUnderElevation: 0,
+      titleTextStyle: plex.copyWith(
+        fontSize: 20,
+        fontWeight: FontWeight.w500,
+        color: scheme.onSurface,
+      ),
     ),
     cardTheme: CardThemeData(
       color: scheme.surfaceContainerLow,
@@ -130,8 +153,20 @@ ThemeData qirshTheme(Brightness brightness) {
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
     ),
+    dividerTheme: DividerThemeData(color: scheme.outlineVariant, space: 1),
+    // Outlined in navy-02; a selected chip is filled, with no border.
     chipTheme: ChipThemeData(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      side: WidgetStateBorderSide.resolveWith(
+        (states) => states.contains(WidgetState.selected)
+            ? BorderSide(color: scheme.secondaryContainer)
+            : BorderSide(color: scheme.outline),
+      ),
+      backgroundColor: Colors.transparent,
+      selectedColor: scheme.secondaryContainer,
+      labelStyle: chipLabel,
+      secondaryLabelStyle: chipLabel.copyWith(fontWeight: FontWeight.w600),
+      iconTheme: IconThemeData(color: scheme.onSurface, size: 18),
     ),
     inputDecorationTheme: InputDecorationTheme(
       border: fieldShape,
@@ -144,11 +179,26 @@ ThemeData qirshTheme(Brightness brightness) {
       style: FilledButton.styleFrom(
         minimumSize: const Size.fromHeight(52),
         shape: const StadiumBorder(),
-        textStyle: semiBold,
+        textStyle: semiBold.copyWith(fontSize: 16),
       ),
     ),
-    segmentedButtonTheme: const SegmentedButtonThemeData(
-      style: ButtonStyle(textStyle: WidgetStatePropertyAll(semiBold)),
+    // The "ghost" pill: a second action beside the primary one.
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size.fromHeight(52),
+        shape: const StadiumBorder(),
+        side: BorderSide(color: scheme.outline),
+        textStyle: semiBold.copyWith(fontSize: 16),
+      ),
+    ),
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(textStyle: semiBold.copyWith(fontSize: 14)),
+    ),
+    segmentedButtonTheme: SegmentedButtonThemeData(
+      style: ButtonStyle(
+        textStyle: WidgetStatePropertyAll(semiBold.copyWith(fontSize: 14)),
+        side: WidgetStatePropertyAll(BorderSide(color: scheme.outline)),
+      ),
     ),
   );
 }

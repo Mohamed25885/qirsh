@@ -57,6 +57,7 @@ class _App extends ConsumerWidget {
           ImportListener(child: child ?? const SizedBox.shrink()),
       theme: qirshTheme(Brightness.light),
       darkTheme: qirshTheme(Brightness.dark),
+      debugShowCheckedModeBanner: false,
       home: switch (settings) {
         AsyncData(value: null) => const OnboardingScreen(),
         AsyncData() => const MainShell(),
