@@ -257,7 +257,6 @@ void main() {
           tester,
           StatefulBuilder(
             builder: (context, setState) => ToggleRow(
-              icon: Icons.place_outlined,
               title: 'Location-Based Currency',
               value: on,
               onChanged: (v) => setState(() => on = v),
