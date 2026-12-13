@@ -122,7 +122,7 @@ void main() {
     }
     await tester.tap(find.text('Done'));
     await settle(tester);
-    expect(find.text('trip, work'), findsOneWidget);
+    expect(find.text('work, trip'), findsOneWidget);
 
     await tester.tap(find.text('Save'));
     await settle(tester);
