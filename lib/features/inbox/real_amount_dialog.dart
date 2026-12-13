@@ -2,13 +2,14 @@ import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/format_money.dart';
+import '../../core/motion/motion.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../domain/money.dart';
 
 /// Asks for the real amount of an estimated Pending Entry, filled with the
 /// estimate (ADR 0023). Null when cancelled.
 Future<Money?> askRealAmount(BuildContext context, Money estimate) =>
-    showDialog<Money>(
+    showMotionDialog<Money>(
       context: context,
       builder: (_) => _RealAmountDialog(estimate),
     );

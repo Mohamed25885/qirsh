@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/digits.dart';
 import '../../core/format_money.dart';
+import '../../core/motion/motion.dart';
 import '../../core/widgets/money_text.dart';
 import '../../core/widgets/rows.dart';
 import '../../domain/money.dart';
@@ -14,7 +15,7 @@ Future<Rate?> showRateDialog(
   BuildContext context, {
   required String currency,
   required String home,
-}) => showDialog<Rate>(
+}) => showMotionDialog<Rate>(
   context: context,
   builder: (_) => RateDialog(currency: currency, home: home),
 );

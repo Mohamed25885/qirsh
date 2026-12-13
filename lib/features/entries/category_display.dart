@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/motion/motion.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/database.dart';
@@ -71,7 +72,7 @@ CategoryChoice categoryChoice(BuildContext context, Category c) =>
 /// Asks for one name in a dialog, and returns it (trimmed), or null when
 /// cancelled or left empty.
 Future<String?> askName(BuildContext context, String title) =>
-    showDialog<String>(
+    showMotionDialog<String>(
       context: context,
       builder: (_) => _NameDialog(title: title),
     );

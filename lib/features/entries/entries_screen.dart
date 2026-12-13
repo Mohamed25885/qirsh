@@ -2,6 +2,8 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/motion/motion.dart';
+import '../../core/motion/page_route.dart';
 import '../../core/widgets/money_text.dart';
 import '../../core/widgets/segmented_control.dart';
 import '../../core/widgets/widgets.dart';
@@ -69,7 +71,7 @@ class EntriesScreen extends ConsumerWidget {
             tooltip: context.tr('recentlyDeleted'),
             icon: const Icon(Icons.history),
             onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
+              MotionPageRoute<void>(
                 builder: (_) => const RecentlyDeletedScreen(),
               ),
             ),
@@ -203,7 +205,7 @@ class EntriesScreen extends ConsumerWidget {
           SliverEntriesFeed(
             items: shown,
             onTap: (e) => Navigator.of(context).push(
-              MaterialPageRoute<void>(
+              MotionPageRoute<void>(
                 builder: (_) => EditEntryScreen(entry: e),
               ),
             ),
@@ -295,7 +297,7 @@ class _FilterChip<T> extends StatelessWidget {
       showCheckmark: false,
       onSelected: (_) async {
         // A wrapper tells "All" (null) from a sheet closed without a pick.
-        final picked = await showModalBottomSheet<_Pick<T>>(
+        final picked = await showMotionSheet<_Pick<T>>(
           context: context,
           isScrollControlled: true,
           builder: (context) => SafeArea(

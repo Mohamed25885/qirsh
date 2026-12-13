@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/digits.dart';
 import '../../core/format_day.dart';
 import '../../core/format_money.dart';
+import '../../core/motion/page_route.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/accounts_repository.dart';
 import '../../data/providers.dart';
@@ -144,7 +145,7 @@ class _Row extends ConsumerWidget {
                       // saving (ADR 0016). Saving it is what clears the Due
                       // Day Reminder.
                       onPressed: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
+                        MotionPageRoute<void>(
                           builder: (_) => AddEntryScreen(
                             account: card.account,
                             payCard: card,

@@ -1,0 +1,245 @@
+import 'package:animations/animations.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// The motion layer (docs/design/theme.md, "Motion"; canvas board
+/// CompMotion): the durations and curves, and the one switch that turns it
+/// all off. Every animation in the app gets its duration from [duration] (or
+/// asks [off]), so the system's Reduce motion (`disableAnimations`) stops them
+/// all at once.
+abstract final class Motion {
+  /// A choice, a dialog, a sheet closing, tab content.
+  static const short = Duration(milliseconds: 200);
+
+  /// The nav pill, a new Entry dropping in, a deleted row leaving.
+  static const medium = Duration(milliseconds: 250);
+
+  /// A screen opening, a sheet opening.
+  static const long = Duration(milliseconds: 300);
+
+  /// Bars filling when a screen opens.
+  static const fill = Duration(milliseconds: 600);
+
+  /// How long a new Entry's row glows before it settles.
+  static const glow = Duration(milliseconds: 1200);
+
+  /// Things arriving: a new Entry, a dialog, bars filling.
+  static const Curve emphasizedDecelerate = Easing.emphasizedDecelerate;
+
+  /// Screens and sheets.
+  static const Curve emphasized = Curves.easeInOutCubicEmphasized;
+
+  /// Things moving between places: the pill, a fold, a cross-fade.
+  static const Curve standard = Easing.standard;
+
+  /// Things leaving: a deleted row.
+  static const Curve accelerate = Easing.standardAccelerate;
+
+  /// The distance a screen slides in, from the end.
+  static const double shift = 24;
+
+  /// True when the system asks for no animation. The one place that decides.
+  static bool off(BuildContext context) =>
+      MediaQuery.disableAnimationsOf(context);
+
+  /// [d], or zero when animation is off.
+  static Duration duration(BuildContext context, Duration d) =>
+      off(context) ? Duration.zero : d;
+
+  /// The sheet transition: [long] in, [short] out, the scrim fading with it.
+  static AnimationStyle sheet(BuildContext context) => off(context)
+      ? AnimationStyle.noAnimation
+      : const AnimationStyle(
+          duration: long,
+          reverseDuration: short,
+          curve: emphasizedDecelerate,
+          reverseCurve: accelerate,
+        );
+
+  /// Passes [child] through, or [wrap]s it when animation is on, so a motion
+  /// never leaves a transform behind under Reduce motion.
+  static Widget when(
+    BuildContext context,
+    Widget child,
+    Widget Function(Widget child) wrap,
+  ) => off(context) ? child : wrap(child);
+}
+
+/// Opens a bottom sheet with the motion layer's transition.
+Future<T?> showMotionSheet<T>({
+  required BuildContext context,
+  required WidgetBuilder builder,
+  bool isScrollControlled = false,
+  bool showDragHandle = false,
+  Color? backgroundColor,
+  ShapeBorder? shape,
+}) => showModalBottomSheet<T>(
+  context: context,
+  builder: builder,
+  isScrollControlled: isScrollControlled,
+  showDragHandle: showDragHandle,
+  backgroundColor: backgroundColor,
+  shape: shape,
+  sheetAnimationStyle: Motion.sheet(context),
+);
+
+/// Opens a dialog that fades in from 94% scale in 200 ms.
+Future<T?> showMotionDialog<T>({
+  required BuildContext context,
+  required WidgetBuilder builder,
+  bool barrierDismissible = true,
+}) {
+  final off = Motion.off(context);
+  return showGeneralDialog<T>(
+    context: context,
+    barrierDismissible: barrierDismissible,
+    barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+    barrierColor: Colors.black54,
+    transitionDuration: off ? Duration.zero : Motion.short,
+    pageBuilder: (context, _, _) => SafeArea(child: Builder(builder: builder)),
+    transitionBuilder: (context, animation, _, child) {
+      if (off) return child;
+      final curved = CurvedAnimation(
+        parent: animation,
+        curve: Motion.emphasizedDecelerate,
+        reverseCurve: Motion.accelerate,
+      );
+      return FadeTransition(
+        opacity: curved,
+        child: ScaleTransition(
+          scale: Tween<double>(begin: 0.94, end: 1).animate(curved),
+          child: child,
+        ),
+      );
+    },
+  );
+}
+
+/// A section that comes and goes: its height folds (200 ms) instead of
+/// jumping. [show] false leaves nothing behind.
+class Fold extends StatelessWidget {
+  const Fold({super.key, required this.show, required this.child});
+
+  final bool show;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Motion.off(context)
+      // AnimatedSize can't take a zero duration (it re-lays itself out).
+      ? (show ? child : const SizedBox.shrink())
+      : AnimatedSize(
+          duration: Motion.short,
+          curve: Motion.standard,
+          alignment: AlignmentDirectional.topCenter,
+          child: show ? child : const SizedBox(width: double.infinity),
+        );
+}
+
+/// A fill that slides to the [index]th of [count] equal slots (the nav pill,
+/// a segmented control). Put it under the labels, in a Stack that is as big
+/// as the row. A negative [index] shows nothing.
+class SlidingFill extends StatelessWidget {
+  const SlidingFill({
+    super.key,
+    required this.index,
+    required this.count,
+    required this.duration,
+    required this.decoration,
+  });
+
+  final int index;
+  final int count;
+  final Duration duration;
+  final Decoration decoration;
+
+  @override
+  Widget build(BuildContext context) {
+    if (index < 0 || count < 1) return const SizedBox.shrink();
+    // -1 is the start edge and 1 the end edge, so RTL mirrors by itself.
+    final x = count == 1 ? 0.0 : -1 + 2 * index / (count - 1);
+    return AnimatedAlign(
+      duration: Motion.duration(context, duration),
+      curve: Motion.standard,
+      alignment: AlignmentDirectional(x, 0),
+      child: FractionallySizedBox(
+        widthFactor: 1 / count,
+        heightFactor: 1,
+        child: DecoratedBox(decoration: decoration),
+      ),
+    );
+  }
+}
+
+/// Tab content: the old content fades out, then the new fades in (200 ms),
+/// so totals never blend. [id] changes with the tab.
+class FadeThroughSwitcher extends StatelessWidget {
+  const FadeThroughSwitcher({super.key, required this.id, required this.child});
+
+  final Object id;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final keyed = KeyedSubtree(key: ValueKey(id), child: child);
+    if (Motion.off(context)) return keyed;
+    return PageTransitionSwitcher(
+      duration: Motion.short,
+      transitionBuilder: (child, animation, secondary) => FadeThroughTransition(
+        animation: animation,
+        secondaryAnimation: secondary,
+        fillColor: Colors.transparent,
+        child: child,
+      ),
+      child: keyed,
+    );
+  }
+}
+
+/// A hero number that cross-fades when it changes. It never counts up.
+class CrossFade extends StatelessWidget {
+  const CrossFade({super.key, required this.value, required this.child});
+
+  /// Changes when the number does.
+  final Object value;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => AnimatedSwitcher(
+    duration: Motion.duration(context, Motion.short),
+    switchInCurve: Motion.standard,
+    switchOutCurve: Motion.standard,
+    layoutBuilder: (current, previous) => Stack(
+      alignment: AlignmentDirectional.centerStart,
+      children: [...previous, ?current],
+    ),
+    child: KeyedSubtree(key: ValueKey(value), child: child),
+  );
+}
+
+/// Lifts a row being dragged in a ReorderableListView: 1.02 scale and a
+/// primary outline, no shadow. Pass as `proxyDecorator`.
+Widget liftRow(
+  BuildContext context,
+  Widget child,
+  int index,
+  Animation<double> animation,
+) {
+  final lifted = DecoratedBox(
+    position: DecorationPosition.foreground,
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(12),
+      border: Border.all(
+        color: Theme.of(context).colorScheme.primary,
+        width: 2,
+      ),
+    ),
+    child: child,
+  );
+  if (Motion.off(context)) return lifted;
+  return ScaleTransition(
+    scale: Tween<double>(
+      begin: 1,
+      end: 1.02,
+    ).animate(CurvedAnimation(parent: animation, curve: Motion.standard)),
+    child: lifted,
+  );
+}

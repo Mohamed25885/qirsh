@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/digits.dart';
+import '../../core/motion/motion.dart';
 import '../../core/widgets/confirm_sheet.dart';
 import '../../data/database.dart';
 import '../entries/category_display.dart';
@@ -107,7 +108,7 @@ class _MoveTo extends StatelessWidget {
                     key: const Key('chooseTarget'),
                     label: Text(context.tr('chooseCategory')),
                     onPressed: () async {
-                      final c = await showModalBottomSheet<Category>(
+                      final c = await showMotionSheet<Category>(
                         context: context,
                         isScrollControlled: true,
                         builder: (_) => SafeArea(

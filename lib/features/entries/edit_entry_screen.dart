@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/digits.dart';
 import '../../core/format_day.dart';
 import '../../core/format_money.dart';
+import '../../core/motion/motion.dart';
 import '../../core/save_or_show_error.dart';
 import '../../core/widgets/hero_amount_field.dart';
 import '../../core/widgets/pill_button.dart';
@@ -154,7 +155,7 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
   }
 
   Future<void> _pickTags() async {
-    final picked = await showModalBottomSheet<Set<String>>(
+    final picked = await showMotionSheet<Set<String>>(
       context: context,
       isScrollControlled: true,
       builder: (_) => TagPicker(selected: _tagIds),
@@ -168,7 +169,7 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
   }
 
   Future<void> _typeRate() async {
-    final rate = await showDialog<Rate>(
+    final rate = await showMotionDialog<Rate>(
       context: context,
       builder: (_) => RateDialog(
         currency: _entry.amount.currency,

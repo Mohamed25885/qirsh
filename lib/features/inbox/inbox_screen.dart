@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/motion/page_route.dart';
 import '../../core/save_or_show_error.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/widgets.dart';
@@ -97,7 +98,7 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
                         children: [
                           InkWell(
                             onTap: () => Navigator.of(context).push(
-                              MaterialPageRoute<void>(
+                              MotionPageRoute<void>(
                                 builder: (_) => EditEntryScreen(entry: e),
                               ),
                             ),

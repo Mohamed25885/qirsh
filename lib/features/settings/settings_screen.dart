@@ -6,6 +6,8 @@ import '../../core/app_info.dart';
 import '../../core/device_preferences.dart';
 import '../../core/digits.dart';
 import '../../core/languages.dart';
+import '../../core/motion/motion.dart';
+import '../../core/motion/page_route.dart';
 import '../../core/widgets/confirm_sheet.dart';
 import '../../core/widgets/currency_sheet.dart';
 import '../../core/widgets/radio_option.dart';
@@ -32,7 +34,7 @@ class SettingsScreen extends ConsumerWidget {
 
   void _open(BuildContext context, Widget screen) =>
       Navigator.of(context)
-          .push(MaterialPageRoute<void>(builder: (_) => screen));
+          .push(MotionPageRoute<void>(builder: (_) => screen));
 
   /// Asks for the new currency first, then says what the change does with
   /// that currency named, and saves only on confirm.
@@ -64,7 +66,7 @@ class SettingsScreen extends ConsumerWidget {
     BuildContext context, {
     bool none = false,
     String? exclude,
-  }) => showModalBottomSheet<String>(
+  }) => showMotionSheet<String>(
     context: context,
     isScrollControlled: true,
     builder: (_) => CurrencySheet(allowNone: none, exclude: exclude),
@@ -88,7 +90,7 @@ class SettingsScreen extends ConsumerWidget {
   }
 
   Future<void> _pickLanguage(BuildContext context) =>
-      showModalBottomSheet<void>(
+      showMotionSheet<void>(
         context: context,
         builder: (sheet) => SafeArea(
           child: Padding(

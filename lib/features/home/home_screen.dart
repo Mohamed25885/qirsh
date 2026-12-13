@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/digits.dart';
+import '../../core/motion/page_route.dart';
 import '../../core/widgets/big_money.dart';
 import '../../core/widgets/money_text.dart';
 import '../../core/widgets/widgets.dart';
@@ -45,7 +46,7 @@ class HomeScreen extends ConsumerWidget {
     final rate = display == null ? null : ref.watch(displayRateProvider).value;
     void openInbox() => Navigator.of(
       context,
-    ).push(MaterialPageRoute<void>(builder: (_) => const InboxScreen()));
+    ).push(MotionPageRoute<void>(builder: (_) => const InboxScreen()));
     final wallet = balances.where((b) => b.account.id == walletId).firstOrNull;
     return Scaffold(
       appBar: AppBar(
@@ -55,7 +56,7 @@ class HomeScreen extends ConsumerWidget {
             key: const Key('openRecurring'),
             tooltip: context.tr('recurringRules'),
             onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
+              MotionPageRoute<void>(
                 builder: (_) => const RecurringRulesScreen(),
               ),
             ),
@@ -75,7 +76,7 @@ class HomeScreen extends ConsumerWidget {
             key: const Key('openSettings'),
             tooltip: context.tr('settings'),
             onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => const SettingsScreen()),
+              MotionPageRoute<void>(builder: (_) => const SettingsScreen()),
             ),
             icon: const Icon(Icons.settings_outlined),
           ),
@@ -146,7 +147,7 @@ class HomeScreen extends ConsumerWidget {
               child: QuickEntryBar(
                 onSubmit: (text) => runQuickEntry(context, ref, text),
                 onAdd: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
+                  MotionPageRoute<void>(
                     builder: (_) => AddEntryScreen(account: wallet.account),
                   ),
                 ),

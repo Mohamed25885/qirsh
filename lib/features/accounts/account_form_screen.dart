@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/digits.dart';
 import '../../core/format_money.dart';
+import '../../core/motion/motion.dart';
 import '../../core/save_or_show_error.dart';
 import '../../core/widgets/captioned_field.dart';
 import '../../core/widgets/confirm_sheet.dart';
@@ -79,7 +80,7 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
   }
 
   Future<void> _pickCurrency() async {
-    final picked = await showModalBottomSheet<String>(
+    final picked = await showMotionSheet<String>(
       context: context,
       isScrollControlled: true,
       builder: (_) => const CurrencySheet(),
@@ -131,7 +132,7 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
         ?.firstWhere((b) => b.account.id == account.id)
         .balance;
     if (balance == null || balance.minorUnits != 0) {
-      await showDialog<void>(
+      await showMotionDialog<void>(
         context: context,
         builder: (context) => AlertDialog(
           scrollable: true,
@@ -326,7 +327,7 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
     );
   }
 
-  Future<void> _editCard(DebitCard? card) => showDialog<void>(
+  Future<void> _editCard(DebitCard? card) => showMotionDialog<void>(
     context: context,
     builder: (_) =>
         _DebitCardDialog(bankAccountId: widget.account!.id, card: card),

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../motion/motion.dart';
 import 'pill_button.dart';
 
 /// Asks before wiping or deleting, in a bottom sheet: an amber pill to go
@@ -16,7 +17,7 @@ Future<bool> showConfirmSheet(
   Widget? child,
 }) async {
   final scheme = Theme.of(context).colorScheme;
-  final ok = await showModalBottomSheet<bool>(
+  final ok = await showMotionSheet<bool>(
     context: context,
     isScrollControlled: true,
     backgroundColor: scheme.surfaceContainer,

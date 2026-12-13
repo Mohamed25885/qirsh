@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/digits.dart';
 import '../../core/format_day.dart';
 import '../../core/format_money.dart';
+import '../../core/motion/page_route.dart';
 import '../../core/save_or_show_error.dart';
 import '../../core/widgets/confirm_sheet.dart';
 import '../../core/widgets/pill_button.dart';
@@ -57,7 +58,7 @@ class RecurringRulesScreen extends ConsumerWidget {
                 key: const Key('addRule'),
                 label: context.tr('addRecurringRule'),
                 onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
+                  MotionPageRoute<void>(
                     builder: (_) => const RecurringRuleForm(),
                   ),
                 ),

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/digits.dart';
+import '../../core/motion/page_route.dart';
 import '../../core/widgets/money_text.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/rows.dart';
@@ -69,7 +70,7 @@ class AccountsScreen extends ConsumerWidget {
 
   void _open(BuildContext context, AccountType type) => Navigator.of(context)
       .push(
-        MaterialPageRoute<void>(builder: (_) => AccountFormScreen(type: type)),
+        MotionPageRoute<void>(builder: (_) => AccountFormScreen(type: type)),
       );
 }
 
@@ -147,7 +148,7 @@ class _AccountTile extends ConsumerWidget {
       onTap: isWallet
           ? null
           : () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
+              MotionPageRoute<void>(
                 builder: (_) =>
                     AccountFormScreen(type: account.type, account: account),
               ),

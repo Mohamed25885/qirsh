@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/digits.dart';
+import '../../core/motion/page_route.dart';
 import '../../core/save_or_show_error.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/captioned_field.dart';
@@ -156,7 +157,7 @@ class _EditTagScreenState extends ConsumerState<EditTagScreen> {
                                 .read(entriesQueryProvider.notifier)
                                 .setFilter(EntryFilter(tagId: tag.id));
                             Navigator.of(context).push(
-                              MaterialPageRoute<void>(
+                              MotionPageRoute<void>(
                                 builder: (_) => const EntriesScreen(),
                               ),
                             );

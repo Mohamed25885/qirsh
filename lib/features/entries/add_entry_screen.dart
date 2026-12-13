@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/digits.dart';
 import '../../core/format_day.dart';
+import '../../core/motion/motion.dart';
 import '../../core/save_or_show_error.dart';
 import '../../core/format_money.dart';
 import '../../core/widgets/currency_sheet.dart';
@@ -311,7 +312,7 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
   /// Wallet, which is created on save if this is the first time the currency
   /// is used.
   Future<void> _pickCurrency({required bool received}) async {
-    final code = await showModalBottomSheet<String>(
+    final code = await showMotionSheet<String>(
       context: context,
       isScrollControlled: true,
       builder: (_) => const CurrencySheet(),
@@ -350,7 +351,7 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
 
   Future<void> _pickExpense(String currency) async {
     final categories = ref.read(categoriesProvider).value ?? [];
-    final picked = await showModalBottomSheet<Object>(
+    final picked = await showMotionSheet<Object>(
       context: context,
       isScrollControlled: true,
       builder: (_) =>
@@ -362,7 +363,7 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
   }
 
   Future<void> _pickTags() async {
-    final picked = await showModalBottomSheet<Set<String>>(
+    final picked = await showMotionSheet<Set<String>>(
       context: context,
       isScrollControlled: true,
       builder: (_) => TagPicker(selected: _tagIds),

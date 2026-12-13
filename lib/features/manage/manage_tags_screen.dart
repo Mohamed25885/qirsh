@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/motion/page_route.dart';
 import '../../core/save_or_show_error.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/tag_chip.dart';
@@ -74,7 +75,7 @@ class ManageTagsScreen extends ConsumerWidget {
                   index: i,
                   count: tags.length,
                   onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
+                    MotionPageRoute<void>(
                       builder: (_) => EditTagScreen(tag: t),
                     ),
                   ),
@@ -104,7 +105,7 @@ class ManageTagsScreen extends ConsumerWidget {
                 icon: Icons.add,
                 label: context.tr('addTag'),
                 onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
+                  MotionPageRoute<void>(
                     builder: (_) => const EditTagScreen(),
                   ),
                 ),

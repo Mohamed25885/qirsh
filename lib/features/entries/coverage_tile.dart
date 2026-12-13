@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/digits.dart';
 import '../../core/format_day.dart';
+import '../../core/motion/motion.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/rows.dart';
 import '../../core/widgets/segmented_control.dart';
@@ -40,7 +41,7 @@ class CoverageTile extends ConsumerWidget {
   final ValueChanged<Coverage?> onChanged;
 
   Future<void> _edit(BuildContext context) async {
-    final result = await showModalBottomSheet<({Coverage? coverage})>(
+    final result = await showMotionSheet<({Coverage? coverage})>(
       context: context,
       isScrollControlled: true,
       builder: (_) => CoverageSheet(

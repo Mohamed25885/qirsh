@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/motion/page_route.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../data/providers.dart';
 import '../entries/category_display.dart';
@@ -59,7 +60,7 @@ class ManageCategoriesScreen extends ConsumerWidget {
                   index: i,
                   count: categories.length,
                   onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
+                    MotionPageRoute<void>(
                       builder: (_) => EditCategoryScreen(category: c),
                     ),
                   ),
@@ -101,7 +102,7 @@ class ManageCategoriesScreen extends ConsumerWidget {
                 icon: Icons.add,
                 label: context.tr('addCategory'),
                 onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
+                  MotionPageRoute<void>(
                     builder: (_) => const EditCategoryScreen(),
                   ),
                 ),
