@@ -31,19 +31,21 @@ class RecurringRepository {
   static String occurrenceId(String ruleId, CalendarDay day) =>
       stableId('recurring/$ruleId/$day');
 
-  /// Saves a rule and returns its id. An Expense needs a [categoryId], Income
-  /// has none, and the amount must be above zero, in the Account's currency.
-  Future<String> add({
-    required EntryType kind,
-    required String name,
-    required String accountId,
-    required Money amount,
-    required Recurrence recurrence,
-    required CalendarDay start,
-    String? categoryId,
-    bool estimated = false,
-    int? remindDaysBefore = 1,
-  }) async {
+  /// Saves [draft] (`RecurringRule.draft`) and returns its id. An Expense
+  /// needs a Category, Income has none, and the amount must be above zero, in
+  /// the Account's currency.
+  Future<String> add(RecurringRule draft) async {
+    final RecurringRule(
+      :kind,
+      :name,
+      :accountId,
+      :amount,
+      :recurrence,
+      :start,
+      :categoryId,
+      :estimated,
+      :remindDaysBefore,
+    ) = draft;
     if (kind != EntryType.expense && kind != EntryType.income) {
       throw ArgumentError.value(kind, 'kind');
     }
@@ -129,9 +131,10 @@ class RecurringRepository {
     )..where((r) => r.deleted.not())).get();
     for (final r in rules) {
       final rule = _rule(r);
-      final from = rule.start.daysUntil(today) < 0
+      final oldest = today.plusDays(-catchUp);
+      final from = rule.start > today
           ? today
-          : _later(rule.start, today.plusDays(-catchUp));
+          : (rule.start > oldest ? rule.start : oldest);
       for (final day in rule.recurrence.between(rule.start, from, today)) {
         try {
           if (await _entries.logPendingOccurrence(
@@ -154,7 +157,4 @@ class RecurringRepository {
     }
     return made;
   }
-
-  static CalendarDay _later(CalendarDay a, CalendarDay b) =>
-      a.daysUntil(b) > 0 ? b : a;
 }

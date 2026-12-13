@@ -13,6 +13,7 @@ import '../../domain/calendar_day.dart';
 import '../../domain/entry.dart';
 import '../../domain/money.dart';
 import '../../domain/recurrence.dart';
+import '../../domain/recurring_rule.dart';
 import '../accounts/account_display.dart';
 import '../entries/category_display.dart';
 import '../entries/entries_providers.dart';
@@ -75,15 +76,17 @@ class _RecurringRuleFormState extends ConsumerState<RecurringRuleForm> {
     final today = CalendarDay.of(ref.read(clockProvider)());
     final saved = await saveOrShowError(context, () async {
       await repo.add(
-        kind: _kind,
-        name: _name.text,
-        accountId: _accountId!,
-        amount: Money.tryParse(_amount.text, currency)!,
-        categoryId: _kind == EntryType.expense ? _categoryId : null,
-        recurrence: Recurrence(_unit, parseWholeNumber(_every.text)!),
-        start: CalendarDay.of(_start),
-        estimated: _estimated,
-        remindDaysBefore: _remind,
+        RecurringRule.draft(
+          kind: _kind,
+          name: _name.text,
+          accountId: _accountId!,
+          amount: Money.tryParse(_amount.text, currency)!,
+          categoryId: _kind == EntryType.expense ? _categoryId : null,
+          recurrence: Recurrence(_unit, parseWholeNumber(_every.text)!),
+          start: CalendarDay.of(_start),
+          estimated: _estimated,
+          remindDaysBefore: _remind,
+        ),
       );
       // What is already due appears in the Inbox now, not at the next start.
       await repo.generateDue(today);

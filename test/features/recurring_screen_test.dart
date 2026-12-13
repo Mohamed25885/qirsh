@@ -7,6 +7,7 @@ import 'package:qirsh/domain/calendar_day.dart';
 import 'package:qirsh/domain/entry.dart';
 import 'package:qirsh/domain/money.dart';
 import 'package:qirsh/domain/recurrence.dart';
+import 'package:qirsh/domain/recurring_rule.dart';
 import 'package:qirsh/domain/reminders.dart';
 import 'package:qirsh/features/entries/entries_providers.dart';
 import 'package:qirsh/features/inbox/inbox_providers.dart';
@@ -94,14 +95,16 @@ Future<String> seedRule(
   return c
       .read(recurringRepositoryProvider)
       .add(
-        kind: EntryType.expense,
-        name: name,
-        accountId: AccountsRepository.cashWalletId('EGP'),
-        amount: egp(40000),
-        categoryId: bills,
-        recurrence: const Recurrence(RecurrenceUnit.months),
-        start: CalendarDay(2026, 12, 25),
-        estimated: estimated,
+        RecurringRule.draft(
+          kind: EntryType.expense,
+          name: name,
+          accountId: AccountsRepository.cashWalletId('EGP'),
+          amount: egp(40000),
+          categoryId: bills,
+          recurrence: const Recurrence(RecurrenceUnit.months),
+          start: CalendarDay(2026, 12, 25),
+          estimated: estimated,
+        ),
       );
 }
 

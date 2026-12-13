@@ -6,6 +6,7 @@ import 'package:qirsh/domain/calendar_day.dart';
 import 'package:qirsh/domain/entry.dart';
 import 'package:qirsh/domain/money.dart';
 import 'package:qirsh/domain/recurrence.dart';
+import 'package:qirsh/domain/recurring_rule.dart';
 import 'package:qirsh/domain/reminders.dart';
 import 'package:qirsh/features/entries/entries_providers.dart';
 import 'package:qirsh/features/reminders/reminders_providers.dart';
@@ -93,14 +94,16 @@ void main() {
     final id = await c
         .read(recurringRepositoryProvider)
         .add(
-          kind: EntryType.expense,
-          name: 'Rent',
-          accountId: wallet,
-          amount: egp(5000),
-          categoryId: food,
-          recurrence: const Recurrence(RecurrenceUnit.months),
-          start: CalendarDay(2026, 12, 25),
-          remindDaysBefore: 2,
+          RecurringRule.draft(
+            kind: EntryType.expense,
+            name: 'Rent',
+            accountId: wallet,
+            amount: egp(5000),
+            categoryId: food,
+            recurrence: const Recurrence(RecurrenceUnit.months),
+            start: CalendarDay(2026, 12, 25),
+            remindDaysBefore: 2,
+          ),
         );
     expect(
       ofKind(await synced(), ReminderKind.rule).first.at,

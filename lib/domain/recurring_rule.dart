@@ -18,6 +18,20 @@ final class RecurringRule {
     this.remindDaysBefore,
   });
 
+  /// A rule not saved yet: it has no id until `RecurringRepository.add` gives
+  /// it one. Reminds a day before unless told otherwise.
+  const RecurringRule.draft({
+    required this.kind,
+    required this.name,
+    required this.accountId,
+    required this.amount,
+    required this.recurrence,
+    required this.start,
+    this.categoryId,
+    this.estimated = false,
+    this.remindDaysBefore = 1,
+  }) : id = '';
+
   final String id;
 
   /// [EntryType.expense] or [EntryType.income] (salary).

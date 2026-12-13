@@ -9,6 +9,7 @@ import 'package:qirsh/domain/entry.dart';
 import 'package:qirsh/domain/entry_item.dart';
 import 'package:qirsh/domain/money.dart';
 import 'package:qirsh/domain/recurrence.dart';
+import 'package:qirsh/domain/recurring_rule.dart';
 import 'package:qirsh/features/entries/entries_providers.dart';
 import 'package:qirsh/features/inbox/inbox_providers.dart';
 
@@ -49,14 +50,16 @@ void main() {
     EntryType kind = EntryType.expense,
     int amount = 5000,
   }) => rules().add(
-    kind: kind,
-    name: 'Rent',
-    accountId: wallet,
-    amount: egp(amount),
-    categoryId: kind == EntryType.expense ? bills : null,
-    recurrence: const Recurrence(RecurrenceUnit.months),
-    start: start,
-    estimated: estimated,
+    RecurringRule.draft(
+      kind: kind,
+      name: 'Rent',
+      accountId: wallet,
+      amount: egp(amount),
+      categoryId: kind == EntryType.expense ? bills : null,
+      recurrence: const Recurrence(RecurrenceUnit.months),
+      start: start,
+      estimated: estimated,
+    ),
   );
 
   test(
@@ -97,13 +100,15 @@ void main() {
 
   test('after weeks closed, every missed occurrence appears once', () async {
     await rules().add(
-      kind: EntryType.expense,
-      name: 'Gym',
-      accountId: wallet,
-      amount: egp(300),
-      categoryId: bills,
-      recurrence: const Recurrence(RecurrenceUnit.weeks),
-      start: d(2026, 11, 2),
+      RecurringRule.draft(
+        kind: EntryType.expense,
+        name: 'Gym',
+        accountId: wallet,
+        amount: egp(300),
+        categoryId: bills,
+        recurrence: const Recurrence(RecurrenceUnit.weeks),
+        start: d(2026, 11, 2),
+      ),
     );
     await rules().generateDue(d(2026, 11, 3));
     expect(await pending(), hasLength(1));
@@ -191,13 +196,15 @@ void main() {
           .read(accountsRepositoryProvider)
           .createBankAccount(name: 'Bank', currency: 'EGP');
       await rules().add(
-        kind: EntryType.expense,
-        name: 'Phone',
-        accountId: bank,
-        amount: egp(900),
-        categoryId: bills,
-        recurrence: const Recurrence(RecurrenceUnit.months),
-        start: d(2026, 12, 1),
+        RecurringRule.draft(
+          kind: EntryType.expense,
+          name: 'Phone',
+          accountId: bank,
+          amount: egp(900),
+          categoryId: bills,
+          recurrence: const Recurrence(RecurrenceUnit.months),
+          start: d(2026, 12, 1),
+        ),
       );
       await monthly(d(2026, 12, 1));
       await c.read(accountsRepositoryProvider).delete(bank);
@@ -207,23 +214,27 @@ void main() {
 
   test('a rule is checked before it is saved', () async {
     Future<String> add({int amount = 100}) => rules().add(
-      kind: EntryType.expense,
-      name: 'x',
-      accountId: wallet,
-      amount: egp(amount),
-      categoryId: bills,
-      recurrence: Recurrence(RecurrenceUnit.days),
-      start: d(2026, 12, 1),
+      RecurringRule.draft(
+        kind: EntryType.expense,
+        name: 'x',
+        accountId: wallet,
+        amount: egp(amount),
+        categoryId: bills,
+        recurrence: Recurrence(RecurrenceUnit.days),
+        start: d(2026, 12, 1),
+      ),
     );
     await expectLater(add(amount: 0), throwsArgumentError);
     await expectLater(
       rules().add(
-        kind: EntryType.expense,
-        name: 'x',
-        accountId: wallet,
-        amount: egp(100),
-        recurrence: const Recurrence(RecurrenceUnit.days),
-        start: d(2026, 12, 1),
+        RecurringRule.draft(
+          kind: EntryType.expense,
+          name: 'x',
+          accountId: wallet,
+          amount: egp(100),
+          recurrence: const Recurrence(RecurrenceUnit.days),
+          start: d(2026, 12, 1),
+        ),
       ),
       throwsArgumentError,
     );
