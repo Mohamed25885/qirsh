@@ -73,13 +73,11 @@ class ToggleRow extends StatelessWidget {
     required this.title,
     required this.value,
     required this.onChanged,
-    this.icon,
   });
 
   final String title;
   final bool value;
   final ValueChanged<bool>? onChanged;
-  final IconData? icon;
 
   @override
   Widget build(BuildContext context) {
@@ -91,7 +89,6 @@ class ToggleRow extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           child: Row(
             children: [
-              ..._leading(theme, icon),
               Expanded(child: Text(title, style: theme.textTheme.bodyLarge)),
               const SizedBox(width: 12),
               Switch(value: value, onChanged: onChanged),
