@@ -174,10 +174,25 @@ The real annual cost of an Installment Plan, shown alongside a flat-rate quote.
 _Arabic_: التكلفة الحقيقية
 
 **Category**:
-What an Expense was for. Each Expense has exactly one. The built-in ones are named by the translations; the user can add their own, which have a name of their own (ADR 0018).
+What an Expense was for. Each Expense has exactly one. The built-in ones are named by the translations until the user renames them; the user can add their own, which have a name of their own. Every Category, built-in ones too, can be renamed, recoloured, given another icon, reordered and deleted, and keeps its id (ADR 0018). The order is the order of the grid on Add Expense.
 
 **Tag**:
-A free label for context that cuts across Categories, such as `work` or `reimbursable`. An Entry can have any number. The same name is always the same Tag, whichever phone added it (ADR 0018).
+A free label for context that cuts across Categories, such as `work` or `reimbursable`. An Entry can have any number. A Tag has a name and a colour, never an icon, and can be renamed, recoloured, reordered and deleted. Deleting one takes it off its Entries, which stay. Two phones that each add the same name get two Tags until the user merges them (ADR 0018).
+
+**Merge Tags**:
+Moving every Entry of one Tag onto another with the same name and deleting the first, offered by a banner on the Tags screen. Not the same as **Merge** of two phones' data (ADR 0018).
+
+**Colour swatch**:
+One of the 12 soft colours a Category or Tag can have: blues, teals, greens and ambers, never red or pink. The colour is stored on the record and synced.
+
+**Category icon**:
+One of a fixed set of 24 icons a Category can have, stored by its key. Tags have no icon.
+
+**Sort order**:
+The place of a Category or Tag in the user's own order, set by dragging. It is a synced field, so each change stamps a new HLC.
+
+**Move and delete**:
+How a Category is deleted: its Entries first move to the Category the user picks (Other is preselected), and its Category Limit is removed with it. No Entry is ever left without a Category (ADR 0018).
 
 **Recently deleted**:
 Where an Entry waits for 30 days after being deleted, and can be restored. After that it is purged: only a bare Delete Marker is left (ADR 0019).
