@@ -310,6 +310,16 @@ Settings that describe the user's money, such as the Default Currency. They trav
 Settings that describe one phone, such as the language, the digits (Western or Arabic-Indic) and, later, the App Lock. They stay on that phone and never travel with a Backup or a Merge.
 _Avoid_: Local settings
 
+**Onboarding**:
+The three steps shown on first launch: Welcome (the language), Default Currency and digits, and an App Lock suggestion. The language and the digits are Device preferences, saved as soon as they are picked. The Default Currency is a Money setting, saved with the Cash Wallet when the last step ends. Back keeps the choices. Until App Lock exists, its step shows "Set a PIN" disabled and marked "Coming soon", and "Not now" finishes Onboarding (ADR 0011).
+_Avoid_: Setup, wizard, sign-up
+
+**Quick currency chips**:
+The five currencies Onboarding offers beside the full currency list: EGP, USD, EUR, SAR and AED.
+
+**Step dots**:
+The row of dots at the foot of Onboarding, one per step, the current one wider.
+
 ## Relationships
 
 - An **Expense** has exactly one **Category**, any number of **Tags**, and is paid from one **Account**.

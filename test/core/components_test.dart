@@ -202,11 +202,16 @@ void main() {
           ),
         );
         final scheme = qirshTheme(Brightness.dark).colorScheme;
-        BoxDecoration card(String title) => tester
-            .widget<Ink>(
-              find.ancestor(of: find.text(title), matching: find.byType(Ink)),
-            )
-            .decoration! as BoxDecoration;
+        BoxDecoration card(String title) =>
+            tester
+                    .widget<Ink>(
+                      find.ancestor(
+                        of: find.text(title),
+                        matching: find.byType(Ink),
+                      ),
+                    )
+                    .decoration!
+                as BoxDecoration;
         expect(card('English').color, scheme.secondaryContainer);
         expect((card('English').border! as Border).top.width, 2);
         expect((card('English').border! as Border).top.color, scheme.primary);

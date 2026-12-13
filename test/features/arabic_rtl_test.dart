@@ -25,17 +25,16 @@ void main() {
       expectRtl(tester, OnboardingScreen);
       expect(find.byType(SectionCaption), findsWidgets);
 
-      // Opening the currency list and closing it picks nothing: Start stays
-      // off until the user taps a currency.
+      // Continue to the currency step. Opening the currency list and closing
+      // it picks nothing: the chosen currency stays.
+      await tester.tap(find.text('متابعة'));
+      await settle(tester);
+      expectRtl(tester, OnboardingScreen);
       await tester.tap(find.byKey(const Key('defaultCurrency')));
       await settle(tester);
       Navigator.of(tester.element(find.byType(BottomSheet))).pop();
       await settle(tester);
       expect(find.text('AFN'), findsNothing);
-      expect(
-        tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
-        isNull,
-      );
 
       await tester.tap(find.byKey(const Key('defaultCurrency')));
       await settle(tester);
@@ -49,7 +48,18 @@ void main() {
       await settle(tester);
       await tester.tap(find.widgetWithText(ListTile, 'EGP'));
       await settle(tester);
-      await tester.tap(find.text('ابدأ'));
+      await tester.tap(find.text('متابعة'));
+      await settle(tester);
+      // "Set a PIN" waits for App Lock; "Not now" finishes.
+      expect(
+        tester
+            .widget<FilledButton>(
+              find.widgetWithText(FilledButton, 'تعيين رمز'),
+            )
+            .onPressed,
+        isNull,
+      );
+      await tester.tap(find.text('ليس الآن'));
       await settle(tester);
 
       expectRtl(tester, HomeScreen);

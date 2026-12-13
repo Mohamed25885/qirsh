@@ -1,9 +1,7 @@
 {
   "appTitle": "Qirsh",
-  "welcome": "Welcome to Qirsh",
   "defaultCurrency": "Default Currency",
   "language": "Language",
-  "start": "Start",
   "cashWallet": "Cash Wallet",
   "logExpense": "Log Expense",
   "amount": "Amount",
@@ -126,7 +124,6 @@
   "received": "Received",
   "fee": "Fee (optional)",
   "impliedRate": "Rate it implies",
-  "chooseCurrency": "Choose a currency",
   "displayCurrency": "Display Currency",
   "none": "None",
   "olderRateNote": "Using an older rate",
@@ -255,5 +252,21 @@
     "years": "years"
   },
   "nextOn": "Next: {}",
-  "stepOf": "Step {} of {}"
+  "stepOf": "Step {} of {}",
+  "tagline": "Your money and your trips, on your phone. Encrypted, with no account to make.",
+  "continue": "Continue",
+  "countTitle": "How do you count your money?",
+  "countHint": "Totals are shown in your Default Currency. You can change it later in Settings.",
+  "suggestedFromNetwork": "Suggested from your mobile network: {}",
+  "digitsWestern": "123  ·  Western",
+  "digitsArabicIndic": "١٢٣  ·  Arabic-Indic",
+  "preview": "Preview",
+  "lockTitle": "Lock Qirsh?",
+  "lockBody": "Ask for your PIN or fingerprint each time Qirsh opens, so no one else sees your money.",
+  "lockPin": "A PIN of 4 to 6 digits",
+  "lockFingerprint": "Fingerprint, if your phone has it",
+  "lockAnyTime": "You can turn it on or off any time in Settings.",
+  "setPin": "Set a PIN",
+  "notNow": "Not now",
+  "comingSoon": "Coming soon"
 }

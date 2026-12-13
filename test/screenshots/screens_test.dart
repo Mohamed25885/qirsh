@@ -232,7 +232,13 @@ void main() {
 
       testWidgets('onboarding $variant', (tester) async {
         await start(tester, seeded: false);
-        await shoot(tester, '01_onboarding');
+        await shoot(tester, '01_onboarding_1_welcome');
+        await tester.tap(find.text(arabic ? 'متابعة' : 'Continue'));
+        await _drain(tester);
+        await shoot(tester, '01_onboarding_2_currency');
+        await tester.tap(find.text(arabic ? 'متابعة' : 'Continue'));
+        await _drain(tester);
+        await shoot(tester, '01_onboarding_3_lock');
       });
 
       testWidgets('every screen $variant', (tester) async {
