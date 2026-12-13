@@ -85,6 +85,53 @@ const builtInCategories = [
   'other',
 ];
 
+/// The 12 soft colours a Category or Tag can have, as ARGB values, in the
+/// order of the colour picker: ambers, greens, teals, blues, greys. No red or
+/// pink (docs/design/theme.md).
+const categoryColourValues = [
+  0xFFE0A23B,
+  0xFFFFB74D,
+  0xFF3FA66B,
+  0xFF9CCC65,
+  0xFF1C9C8C,
+  0xFF00897B,
+  0xFF4DB6AC,
+  0xFF26C6DA,
+  0xFF2F80ED,
+  0xFF5B8DEF,
+  0xFF78909C,
+  0xFF90A4AE,
+];
+
+/// The 24 icons a Category can have, by the key that is stored; the screens
+/// map each to a drawing. Tags have no icon.
+const categoryIconKeys = [
+  'cup',
+  'cart',
+  'bus',
+  'bed',
+  'bag',
+  'receipt',
+  'heart',
+  'film',
+  'percent',
+  'flag',
+  'gift',
+  'book',
+  'phone',
+  'fuel',
+  'dumbbell',
+  'school',
+  'music',
+  'wifi',
+  'home',
+  'plane',
+  'card',
+  'cash',
+  'tag',
+  'dots',
+];
+
 /// The English names the v11 migration gives to Entries that had none: a
 /// built-in Category's name (as in en.json) or, failing that, the type's.
 const legacyCategoryTitles = {

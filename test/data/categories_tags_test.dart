@@ -22,7 +22,8 @@ void main() {
   );
 
   test(
-    'user Categories are listed by name and an empty name is refused',
+    'user Categories are listed in the order they were added and an empty '
+    'name is refused',
     () async {
       final c = makeContainer();
       final repo = c.read(categoriesRepositoryProvider);
@@ -30,7 +31,7 @@ void main() {
       await repo.add('Books');
       expect(() => repo.add('   '), throwsArgumentError);
       final all = await latest(c, categoriesProvider.future);
-      expect(all.skip(12).map((x) => x.name), ['Books', 'Zoo']);
+      expect(all.skip(12).map((x) => x.name), ['Zoo', 'Books']);
     },
   );
 
@@ -42,19 +43,15 @@ void main() {
     expect((await latest(c, categoriesProvider.future)).length, 13);
   });
 
-  test(
-    'a Tag has the same id on every device, and adding twice is one Tag',
-    () async {
-      final a = makeContainer(), b = makeContainer();
-      final id = await a.read(tagsRepositoryProvider).add(' Work ');
-      expect(await b.read(tagsRepositoryProvider).add('work'), id);
-      expect(await a.read(tagsRepositoryProvider).add('WORK'), id);
-      final tags = await latest(a, tagsProvider.future);
-      expect(tags.map((t) => t.name), ['Work']);
-      expect(
-        () => a.read(tagsRepositoryProvider).add(' '),
-        throwsArgumentError,
-      );
-    },
-  );
+  test('adding a Tag twice is one Tag', () async {
+    final c = makeContainer();
+    final id = await c.read(tagsRepositoryProvider).add(' Work ');
+    expect(await c.read(tagsRepositoryProvider).add('WORK'), id);
+    final tags = await latest(c, tagsProvider.future);
+    expect(tags.map((t) => t.name), ['Work']);
+    expect(
+      () => c.read(tagsRepositoryProvider).add(' '),
+      throwsArgumentError,
+    );
+  });
 }

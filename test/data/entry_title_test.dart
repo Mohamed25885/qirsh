@@ -16,7 +16,7 @@ import 'package:qirsh/features/entries/entries_providers.dart';
 import 'package:qirsh/features/inbox/inbox_providers.dart';
 
 import '../helpers.dart';
-import 'migration_test.dart' show entriesTable;
+import 'migration_test.dart' show entriesTable, tagsTableV5;
 
 Money egp(int minor) => Money(minor, 'EGP');
 
@@ -210,6 +210,7 @@ void main() {
             "('e', 'h', 'cardPayment', NULL, '2026-12-12'), "
             "('f', 'h', 'exchange', NULL, '2026-12-12')",
           );
+          raw.execute(tagsTableV5);
           raw.execute('PRAGMA user_version = 10');
         },
       ),
@@ -266,6 +267,7 @@ void main() {
                 "${cat == null ? 'NULL' : "'$cat'"}, '2026-12-12')",
               );
             }
+            raw.execute(tagsTableV5);
             raw.execute('PRAGMA user_version = 10');
           },
         ),
