@@ -6,6 +6,7 @@ import '../../data/providers.dart';
 import '../accounts/accounts_screen.dart';
 import '../entries/entries_screen.dart';
 import '../home/home_screen.dart';
+import '../inbox/import_listener.dart';
 
 /// The app's places and the floating navigation between them. Reports joins
 /// when it is built.
@@ -31,18 +32,20 @@ class _MainShellState extends ConsumerState<MainShell> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    body: switch (_tab) {
-      NavTab.accounts => const AccountsScreen(),
-      NavTab.entries => const EntriesScreen(),
-      _ => const HomeScreen(),
-    },
-    bottomNavigationBar: SafeArea(
-      top: false,
-      child: FloatingNavBar(
-        tabs: const [NavTab.home, NavTab.entries, NavTab.accounts],
-        selected: _tab,
-        onSelected: (tab) => setState(() => _tab = tab),
+  Widget build(BuildContext context) => ImportListener(
+    child: Scaffold(
+      body: switch (_tab) {
+        NavTab.accounts => const AccountsScreen(),
+        NavTab.entries => const EntriesScreen(),
+        _ => const HomeScreen(),
+      },
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: FloatingNavBar(
+          tabs: const [NavTab.home, NavTab.entries, NavTab.accounts],
+          selected: _tab,
+          onSelected: (tab) => setState(() => _tab = tab),
+        ),
       ),
     ),
   );

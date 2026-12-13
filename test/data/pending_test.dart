@@ -60,10 +60,7 @@ void main() {
     final f = await flow();
     expect(f.moneyOut, egp(1000));
     expect((await items()).length, 1);
-    expect(
-      await latest(c, recentExpensesProvider('EGP').future),
-      hasLength(1),
-    );
+    expect(await latest(c, recentExpensesProvider('EGP').future), hasLength(1));
     // It is in the Inbox, as the amount it would be.
     expect((await pending()).single.amount, egp(5000));
     expect(await latest(c, pendingCountProvider.future), 1);
@@ -134,10 +131,7 @@ void main() {
 
   test('an Account that was deleted blocks confirming', () async {
     final accounts = c.read(accountsRepositoryProvider);
-    final bank = await accounts.createBankAccount(
-      name: 'CIB',
-      currency: 'EGP',
-    );
+    final bank = await accounts.createBankAccount(name: 'CIB', currency: 'EGP');
     final id = await repo().logPendingExpense(
       accountId: bank,
       amount: egp(5000),

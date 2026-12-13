@@ -15,6 +15,8 @@ import '../../domain/ledger.dart';
 import '../accounts/account_display.dart';
 import '../entries/entries_providers.dart';
 import '../entries/add_entry_screen.dart';
+import '../inbox/inbox_providers.dart';
+import '../inbox/inbox_screen.dart';
 import '../quick_entry/quick_entry.dart';
 
 /// Home Mode: the Cash Wallet's balance as the hero figure, every Account
@@ -35,15 +37,37 @@ class HomeScreen extends ConsumerWidget {
         ? null
         : AccountsRepository.cashWalletId(currency);
     final flow = ref.watch(thisMonthCashFlowProvider).value;
+    final pending = ref.watch(pendingCountProvider).value ?? 0;
+    void openInbox() =>
+        Navigator.of(context)
+            .push(MaterialPageRoute<void>(builder: (_) => const InboxScreen()));
     final wallet = balances.where((b) => b.account.id == walletId).firstOrNull;
     return Scaffold(
-      appBar: AppBar(title: Text(context.tr('appTitle'))),
+      appBar: AppBar(
+        title: Text(context.tr('appTitle')),
+        actions: [
+          IconButton(
+            key: const Key('openInbox'),
+            tooltip: context.tr('inbox'),
+            onPressed: openInbox,
+            icon: Badge(
+              isLabelVisible: pending > 0,
+              label: Text(ref.digits('$pending')),
+              child: const Icon(Icons.inbox_outlined),
+            ),
+          ),
+        ],
+      ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
         children: [
           if (wallet != null) ...[
             SectionCaption(context.tr('cashWallet')),
             MoneyText(wallet.balance, hero: true),
+          ],
+          if (pending > 0) ...[
+            const SizedBox(height: 16),
+            InboxBanner(pending: pending, onTap: openInbox),
           ],
           // The hero already shows the one Account there is.
           if (balances.length > 1) ...[

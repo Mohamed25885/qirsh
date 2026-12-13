@@ -6,6 +6,7 @@ import 'package:qirsh/data/providers.dart';
 import 'package:qirsh/data/rate_source.dart';
 import 'package:qirsh/domain/calendar_day.dart';
 import 'package:qirsh/domain/rate.dart';
+import 'package:qirsh/features/inbox/incoming.dart';
 
 const testKey =
     '00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff';
@@ -37,11 +38,20 @@ class FakeRateSource implements RateSource {
   }
 }
 
+/// Nothing is ever shared or linked: tests never touch the plugins.
+class SilentIncoming implements IncomingSource {
+  @override
+  Stream<String> get sharedText => const Stream.empty();
+  @override
+  Stream<Uri> get links => const Stream.empty();
+}
+
 /// The real providers and repositories on an in-memory encrypted database.
 /// [overrides] swap in extra fakes, such as a counting repository.
 ProviderContainer makeContainer({
   FakeClock? clock,
   FakeRateSource? rates,
+  IncomingSource? incoming,
   List<Override> overrides = const [],
 }) {
   final db = AppDatabase.encrypted(key: testKey);
@@ -51,6 +61,7 @@ ProviderContainer makeContainer({
       clockProvider.overrideWithValue((clock ?? FakeClock()).call),
       hlcNodeProvider.overrideWithValue('test-node'),
       rateSourceProvider.overrideWithValue(rates ?? FakeRateSource()),
+      incomingSourceProvider.overrideWithValue(incoming ?? SilentIncoming()),
       ...overrides,
     ],
   );

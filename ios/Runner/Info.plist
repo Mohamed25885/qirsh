@@ -8,6 +8,21 @@
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
 	<string>Qirsh</string>
+	<!-- qirsh://import?text=... for an iOS Shortcut (ADR 0022). Unverified: not built on Windows. -->
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>app.qirsh.import</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>qirsh</string>
+			</array>
+		</dict>
+	</array>
+	<!-- app_links reads the link; Flutter must not also route it. -->
+	<key>FlutterDeepLinkingEnabled</key>
+	<false/>
 	<key>CFBundleLocalizations</key>
 	<array>
 		<string>ar</string>

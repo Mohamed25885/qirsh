@@ -91,8 +91,8 @@ class EntriesRepository {
     )..where((l) => l.entryId.equals(id))).get();
     if (await _usesDeletedAccount(id)) throw const RestoreBlockedException();
     DayRate? rate;
-    final home = (await _db.select(_db.appSettings).getSingleOrNull())
-        ?.defaultCurrency;
+    final home =
+        (await _db.select(_db.appSettings).getSingleOrNull())?.defaultCurrency;
     final currency = legs.firstOrNull?.currency;
     if (entry.dayRate == null &&
         home != null &&
@@ -101,14 +101,20 @@ class EntriesRepository {
         legs.length == 1) {
       rate =
           dayRate ??
-          await _rates.dayRate(currency, home, CalendarDay.parse(entry.paidDate)) ??
+          await _rates.dayRate(
+            currency,
+            home,
+            CalendarDay.parse(entry.paidDate),
+          ) ??
           (throw RateUnavailableException(from: currency, to: home));
     }
     await (_db.update(_db.entries)..where((e) => e.id.equals(id))).write(
       EntriesCompanion(
         status: const Value(EntryStatus.confirmed),
         hlc: Value(_hlc.stamp()),
-        dayRate: rate == null ? const Value.absent() : Value(rate.rate.toString()),
+        dayRate: rate == null
+            ? const Value.absent()
+            : Value(rate.rate.toString()),
         dayRateTo: rate == null ? const Value.absent() : Value(rate.to),
         dayRateKind: rate == null ? const Value.absent() : Value(rate.kind),
       ),

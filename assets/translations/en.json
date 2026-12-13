@@ -169,5 +169,13 @@
   "days": "Days",
   "removeCoverage": "Remove Coverage",
   "nightCount": {"zero": "{} nights", "one": "{} night", "two": "{} nights", "few": "{} nights", "many": "{} nights", "other": "{} nights"},
+  "inbox": "Inbox",
+  "inboxEmpty": "Nothing is waiting",
+  "inboxNote": "Pending Entries don't count until you confirm them.",
+  "confirm": "Confirm",
+  "discard": "Discard",
+  "paste": "Paste",
+  "projected": "Projected",
+  "importAdded": "Added to your Inbox",
   "dayCount": {"zero": "{} days", "one": "{} day", "two": "{} days", "few": "{} days", "many": "{} days", "other": "{} days"}
 }

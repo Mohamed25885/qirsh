@@ -3,7 +3,6 @@
 /// moves money between two currencies (ADR 0017).
 enum EntryType { expense, income, refund, transfer, cardPayment, exchange }
 
-
 /// Whether an Entry counts. A Pending Entry was created or imported by Qirsh
 /// and waits in the Inbox: it is left out of balances and totals until the
 /// user confirms it, and it never confirms by itself (ADR 0022).

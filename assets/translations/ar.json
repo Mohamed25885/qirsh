@@ -169,5 +169,13 @@
   "days": "أيام",
   "removeCoverage": "إزالة التغطية",
   "nightCount": {"zero": "{} ليلة", "one": "ليلة", "two": "ليلتان", "few": "{} ليالٍ", "many": "{} ليلة", "other": "{} ليلة"},
+  "inbox": "الوارد",
+  "inboxEmpty": "لا شيء بانتظارك",
+  "inboxNote": "المعلّقة لا تُحسب حتى تؤكّدها.",
+  "confirm": "تأكيد",
+  "discard": "تجاهل",
+  "paste": "لصق",
+  "projected": "متوقّع",
+  "importAdded": "أُضيف إلى الوارد",
   "dayCount": {"zero": "{} يوم", "one": "يوم", "two": "يومان", "few": "{} أيام", "many": "{} يومًا", "other": "{} يوم"}
 }

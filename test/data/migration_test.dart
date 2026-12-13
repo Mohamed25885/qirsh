@@ -271,26 +271,29 @@ void main() {
     expect((await db.select(db.categoryRules).getSingle()).keyword, 'pho');
   });
 
-  test('a version 8 database upgrades to 9; its Entries are Confirmed', () async {
-    final db = AppDatabase(
-      NativeDatabase.memory(
-        setup: (raw) {
-          raw.execute(
-            entriesTable(
-              'category_id TEXT NULL, refund_of_entry_id TEXT NULL, paid_date TEXT NOT NULL, day_rate TEXT NULL, day_rate_to TEXT NULL, day_rate_kind TEXT NULL, coverage_start TEXT NULL, coverage_end TEXT NULL, coverage_unit TEXT NULL',
-            ),
-          );
-          raw.execute(
-            "INSERT INTO entries (id, hlc, type, paid_date) "
-            "VALUES ('e', 'h', 'expense', '2026-12-12')",
-          );
-          raw.execute('PRAGMA user_version = 8');
-        },
-      ),
-    );
-    addTearDown(db.close);
-    final entry = await db.select(db.entries).getSingle();
-    expect(entry.id, 'e');
-    expect(entry.status, EntryStatus.confirmed);
-  });
+  test(
+    'a version 8 database upgrades to 9; its Entries are Confirmed',
+    () async {
+      final db = AppDatabase(
+        NativeDatabase.memory(
+          setup: (raw) {
+            raw.execute(
+              entriesTable(
+                'category_id TEXT NULL, refund_of_entry_id TEXT NULL, paid_date TEXT NOT NULL, day_rate TEXT NULL, day_rate_to TEXT NULL, day_rate_kind TEXT NULL, coverage_start TEXT NULL, coverage_end TEXT NULL, coverage_unit TEXT NULL',
+              ),
+            );
+            raw.execute(
+              "INSERT INTO entries (id, hlc, type, paid_date) "
+              "VALUES ('e', 'h', 'expense', '2026-12-12')",
+            );
+            raw.execute('PRAGMA user_version = 8');
+          },
+        ),
+      );
+      addTearDown(db.close);
+      final entry = await db.select(db.entries).getSingle();
+      expect(entry.id, 'e');
+      expect(entry.status, EntryStatus.confirmed);
+    },
+  );
 }
