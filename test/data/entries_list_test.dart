@@ -331,11 +331,14 @@ void main() {
           refundOfEntryId: ex,
         );
         await repo().delete(ex);
+        final before = (await row(refund)).hlc;
         later(const Duration(days: 31));
         await repo().purgeExpired();
         final r = await row(refund);
         expect(r.refundOfEntryId, isNull);
         expect(r.categoryId, feesId);
+        // Clearing the link is a change to a synced record, so it is stamped.
+        expect(r.hlc.compareTo(before), greaterThan(0));
       },
     );
   });

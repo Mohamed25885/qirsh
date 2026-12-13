@@ -401,8 +401,18 @@ class EntriesRepository {
             .get();
     if (old.isEmpty) return 0;
     final ids = [for (final e in old) e.id];
-    await (_db.update(_db.entries)..where((e) => e.refundOfEntryId.isIn(ids)))
-        .write(const EntriesCompanion(refundOfEntryId: Value(null)));
+    final refunds = await (_db.select(
+      _db.entries,
+    )..where((e) => e.refundOfEntryId.isIn(ids))).get();
+    for (final r in refunds) {
+      // A change to a synced record, so it gets a new stamp.
+      await (_db.update(_db.entries)..where((e) => e.id.equals(r.id))).write(
+        EntriesCompanion(
+          refundOfEntryId: const Value(null),
+          hlc: Value(_hlc.stamp()),
+        ),
+      );
+    }
     await (_db.delete(_db.legs)..where((l) => l.entryId.isIn(ids))).go();
     await (_db.delete(_db.entryTags)..where((t) => t.entryId.isIn(ids))).go();
     await (_db.delete(_db.entries)..where((e) => e.id.isIn(ids))).go();
