@@ -64,7 +64,7 @@ Rules:
 - **Money text**: always wrapped in a left-to-right isolate, so signs never flip in Arabic. Prefer words over signs ("EGP 3,200 owed", not "−3,200"). Income shows as "+EGP 25,000" in green. A negative amount with no better word reads "EGP 12.50 below zero"; screens that have a better word ("owed", "over") add it when they are built.
 - **Entry row**: a round coloured Category icon on the leading side, the name, then the converted amount on the trailing side, with the original amount and currency underneath, small and muted, when they differ (EGP 394.70 above USD 7.99).
 - **Day group header**: the date (Today, Yesterday, Wed 9 Dec) on the leading side and the day total on the trailing side, muted.
-- **Quick-entry bar**: always visible at the bottom of Home and Trip. A text field with a placeholder example ("85 coffee cash"), a mic icon, and a round + button that opens Add Expense.
+- **Quick-entry bar**: always visible at the bottom of Home and Trip. A text field with a placeholder example ("85 coffee cash"), a mic icon, and a round + button that opens Add Expense. It is live: the keyboard's send key reads the line and opens a quick confirm screen (ADR 0021); the mic icon focuses the field so the keyboard's own microphone dictates.
 - **Floating navigation**: a pill-shaped bottom bar over the content. Home, Entries, Reports, Accounts.
 - **Inbox banner**: "3 Pending · Review" as a full-width navy card.
 - **Account chips**: horizontal, outlined, icon plus name plus balance. A Cash Wallet chip opens the wallet card.
