@@ -145,6 +145,10 @@ void main() {
       await tester.drag(find.byType(Scrollable).first, const Offset(0, -60));
       await settle(tester);
     }
+    // The taller shared rows moved the layout; the loop must have arrived.
+    // At the end of the list it rests near 491, so 500 is the ceiling.
+    expect(tester.getCenter(find.text('Paid Date')).dy, lessThanOrEqualTo(500));
+    expect(find.text('Paid Date').hitTestable(), findsOneWidget);
     await tester.tap(find.text('Paid Date'));
     await settle(tester);
     await tester.tap(find.text('20'));
