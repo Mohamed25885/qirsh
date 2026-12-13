@@ -29,6 +29,10 @@ abstract final class Motion {
   /// How long a new Entry's row glows before it settles.
   static const glow = Duration(milliseconds: 1200);
 
+  /// How long an Entry just added or deleted counts as news, so its row
+  /// animates once and not again when the feed rebuilds or is reopened.
+  static const recentEntryWindow = Duration(seconds: 2);
+
   /// Things arriving: a screen or sheet opening, a new Entry, a dialog, bars
   /// filling.
   static const Curve emphasizedDecelerate = Easing.emphasizedDecelerate;

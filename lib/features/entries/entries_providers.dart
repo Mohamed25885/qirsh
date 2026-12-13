@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/motion/motion.dart';
 import '../../data/database.dart';
 import '../../data/entries_repository.dart';
 import '../../data/providers.dart';
@@ -33,12 +34,13 @@ class EntryChanges {
   final Map<String, DateTime> added;
   final Map<String, DateTime> removed;
 
-  static const _memory = Duration(seconds: 5);
+  // Outlives the window, so a change is still known while it is news.
+  static final _memory = Motion.recentEntryWindow * 2.5;
 
-  /// Whether [id] is in [at] from the last two seconds: still news.
+  /// Whether [id] is in [at] from within [Motion.recentEntryWindow]: still news.
   static bool recent(Map<String, DateTime> at, String id, DateTime now) {
     final t = at[id];
-    return t != null && now.difference(t) < const Duration(seconds: 2);
+    return t != null && now.difference(t) < Motion.recentEntryWindow;
   }
 }
 
