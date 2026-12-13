@@ -141,7 +141,7 @@ void main() {
     await accounts.delete(bank);
     await expectLater(
       repo().confirm(id),
-      throwsA(isA<RestoreBlockedException>()),
+      throwsA(isA<ConfirmBlockedException>()),
     );
   });
 }

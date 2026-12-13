@@ -153,6 +153,7 @@
   "recentlyDeleted": "Recently deleted",
   "restore": "Restore",
   "restoreBlocked": "Can't restore this Entry: one of its Accounts was deleted.",
+"confirmBlocked": "Can't confirm this Entry: one of its Accounts was deleted.",
   "noDeleted": "Nothing deleted in the last 30 days",
   "exchangeEditNote": "Only the date and Tags of an Exchange can change. To change the amounts, delete it and add it again.",
   "editEntry": "Edit Entry",

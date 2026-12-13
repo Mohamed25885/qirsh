@@ -23,6 +23,7 @@ Future<bool> saveOrShowError(
           args: [from, to],
         ),
         RestoreBlockedException() => context.tr('restoreBlocked'),
+        ConfirmBlockedException() => context.tr('confirmBlocked'),
         _ => context.tr('saveFailed'),
       };
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));

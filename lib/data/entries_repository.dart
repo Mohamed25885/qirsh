@@ -34,6 +34,14 @@ class RestoreBlockedException implements Exception {
   String toString() => 'RestoreBlockedException';
 }
 
+/// A Pending Entry can't be confirmed because one of its Accounts is deleted.
+class ConfirmBlockedException implements Exception {
+  const ConfirmBlockedException();
+
+  @override
+  String toString() => 'ConfirmBlockedException';
+}
+
 class EntriesRepository {
   EntriesRepository(this._db, this._hlc, this._rates);
 
@@ -83,13 +91,13 @@ class EntriesRepository {
   /// Makes a Pending Entry count. A foreign one that has no Day's Rate takes
   /// [dayRate], else the fetched or cached one, else this throws
   /// [RateUnavailableException] and it stays Pending. Throws
-  /// [RestoreBlockedException] when one of its Accounts has been deleted.
+  /// [ConfirmBlockedException] when one of its Accounts has been deleted.
   Future<void> confirm(String id, {DayRate? dayRate}) async {
     final entry = await requirePending(id);
     final legs = await (_db.select(
       _db.legs,
     )..where((l) => l.entryId.equals(id))).get();
-    if (await _usesDeletedAccount(id)) throw const RestoreBlockedException();
+    if (await _usesDeletedAccount(id)) throw const ConfirmBlockedException();
     DayRate? rate;
     final home =
         (await _db.select(_db.appSettings).getSingleOrNull())?.defaultCurrency;
