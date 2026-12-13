@@ -78,6 +78,9 @@ Rules:
 - **Account chips**: horizontal, outlined, icon plus name plus balance. A Cash Wallet chip opens the wallet card.
 - **Chip rows** (ChipRow): every sideways row of chips reaches the screen edges, starts its chips at the page padding (start and end, so it works in Arabic), spaces them 8 apart and fades softly where chips run under the edge. Account chips are in one fixed order (currency, type, name) in every language.
 - **Pinned bars** (Save, the quick-entry bar): the content above fades out over 24 (BottomFade) instead of a hard edge, and every scroll view has enough bottom padding that its last row scrolls fully clear of the fade.
+- **Display Currency line** (DisplayCurrencyLine): "≈ USD 645", muted, rounded to whole units, one space, no cents, in a left-to-right isolate.
+- **Badges** (the Inbox count) are primary on onPrimary, never amber: amber only means over.
+- **Upcoming rows**: the title has the row's whole width and one line; the date and the amount share the line under it.
 - **Trailing amounts** in a row (Upcoming, Recurring Rules) stay on one line, "EGP 4,305.00 owed" included; a too-long one shrinks rather than wraps. "I paid" sits tight under the amount.
 - **Value rows** (a label and its value, as on the quick confirm screen): the value at body size, not muted; either side wraps rather than being cut.
 - **Category grid labels** may take two lines ("Travel activities"), never an ellipsis.
@@ -91,7 +94,7 @@ Rules:
 - **Forms**: an UPPERCASE caption above rounded outlined fields, and one full-width primary button.
 
 ## Screens (layout of record: D · Mix)
-- **Home**: the month header with Today / Week / Month chips, then the hero figure, "of EGP 12,000 · ≈ USD 159", a thin progress bar, and the **remaining line** ("EGP 4,150 left · Try not to spend over EGP 218 a day to stay within budget": a cap, see Words). Then the Inbox banner, Upcoming (the next Recurring Rules and the card due date), Account chips, a 7-day mini bar strip, and the day-grouped Entries feed. Until those arrive, Home shows the hero, the Account chips and a THIS MONTH group of three semi-bold rows: Money in (green, with a plus), Money out and From External.
+- **Home**: the month header with Today / Week / Month chips, then the hero figure, "of EGP 12,000 · ≈ USD 159", a thin progress bar, and the **remaining line** ("EGP 4,150 left · Try not to spend over EGP 218 a day to stay within budget": a cap, see Words). Then the Inbox banner, Upcoming (the next Recurring Rules and the card due date), Account chips, a 7-day mini bar strip, and the day-grouped Entries feed. Until those arrive, Home shows the hero (SPENT THIS MONTH: Money out this month in the Default Currency, read-only, with its Display Currency line; the remaining line joins it with Monthly Budgets, #15), the Account chips (a Cash Wallet reads "Cash · EGP 555.00") and a THIS MONTH group of three semi-bold rows: Money in (green, with a plus), Money out and From External. The Display Currency is chosen in Settings → Money settings (#39), not on Home.
 - **Trip**: the flag, title and switcher, a compact Daily Budget ring with the Catch-up or saved line, the day bars against a dashed Daily Budget line, today's Entries with the local currency underneath, the overview rows, and a Cash Wallet chip.
 - **Trip controls**: "✈ New Trip" or an Upcoming-trip card on Home. A "✈ Vietnam · Day 4" pill on Home while a Trip is active. Trip mode has a Home button and a menu with "Pause Trip mode" and "End trip now".
 - **Entries**: In · Out · Net (semi-bold), then Daily / Calendar / Monthly.

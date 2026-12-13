@@ -104,6 +104,7 @@ Future<void> _seed(ProviderContainer c) async {
       paidDate: d(day),
     );
   }
+  await c.read(settingsRepositoryProvider).setDisplayCurrency('USD');
   await entries.logPendingExpense(
     accountId: cib,
     amount: egp(240),
@@ -166,6 +167,7 @@ void main() {
         DateFormat.useNativeDigitsByDefaultFor('ar', false);
         final c = makeContainer(
           clock: FakeClock()..now = DateTime(2026, 12, 13, 9),
+          rates: FakeRateSource()..rates['EGP>USD'] = '0.0203',
         );
         if (seeded) await tester.runAsync(() => _seed(c));
         await tester.pumpWidget(
