@@ -4,6 +4,16 @@ import 'quick_entry_keywords.dart';
 
 export 'quick_entry_keywords.dart';
 
+/// Lower case, no Arabic diacritics, and one spelling of the letters Arabic
+/// writers mix up, so a word matches however it was typed. Category rules are
+/// stored under a keyword in this form (ADR 0021).
+String normaliseKeyword(String word) => word
+    .toLowerCase()
+    .replaceAll(RegExp('[ً-ٟـ]'), '')
+    .replaceAll(RegExp('[أإآٱ]'), 'ا')
+    .replaceAll('ى', 'ي')
+    .replaceAll('ة', 'ه');
+
 /// A bank or credit Account the parser can name. A Cash Wallet isn't listed:
 /// "cash" always means the Cash Wallet of the amount's currency.
 final class ParserAccount {
@@ -176,14 +186,7 @@ final class RuleQuickEntryParser implements QuickEntryParser {
   /// `20usd`, `2kusd`.
   static final _amountToken = RegExp(r'^([\d.,]+)([km]?)([a-z]{3})?$');
 
-  /// Lower case, no Arabic diacritics, and one spelling of the letters Arabic
-  /// writers mix up, so a word matches however it was typed.
-  static String _norm(String word) => word
-      .toLowerCase()
-      .replaceAll(RegExp('[ً-ٟـ]'), '')
-      .replaceAll(RegExp('[أإآٱ]'), 'ا')
-      .replaceAll('ى', 'ي')
-      .replaceAll('ة', 'ه');
+  static const _norm = normaliseKeyword;
 
   @override
   ParsedExpense? parse(String text, QuickEntryContext context) {

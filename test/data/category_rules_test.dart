@@ -19,4 +19,20 @@ void main() {
     await repo.remember('coffee', gifts);
     expect(await repo.watchAll().first, {'pho': gifts, 'coffee': gifts});
   });
+
+  test('the keyword is normalised, so every spelling is one rule', () async {
+    final c = makeContainer();
+    final repo = c.read(categoryRulesRepositoryProvider);
+    final cats = await c.read(categoriesRepositoryProvider).watchAll().first;
+    final groceries = cats[1].id, gifts = cats[10].id;
+
+    await repo.remember('Pho', groceries);
+    await repo.remember('pho', gifts);
+    expect(await repo.watchAll().first, {'pho': gifts});
+
+    // Arabic: diacritics and look-alike letters.
+    await repo.remember('قَهْوة', groceries);
+    await repo.remember('قهوه', gifts);
+    expect(await repo.watchAll().first, {'pho': gifts, 'قهوه': gifts});
+  });
 }

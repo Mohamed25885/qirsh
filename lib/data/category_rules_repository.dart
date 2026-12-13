@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../domain/hlc.dart';
+import '../domain/quick_entry_parser.dart';
 import 'database.dart';
 import 'tables.dart';
 
@@ -18,15 +19,19 @@ class CategoryRulesRepository {
           .map((rules) => {for (final r in rules) r.keyword: r.categoryId});
 
   /// From now on, [keyword] suggests [categoryId]. A keyword has one rule, so
-  /// teaching it again replaces the Category.
-  Future<void> remember(String keyword, String categoryId) => _db
-      .into(_db.categoryRules)
-      .insertOnConflictUpdate(
-        CategoryRulesCompanion.insert(
-          id: stableId('categoryRule/$keyword'),
-          hlc: _hlc.stamp(),
-          keyword: keyword,
-          categoryId: categoryId,
-        ),
-      );
+  /// teaching it again replaces the Category. The keyword is normalised here,
+  /// so every caller agrees on the rule's id, which is frozen (ADR 0021).
+  Future<void> remember(String keyword, String categoryId) {
+    final word = normaliseKeyword(keyword);
+    return _db
+        .into(_db.categoryRules)
+        .insertOnConflictUpdate(
+          CategoryRulesCompanion.insert(
+            id: stableId('categoryRule/$word'),
+            hlc: _hlc.stamp(),
+            keyword: word,
+            categoryId: categoryId,
+          ),
+        );
+  }
 }

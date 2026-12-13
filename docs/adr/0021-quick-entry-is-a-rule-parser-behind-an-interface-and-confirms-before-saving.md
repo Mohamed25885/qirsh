@@ -12,9 +12,12 @@ Quick entry turns one typed line (`150k pho cash`, `20 usd taxi 4521`, `٨٥ ق�
 
 **Corrections are remembered.** When the user changes the suggested Category on the confirm screen, the keyword that chose it is stored in `category_rules` (keyword, Category). The next line with that keyword suggests the corrected Category. A rule's id comes from its keyword, like a Tag (ADR 0018), so two phones teaching the same word make one record and a Merge keeps the newer. A correction is only remembered under one keyword per line: the word that chose the Category, or else the first word nothing recognised.
 
+**The rule id format is frozen once shipped.** A rule's id is `uuidv5(namespace, 'categoryRule/<keyword>')`, where `<keyword>` is the keyword after `normaliseKeyword` (lower case, no Arabic diacritics, one spelling of the letters Arabic writers mix up). The repository normalises it, so every caller makes the same id; changing the id format or the normalisation after release would split one rule into two on different phones.
+
 ## Consequences
 
 - Schema version 8 adds `category_rules`, with a migration.
 - A rule whose Category was deleted is ignored when parsing.
 - An amount in another currency than the chosen bank or credit Account is refused (an Expense is in its Account's currency, ADR 0004); a bare foreign amount goes to the Cash Wallet of that currency, created on first use.
-- The confirm screen has no rate field. If a Day's Rate can't be found it says so, and the full form is where one is typed.
+- The confirm screen shows the Day's Rate row of a foreign-currency Expense, the same row and rate dialog as the Add Entry form, so a rate can be typed when none is found (ADR 0017): the user is never blocked.
+- A line that puts an amount in another currency than its bank or credit Account gets its own message, saying which currency each is in, instead of "couldn't read that". The parser reports it by throwing `AccountCurrencyMismatch`.
