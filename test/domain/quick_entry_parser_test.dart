@@ -603,6 +603,18 @@ void main() {
     expect(next.thousandsShorthand, base.thousandsShorthand);
   });
 
+  test('the title is the typed words without amount, currency, account, '
+      'date', () {
+    String title(String line) => parser.parse(line, context())!.title;
+    expect(title('85 coffee cash'), 'coffee');
+    expect(title('Coffee at Starbucks 85 EGP visa'), 'Coffee at Starbucks');
+    expect(title('50 usd taxi to airport wise yesterday'), 'taxi to airport');
+    expect(title('85 قهوة كاش'), 'قهوة');
+    expect(title('150k lunch'), 'lunch');
+    // Nothing left: the caller falls back to the Category's name.
+    expect(title('85 cash'), '');
+  });
+
   test('the parser is only reached through its interface', () {
     // ignore: unnecessary_type_check
     expect(parser is QuickEntryParser, isTrue);

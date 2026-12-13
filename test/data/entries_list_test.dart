@@ -65,6 +65,7 @@ void main() {
     String? category,
     Set<String> tags = const {},
   }) => repo().logExpense(
+    title: 'Test',
     accountId: account ?? egpWallet,
     amount: amount ?? egp(1000),
     categoryId: category ?? foodId,
@@ -93,12 +94,14 @@ void main() {
 
     test('every Entry type can carry Tags', () async {
       final i = await repo().logIncome(
+        title: 'Test',
         accountId: bank,
         amount: egp(100),
         paidDate: day,
         tagIds: {work},
       );
       final t = await repo().logTransfer(
+        title: 'Test',
         fromAccountId: bank,
         toAccountId: egpWallet,
         amount: egp(100),
@@ -193,6 +196,7 @@ void main() {
         );
         expect(() => repo().update(id, amount: usd(100)), throwsArgumentError);
         final income = await repo().logIncome(
+          title: 'Test',
           accountId: bank,
           amount: egp(100),
           paidDate: day,
@@ -211,6 +215,7 @@ void main() {
 
     test('a Transfer\'s amount changes on both Legs', () async {
       final id = await repo().logTransfer(
+        title: 'Test',
         fromAccountId: bank,
         toAccountId: egpWallet,
         amount: egp(100),
@@ -223,6 +228,8 @@ void main() {
 
     test('an Exchange changes its day and Tags only', () async {
       final id = await repo().logExchange(
+        title: 'Test',
+        feeTitle: 'Fee',
         fromAccountId: egpWallet,
         toAccountId: usdWallet,
         sent: egp(5000),
@@ -243,6 +250,7 @@ void main() {
     test('a linked Refund keeps its Expense\'s Category', () async {
       final ex = await expense(category: feesId);
       final refund = await repo().logRefund(
+        title: 'Test',
         accountId: egpWallet,
         amount: egp(100),
         paidDate: day,
@@ -357,6 +365,7 @@ void main() {
       'Restore is refused when either side of a Transfer is deleted',
       () async {
         final id = await repo().logTransfer(
+          title: 'Test',
           fromAccountId: bank,
           toAccountId: egpWallet,
           amount: egp(100),
@@ -384,6 +393,7 @@ void main() {
       () async {
         final ex = await expense(category: feesId);
         final refund = await repo().logRefund(
+          title: 'Test',
           accountId: egpWallet,
           amount: egp(100),
           paidDate: day,

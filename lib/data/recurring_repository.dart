@@ -138,6 +138,7 @@ class RecurringRepository {
       for (final day in rule.recurrence.between(rule.start, from, today)) {
         try {
           if (await _entries.logPendingOccurrence(
+            title: rule.name,
             id: occurrenceId(rule.id, day),
             ruleId: rule.id,
             type: rule.kind,

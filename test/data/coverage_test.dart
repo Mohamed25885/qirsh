@@ -39,6 +39,7 @@ void main() {
 
   test('an Expense keeps its Coverage and its Paid Date apart', () async {
     await repo().logExpense(
+      title: 'Test',
       accountId: wallet,
       amount: egp(40001),
       categoryId: food,
@@ -59,6 +60,7 @@ void main() {
 
   test('the balance drops by the full amount on the Paid Date', () async {
     await repo().logExpense(
+      title: 'Test',
       accountId: wallet,
       amount: egp(40001),
       categoryId: food,
@@ -74,6 +76,7 @@ void main() {
 
   test('an Expense with no Coverage has no Spread', () async {
     await repo().logExpense(
+      title: 'Test',
       accountId: wallet,
       amount: egp(100),
       categoryId: food,
@@ -86,6 +89,7 @@ void main() {
 
   test('update sets, switches and clears Coverage', () async {
     final id = await repo().logExpense(
+      title: 'Test',
       accountId: wallet,
       amount: egp(500),
       categoryId: food,
@@ -105,6 +109,7 @@ void main() {
 
   test('only an Expense can have Coverage', () async {
     final id = await repo().logIncome(
+      title: 'Test',
       accountId: wallet,
       amount: egp(500),
       paidDate: paid,
@@ -115,6 +120,7 @@ void main() {
 
   test('a bad stored Coverage reads as none instead of throwing', () async {
     final id = await repo().logExpense(
+      title: 'Test',
       accountId: wallet,
       amount: egp(500),
       categoryId: food,

@@ -63,6 +63,8 @@ class EntriesRepository {
   /// returns its id. The amount must be in the Account's currency: a Cash
   /// Wallet holds exactly one.
   Future<String> logExpense({
+    required String title,
+    String? description,
     required String accountId,
     required Money amount,
     required String categoryId,
@@ -78,12 +80,16 @@ class EntriesRepository {
     dayRate: dayRate,
     tagIds: tagIds,
     coverage: coverage,
+    title: title,
+    description: description,
   );
 
   /// Records a Pending Expense, which an import made: it waits in the Inbox
   /// and counts toward nothing until [confirm]ed (ADR 0022). A foreign one
   /// with no rate to hand is still saved, and asks for a rate when confirmed.
   Future<String> logPendingExpense({
+    required String title,
+    String? description,
     required String accountId,
     required Money amount,
     required String categoryId,
@@ -94,6 +100,8 @@ class EntriesRepository {
     paidDate,
     categoryId: categoryId,
     status: EntryStatus.pending,
+    title: title,
+    description: description,
   );
 
   /// Records the Pending Expense or Income a Recurring Rule makes for [paidDate]
@@ -101,6 +109,7 @@ class EntriesRepository {
   /// already exists or ever did: confirmed, discarded or purged. This is what
   /// makes a rule safe to run twice.
   Future<bool> logPendingOccurrence({
+    required String title,
     required String id,
     required String ruleId,
     required EntryType type,
@@ -122,6 +131,7 @@ class EntriesRepository {
       id: id,
       recurringRuleId: ruleId,
       estimated: estimated,
+      title: title,
     );
     return _db.transaction(() async {
       // Checked again inside the transaction, so two runs can't both insert.
@@ -221,6 +231,8 @@ class EntriesRepository {
 
   /// Records Income of [amount] into [accountId].
   Future<String> logIncome({
+    required String title,
+    String? description,
     required String accountId,
     required Money amount,
     required CalendarDay paidDate,
@@ -232,6 +244,8 @@ class EntriesRepository {
     paidDate,
     dayRate: dayRate,
     tagIds: tagIds,
+    title: title,
+    description: description,
   );
 
   /// Records a Refund into [accountId], either linked to the Expense
@@ -240,6 +254,8 @@ class EntriesRepository {
   // shortcut: a Refund may exceed its Expense and may be in another
   // currency, until Reports need the two to match.
   Future<String> logRefund({
+    required String title,
+    String? description,
     required String accountId,
     required Money amount,
     required CalendarDay paidDate,
@@ -274,6 +290,8 @@ class EntriesRepository {
       refundOfEntryId: refundOfEntryId,
       dayRate: dayRate,
       tagIds: tagIds,
+      title: title,
+      description: description,
     );
   }
 
@@ -281,6 +299,8 @@ class EntriesRepository {
   /// Into a Credit Card it is stored as a Card Payment (ADR 0016), which may
   /// be any amount at any time.
   Future<String> logTransfer({
+    required String title,
+    String? description,
     required String? fromAccountId,
     required String? toAccountId,
     required Money amount,
@@ -302,11 +322,15 @@ class EntriesRepository {
       paidDate,
       dayRate: dayRate,
       tagIds: tagIds,
+      title: title,
+      description: description,
     );
   }
 
   /// A Card Payment of [amount] into the Credit Card [cardId].
   Future<String> logCardPayment({
+    required String title,
+    String? description,
     required String cardId,
     required String? fromAccountId,
     required Money amount,
@@ -319,6 +343,8 @@ class EntriesRepository {
       throw ArgumentError.value(cardId, 'cardId', 'Not a Credit Card');
     }
     return logTransfer(
+      title: title,
+      description: description,
       fromAccountId: fromAccountId,
       toAccountId: cardId,
       amount: amount,
@@ -334,8 +360,12 @@ class EntriesRepository {
   /// the Fees Category, paid from [fromAccountId] (ADR 0017), in the sending
   /// Account's currency. When that is not the Default Currency the Fee needs a
   /// rate: [feeRate] if the user typed one, else the cached or fetched one.
-  /// Both are saved together or not at all.
+  /// Both are saved together or not at all. The Fee needs its own
+  /// [feeTitle].
   Future<String> logExchange({
+    required String title,
+    String? description,
+    String? feeTitle,
     required String fromAccountId,
     required String toAccountId,
     required Money sent,
@@ -360,6 +390,8 @@ class EntriesRepository {
         RateKind.implied,
       ),
       tagIds: tagIds,
+      title: title,
+      description: description,
     );
     final feeEntry = fee == null
         ? null
@@ -369,6 +401,7 @@ class EntriesRepository {
             paidDate,
             categoryId: stableId('category/fees'),
             dayRate: feeRate,
+            title: feeTitle ?? '',
           );
     await _db.transaction(() async {
       await _insert(exchange);
@@ -399,6 +432,8 @@ class EntriesRepository {
     EntryType type,
     List<LegDraft> legs,
     CalendarDay paidDate, {
+    required String title,
+    String? description,
     String? categoryId,
     String? refundOfEntryId,
     DayRate? dayRate,
@@ -410,6 +445,8 @@ class EntriesRepository {
       type,
       legs,
       paidDate,
+      title: title,
+      description: description,
       categoryId: categoryId,
       refundOfEntryId: refundOfEntryId,
       dayRate: dayRate,
@@ -458,6 +495,8 @@ class EntriesRepository {
     EntryType type,
     List<LegDraft> legs,
     CalendarDay paidDate, {
+    required String title,
+    String? description,
     String? categoryId,
     String? refundOfEntryId,
     DayRate? dayRate,
@@ -468,6 +507,7 @@ class EntriesRepository {
     String? recurringRuleId,
     bool estimated = false,
   }) async {
+    final cleanTitle = _requireTitle(title);
     for (final leg in legs) {
       final account = await _liveOrNewWallet(leg);
       if (account.currency != leg.amount.currency) {
@@ -499,7 +539,21 @@ class EntriesRepository {
       status,
       recurringRuleId,
       estimated,
+      cleanTitle,
+      _blankToNull(description),
     );
+  }
+
+  /// [title] trimmed; an Entry is never saved without one (ADR 0026).
+  static String _requireTitle(String title) {
+    final clean = title.trim();
+    if (clean.isEmpty) throw ArgumentError.value(title, 'title', 'Required');
+    return clean;
+  }
+
+  static String? _blankToNull(String? text) {
+    final clean = text?.trim();
+    return clean == null || clean.isEmpty ? null : clean;
   }
 
   /// Stores a checked Entry and its Legs. Call inside a transaction.
@@ -511,6 +565,8 @@ class EntriesRepository {
             id: d.id,
             hlc: _hlc.stamp(),
             type: d.type,
+            title: Value(d.title),
+            description: Value(d.description),
             status: Value(d.status),
             recurringRuleId: Value(d.recurringRuleId),
             estimated: Value(d.estimated),
@@ -658,6 +714,8 @@ class EntriesRepository {
   /// [clearCoverage] removes it (ADR 0020); other types have none.
   Future<void> update(
     String id, {
+    String? title,
+    String? description,
     Money? amount,
     String? accountId,
     String? categoryId,
@@ -667,6 +725,7 @@ class EntriesRepository {
     Coverage? coverage,
     bool clearCoverage = false,
   }) => _db.transaction(() async {
+    final newTitle = title == null ? null : _requireTitle(title);
     final entry = await (_db.select(
       _db.entries,
     )..where((e) => e.id.equals(id) & e.deleted.not())).getSingleOrNull();
@@ -751,6 +810,11 @@ class EntriesRepository {
     await (_db.update(_db.entries)..where((e) => e.id.equals(id))).write(
       EntriesCompanion(
         hlc: Value(_hlc.stamp()),
+        title: newTitle == null ? const Value.absent() : Value(newTitle),
+        // An empty text clears the Description.
+        description: description == null
+            ? const Value.absent()
+            : Value(_blankToNull(description)),
         categoryId: categoryId == null
             ? const Value.absent()
             : Value(categoryId),
@@ -859,6 +923,8 @@ class EntriesRepository {
               dayRate: _storedRate(e),
               coverage: _storedCoverage(e),
               estimated: e.estimated,
+              title: e.title,
+              description: e.description,
             ),
         ];
       });
@@ -976,6 +1042,8 @@ class _Draft {
     this.status,
     this.recurringRuleId,
     this.estimated,
+    this.title,
+    this.description,
   );
 
   final String id;
@@ -990,4 +1058,6 @@ class _Draft {
   final EntryStatus status;
   final String? recurringRuleId;
   final bool estimated;
+  final String title;
+  final String? description;
 }

@@ -17,6 +17,7 @@ EntryItem item(
   DayRate? rate,
 }) => EntryItem(
   id: 'e',
+  title: 't',
   type: type,
   paidDate: CalendarDay(2026, 12, 12),
   legs: legs,

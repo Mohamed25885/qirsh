@@ -85,6 +85,31 @@ const builtInCategories = [
   'other',
 ];
 
+/// The English names the v11 migration gives to Entries that had none: a
+/// built-in Category's name (as in en.json) or, failing that, the type's.
+const legacyCategoryTitles = {
+  'food': 'Food',
+  'groceries': 'Groceries',
+  'transport': 'Transport',
+  'lodging': 'Lodging',
+  'shopping': 'Shopping',
+  'bills_utilities': 'Bills & utilities',
+  'health': 'Health',
+  'entertainment': 'Entertainment',
+  'travel_activities': 'Travel activities',
+  'fees': 'Fees',
+  'gifts': 'Gifts',
+  'other': 'Other',
+};
+const legacyTypeTitles = {
+  EntryType.expense: 'Expense',
+  EntryType.income: 'Income',
+  EntryType.refund: 'Refund',
+  EntryType.transfer: 'Transfer',
+  EntryType.cardPayment: 'Card Payment',
+  EntryType.exchange: 'Exchange',
+};
+
 class Categories extends Table with SyncRecord {
   /// The key of a built-in Category, from [builtInCategories]; its name comes
   /// from the translations.
@@ -122,6 +147,13 @@ class EntryTags extends Table {
 
 class Entries extends Table with SyncRecord {
   TextColumn get type => textEnum<EntryType>()();
+
+  /// What the Entry is called: required, never empty once saved (ADR 0026).
+  /// The default is only for the migration, which fills it in.
+  TextColumn get title => text().withDefault(const Constant(''))();
+
+  /// A longer, optional note; null for none (ADR 0026).
+  TextColumn get description => text().nullable()();
 
   /// Confirmed Entries count; Pending ones wait in the Inbox (ADR 0022).
   TextColumn get status => textEnum<EntryStatus>().withDefault(

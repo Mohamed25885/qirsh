@@ -93,6 +93,7 @@ final class ParsedExpense {
     required this.paidDate,
     this.accountId,
     this.keyword,
+    this.title = '',
   });
 
   final Money amount;
@@ -106,6 +107,11 @@ final class ParsedExpense {
   /// The word that chose the Category, or else the first word nothing
   /// recognised. Corrections are remembered under it. Null if there was none.
   final String? keyword;
+
+  /// The default Title: the words typed besides the amount, currency, Account
+  /// and date, as typed. Empty when there were none; the caller then names it
+  /// after the Category (ADR 0026).
+  final String title;
 }
 
 /// A line that names an amount in another currency than the bank or credit
@@ -210,6 +216,7 @@ final class RuleQuickEntryParser implements QuickEntryParser {
       categoryId: category.id,
       paidDate: _date(line, context),
       keyword: category.keyword,
+      title: [for (final i in found.unreadAt) tokens[i]].join(' '),
     );
   }
 
@@ -296,10 +303,8 @@ final class RuleQuickEntryParser implements QuickEntryParser {
 
   /// Accounts: cash, names and last 4 digits. Null when the line names two
   /// Accounts, or an unknown card; [unread] is the words nothing used.
-  static ({ParserAccount? account, List<String> unread})? _findAccount(
-    _Line line,
-    QuickEntryContext context,
-  ) {
+  static ({ParserAccount? account, List<String> unread, List<int> unreadAt})?
+  _findAccount(_Line line, QuickEntryContext context) {
     var cash = false;
     final named = <String>{};
     final remaining = line.words.entries.toList()
@@ -337,6 +342,11 @@ final class RuleQuickEntryParser implements QuickEntryParser {
       unread: [
         for (final w in rest)
           if (w.isNotEmpty) w,
+      ],
+      // Where in the line each unread word was.
+      unreadAt: [
+        for (var i = 0; i < rest.length; i++)
+          if (rest[i].isNotEmpty) remaining[i].key,
       ],
     );
   }

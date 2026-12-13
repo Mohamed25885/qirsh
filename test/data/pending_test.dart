@@ -42,6 +42,7 @@ void main() {
   Future<CashFlow> flow() async =>
       (await latest<CashFlow?>(c, thisMonthCashFlowProvider.future))!;
   Future<String> logPending(Money amount) => repo().logPendingExpense(
+    title: 'Test',
     accountId: AccountsRepository.cashWalletId(amount.currency),
     amount: amount,
     categoryId: food,
@@ -50,6 +51,7 @@ void main() {
 
   test('a Pending Entry changes no balance, total or list', () async {
     await repo().logExpense(
+      title: 'Test',
       accountId: wallet,
       amount: egp(1000),
       categoryId: food,
@@ -86,6 +88,7 @@ void main() {
 
   test('only a Pending Entry can be confirmed or discarded', () async {
     final id = await repo().logExpense(
+      title: 'Test',
       accountId: wallet,
       amount: egp(1000),
       categoryId: food,
@@ -163,6 +166,7 @@ void main() {
     final accounts = c.read(accountsRepositoryProvider);
     final bank = await accounts.createBankAccount(name: 'CIB', currency: 'EGP');
     final id = await repo().logPendingExpense(
+      title: 'Test',
       accountId: bank,
       amount: egp(5000),
       categoryId: food,

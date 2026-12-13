@@ -2492,6 +2492,27 @@ class $EntriesTable extends Entries with TableInfo<$EntriesTable, Entry> {
         type: DriftSqlType.string,
         requiredDuringInsert: true,
       ).withConverter<EntryType>($EntriesTable.$convertertype);
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _descriptionMeta = const VerificationMeta(
+    'description',
+  );
+  @override
+  late final GeneratedColumn<String> description = GeneratedColumn<String>(
+    'description',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   late final GeneratedColumnWithTypeConverter<EntryStatus, String> status =
       GeneratedColumn<String>(
@@ -2635,6 +2656,8 @@ class $EntriesTable extends Entries with TableInfo<$EntriesTable, Entry> {
     hlc,
     deleted,
     type,
+    title,
+    description,
     status,
     categoryId,
     refundOfEntryId,
@@ -2677,6 +2700,21 @@ class $EntriesTable extends Entries with TableInfo<$EntriesTable, Entry> {
       context.handle(
         _deletedMeta,
         deleted.isAcceptableOrUnknown(data['deleted']!, _deletedMeta),
+      );
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    }
+    if (data.containsKey('description')) {
+      context.handle(
+        _descriptionMeta,
+        description.isAcceptableOrUnknown(
+          data['description']!,
+          _descriptionMeta,
+        ),
       );
     }
     if (data.containsKey('category_id')) {
@@ -2774,6 +2812,14 @@ class $EntriesTable extends Entries with TableInfo<$EntriesTable, Entry> {
           data['${effectivePrefix}type'],
         )!,
       ),
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      description: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}description'],
+      ),
       status: $EntriesTable.$converterstatus.fromSql(
         attachedDatabase.typeMapping.read(
           DriftSqlType.string,
@@ -2860,6 +2906,13 @@ class Entry extends DataClass implements Insertable<Entry> {
   final bool deleted;
   final EntryType type;
 
+  /// What the Entry is called: required, never empty once saved (ADR 0026).
+  /// The default is only for the migration, which fills it in.
+  final String title;
+
+  /// A longer, optional note; null for none (ADR 0026).
+  final String? description;
+
   /// Confirmed Entries count; Pending ones wait in the Inbox (ADR 0022).
   final EntryStatus status;
   final String? categoryId;
@@ -2897,6 +2950,8 @@ class Entry extends DataClass implements Insertable<Entry> {
     required this.hlc,
     required this.deleted,
     required this.type,
+    required this.title,
+    this.description,
     required this.status,
     this.categoryId,
     this.refundOfEntryId,
@@ -2918,6 +2973,10 @@ class Entry extends DataClass implements Insertable<Entry> {
     map['deleted'] = Variable<bool>(deleted);
     {
       map['type'] = Variable<String>($EntriesTable.$convertertype.toSql(type));
+    }
+    map['title'] = Variable<String>(title);
+    if (!nullToAbsent || description != null) {
+      map['description'] = Variable<String>(description);
     }
     {
       map['status'] = Variable<String>(
@@ -2966,6 +3025,10 @@ class Entry extends DataClass implements Insertable<Entry> {
       hlc: Value(hlc),
       deleted: Value(deleted),
       type: Value(type),
+      title: Value(title),
+      description: description == null && nullToAbsent
+          ? const Value.absent()
+          : Value(description),
       status: Value(status),
       categoryId: categoryId == null && nullToAbsent
           ? const Value.absent()
@@ -3011,6 +3074,8 @@ class Entry extends DataClass implements Insertable<Entry> {
       type: $EntriesTable.$convertertype.fromJson(
         serializer.fromJson<String>(json['type']),
       ),
+      title: serializer.fromJson<String>(json['title']),
+      description: serializer.fromJson<String?>(json['description']),
       status: $EntriesTable.$converterstatus.fromJson(
         serializer.fromJson<String>(json['status']),
       ),
@@ -3041,6 +3106,8 @@ class Entry extends DataClass implements Insertable<Entry> {
       'type': serializer.toJson<String>(
         $EntriesTable.$convertertype.toJson(type),
       ),
+      'title': serializer.toJson<String>(title),
+      'description': serializer.toJson<String?>(description),
       'status': serializer.toJson<String>(
         $EntriesTable.$converterstatus.toJson(status),
       ),
@@ -3067,6 +3134,8 @@ class Entry extends DataClass implements Insertable<Entry> {
     String? hlc,
     bool? deleted,
     EntryType? type,
+    String? title,
+    Value<String?> description = const Value.absent(),
     EntryStatus? status,
     Value<String?> categoryId = const Value.absent(),
     Value<String?> refundOfEntryId = const Value.absent(),
@@ -3084,6 +3153,8 @@ class Entry extends DataClass implements Insertable<Entry> {
     hlc: hlc ?? this.hlc,
     deleted: deleted ?? this.deleted,
     type: type ?? this.type,
+    title: title ?? this.title,
+    description: description.present ? description.value : this.description,
     status: status ?? this.status,
     categoryId: categoryId.present ? categoryId.value : this.categoryId,
     refundOfEntryId: refundOfEntryId.present
@@ -3109,6 +3180,10 @@ class Entry extends DataClass implements Insertable<Entry> {
       hlc: data.hlc.present ? data.hlc.value : this.hlc,
       deleted: data.deleted.present ? data.deleted.value : this.deleted,
       type: data.type.present ? data.type.value : this.type,
+      title: data.title.present ? data.title.value : this.title,
+      description: data.description.present
+          ? data.description.value
+          : this.description,
       status: data.status.present ? data.status.value : this.status,
       categoryId: data.categoryId.present
           ? data.categoryId.value
@@ -3145,6 +3220,8 @@ class Entry extends DataClass implements Insertable<Entry> {
           ..write('hlc: $hlc, ')
           ..write('deleted: $deleted, ')
           ..write('type: $type, ')
+          ..write('title: $title, ')
+          ..write('description: $description, ')
           ..write('status: $status, ')
           ..write('categoryId: $categoryId, ')
           ..write('refundOfEntryId: $refundOfEntryId, ')
@@ -3167,6 +3244,8 @@ class Entry extends DataClass implements Insertable<Entry> {
     hlc,
     deleted,
     type,
+    title,
+    description,
     status,
     categoryId,
     refundOfEntryId,
@@ -3188,6 +3267,8 @@ class Entry extends DataClass implements Insertable<Entry> {
           other.hlc == this.hlc &&
           other.deleted == this.deleted &&
           other.type == this.type &&
+          other.title == this.title &&
+          other.description == this.description &&
           other.status == this.status &&
           other.categoryId == this.categoryId &&
           other.refundOfEntryId == this.refundOfEntryId &&
@@ -3207,6 +3288,8 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
   final Value<String> hlc;
   final Value<bool> deleted;
   final Value<EntryType> type;
+  final Value<String> title;
+  final Value<String?> description;
   final Value<EntryStatus> status;
   final Value<String?> categoryId;
   final Value<String?> refundOfEntryId;
@@ -3225,6 +3308,8 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
     this.hlc = const Value.absent(),
     this.deleted = const Value.absent(),
     this.type = const Value.absent(),
+    this.title = const Value.absent(),
+    this.description = const Value.absent(),
     this.status = const Value.absent(),
     this.categoryId = const Value.absent(),
     this.refundOfEntryId = const Value.absent(),
@@ -3244,6 +3329,8 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
     required String hlc,
     this.deleted = const Value.absent(),
     required EntryType type,
+    this.title = const Value.absent(),
+    this.description = const Value.absent(),
     this.status = const Value.absent(),
     this.categoryId = const Value.absent(),
     this.refundOfEntryId = const Value.absent(),
@@ -3266,6 +3353,8 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
     Expression<String>? hlc,
     Expression<bool>? deleted,
     Expression<String>? type,
+    Expression<String>? title,
+    Expression<String>? description,
     Expression<String>? status,
     Expression<String>? categoryId,
     Expression<String>? refundOfEntryId,
@@ -3285,6 +3374,8 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
       if (hlc != null) 'hlc': hlc,
       if (deleted != null) 'deleted': deleted,
       if (type != null) 'type': type,
+      if (title != null) 'title': title,
+      if (description != null) 'description': description,
       if (status != null) 'status': status,
       if (categoryId != null) 'category_id': categoryId,
       if (refundOfEntryId != null) 'refund_of_entry_id': refundOfEntryId,
@@ -3306,6 +3397,8 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
     Value<String>? hlc,
     Value<bool>? deleted,
     Value<EntryType>? type,
+    Value<String>? title,
+    Value<String?>? description,
     Value<EntryStatus>? status,
     Value<String?>? categoryId,
     Value<String?>? refundOfEntryId,
@@ -3325,6 +3418,8 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
       hlc: hlc ?? this.hlc,
       deleted: deleted ?? this.deleted,
       type: type ?? this.type,
+      title: title ?? this.title,
+      description: description ?? this.description,
       status: status ?? this.status,
       categoryId: categoryId ?? this.categoryId,
       refundOfEntryId: refundOfEntryId ?? this.refundOfEntryId,
@@ -3357,6 +3452,12 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
       map['type'] = Variable<String>(
         $EntriesTable.$convertertype.toSql(type.value),
       );
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (description.present) {
+      map['description'] = Variable<String>(description.value);
     }
     if (status.present) {
       map['status'] = Variable<String>(
@@ -3413,6 +3514,8 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
           ..write('hlc: $hlc, ')
           ..write('deleted: $deleted, ')
           ..write('type: $type, ')
+          ..write('title: $title, ')
+          ..write('description: $description, ')
           ..write('status: $status, ')
           ..write('categoryId: $categoryId, ')
           ..write('refundOfEntryId: $refundOfEntryId, ')
@@ -7680,6 +7783,8 @@ typedef $$EntriesTableCreateCompanionBuilder = EntriesCompanion Function({
   required String hlc,
   Value<bool> deleted,
   required EntryType type,
+  Value<String> title,
+  Value<String?> description,
   Value<EntryStatus> status,
   Value<String?> categoryId,
   Value<String?> refundOfEntryId,
@@ -7699,6 +7804,8 @@ typedef $$EntriesTableUpdateCompanionBuilder = EntriesCompanion Function({
   Value<String> hlc,
   Value<bool> deleted,
   Value<EntryType> type,
+  Value<String> title,
+  Value<String?> description,
   Value<EntryStatus> status,
   Value<String?> categoryId,
   Value<String?> refundOfEntryId,
@@ -7819,6 +7926,16 @@ class $$EntriesTableFilterComposer
         column: $table.type,
         builder: (column) => ColumnWithTypeConverterFilters(column),
       );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnWithTypeConverterFilters<EntryStatus, EntryStatus, String> get status =>
       $composableBuilder(
@@ -7999,6 +8116,16 @@ class $$EntriesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get status => $composableBuilder(
     column: $table.status,
     builder: (column) => ColumnOrderings(column),
@@ -8116,6 +8243,14 @@ class $$EntriesTableAnnotationComposer
 
   GeneratedColumnWithTypeConverter<EntryType, String> get type =>
       $composableBuilder(column: $table.type, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => column,
+  );
 
   GeneratedColumnWithTypeConverter<EntryStatus, String> get status =>
       $composableBuilder(column: $table.status, builder: (column) => column);
@@ -8293,6 +8428,8 @@ class $$EntriesTableTableManager
                 Value<String> hlc = const Value.absent(),
                 Value<bool> deleted = const Value.absent(),
                 Value<EntryType> type = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<String?> description = const Value.absent(),
                 Value<EntryStatus> status = const Value.absent(),
                 Value<String?> categoryId = const Value.absent(),
                 Value<String?> refundOfEntryId = const Value.absent(),
@@ -8311,6 +8448,8 @@ class $$EntriesTableTableManager
                 hlc: hlc,
                 deleted: deleted,
                 type: type,
+                title: title,
+                description: description,
                 status: status,
                 categoryId: categoryId,
                 refundOfEntryId: refundOfEntryId,
@@ -8331,6 +8470,8 @@ class $$EntriesTableTableManager
                 required String hlc,
                 Value<bool> deleted = const Value.absent(),
                 required EntryType type,
+                Value<String> title = const Value.absent(),
+                Value<String?> description = const Value.absent(),
                 Value<EntryStatus> status = const Value.absent(),
                 Value<String?> categoryId = const Value.absent(),
                 Value<String?> refundOfEntryId = const Value.absent(),
@@ -8349,6 +8490,8 @@ class $$EntriesTableTableManager
                 hlc: hlc,
                 deleted: deleted,
                 type: type,
+                title: title,
+                description: description,
                 status: status,
                 categoryId: categoryId,
                 refundOfEntryId: refundOfEntryId,

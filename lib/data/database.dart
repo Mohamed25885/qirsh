@@ -59,7 +59,35 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 10;
+  int get schemaVersion => 11;
+
+  /// Gives each Entry saved before Titles existed its Category's name, else
+  /// its type's. The stamp is left alone: every phone derives the same text,
+  /// so this is not an edit (ADR 0026).
+  // shortcut: the names are English, as the Database layer has no
+  // translations; the user can edit any Title.
+  Future<void> _titleOldEntries() async {
+    final named = await customSelect(
+      'SELECT id, built_in, name FROM categories',
+    ).get();
+    for (final r in named) {
+      final builtIn = r.read<String?>('built_in');
+      final title = builtIn == null
+          ? r.read<String?>('name')
+          : legacyCategoryTitles[builtIn];
+      if (title == null || title.trim().isEmpty) continue;
+      await customStatement(
+        "UPDATE entries SET title = ? WHERE title = '' AND category_id = ?",
+        [title, r.read<String>('id')],
+      );
+    }
+    for (final t in EntryType.values) {
+      await customStatement(
+        "UPDATE entries SET title = ? WHERE title = '' AND type = ?",
+        [legacyTypeTitles[t], t.name],
+      );
+    }
+  }
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -109,6 +137,12 @@ class AppDatabase extends _$AppDatabase {
         await m.addColumn(entries, entries.recurringRuleId);
         await m.addColumn(entries, entries.estimated);
         await m.createTable(recurringRules);
+      }
+      // v11 (ADR 0026): every Entry has a Title and may have a Description.
+      if (from < 11) {
+        await m.addColumn(entries, entries.title);
+        await m.addColumn(entries, entries.description);
+        await _titleOldEntries();
       }
     },
     onCreate: (m) async {

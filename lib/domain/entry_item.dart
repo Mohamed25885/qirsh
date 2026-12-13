@@ -10,11 +10,13 @@ import 'rate.dart';
 final class EntryItem {
   const EntryItem({
     required this.id,
+    required this.title,
     required this.type,
     required this.paidDate,
     required this.legs,
     this.categoryId,
     this.refundOfEntryId,
+    this.description,
     this.tagIds = const {},
     this.dayRate,
     this.coverage,
@@ -22,6 +24,12 @@ final class EntryItem {
   });
 
   final String id;
+
+  /// What the Entry is called, never empty (ADR 0026).
+  final String title;
+
+  /// The optional longer note.
+  final String? description;
   final EntryType type;
   final CalendarDay paidDate;
 
