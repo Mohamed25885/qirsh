@@ -268,5 +268,6 @@
   "lockAnyTime": "You can turn it on or off any time in Settings.",
   "setPin": "Set a PIN",
   "notNow": "Not now",
-  "comingSoon": "Coming soon"
+  "comingSoon": "Coming soon",
+  "chooseCurrency": "Choose a currency"
 }
