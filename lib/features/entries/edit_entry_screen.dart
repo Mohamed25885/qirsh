@@ -105,6 +105,7 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
     final id = _entry.id;
     final done = context.tr('entryDeleted');
     final undo = context.tr('undo');
+    final blocked = context.tr('restoreBlocked');
     if (!await saveOrShowError(context, () => repo.delete(id))) return;
     navigator.pop();
     messenger
@@ -114,7 +115,10 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
           content: Text(done),
           action: SnackBarAction(
             label: undo,
-            onPressed: () => repo.restore(id),
+            onPressed: () => repo.restore(id).catchError((Object _) {
+              messenger.showSnackBar(SnackBar(content: Text(blocked)));
+              return false;
+            }),
           ),
         ),
       );

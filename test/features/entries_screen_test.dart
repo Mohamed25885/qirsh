@@ -276,6 +276,34 @@ void main() {
     expect(find.text('Food'), findsOneWidget);
   });
 
+  testWidgets('Restore explains why an Entry of a deleted Account stays', (
+    tester,
+  ) async {
+    await seed(tester);
+    await tester.runAsync(() async {
+      final repo = c.read(entriesRepositoryProvider);
+      final id = await repo.logExpense(
+        accountId: await c
+            .read(accountsRepositoryProvider)
+            .createBankAccount(name: 'Old', currency: 'EGP'),
+        amount: egp(100),
+        categoryId: petsId,
+        paidDate: CalendarDay(2026, 12, 12),
+      );
+      await repo.delete(id);
+      final accounts = await latest(c, balancesProvider.future);
+      await c
+          .read(accountsRepositoryProvider)
+          .delete(accounts.firstWhere((b) => b.account.name == 'Old').account.id);
+    });
+    await open(tester);
+    await tester.tap(find.byTooltip('Recently deleted'));
+    await settle(tester);
+    await tester.tap(find.text('Restore'));
+    await settle(tester);
+    expect(find.textContaining("Can't restore"), findsOneWidget);
+  });
+
   testWidgets('an empty list says so', (tester) async {
     c = makeContainer();
     await tester.runAsync(

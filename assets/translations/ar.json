@@ -148,6 +148,7 @@
   "entryRestored": "استُعيد القيد",
   "recentlyDeleted": "المحذوفة مؤخرًا",
   "restore": "استعادة",
+  "restoreBlocked": "تعذّرت استعادة هذا القيد: أحد حساباته محذوف.",
   "noDeleted": "لا شيء محذوف في آخر 30 يومًا",
   "editEntry": "تعديل القيد",
   "newCategory": "فئة جديدة",

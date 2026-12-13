@@ -312,6 +312,33 @@ void main() {
       expect(await repo().restore(id), isFalse);
     });
 
+    test('Restore is refused while an Account of the Entry is deleted', () async {
+      final id = await expense(account: bank);
+      await repo().delete(id);
+      await c.read(accountsRepositoryProvider).delete(bank);
+      await expectLater(
+        repo().restore(id),
+        throwsA(isA<RestoreBlockedException>()),
+      );
+      expect((await row(id)).deleted, isTrue);
+      expect(await items(), isEmpty);
+    });
+
+    test('Restore is refused when either side of a Transfer is deleted', () async {
+      final id = await repo().logTransfer(
+        fromAccountId: bank,
+        toAccountId: egpWallet,
+        amount: egp(100),
+        paidDate: day,
+      );
+      await repo().delete(id);
+      await c.read(accountsRepositoryProvider).delete(bank);
+      await expectLater(
+        repo().restore(id),
+        throwsA(isA<RestoreBlockedException>()),
+      );
+    });
+
     test('a recent delete is not purged', () async {
       final id = await expense();
       await repo().delete(id);

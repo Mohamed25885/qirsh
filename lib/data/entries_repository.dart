@@ -24,6 +24,14 @@ typedef ExpenseSummary = ({
   Money amount,
 });
 
+/// An Entry can't be restored because one of its Accounts is deleted.
+class RestoreBlockedException implements Exception {
+  const RestoreBlockedException();
+
+  @override
+  String toString() => 'RestoreBlockedException';
+}
+
 class EntriesRepository {
   EntriesRepository(this._db, this._hlc, this._rates);
 
@@ -373,21 +381,33 @@ class EntriesRepository {
       );
 
   /// Brings back an Entry deleted less than 30 days ago. False when it
-  /// isn't deleted, doesn't exist, or its time has passed.
-  Future<bool> restore(String id) async =>
-      await (_db.update(_db.entries)..where(
-            (e) =>
-                e.id.equals(id) &
-                e.deleted &
-                e.hlc.isBiggerOrEqualValue(_purgeCutoff),
-          ))
-          .write(
-            EntriesCompanion(
-              deleted: const Value(false),
-              hlc: Value(_hlc.stamp()),
-            ),
-          ) >
-      0;
+  /// isn't deleted, doesn't exist, or its time has passed. Throws
+  /// [RestoreBlockedException] when one of its Accounts has been deleted
+  /// since: its Legs would count in an Account that is gone.
+  Future<bool> restore(String id) => _db.transaction(() async {
+    final blocked = await _db
+        .customSelect(
+          'SELECT 1 FROM legs l JOIN accounts a ON a.id = l.account_id '
+          'WHERE l.entry_id = ? AND a.deleted = 1 LIMIT 1',
+          variables: [Variable.withString(id)],
+          readsFrom: {_db.legs, _db.accounts},
+        )
+        .get();
+    if (blocked.isNotEmpty) throw const RestoreBlockedException();
+    return await (_db.update(_db.entries)..where(
+              (e) =>
+                  e.id.equals(id) &
+                  e.deleted &
+                  e.hlc.isBiggerOrEqualValue(_purgeCutoff),
+            ))
+            .write(
+              EntriesCompanion(
+                deleted: const Value(false),
+                hlc: Value(_hlc.stamp()),
+              ),
+            ) >
+        0;
+  });
 
   /// Removes the content of every Entry deleted over 30 days ago, its Legs
   /// and Tag links, and returns how many (ADR 0019). A bare Delete Marker (id

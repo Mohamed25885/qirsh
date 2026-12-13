@@ -9,5 +9,5 @@ An Entry deleted more than **30 days** ago is **purged**: its Legs, Tag links an
 ## Consequences
 
 - Delete Markers are tiny and are kept for good. Dropping old ones is a later decision, and needs every phone to have merged first.
-- Restoring an Entry whose Account was deleted in the meantime brings its Legs back into that Account. Nothing checks it yet.
+- Restore is refused when any Account of the Entry (either side of a Transfer too) was deleted in the meantime, and the app says why. The user can't restore it into an Account that is gone.
 - The Trip filter on the Entries tab arrives with Trips (#12).

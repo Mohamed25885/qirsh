@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../data/entries_repository.dart';
 import '../data/rate_source.dart';
 
 /// Runs [save]. If it fails, logs why and tells the user, in their language,
@@ -21,6 +22,7 @@ Future<bool> saveOrShowError(
           'rateUnavailable',
           args: [from, to],
         ),
+        RestoreBlockedException() => context.tr('restoreBlocked'),
         _ => context.tr('saveFailed'),
       };
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));

@@ -148,6 +148,7 @@
   "entryRestored": "Entry restored",
   "recentlyDeleted": "Recently deleted",
   "restore": "Restore",
+  "restoreBlocked": "Can't restore this Entry: one of its Accounts was deleted.",
   "noDeleted": "Nothing deleted in the last 30 days",
   "editEntry": "Edit Entry",
   "newCategory": "New Category",
