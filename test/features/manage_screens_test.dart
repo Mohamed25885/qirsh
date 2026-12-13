@@ -60,7 +60,7 @@ void main() {
   }
 
   /// Settings → Manage: [item] is `openCategories` or `openTags`.
-  Future<void> openFromHome(WidgetTester tester, String item) async {
+  Future<void> openFromSettings(WidgetTester tester, String item) async {
     // Already in Settings when an earlier screen was left by popping once.
     final gear = find.byKey(const Key('openSettings'));
     if (gear.evaluate().isNotEmpty) {
@@ -110,7 +110,7 @@ void main() {
       tester,
     ) async {
       await start(tester);
-      await openFromHome(tester, 'openCategories');
+      await openFromSettings(tester, 'openCategories');
       expect(find.byType(ManageCategoriesScreen), findsOneWidget);
       expect(find.text('Food'), findsOneWidget);
       expect(find.textContaining('Built-in'), findsWidgets);
@@ -125,7 +125,7 @@ void main() {
       tester,
     ) async {
       await start(tester);
-      await openFromHome(tester, 'openCategories');
+      await openFromSettings(tester, 'openCategories');
       final before = await categories(tester);
       final row = tester.getSize(find.text('Food')).height;
       expect(row, greaterThan(0));
@@ -148,7 +148,7 @@ void main() {
       tester,
     ) async {
       await start(tester);
-      await openFromHome(tester, 'openCategories');
+      await openFromSettings(tester, 'openCategories');
       await tap(tester, find.text('Food'));
       expect(find.byType(EditCategoryScreen), findsOneWidget);
       // The built-in name shows until it is renamed; the bin is there.
@@ -181,7 +181,7 @@ void main() {
     testWidgets('saving nothing changed writes nothing', (tester) async {
       await start(tester);
       final before = (await categories(tester)).first;
-      await openFromHome(tester, 'openCategories');
+      await openFromSettings(tester, 'openCategories');
       await tap(tester, find.text('Food'));
       await tap(tester, find.byKey(const Key('saveCategory')));
       final after = (await categories(tester)).first;
@@ -191,7 +191,7 @@ void main() {
 
     testWidgets('a name is required', (tester) async {
       await start(tester);
-      await openFromHome(tester, 'openCategories');
+      await openFromSettings(tester, 'openCategories');
       await tap(tester, find.byKey(const Key('addCategory')));
       await tap(tester, find.byKey(const Key('saveCategory')));
       expect(find.text('Enter a name'), findsOneWidget);
@@ -212,7 +212,7 @@ void main() {
           await addExpense(gym);
         },
       );
-      await openFromHome(tester, 'openCategories');
+      await openFromSettings(tester, 'openCategories');
       await tester.scrollUntilVisible(find.textContaining('1 Entry'), 150);
       expect(find.textContaining('1 Entry'), findsOneWidget);
       await tap(tester, find.text('Gym'));
@@ -264,7 +264,7 @@ void main() {
           }
         },
       );
-      await openFromHome(tester, 'openCategories');
+      await openFromSettings(tester, 'openCategories');
       await tap(tester, find.text('Other'));
       final bin = tester.widget<IconButton>(
         find.byKey(const Key('deleteCategory')),
@@ -292,7 +292,7 @@ void main() {
           }
         },
       );
-      await openFromHome(tester, 'openCategories');
+      await openFromSettings(tester, 'openCategories');
       await tap(tester, find.text('Gym'));
       await tap(tester, find.byKey(const Key('deleteCategory')));
       final labels = [
@@ -314,7 +314,7 @@ void main() {
           await addExpense(gym);
         },
       );
-      await openFromHome(tester, 'openCategories');
+      await openFromSettings(tester, 'openCategories');
       await tap(tester, find.text('Gym'));
       await tap(tester, find.byKey(const Key('deleteCategory')));
       await tap(tester, find.byKey(const Key('chooseTarget')));
@@ -364,7 +364,7 @@ void main() {
 
     testWidgets('lists coloured chips with counts and handles', (tester) async {
       await start(tester, seed: seedTags);
-      await openFromHome(tester, 'openTags');
+      await openFromSettings(tester, 'openTags');
       expect(find.byType(ManageTagsScreen), findsOneWidget);
       expect(find.byType(TagChip), findsNWidgets(2));
       expect(find.text('2 Entries'), findsOneWidget);
@@ -376,7 +376,7 @@ void main() {
 
     testWidgets('dragging a handle reorders the Tags', (tester) async {
       await start(tester, seed: seedTags);
-      await openFromHome(tester, 'openTags');
+      await openFromSettings(tester, 'openTags');
       await tester.drag(
         find.byIcon(Icons.drag_handle).first,
         const Offset(0, 140),
@@ -424,7 +424,7 @@ void main() {
                 );
           },
         );
-        await openFromHome(tester, 'openTags');
+        await openFromSettings(tester, 'openTags');
         expect(find.text('“work” is here twice'), findsOneWidget);
         await tap(tester, find.byKey(const Key('mergeTags')));
         expect(find.byKey(const Key('mergeTags')), findsNothing);
@@ -436,7 +436,7 @@ void main() {
 
     testWidgets('Edit Tag has a name and a colour and no icon', (tester) async {
       await start(tester, seed: seedTags);
-      await openFromHome(tester, 'openTags');
+      await openFromSettings(tester, 'openTags');
       await tap(tester, find.text('work'));
       expect(find.byType(EditTagScreen), findsOneWidget);
       expect(find.byType(ColourSwatchPicker), findsOneWidget);
@@ -455,7 +455,7 @@ void main() {
       tester,
     ) async {
       await start(tester, seed: seedTags);
-      await openFromHome(tester, 'openTags');
+      await openFromSettings(tester, 'openTags');
       await tap(tester, find.text('work'));
       await tap(tester, find.byKey(const Key('deleteTag')));
       expect(find.text('Delete work?'), findsOneWidget);
@@ -473,7 +473,7 @@ void main() {
       tester,
     ) async {
       await start(tester, seed: seedTags);
-      await openFromHome(tester, 'openTags');
+      await openFromSettings(tester, 'openTags');
       await tap(tester, find.text('trip'));
       await tap(tester, find.byKey(const Key('seeEntries')));
       expect(c.read(entriesQueryProvider).filter.tagId, trip);
@@ -501,7 +501,7 @@ void main() {
               .insert(TagsCompanion.insert(id: 'x', hlc: 'h', name: 'عمل'));
         },
       );
-      await openFromHome(tester, 'openCategories');
+      await openFromSettings(tester, 'openCategories');
       expectRtl(tester, ManageCategoriesScreen);
       expect(find.textContaining('مدمجة'), findsWidgets);
       await tap(tester, find.text('صالة رياضية'));
@@ -514,7 +514,7 @@ void main() {
       await drain(tester);
       Navigator.of(tester.element(find.byType(ManageCategoriesScreen))).pop();
       await drain(tester);
-      await openFromHome(tester, 'openTags');
+      await openFromSettings(tester, 'openTags');
       expectRtl(tester, ManageTagsScreen);
       expect(find.byKey(const Key('mergeTags')), findsOneWidget);
       await tap(tester, find.text('عمل').first);
