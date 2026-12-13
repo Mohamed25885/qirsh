@@ -101,6 +101,8 @@
   "noLinkedExpense": "None, use a Category",
   "chooseExpense": "Choose an Expense",
   "noExpenses": "No Expenses yet",
+  "spentThisMonth": "Spent this month",
+  "cash": "Cash",
   "thisMonth": "This month",
   "moneyIn": "Money in",
   "moneyOut": "Money out",

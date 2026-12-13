@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -341,4 +342,26 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('the Upcoming card title stays on one line, Arabic, 320, 1.3x', (
+    tester,
+  ) async {
+    await start(
+      tester,
+      arabic: true,
+      textScale: 1.3,
+      seed: (c) async {
+        await c.read(accountsRepositoryProvider).ensureCashWallet('EGP');
+        await seedCard(c);
+      },
+    );
+    final title = find.textContaining('Visa');
+    expect(title, findsWidgets);
+    final paragraph = tester.renderObject<RenderParagraph>(
+      find.descendant(of: title.first, matching: find.byType(RichText)).first,
+    );
+    // One line at 16 x 1.3 is about 30 high; two would be about 60.
+    expect(paragraph.size.height, lessThan(40));
+    expect(paragraph.didExceedMaxLines, isFalse);
+  });
 }

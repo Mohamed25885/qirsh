@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/digits.dart';
-import '../../core/widgets/currency_sheet.dart';
 import '../../core/widgets/money_text.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/accounts_repository.dart';
@@ -40,6 +39,8 @@ class HomeScreen extends ConsumerWidget {
         : AccountsRepository.cashWalletId(currency);
     final flow = ref.watch(thisMonthCashFlowProvider).value;
     final pending = ref.watch(pendingCountProvider).value ?? 0;
+    // The Display Currency is set in Settings (#39); Home only shows it.
+    final rate = display == null ? null : ref.watch(displayRateProvider).value;
     void openInbox() =>
         Navigator.of(context)
             .push(MaterialPageRoute<void>(builder: (_) => const InboxScreen()));
@@ -76,24 +77,44 @@ class HomeScreen extends ConsumerWidget {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, kBottomFade + 16),
           children: [
-            if (wallet != null) ...[
-              SectionCaption(context.tr('cashWallet')),
-              MoneyText(wallet.balance, hero: true),
+            // The hero: what was spent this month, read-only. The remaining
+            // line joins it with Monthly Budgets (#15).
+            if (flow != null && currency != null) ...[
+              SectionCaption(context.tr('spentThisMonth')),
+              MoneyText(
+                // Refunds above spending show as money back in the rows
+                // below; the hero then reads nothing spent.
+                flow.moneyOut.minorUnits < 0
+                    ? Money(0, currency)
+                    : flow.moneyOut,
+                hero: true,
+              ),
+              if (display != null && rate != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: DisplayCurrencyLine(
+                    flow.moneyOut.minorUnits < 0
+                        ? Money(0, currency)
+                        : flow.moneyOut,
+                    currency: display,
+                    rate: rate.rate,
+                  ),
+                ),
             ],
             if (pending > 0) ...[
               const SizedBox(height: 16),
               InboxBanner(pending: pending, onTap: openInbox),
             ],
             const UpcomingSection(),
-            // The hero already shows the one Account there is.
-            if (balances.length > 1) ...[
+            if (balances.isNotEmpty) ...[
               SectionCaption(context.tr('nav.accounts')),
               ChipRow(
                 children: [
                   for (final b in balances)
                     AccountChip(
                       icon: accountIcon(b.account.type),
-                      name: accountName(context, b.account),
+                      // "Cash · EGP 555.00": the balance names the currency.
+                      name: b.account.name ?? context.tr('cash'),
                       balance: b.balance,
                       owed: b.account.type.owesBelowZero,
                       warn: b.account.type.warnsBelowZero(b.balance),
@@ -102,24 +123,7 @@ class HomeScreen extends ConsumerWidget {
               ),
             ],
             if (flow != null)
-              _CashFlowRows(
-                flow,
-                displayCurrency: display,
-                displayRate: ref.watch(displayRateProvider).value,
-              ),
-            if (currency != null) ...[
-              SectionCaption(context.tr('displayCurrency')),
-              InsetGroupedRows(
-                children: [
-                  ListTile(
-                    key: const Key('displayCurrency'),
-                    title: Text(context.tr('displayCurrency')),
-                    trailing: Text(display ?? context.tr('none')),
-                    onTap: () => _pickDisplay(context, ref, currency),
-                  ),
-                ],
-              ),
-            ],
+              _CashFlowRows(flow, displayCurrency: display, displayRate: rate),
           ],
         ),
       ),
@@ -138,24 +142,6 @@ class HomeScreen extends ConsumerWidget {
             ),
     );
   }
-}
-
-/// Asks for the Display Currency; "None" clears it.
-Future<void> _pickDisplay(
-  BuildContext context,
-  WidgetRef ref,
-  String defaultCurrency,
-) async {
-  final picked = await showModalBottomSheet<String>(
-    context: context,
-    isScrollControlled: true,
-    builder: (_) => const CurrencySheet(allowNone: true),
-  );
-  // The Default Currency is already what totals are in.
-  if (picked == null || picked == defaultCurrency) return;
-  await ref
-      .read(settingsRepositoryProvider)
-      .setDisplayCurrency(picked.isEmpty ? null : picked);
 }
 
 /// Money in, money out and External inflows for this month. External is its
@@ -204,15 +190,10 @@ class _CashFlowRows extends ConsumerWidget {
             if (rate != null && displayCurrency != null)
               Align(
                 alignment: AlignmentDirectional.centerEnd,
-                child: Wrap(
-                  spacing: 6,
-                  children: [
-                    Text(context.tr('about'), style: muted),
-                    MoneyText(
-                      rate.rate.convert(shown, displayCurrency!),
-                      style: muted,
-                    ),
-                  ],
+                child: DisplayCurrencyLine(
+                  shown,
+                  currency: displayCurrency!,
+                  rate: rate.rate,
                 ),
               ),
           ],

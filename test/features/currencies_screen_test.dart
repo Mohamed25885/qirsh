@@ -346,24 +346,16 @@ void main() {
           );
     });
     await pumpQirsh(tester, c, phoneStorage: {'locale': 'en'});
-    expect(find.textContaining('about'), findsNothing);
+    expect(find.textContaining('≈'), findsNothing);
 
-    await tester.drag(find.byType(ListView).first, const Offset(0, -300));
-    await settle(tester);
-    await tapVisible(tester, find.byKey(const Key('displayCurrency')));
-    await tester.enterText(
-      find.descendant(
-        of: find.byType(CurrencySheet),
-        matching: find.byType(TextField),
-      ),
-      'USD',
+    // Set in Settings (#39); Home only shows it.
+    await tester.runAsync(
+      () => c.read(settingsRepositoryProvider).setDisplayCurrency('USD'),
     );
     await settle(tester);
-    await tester.tap(find.widgetWithText(ListTile, 'USD'));
-    await settle(tester);
 
-    // 1,000.00 EGP at 0.0185 is 18.50 USD.
-    expect(find.textContaining('18.50'), findsOneWidget);
+    // 1,000.00 EGP at 0.0185 is 18.50 USD, shown in whole units.
+    expect(find.textContaining('USD 19'), findsOneWidget);
     expect(find.text('Older rate, no network'), findsNothing);
   });
 

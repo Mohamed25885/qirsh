@@ -451,8 +451,9 @@ class AccountChip extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(name),
+        // "Cash · EGP 555.00".
         if (balance != null) ...[
-          const SizedBox(width: 8),
+          const Text(' · '),
           MoneyText(balance, owed: owed),
         ],
       ],

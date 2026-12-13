@@ -10,19 +10,34 @@ import '../helpers.dart';
 import '../widget_helpers.dart';
 
 void main() {
-  testWidgets('one Account shows as the hero only, with no chips', (
+  testWidgets('the hero is this month\'s spending; the wallet is a Cash chip', (
     tester,
   ) async {
     final c = makeContainer();
-    await tester.runAsync(
-      () => c
+    await tester.runAsync(() async {
+      await c
           .read(settingsRepositoryProvider)
-          .completeOnboarding(defaultCurrency: 'EGP'),
-    );
+          .completeOnboarding(defaultCurrency: 'EGP');
+      final food = (await c.read(categoriesRepositoryProvider).watchAll().first)
+          .first
+          .id;
+      await c
+          .read(entriesRepositoryProvider)
+          .logExpense(
+            accountId: AccountsRepository.cashWalletId('EGP'),
+            amount: Money(785000, 'EGP'),
+            categoryId: food,
+            paidDate: CalendarDay.of(DateTime.now()),
+          );
+    });
     await pumpQirsh(tester, c, phoneStorage: {'locale': 'en'});
-    expect(find.text('CASH WALLET'), findsOneWidget);
-    expect(find.text('ACCOUNTS'), findsNothing);
-    expect(find.byType(AccountChip), findsNothing);
+    expect(find.text('SPENT THIS MONTH'), findsOneWidget);
+    expect(find.text('CASH WALLET'), findsNothing);
+    // The hero: the code, then 7,850 on its own, then the cents.
+    expect(find.textContaining('7,850', findRichText: true), findsWidgets);
+    expect(find.byType(AccountChip), findsOneWidget);
+    expect(find.text('Cash'), findsOneWidget);
+    expect(find.byKey(const Key('displayCurrency')), findsNothing);
   });
 
   testWidgets('with several Accounts, each chip is labelled by its currency', (
@@ -37,8 +52,9 @@ void main() {
     });
     await pumpQirsh(tester, c, phoneStorage: {'locale': 'en'});
     expect(find.byType(AccountChip), findsNWidgets(2));
-    expect(find.text('Cash Wallet · EGP'), findsOneWidget);
-    expect(find.text('Cash Wallet · USD'), findsOneWidget);
+    // "Cash · EGP 0.00": the balance names the currency, so it isn't repeated.
+    expect(find.text('Cash'), findsNWidgets(2));
+    expect(find.text('Cash Wallet · EGP'), findsNothing);
   });
 
   testWidgets('Home shows money in, money out and External inflows apart', (
@@ -83,7 +99,11 @@ void main() {
       find.textContaining('+EGP 25,000', findRichText: true),
       findsOneWidget,
     );
-    expect(find.textContaining('EGP 300', findRichText: true), findsOneWidget);
+    // In the hero and in Money out.
+    expect(
+      find.textContaining('EGP 300', findRichText: true),
+      findsNWidgets(2),
+    );
     expect(find.textContaining('EGP 700', findRichText: true), findsOneWidget);
   });
 
@@ -143,7 +163,7 @@ void main() {
     final list = find.byType(Scrollable).first;
     await tester.drag(list, const Offset(0, -2000));
     await tester.pumpAndSettle();
-    final last = tester.getRect(find.byKey(const Key('displayCurrency')));
+    final last = tester.getRect(find.text('From External'));
     final view = tester.getRect(list);
     expect(find.byType(BottomFade), findsOneWidget);
     expect(last.bottom, lessThanOrEqualTo(view.bottom - kBottomFade));
