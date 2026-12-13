@@ -69,8 +69,10 @@ class PillButton extends StatelessWidget {
           foregroundColor: scheme.primary,
           minimumSize: compact ? const Size(96, 40) : const Size.fromHeight(52),
           shape: const StadiumBorder(),
-          textStyle: Theme.of(context).textTheme.labelLarge!
-              .copyWith(fontSize: 16, fontWeight: FontWeight.w600),
+          textStyle: Theme.of(context).textTheme.labelLarge!.copyWith(
+            fontSize: 16,
+            fontWeight: FontWeight.w600,
+          ),
         );
         return leading == null
             ? TextButton(style: style, onPressed: onPressed, child: text)

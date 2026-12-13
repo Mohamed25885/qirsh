@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../motion/motion.dart';
+
 /// One segment of a [SegmentedControl].
 class SegmentedOption<T> {
   const SegmentedOption(this.value, this.label, {this.enabled = true});
@@ -32,45 +34,55 @@ class SegmentedControl<T> extends StatelessWidget {
         color: scheme.surfaceContainerLow,
         borderRadius: BorderRadius.circular(14),
       ),
-      child: Row(
+      // The selected fill is one tile that slides between the segments.
+      child: Stack(
         children: [
-          for (final o in options)
-            Expanded(
-              child: Semantics(
-                button: true,
-                selected: o.value == selected,
-                enabled: o.enabled,
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(10),
-                  onTap: o.enabled ? () => onChanged(o.value) : null,
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 150),
-                    constraints: const BoxConstraints(minHeight: 36),
-                    alignment: Alignment.center,
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    decoration: BoxDecoration(
-                      color: o.value == selected
-                          ? scheme.secondaryContainer
-                          : null,
+          Positioned.fill(
+            child: SlidingFill(
+              index: options.indexWhere((o) => o.value == selected),
+              count: options.length,
+              duration: Motion.short,
+              decoration: BoxDecoration(
+                color: scheme.secondaryContainer,
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
+          ),
+          Row(
+            children: [
+              for (final o in options)
+                Expanded(
+                  child: Semantics(
+                    button: true,
+                    selected: o.value == selected,
+                    enabled: o.enabled,
+                    child: InkWell(
                       borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Text(
-                      o.label,
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.labelLarge!.copyWith(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: !o.enabled
-                            ? scheme.onSurfaceVariant
-                            : o.value == selected
-                            ? scheme.onSecondaryContainer
-                            : scheme.onSurface,
+                      onTap: o.enabled ? () => onChanged(o.value) : null,
+                      child: Container(
+                        constraints: const BoxConstraints(minHeight: 36),
+                        alignment: Alignment.center,
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        child: Text(
+                          o.label,
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context).textTheme.labelLarge!
+                              .copyWith(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                                color: !o.enabled
+                                    ? scheme.onSurfaceVariant
+                                    : o.value == selected
+                                    ? scheme.onSecondaryContainer
+                                    : scheme.onSurface,
+                              ),
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
-            ),
+            ],
+          ),
         ],
       ),
     );

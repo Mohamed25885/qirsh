@@ -7,6 +7,7 @@ import '../../domain/money.dart';
 import '../../domain/rate.dart';
 import '../digits.dart';
 import '../format_money.dart';
+import '../motion/motion.dart';
 import '../theme.dart';
 import 'money_text.dart';
 
@@ -51,8 +52,7 @@ class _CategoryIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style =
-        this.style ?? categoryStyles[category] ?? customCategoryStyle;
+    final style = this.style ?? categoryStyles[category] ?? customCategoryStyle;
     return CircleAvatar(
       radius: radius,
       backgroundColor: style.colour.withValues(alpha: 0.18),
@@ -162,8 +162,9 @@ class DayGroupHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = Theme.of(context).textTheme.labelLarge!
-        .copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
+    final style = Theme.of(context).textTheme.labelLarge!.copyWith(
+      color: Theme.of(context).colorScheme.onSurfaceVariant,
+    );
     return Padding(
       padding: const EdgeInsetsDirectional.fromSTEB(20, 20, 20, 4),
       child: Row(
@@ -301,17 +302,33 @@ class FloatingNavBar extends StatelessWidget {
           color: scheme.surfaceContainer,
           shape: StadiumBorder(side: BorderSide(color: scheme.outlineVariant)),
         ),
-        child: Row(
+        // The selected fill is one pill that slides between the tabs.
+        child: Stack(
           children: [
-            for (final tab in tabs)
-              Expanded(
-                child: _NavItem(
-                  icon: _icons[tab]!,
-                  label: context.tr('nav.${tab.name}'),
-                  selected: tab == selected,
-                  onTap: () => onSelected(tab),
+            Positioned.fill(
+              child: SlidingFill(
+                index: tabs.indexOf(selected),
+                count: tabs.length,
+                duration: Motion.medium,
+                decoration: ShapeDecoration(
+                  color: scheme.secondaryContainer,
+                  shape: const StadiumBorder(),
                 ),
               ),
+            ),
+            Row(
+              children: [
+                for (final tab in tabs)
+                  Expanded(
+                    child: _NavItem(
+                      icon: _icons[tab]!,
+                      label: context.tr('nav.${tab.name}'),
+                      selected: tab == selected,
+                      onTap: () => onSelected(tab),
+                    ),
+                  ),
+              ],
+            ),
           ],
         ),
       ),
@@ -345,7 +362,7 @@ class _NavItem extends StatelessWidget {
         selected: selected,
         button: true,
         child: Material(
-          color: selected ? scheme.secondaryContainer : Colors.transparent,
+          color: Colors.transparent,
           shape: const StadiumBorder(),
           child: InkWell(
             customBorder: const StadiumBorder(),
@@ -396,8 +413,11 @@ class InboxBanner extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final onNavy = dark ? QirshColours.textOnDark : Colors.white;
-    final strong = Theme.of(context).textTheme.bodyLarge!
-        .copyWith(fontSize: 15, fontWeight: FontWeight.w600, color: onNavy);
+    final strong = Theme.of(context).textTheme.bodyLarge!.copyWith(
+      fontSize: 15,
+      fontWeight: FontWeight.w600,
+      color: onNavy,
+    );
     return Material(
       color: QirshColours.navy06,
       borderRadius: BorderRadius.circular(28),
@@ -634,9 +654,9 @@ class _CategoryCell extends StatelessWidget {
               child: icon != null
                   ? CircleAvatar(
                       radius: 22,
-                      backgroundColor: Theme.of(context)
-                          .colorScheme
-                          .surfaceContainerHigh,
+                      backgroundColor: Theme.of(
+                        context,
+                      ).colorScheme.surfaceContainerHigh,
                       child: Icon(icon, size: 22),
                     )
                   : _CategoryIcon(category, style: style, radius: 22),

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/motion/motion.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/providers.dart';
 import '../../domain/calendar_day.dart';
@@ -71,11 +72,15 @@ class _MainShellState extends ConsumerState<MainShell>
   }
 
   Widget _scaffold(BuildContext context) => Scaffold(
-    body: switch (_tab) {
-      NavTab.accounts => const AccountsScreen(),
-      NavTab.entries => const EntriesScreen(),
-      _ => const HomeScreen(),
-    },
+    // The tab's content fades through when the tab changes.
+    body: FadeThroughSwitcher(
+      id: _tab,
+      child: switch (_tab) {
+        NavTab.accounts => const AccountsScreen(),
+        NavTab.entries => const EntriesScreen(),
+        _ => const HomeScreen(),
+      },
+    ),
     bottomNavigationBar: SafeArea(
       top: false,
       child: FloatingNavBar(

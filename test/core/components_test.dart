@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:qirsh/core/motion/motion.dart';
 import 'package:qirsh/core/theme.dart';
 import 'package:qirsh/core/widgets/big_money.dart';
 import 'package:qirsh/core/widgets/captioned_field.dart';
@@ -163,21 +164,19 @@ void main() {
           ),
         );
         final scheme = qirshTheme(Brightness.dark).colorScheme;
-        Color? fill(String label) =>
-            (tester
-                        .widget<AnimatedContainer>(
-                          find
-                              .ancestor(
-                                of: find.text(label),
-                                matching: find.byType(AnimatedContainer),
-                              )
-                              .first,
-                        )
-                        .decoration
-                    as BoxDecoration)
-                .color;
-        expect(fill('Daily'), scheme.secondaryContainer);
-        expect(fill('Calendar'), isNot(scheme.secondaryContainer));
+        // The fill is one tile under the picked segment's label.
+        final tile = find.descendant(
+          of: find.byType(SlidingFill),
+          matching: find.byType(DecoratedBox),
+        );
+        expect(
+          (tester.widget<DecoratedBox>(tile).decoration as BoxDecoration).color,
+          scheme.secondaryContainer,
+        );
+        bool under(String label) =>
+            tester.getRect(tile).contains(tester.getCenter(find.text(label)));
+        expect(under('Daily'), isTrue);
+        expect(under('Calendar'), isFalse);
         await tester.tap(find.text('Calendar'));
         expect(picked, 'b');
         picked = null;
@@ -185,6 +184,48 @@ void main() {
         expect(picked, isNull);
         final text = tester.widget<Text>(find.text('Daily'));
         expect(text.style!.fontWeight, FontWeight.w600);
+      });
+
+      testWidgets('SegmentedControl: the fill slides to the new pick', (
+        tester,
+      ) async {
+        final selected = ValueNotifier('a');
+        addTearDown(selected.dispose);
+        await pump(
+          tester,
+          ValueListenableBuilder(
+            valueListenable: selected,
+            builder: (_, v, _) => SegmentedControl<String>(
+              selected: v,
+              onChanged: (_) {},
+              options: const [
+                SegmentedOption('a', 'Daily'),
+                SegmentedOption('b', 'Calendar'),
+              ],
+            ),
+          ),
+        );
+        final tile = find.descendant(
+          of: find.byType(SlidingFill),
+          matching: find.byType(DecoratedBox),
+        );
+        final from = tester.getRect(tile).left;
+        selected.value = 'b';
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
+        final mid = tester.getRect(tile).left;
+        await tester.pumpAndSettle();
+        final to = tester.getRect(tile).left;
+        // Part way between the two segments, not jumped.
+        expect(mid, isNot(from));
+        expect(mid, isNot(to));
+        expect((mid - from).sign, (to - from).sign);
+        expect(
+          tester
+              .getRect(tile)
+              .contains(tester.getCenter(find.text('Calendar'))),
+          isTrue,
+        );
       });
 
       testWidgets('Switch: off is an outlined empty track', (tester) async {

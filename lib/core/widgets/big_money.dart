@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/money.dart';
+import '../motion/motion.dart';
 import 'money_text.dart';
 
 /// The one strong number of a screen, read-only: a light (w300) figure with
@@ -16,9 +17,15 @@ class BigMoney extends StatelessWidget {
   final double size;
 
   @override
-  Widget build(BuildContext context) => MoneyText(
-    money,
-    hero: true,
-    style: Theme.of(context).textTheme.displayMedium!.copyWith(fontSize: size),
+  // A changed figure cross-fades; it never counts up.
+  Widget build(BuildContext context) => CrossFade(
+    value: money,
+    child: MoneyText(
+      money,
+      hero: true,
+      style: Theme.of(
+        context,
+      ).textTheme.displayMedium!.copyWith(fontSize: size),
+    ),
   );
 }
