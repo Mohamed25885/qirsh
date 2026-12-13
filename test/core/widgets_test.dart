@@ -448,6 +448,58 @@ void displayCurrencyLineTests() {
         .toPlainText();
     expect(text.replaceAll(RegExp('[\u2066-\u2069]'), ''), '≈ USD 645');
   });
+
+  Future<String> line(
+    WidgetTester tester,
+    Money amount,
+    String currency,
+    String rate,
+  ) async {
+    await pumpInArabic(
+      tester,
+      DisplayCurrencyLine(
+        amount,
+        currency: currency,
+        rate: Rate.tryParse(rate)!,
+      ),
+    );
+    return tester
+        .widget<RichText>(
+          find.descendant(
+            of: find.byType(DisplayCurrencyLine),
+            matching: find.byType(RichText),
+          ),
+        )
+        .text
+        .toPlainText()
+        .replaceAll(RegExp('[\u2066-\u2069]'), '');
+  }
+
+  testWidgets('DisplayCurrencyLine says a negative amount in words', (
+    tester,
+  ) async {
+    // EGP -1,000.00 at 0.02 is USD -20.00.
+    expect(
+      await line(tester, Money(-100000, 'EGP'), 'USD', '0.02'),
+      '≈ USD 20 تحت الصفر',
+    );
+  });
+
+  testWidgets('DisplayCurrencyLine in a 0-decimal currency', (tester) async {
+    // EGP 100.00 at 3.5 is JPY 350.
+    expect(await line(tester, Money(10000, 'EGP'), 'JPY', '3.5'), '≈ JPY 350');
+  });
+
+  testWidgets('DisplayCurrencyLine rounds a half unit away from zero', (
+    tester,
+  ) async {
+    // EGP 25.00 at 0.02 is exactly USD 0.50.
+    expect(await line(tester, Money(2500, 'EGP'), 'USD', '0.02'), '≈ USD 1');
+    expect(
+      await line(tester, Money(-2500, 'EGP'), 'USD', '0.02'),
+      '≈ USD 1 تحت الصفر',
+    );
+  });
 }
 
 class _FakeContext extends Fake implements BuildContext {
