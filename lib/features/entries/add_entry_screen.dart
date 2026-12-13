@@ -672,12 +672,10 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
                           CoverageTile(
                             coverage: _coverage,
                             paidDate: day,
-                            lodging:
-                                categoryById(
-                                  categories,
-                                  _categoryId,
-                                )?.builtIn ==
-                                'lodging',
+                            defaultUnit: categoryById(
+                              categories,
+                              _categoryId,
+                            ).defaultCoverageUnit,
                             onChanged: (c) => setState(() => _coverage = c),
                           ),
                         if (_kind == _Kind.refund)

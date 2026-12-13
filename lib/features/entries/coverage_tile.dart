@@ -21,19 +21,19 @@ String coverageCount(BuildContext context, WidgetRef ref, Coverage c) =>
 /// The Coverage row of an Expense form (docs/design/theme.md): what it
 /// covers, and a sheet to change it. [onChanged] gets the new Coverage, or
 /// null when it is removed. A new one starts at the Paid Date and counts in
-/// the unit [lodging] gives (ADR 0020).
+/// [defaultUnit] (ADR 0020).
 class CoverageTile extends ConsumerWidget {
   const CoverageTile({
     super.key,
     required this.coverage,
     required this.paidDate,
-    required this.lodging,
+    required this.defaultUnit,
     required this.onChanged,
   });
 
   final Coverage? coverage;
   final CalendarDay paidDate;
-  final bool lodging;
+  final CoverageUnit defaultUnit;
   final ValueChanged<Coverage?> onChanged;
 
   Future<void> _edit(BuildContext context) async {
@@ -42,12 +42,7 @@ class CoverageTile extends ConsumerWidget {
       isScrollControlled: true,
       builder: (_) => CoverageSheet(
         initial:
-            coverage ??
-            Coverage(
-              paidDate,
-              paidDate.plusDays(1),
-              CoverageUnit.defaultFor(lodging: lodging),
-            ),
+            coverage ?? Coverage(paidDate, paidDate.plusDays(1), defaultUnit),
         removable: coverage != null,
       ),
     );

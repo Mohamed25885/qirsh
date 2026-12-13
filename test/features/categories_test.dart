@@ -1,4 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:qirsh/domain/coverage.dart';
+import 'package:qirsh/features/entries/category_display.dart';
 import 'package:qirsh/features/entries/entries_providers.dart';
 
 import '../helpers.dart';
@@ -35,4 +37,16 @@ void main() {
       expect(idOf('lodging'), '9298b1eb-16b7-5edd-bc70-4fb7d9a87ef8');
     },
   );
+
+  test('only Lodging counts Nights by default', () async {
+    final all = await latest(makeContainer(), categoriesProvider.future);
+    for (final c in all) {
+      expect(
+        c.defaultCoverageUnit,
+        c.builtIn == 'lodging' ? CoverageUnit.nights : CoverageUnit.days,
+      );
+    }
+    // No Category picked yet.
+    expect(categoryById(all, null).defaultCoverageUnit, CoverageUnit.days);
+  });
 }

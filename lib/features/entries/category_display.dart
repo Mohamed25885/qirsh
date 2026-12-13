@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/database.dart';
 import '../../data/providers.dart';
+import '../../domain/coverage.dart';
 
 /// A Category's name: the translation of a built-in one, or the name the
 /// user gave (ADR 0018). Never assumes a built-in key.
@@ -14,6 +15,13 @@ String categoryLabel(BuildContext context, Category c) =>
 /// The Category with [id] among [categories], or null.
 Category? categoryById(List<Category> categories, String? id) =>
     categories.where((c) => c.id == id).firstOrNull;
+
+/// The unit a new Coverage starts in: Lodging counts Nights, everything else
+/// Days, and no Category yet means Days (ADR 0020).
+extension CategoryCoverageUnit on Category? {
+  CoverageUnit get defaultCoverageUnit =>
+      CoverageUnit.defaultFor(lodging: this?.builtIn == 'lodging');
+}
 
 CategoryChoice categoryChoice(BuildContext context, Category c) =>
     CategoryChoice(

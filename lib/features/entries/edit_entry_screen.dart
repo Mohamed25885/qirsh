@@ -313,12 +313,10 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
                           CoverageTile(
                             coverage: _coverage,
                             paidDate: CalendarDay.of(_paidDate),
-                            lodging:
-                                categoryById(
-                                  categories,
-                                  _categoryId,
-                                )?.builtIn ==
-                                'lodging',
+                            defaultUnit: categoryById(
+                              categories,
+                              _categoryId,
+                            ).defaultCoverageUnit,
                             onChanged: (c) => setState(() => _coverage = c),
                           ),
                         ListTile(
