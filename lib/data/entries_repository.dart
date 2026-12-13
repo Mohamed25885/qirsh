@@ -6,6 +6,7 @@ import 'package:uuid/uuid.dart';
 import '../domain/account.dart';
 import '../domain/calendar_day.dart';
 import '../domain/coverage.dart';
+import '../domain/default_title.dart';
 import '../domain/entry.dart';
 import '../domain/entry_item.dart';
 import '../domain/hlc.dart';
@@ -360,8 +361,8 @@ class EntriesRepository {
   /// the Fees Category, paid from [fromAccountId] (ADR 0017), in the sending
   /// Account's currency. When that is not the Default Currency the Fee needs a
   /// rate: [feeRate] if the user typed one, else the cached or fetched one.
-  /// Both are saved together or not at all. The Fee needs its own
-  /// [feeTitle].
+  /// Both are saved together or not at all. The Fee is titled [feeTitle], or
+  /// "Fee" when none is given (ADR 0027).
   Future<String> logExchange({
     required String title,
     String? description,
@@ -401,7 +402,7 @@ class EntriesRepository {
             paidDate,
             categoryId: stableId('category/fees'),
             dayRate: feeRate,
-            title: feeTitle ?? '',
+            title: feeTitle ?? defaultTitle(type: EntryType.expense, fee: true),
           );
     await _db.transaction(() async {
       await _insert(exchange);

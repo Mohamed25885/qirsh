@@ -6,12 +6,17 @@ import '../../core/widgets/widgets.dart';
 import '../../data/database.dart';
 import '../../data/providers.dart';
 import '../../domain/coverage.dart';
+import '../../domain/default_title.dart';
 import '../../domain/entry_item.dart';
 
 /// A Category's name: the translation of a built-in one, or the name the
 /// user gave (ADR 0018). Never assumes a built-in key.
 String categoryLabel(BuildContext context, Category c) =>
-    c.builtIn != null ? context.tr('categoryName.${c.builtIn}') : c.name ?? '';
+    categoryLabelWith(context.tr, c);
+
+/// [categoryLabel] for code with no [BuildContext]: [tr] is the language.
+String categoryLabelWith(Translate tr, Category c) =>
+    c.builtIn != null ? tr('categoryName.${c.builtIn}') : c.name ?? '';
 
 /// The small line under an Entry's Title: its Category, then its Tags, as
 /// "Food · Birthday, Trip". Null when it has neither.

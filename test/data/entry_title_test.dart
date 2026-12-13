@@ -117,7 +117,7 @@ void main() {
     expect(await items(), isEmpty);
   });
 
-  test('an Exchange needs a Title, and its Fee a Fee Title', () async {
+  test('an Exchange needs a Title; its Fee is titled by default', () async {
     final usd = AccountsRepository.cashWalletId('USD');
     Future<String> exchange({String? feeTitle}) => repo().logExchange(
       title: 'Airport booth',
@@ -130,13 +130,13 @@ void main() {
       fee: egp(100),
     );
     await c.read(accountsRepositoryProvider).ensureCashWallet('USD');
-    expect(exchange(), throwsArgumentError);
-    expect(await items(), isEmpty);
-    await exchange(feeTitle: 'Fee');
+    await exchange();
     expect((await items()).map((e) => e.title).toSet(), {
       'Airport booth',
       'Fee',
     });
+    await exchange(feeTitle: 'Rusum');
+    expect((await items()).map((e) => e.title), contains('Rusum'));
   });
 
   test('an edit changes Title and Description and stamps a new HLC', () async {

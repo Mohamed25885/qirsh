@@ -14,6 +14,8 @@ import '../../data/accounts_repository.dart';
 import '../../data/database.dart';
 import '../../data/entries_repository.dart';
 import '../../data/providers.dart';
+import '../../domain/default_title.dart';
+import '../../domain/entry.dart';
 import '../../domain/account.dart';
 import '../../domain/calendar_day.dart';
 import '../../domain/coverage.dart';
@@ -117,7 +119,7 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
     super.didChangeDependencies();
     // Paying a card from Upcoming is one tap away: it is already titled.
     if (!_titled && widget.payCard != null) {
-      _title.text = context.tr('kind.cardPayment');
+      _title.text = defaultTitle(type: EntryType.cardPayment, tr: context.tr);
     }
     _titled = true;
   }
@@ -157,9 +159,13 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
         : null;
     // An Exchange may leave its Title empty: it is then named by its kind.
     final title = _title.text.trim().isEmpty && _kind == _Kind.exchange
-        ? context.tr('kind.exchange')
+        ? defaultTitle(type: EntryType.exchange, tr: context.tr)
         : _title.text;
-    final feeTitle = context.tr('kind.fee');
+    final feeTitle = defaultTitle(
+      type: EntryType.expense,
+      fee: true,
+      tr: context.tr,
+    );
     final description = _description.text;
     final saved = await saveOrShowError(
       context,

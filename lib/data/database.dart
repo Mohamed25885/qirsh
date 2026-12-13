@@ -34,10 +34,9 @@ class AppDatabase extends _$AppDatabase {
   /// [hlcNode] and [clock] stamp the rows a migration rewrites (ADR 0027).
   AppDatabase(
     super.e, {
-    String hlcNode = 'migration',
+    this._hlcNode = 'migration',
     DateTime Function()? clock,
-  }) : _hlcNode = hlcNode,
-       _clock = clock ?? DateTime.now;
+  }) : _clock = clock ?? DateTime.now;
 
   final String _hlcNode;
   final DateTime Function() _clock;

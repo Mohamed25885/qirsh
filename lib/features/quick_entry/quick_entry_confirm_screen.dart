@@ -10,6 +10,8 @@ import '../../core/widgets/money_text.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/accounts_repository.dart';
 import '../../data/providers.dart';
+import '../../domain/default_title.dart';
+import '../../domain/entry.dart';
 import '../../domain/quick_entry_parser.dart';
 import '../../domain/rate.dart';
 import '../entries/category_display.dart';
@@ -80,9 +82,11 @@ class _ConfirmState extends ConsumerState<QuickEntryConfirmScreen> {
       ref.read(categoriesProvider).value ?? [],
       _categoryId,
     );
-    return category == null
-        ? context.tr('kind.expense')
-        : categoryLabel(context, category);
+    return defaultTitle(
+      type: EntryType.expense,
+      categoryLabel: category == null ? null : categoryLabel(context, category),
+      tr: context.tr,
+    );
   }
 
   Future<void> _save() async {
