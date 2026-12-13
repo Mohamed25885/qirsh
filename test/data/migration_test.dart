@@ -395,4 +395,53 @@ void main() {
     // Existing `tag/<name>` ids stay valid.
     expect(tags['tag/work']!.name, 'work');
   });
+  test('the v12 migration gives user Categories and Tags a stamp newer than '
+      'any older one, keeps built-in stamps, and orders both by name', () async {
+    const old = '2026-12-01T00:00:00.000Z-0000-other';
+    final db = AppDatabase(
+      NativeDatabase.memory(
+        setup: (raw) {
+          raw.execute(
+            'CREATE TABLE categories (id TEXT NOT NULL PRIMARY KEY, '
+            'hlc TEXT NOT NULL, deleted INTEGER NOT NULL DEFAULT 0 '
+            'CHECK ("deleted" IN (0, 1)), built_in TEXT NULL, name TEXT NULL)',
+          );
+          raw.execute(
+            "INSERT INTO categories (id, hlc, built_in, name) VALUES "
+            "('f', '$old', 'food', NULL), ('b', '$old', NULL, 'books'), "
+            "('a', '$old', NULL, 'Art')",
+          );
+          raw.execute(tagsTableV5);
+          raw.execute(
+            "INSERT INTO tags (id, hlc, name) VALUES "
+            "('t1', '$old', 'work'), ('t2', '$old', 'Home')",
+          );
+          raw.execute('PRAGMA user_version = 11');
+        },
+      ),
+      hlcNode: 'phone',
+      clock: () => DateTime.utc(2026, 12, 13, 9),
+    );
+    addTearDown(db.close);
+    final cats = {
+      for (final c in await db.select(db.categories).get()) c.id: c,
+    };
+    expect(cats['f']!.hlc, old);
+    expect(cats['f']!.sortOrder, 0);
+    // User Categories come after the 12 built-ins, by name ignoring case.
+    expect(cats['a']!.sortOrder, 12);
+    expect(cats['b']!.sortOrder, 13);
+    for (final id in ['a', 'b']) {
+      expect(cats[id]!.hlc.compareTo(old), greaterThan(0));
+    }
+    // Each row has its own stamp, in order.
+    expect(cats['a']!.hlc.compareTo(cats['b']!.hlc), lessThan(0));
+    final tags = {for (final t in await db.select(db.tags).get()) t.id: t};
+    expect(tags['t2']!.sortOrder, 0);
+    expect(tags['t1']!.sortOrder, 1);
+    for (final t in tags.values) {
+      expect(t.hlc.compareTo(old), greaterThan(0));
+    }
+    expect(tags['t2']!.hlc.compareTo(tags['t1']!.hlc), lessThan(0));
+  });
 }

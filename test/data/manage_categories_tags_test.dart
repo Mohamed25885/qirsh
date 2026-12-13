@@ -8,7 +8,10 @@ import 'package:qirsh/data/providers.dart';
 import 'package:qirsh/data/tables.dart';
 import 'package:qirsh/data/tags_repository.dart';
 import 'package:qirsh/domain/calendar_day.dart';
+import 'package:qirsh/domain/entry.dart' show EntryStatus, EntryType;
 import 'package:qirsh/domain/money.dart';
+import 'package:qirsh/domain/recurrence.dart';
+import 'package:qirsh/domain/recurring_rule.dart';
 import 'package:qirsh/features/entries/entries_providers.dart';
 
 import '../helpers.dart';
@@ -146,6 +149,53 @@ void main() {
         expect((await cats().watchEntryCounts().first)[other.id], 1);
       },
     );
+
+    test('a Pending Entry, a recently deleted Entry, a quick-entry rule and a '
+        'Recurring Rule all move to the target', () async {
+      final food = await cat('food');
+      final other = await cat('other');
+      final pending = await c
+          .read(entriesRepositoryProvider)
+          .logPendingExpense(
+            title: 'x',
+            accountId: wallet,
+            amount: Money(1000, 'EGP'),
+            categoryId: food.id,
+            paidDate: CalendarDay(2026, 12, 12),
+          );
+      final binned = await expense(food.id);
+      await c.read(entriesRepositoryProvider).delete(binned);
+      await c.read(categoryRulesRepositoryProvider).remember('pho', food.id);
+      final ruleId = await c
+          .read(recurringRepositoryProvider)
+          .add(
+            RecurringRule.draft(
+              kind: EntryType.expense,
+              name: 'Rent',
+              accountId: wallet,
+              amount: Money(5000, 'EGP'),
+              categoryId: food.id,
+              recurrence: const Recurrence(RecurrenceUnit.months),
+              start: CalendarDay(2026, 12, 1),
+            ),
+          );
+      later();
+      await cats().delete(food.id, moveTo: other.id);
+      final p = await entryRow(pending);
+      expect(p.status, EntryStatus.pending);
+      expect(p.categoryId, other.id);
+      expect((await entryRow(binned)).categoryId, other.id);
+      expect((await entryRow(binned)).deleted, isTrue);
+      expect(
+        (await c.read(categoryRulesRepositoryProvider).watchAll().first)['pho'],
+        other.id,
+      );
+      final rule = (await latest(
+        c,
+        recurringRulesProvider.future,
+      )).firstWhere((r) => r.id == ruleId);
+      expect(rule.categoryId, other.id);
+    });
 
     test('no Entry is left without a Category', () async {
       final food = await cat('food');
