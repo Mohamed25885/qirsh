@@ -78,7 +78,7 @@ Future<bool> runQuickEntry(
   final known = await ref.read(quickEntryContextProvider.future);
   final parsed = ref
       .read(quickEntryParserProvider)
-      .parse(text, known.on(CalendarDay.of(ref.read(clockProvider)())));
+      .parse(text, known.copyWith(today: CalendarDay.of(ref.read(clockProvider)())));
   if (!context.mounted) return false;
   if (parsed == null) {
     ScaffoldMessenger.of(

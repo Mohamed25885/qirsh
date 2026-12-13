@@ -51,14 +51,21 @@ final class QuickEntryContext {
   /// The currencies that have Thousands Shorthand on.
   final Set<String> thousandsShorthand;
 
-  /// The same, on another [day].
-  QuickEntryContext on(CalendarDay day) => QuickEntryContext(
-    defaultCurrency: defaultCurrency,
-    today: day,
-    categoryIds: categoryIds,
-    accounts: accounts,
-    learned: learned,
-    thousandsShorthand: thousandsShorthand,
+  /// The same, with the given fields replaced.
+  QuickEntryContext copyWith({
+    String? defaultCurrency,
+    CalendarDay? today,
+    List<ParserAccount>? accounts,
+    Map<String, String>? categoryIds,
+    Map<String, String>? learned,
+    Set<String>? thousandsShorthand,
+  }) => QuickEntryContext(
+    defaultCurrency: defaultCurrency ?? this.defaultCurrency,
+    today: today ?? this.today,
+    categoryIds: categoryIds ?? this.categoryIds,
+    accounts: accounts ?? this.accounts,
+    learned: learned ?? this.learned,
+    thousandsShorthand: thousandsShorthand ?? this.thousandsShorthand,
   );
 }
 

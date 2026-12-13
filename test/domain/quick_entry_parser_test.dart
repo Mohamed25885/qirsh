@@ -574,6 +574,17 @@ void main() {
     );
   }
 
+  test('copyWith changes only the fields it is given', () {
+    final base = context(learned: const {'pho': 'groceries'});
+    final next = base.copyWith(today: CalendarDay(2027, 1, 2));
+    expect(next.today, CalendarDay(2027, 1, 2));
+    expect(next.defaultCurrency, base.defaultCurrency);
+    expect(next.accounts, base.accounts);
+    expect(next.categoryIds, base.categoryIds);
+    expect(next.learned, base.learned);
+    expect(next.thousandsShorthand, base.thousandsShorthand);
+  });
+
   test('the parser is only reached through its interface', () {
     // ignore: unnecessary_type_check
     expect(parser is QuickEntryParser, isTrue);
