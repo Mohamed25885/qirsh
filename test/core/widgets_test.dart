@@ -7,6 +7,7 @@ import 'package:qirsh/core/widgets/money_text.dart';
 import 'package:qirsh/core/widgets/widgets.dart';
 import 'package:qirsh/data/tables.dart';
 import 'package:qirsh/domain/money.dart';
+import 'package:qirsh/domain/rate.dart';
 
 import '../widget_helpers.dart';
 
@@ -24,6 +25,7 @@ double _xOf(WidgetTester tester, Finder text, String plain, String char) {
 /// Every Arabic-RTL, text-scale-1.3 case below fails on any overflow, through
 /// pumpInArabic.
 void main() {
+  displayCurrencyLineTests();
   group('MoneyText', () {
     testWidgets('in Arabic, the + and the code stay left of the number', (
       tester,
@@ -420,6 +422,31 @@ void main() {
       expect(parts.last.text, '.50');
       expect(parts.last.style!.fontSize, 22);
     });
+  });
+}
+
+void displayCurrencyLineTests() {
+  testWidgets('DisplayCurrencyLine reads "≈ USD 645", whole units', (
+    tester,
+  ) async {
+    await pumpInArabic(
+      tester,
+      DisplayCurrencyLine(
+        Money(3500000, 'EGP'),
+        currency: 'USD',
+        rate: Rate.tryParse('0.018428')!,
+      ),
+    );
+    final text = tester
+        .widget<RichText>(
+          find.descendant(
+            of: find.byType(DisplayCurrencyLine),
+            matching: find.byType(RichText),
+          ),
+        )
+        .text
+        .toPlainText();
+    expect(text.replaceAll(RegExp('[\u2066-\u2069]'), ''), '≈ USD 645');
   });
 }
 

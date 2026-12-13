@@ -4,7 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/money.dart';
+import '../../domain/rate.dart';
 import '../digits.dart';
+import '../format_money.dart';
 import '../theme.dart';
 import 'money_text.dart';
 
@@ -750,6 +752,46 @@ class ValueRow extends StatelessWidget {
             child: Text(value, textAlign: TextAlign.end, style: style),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// An amount's equivalent in the Display Currency, as one muted line:
+/// "≈ USD 645", rounded to whole units, in a left-to-right isolate (ADR 0004).
+class DisplayCurrencyLine extends ConsumerWidget {
+  const DisplayCurrencyLine(
+    this.amount, {
+    super.key,
+    required this.currency,
+    required this.rate,
+    this.style,
+  });
+
+  final Money amount;
+  final String currency;
+  final Rate rate;
+  final TextStyle? style;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final converted = rate.convert(amount, currency);
+    var unit = 1;
+    for (var i = 0; i < Money.decimalsOf(currency); i++) {
+      unit *= 10;
+    }
+    // Whole units, half away from zero: an equivalent, not a figure to add up.
+    final abs = converted.minorUnits.abs();
+    final whole = Money((abs + unit ~/ 2) ~/ unit * unit, currency);
+    final p = moneyParts(
+      whole,
+      Localizations.localeOf(context).toLanguageTag(),
+    );
+    return Text(
+      '≈ $ltrIsolateStart${p.currency} ${ref.digits(p.whole)}$ltrIsolateEnd',
+      style: (style ?? theme.textTheme.bodyMedium!).copyWith(
+        color: theme.colorScheme.onSurfaceVariant,
       ),
     );
   }
