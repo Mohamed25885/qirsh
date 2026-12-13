@@ -61,8 +61,12 @@ void main() {
 
   /// Settings → Manage: [item] is `openCategories` or `openTags`.
   Future<void> openFromHome(WidgetTester tester, String item) async {
-    await tester.tap(find.byKey(const Key('openSettings')));
-    await drain(tester);
+    // Already in Settings when an earlier screen was left by popping once.
+    final gear = find.byKey(const Key('openSettings'));
+    if (gear.evaluate().isNotEmpty) {
+      await tester.tap(gear);
+      await drain(tester);
+    }
     final row = find.byKey(
       Key(item == 'openCategories' ? 'settingsCategories' : 'settingsTags'),
     );
