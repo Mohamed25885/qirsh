@@ -260,10 +260,7 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
   }
 
   Future<void> _typeRate(String currency, String home) async {
-    final rate = await showDialog<Rate>(
-      context: context,
-      builder: (_) => RateDialog(currency: currency, home: home),
-    );
+    final rate = await showRateDialog(context, currency: currency, home: home);
     if (rate == null) return;
     setState(() {
       _typedRate = rate;
@@ -313,51 +310,6 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
       lastDate: DateTime(2100),
     );
     if (picked != null) setState(() => _paidDate = picked);
-  }
-
-  /// The Day's Rate row: the rate, whether it is old or typed, and what the
-  /// amount comes to in the Default Currency. Tapping it types another rate.
-  Widget _rateTile(
-    BuildContext context,
-    String currency,
-    String home,
-    bool loading,
-    Money? amount,
-    DayRate? rate,
-  ) {
-    final muted = TextStyle(
-      color: Theme.of(context).colorScheme.onSurfaceVariant,
-    );
-    final converted = rate == null || amount == null
-        ? null
-        : rate.rate.convert(amount, home);
-    return ListTile(
-      key: const Key('dayRate'),
-      title: Text(context.tr(_kind == _Kind.exchange ? 'feeRate' : 'dayRate')),
-      subtitle: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            loading
-                ? context.tr('rateLoading')
-                : rate == null
-                ? context.tr('rateMissing')
-                : rateLine(currency, rate.rate, home, digits: ref.digits),
-          ),
-          if (rate?.kind == RateKind.stale)
-            Text(context.tr('rateStale'), style: muted),
-          if (rate?.kind == RateKind.manual)
-            Text(context.tr('rateTyped'), style: muted),
-          if (converted != null)
-            Wrap(
-              spacing: 6,
-              children: [Text(context.tr('about')), MoneyText(converted)],
-            ),
-        ],
-      ),
-      trailing: const Icon(Icons.chevron_right),
-      onTap: () => _typeRate(currency, home),
-    );
   }
 
   /// What an Exchange worked out to, once both amounts are typed.
@@ -696,13 +648,14 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
                             onTap: () => _pickExpense(currency),
                           ),
                         if (needsRate)
-                          _rateTile(
-                            context,
-                            currency,
-                            home!,
-                            lookup!.isLoading && typed == null,
-                            exchange ? fee : amountMoney,
-                            shownRate,
+                          DayRateTile(
+                            currency: currency,
+                            home: home!,
+                            loading: lookup!.isLoading && typed == null,
+                            amount: exchange ? fee : amountMoney,
+                            rate: shownRate,
+                            titleKey: exchange ? 'feeRate' : 'dayRate',
+                            onTap: () => _typeRate(currency, home),
                           ),
                         if (exchange) _impliedTile(context, to, amountMoney),
                         ListTile(

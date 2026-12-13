@@ -6,6 +6,7 @@ import 'package:qirsh/core/widgets/widgets.dart';
 import 'package:qirsh/data/providers.dart';
 import 'package:qirsh/domain/entry_item.dart';
 import 'package:qirsh/domain/money.dart';
+import 'package:qirsh/domain/rate.dart';
 import 'package:qirsh/features/entries/entries_providers.dart';
 import 'package:qirsh/features/home/home_screen.dart';
 import 'package:qirsh/features/quick_entry/quick_entry.dart';
@@ -19,9 +20,10 @@ Future<ProviderContainer> start(
   String currency, {
   bool arabic = false,
   double textScale = 1,
+  FakeRateSource? rates,
   Future<void> Function(ProviderContainer c)? seed,
 }) async {
-  final c = makeContainer();
+  final c = makeContainer(rates: rates);
   await tester.runAsync(() async {
     await c
         .read(settingsRepositoryProvider)
@@ -165,6 +167,64 @@ void main() {
     expect(result, isFalse);
     expect(tester.takeException(), isNull);
     expect(find.byType(QuickEntryConfirmScreen), findsNothing);
+  });
+
+  testWidgets('a foreign amount shows its fetched Day\'s Rate and saves it', (
+    tester,
+  ) async {
+    final c = await start(
+      tester,
+      'EGP',
+      rates: FakeRateSource()..rates['USD>EGP'] = '54.2',
+    );
+    await type(tester, '10 usd coffee');
+    expect(find.byKey(const Key('dayRate')), findsOneWidget);
+    expect(find.textContaining('54.2'), findsWidgets);
+    await tester.tap(find.text('Save'));
+    await settle(tester);
+    expect((await expenses(tester, c)).single.amount, Money(1000, 'USD'));
+    final db = c.read(databaseProvider);
+    final entry = (await tester.runAsync(
+      () => db.select(db.entries).getSingle(),
+    ))!;
+    expect(entry.dayRate, '54.2');
+    expect(entry.dayRateKind, RateKind.fetched);
+  });
+
+  testWidgets('offline with no rate, a typed rate lets the Expense save', (
+    tester,
+  ) async {
+    final source = FakeRateSource()..offline = true;
+    final c = await start(tester, 'EGP', rates: source);
+    await type(tester, '10 usd coffee');
+    expect(find.text('No rate yet. Tap to type one.'), findsOneWidget);
+
+    // Save asks for a rate, and saves nothing.
+    await tester.tap(find.text('Save'));
+    await settle(tester);
+    expect(find.text('Type a rate to save'), findsOneWidget);
+    expect(find.byType(QuickEntryConfirmScreen), findsOneWidget);
+    expect(await expenses(tester, c), isEmpty);
+
+    await tester.ensureVisible(find.byKey(const Key('dayRate')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('dayRate')));
+    await settle(tester);
+    await tester.enterText(find.byKey(const Key('rateField')), '48.5');
+    await tester.tap(find.text('OK'));
+    await settle(tester);
+    expect(find.text('Type a rate to save'), findsNothing);
+    await tester.tap(find.text('Save'));
+    await settle(tester);
+
+    expect(find.byType(QuickEntryConfirmScreen), findsNothing);
+    final db = c.read(databaseProvider);
+    final entry = (await tester.runAsync(
+      () => db.select(db.entries).getSingle(),
+    ))!;
+    expect(entry.dayRate, '48.5');
+    expect(entry.dayRateKind, RateKind.manual);
+    expect((await expenses(tester, c)).single.amount, Money(1000, 'USD'));
   });
 
   testWidgets('with Thousands Shorthand on, 150 pho in VND is 150,000', (

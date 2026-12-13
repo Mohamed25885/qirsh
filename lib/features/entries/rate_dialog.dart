@@ -1,7 +1,86 @@
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/digits.dart';
+import '../../core/format_money.dart';
+import '../../core/widgets/money_text.dart';
+import '../../domain/money.dart';
 import '../../domain/rate.dart';
+
+/// Asks the user for a rate; null if cancelled.
+Future<Rate?> showRateDialog(
+  BuildContext context, {
+  required String currency,
+  required String home,
+}) => showDialog<Rate>(
+  context: context,
+  builder: (_) => RateDialog(currency: currency, home: home),
+);
+
+/// The Day's Rate row: the rate, whether it is old or typed, and what
+/// [amount] comes to in [home]. Tapping it ([onTap]) types another rate. Shared
+/// by the Add Entry form and the quick-entry confirm screen. [titleKey] is the
+/// translation of its title.
+class DayRateTile extends ConsumerWidget {
+  const DayRateTile({
+    super.key,
+    required this.currency,
+    required this.home,
+    required this.loading,
+    required this.amount,
+    required this.rate,
+    required this.onTap,
+    this.titleKey = 'dayRate',
+  });
+
+  final String currency;
+  final String home;
+  final bool loading;
+  final Money? amount;
+  final DayRate? rate;
+  final VoidCallback onTap;
+  final String titleKey;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final muted = TextStyle(
+      color: Theme.of(context).colorScheme.onSurfaceVariant,
+    );
+    final rate = this.rate;
+    final amount = this.amount;
+    final converted = rate == null || amount == null
+        ? null
+        : rate.rate.convert(amount, home);
+    return ListTile(
+      key: const Key('dayRate'),
+      title: Text(context.tr(titleKey)),
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            loading
+                ? context.tr('rateLoading')
+                : rate == null
+                ? context.tr('rateMissing')
+                : rateLine(currency, rate.rate, home, digits: ref.digits),
+          ),
+          if (rate?.kind == RateKind.stale)
+            Text(context.tr('rateStale'), style: muted),
+          if (rate?.kind == RateKind.manual)
+            Text(context.tr('rateTyped'), style: muted),
+          if (converted != null)
+            Wrap(
+              spacing: 6,
+              children: [Text(context.tr('about')), MoneyText(converted)],
+            ),
+        ],
+      ),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: onTap,
+    );
+  }
+}
 
 /// Asks for a rate: how many of [home] one [currency] buys.
 class RateDialog extends StatefulWidget {

@@ -10,15 +10,21 @@ import '../../core/widgets/widgets.dart';
 import '../../data/accounts_repository.dart';
 import '../../data/providers.dart';
 import '../../domain/quick_entry_parser.dart';
+import '../../domain/rate.dart';
 import '../entries/category_display.dart';
 import '../entries/entries_providers.dart';
+import '../entries/rate_dialog.dart';
 
 /// The quick confirm step of quick entry: what the parser read, with the
 /// Category changeable. Save records a Confirmed Expense and cancelling
 /// records nothing (ADR 0021). Pops true when it saved.
 ///
-/// // shortcut: no field for the Paid Date, the Account or a typed Day's
-/// Rate here, until real use asks for them; the full form has them.
+/// An Expense in a foreign currency shows its Day's Rate, as the Add Entry
+/// form does: the fetched or stale rate, or one the user types when there is
+/// none (ADR 0017), so saving is never blocked.
+///
+/// // shortcut: no field for the Paid Date or the Account here, until real use
+/// asks for them; the full form has them.
 class QuickEntryConfirmScreen extends ConsumerStatefulWidget {
   const QuickEntryConfirmScreen({super.key, required this.parsed});
 
@@ -32,10 +38,48 @@ class _ConfirmState extends ConsumerState<QuickEntryConfirmScreen> {
   late String _categoryId = widget.parsed.categoryId;
   bool _saving = false;
 
+  /// A rate the user typed. It is for this Expense's currency and Paid Date,
+  /// which don't change on this screen.
+  Rate? _typedRate;
+  bool _rateError = false;
+
+  DayRateKey _rateKey(String home) => (
+    from: widget.parsed.amount.currency,
+    to: home,
+    day: widget.parsed.paidDate,
+  );
+
+  Future<void> _typeRate(String home) async {
+    final rate = await showRateDialog(
+      context,
+      currency: widget.parsed.amount.currency,
+      home: home,
+    );
+    if (rate != null) {
+      setState(() {
+        _typedRate = rate;
+        _rateError = false;
+      });
+    }
+  }
+
   Future<void> _save() async {
     if (_saving) return;
-    setState(() => _saving = true);
     final p = widget.parsed;
+    final home = ref.read(settingsProvider).value?.defaultCurrency;
+    final foreign = home != null && p.amount.currency != home;
+    final typed = _typedRate == null || home == null
+        ? null
+        : DayRate(_typedRate!, home, RateKind.manual);
+    // Without a rate there is nothing to convert with: ask for one, as the
+    // Add Entry form does.
+    if (foreign &&
+        typed == null &&
+        ref.read(dayRateProvider(_rateKey(home))).value == null) {
+      setState(() => _rateError = true);
+      return;
+    }
+    setState(() => _saving = true);
     final saved = await saveOrShowError(
       context,
       () => ref
@@ -47,6 +91,7 @@ class _ConfirmState extends ConsumerState<QuickEntryConfirmScreen> {
             amount: p.amount,
             categoryId: _categoryId,
             paidDate: p.paidDate,
+            dayRate: typed,
           ),
     );
     if (!saved) {
@@ -78,6 +123,15 @@ class _ConfirmState extends ConsumerState<QuickEntryConfirmScreen> {
         ? account.first.account.name ?? ''
         : '${context.tr('cashWallet')} · ${p.amount.currency}';
     final day = DateTime(p.paidDate.year, p.paidDate.month, p.paidDate.day);
+    final home = ref.watch(settingsProvider).value?.defaultCurrency;
+    final currency = p.amount.currency;
+    final foreign = home != null && currency != home;
+    final lookup = foreign ? ref.watch(dayRateProvider(_rateKey(home))) : null;
+    final shownRate = !foreign
+        ? null
+        : _typedRate != null
+        ? DayRate(_typedRate!, home, RateKind.manual)
+        : lookup?.value;
     final label = Theme.of(context).textTheme.bodyLarge!
         .copyWith(fontWeight: FontWeight.w600);
 
@@ -108,9 +162,26 @@ class _ConfirmState extends ConsumerState<QuickEntryConfirmScreen> {
             onSelected: (id) => setState(() => _categoryId = id),
           ),
           const SizedBox(height: 8),
+          if (_rateError && shownRate == null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text(
+                context.tr('rateRequired'),
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            ),
           InsetGroupedRows(
             children: [
               row(context.tr('account'), accountLabel),
+              if (foreign)
+                DayRateTile(
+                  currency: currency,
+                  home: home,
+                  loading: lookup!.isLoading && _typedRate == null,
+                  amount: p.amount,
+                  rate: shownRate,
+                  onTap: () => _typeRate(home),
+                ),
               row(
                 context.tr('paidDate'),
                 formatDay(
