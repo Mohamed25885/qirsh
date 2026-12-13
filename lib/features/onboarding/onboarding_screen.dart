@@ -25,6 +25,10 @@ import '../../domain/money.dart';
 const _quickCurrencies = ['EGP', 'USD', 'EUR', 'SAR', 'AED'];
 const _steps = 3;
 
+/// The 26 light heading of steps 2 and 3.
+TextStyle _headingStyle(ThemeData theme) => theme.textTheme.headlineSmall!
+    .copyWith(fontSize: 26, fontWeight: FontWeight.w300, height: 1.3);
+
 /// The space above the coin so that it sits [canvas] from the screen's top
 /// on the 844-high canvas, less what is already above it ([above], and the
 /// status bar). It shrinks with a shorter screen so 320x568 still has room
@@ -172,11 +176,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           caption: context.tr('language'),
           child: Column(
             children: [
-              for (final MapEntry(key: code, value: note)
-                  in languageDirectionNotes.entries) ...[
+              for (final MapEntry(key: code, value: lang)
+                  in supportedLanguages.entries) ...[
                 RadioOption(
-                  title: supportedLanguages[code]!,
-                  subtitle: note,
+                  title: lang.name,
+                  subtitle: lang.direction,
                   selected: code == language,
                   onTap: () => context.setLocale(Locale(code)),
                 ),
@@ -196,14 +200,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          context.tr('countTitle'),
-          style: theme.textTheme.headlineSmall!.copyWith(
-            fontSize: 26,
-            fontWeight: FontWeight.w300,
-            height: 1.3,
-          ),
-        ),
+        Text(context.tr('countTitle'), style: _headingStyle(theme)),
         const SizedBox(height: 8),
         Text(
           context.tr('countHint'),
@@ -349,10 +346,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         Text(
           context.tr('lockTitle'),
           textAlign: TextAlign.center,
-          style: theme.textTheme.headlineSmall!.copyWith(
-            fontSize: 26,
-            fontWeight: FontWeight.w300,
-          ),
+          style: _headingStyle(theme),
         ),
         const SizedBox(height: 10),
         Text(
