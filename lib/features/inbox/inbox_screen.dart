@@ -7,10 +7,12 @@ import '../../core/save_or_show_error.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/providers.dart';
 import '../../domain/entry_item.dart';
+import '../../domain/rate.dart';
 import '../entries/edit_entry_screen.dart';
 import '../entries/entries_feed.dart';
 import '../entries/category_display.dart';
 import '../entries/entries_providers.dart';
+import '../entries/rate_dialog.dart';
 import 'import_listener.dart';
 import 'inbox_providers.dart';
 
@@ -65,7 +67,7 @@ class InboxScreen extends ConsumerWidget {
                     ),
                     child: _PendingRow(e, home),
                   ),
-                  _Actions(e),
+                  _Actions(e, home, key: ValueKey(e.id)),
                 ],
               ],
             ),
@@ -109,34 +111,116 @@ class _PendingRow extends ConsumerWidget {
   }
 }
 
-class _Actions extends ConsumerWidget {
-  const _Actions(this.entry);
+class _Actions extends ConsumerStatefulWidget {
+  const _Actions(this.entry, this.home, {super.key});
 
   final EntryItem entry;
+  final String home;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 12),
-    child: Wrap(
-      alignment: WrapAlignment.end,
+  ConsumerState<_Actions> createState() => _ActionsState();
+}
+
+class _ActionsState extends ConsumerState<_Actions> {
+  /// A rate the user typed, for an Entry that has none yet.
+  Rate? _typedRate;
+  bool _rateError = false;
+
+  EntryItem get _entry => widget.entry;
+
+  /// A foreign Entry with no Day's Rate (it was imported offline): Confirm
+  /// needs one, as every other screen does (ADR 0017, ADR 0022).
+  bool get _needsRate =>
+      _entry.dayRate == null && _entry.amount.currency != widget.home;
+
+  DayRateKey get _rateKey =>
+      (from: _entry.amount.currency, to: widget.home, day: _entry.paidDate);
+
+  Future<void> _typeRate() async {
+    final rate = await showRateDialog(
+      context,
+      currency: _entry.amount.currency,
+      home: widget.home,
+    );
+    if (rate != null) {
+      setState(() {
+        _typedRate = rate;
+        _rateError = false;
+      });
+    }
+  }
+
+  Future<void> _confirm() async {
+    final typed = _typedRate;
+    if (_needsRate &&
+        typed == null &&
+        ref.read(dayRateProvider(_rateKey)).value == null) {
+      setState(() => _rateError = true);
+      return;
+    }
+    await saveOrShowError(
+      context,
+      () => ref
+          .read(entriesRepositoryProvider)
+          .confirm(
+            _entry.id,
+            dayRate: typed == null
+                ? null
+                : DayRate(typed, widget.home, RateKind.manual),
+          ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final lookup = _needsRate ? ref.watch(dayRateProvider(_rateKey)) : null;
+    final typed = _typedRate;
+    final shown = typed != null
+        ? DayRate(typed, widget.home, RateKind.manual)
+        : lookup?.value;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TextButton(
-          key: const Key('discardPending'),
-          onPressed: () => saveOrShowError(
-            context,
-            () => ref.read(entriesRepositoryProvider).discard(entry.id),
+        if (_needsRate) ...[
+          if (_rateError && shown == null)
+            Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(20, 0, 20, 4),
+              child: Text(
+                context.tr('rateRequired'),
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            ),
+          DayRateTile(
+            currency: _entry.amount.currency,
+            home: widget.home,
+            loading: lookup!.isLoading && typed == null,
+            amount: _entry.amount,
+            rate: shown,
+            onTap: _typeRate,
           ),
-          child: Text(context.tr('discard')),
-        ),
-        FilledButton.tonal(
-          key: const Key('confirmPending'),
-          onPressed: () => saveOrShowError(
-            context,
-            () => ref.read(entriesRepositoryProvider).confirm(entry.id),
+        ],
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: Wrap(
+            alignment: WrapAlignment.end,
+            children: [
+              TextButton(
+                key: const Key('discardPending'),
+                onPressed: () => saveOrShowError(
+                  context,
+                  () => ref.read(entriesRepositoryProvider).discard(_entry.id),
+                ),
+                child: Text(context.tr('discard')),
+              ),
+              FilledButton.tonal(
+                key: const Key('confirmPending'),
+                onPressed: _confirm,
+                child: Text(context.tr('confirm')),
+              ),
+            ],
           ),
-          child: Text(context.tr('confirm')),
         ),
       ],
-    ),
-  );
+    );
+  }
 }

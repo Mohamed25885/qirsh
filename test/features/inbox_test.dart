@@ -7,7 +7,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:qirsh/core/widgets/widgets.dart';
 import 'package:qirsh/data/accounts_repository.dart';
 import 'package:qirsh/data/providers.dart';
+import 'package:qirsh/domain/calendar_day.dart';
 import 'package:qirsh/domain/money.dart';
+import 'package:qirsh/domain/rate.dart';
 import 'package:qirsh/features/entries/entries_providers.dart';
 import 'package:qirsh/features/inbox/incoming.dart';
 import 'package:qirsh/features/inbox/inbox_providers.dart';
@@ -151,6 +153,45 @@ void main() {
     expect(entries!.single.amount, Money(8500, 'EGP'));
     expect(find.text('Nothing is waiting'), findsOneWidget);
   });
+
+  testWidgets(
+    'a Pending foreign Entry with no rate is confirmed with a typed one',
+    (tester) async {
+      final (c, _) = await start(
+        tester,
+        seed: (c) async {
+          await c
+              .read(entriesRepositoryProvider)
+              .logPendingExpense(
+                accountId: AccountsRepository.cashWalletId('USD'),
+                amount: Money(2000, 'USD'),
+                categoryId: (await latest(c, categoriesProvider.future)).first.id,
+                paidDate: CalendarDay(2026, 12, 12),
+              );
+        },
+      );
+      await tester.tap(find.byType(InboxBanner));
+      await settle(tester);
+      expect(find.byKey(const Key('dayRate')), findsOneWidget);
+      // No rate yet: Confirm asks for one and the Entry stays Pending.
+      await tester.tap(find.byKey(const Key('confirmPending')));
+      await drain(tester);
+      expect(find.text('Type a rate to save'), findsOneWidget);
+      expect(await pendingAmounts(tester, c), [Money(2000, 'USD')]);
+      await tester.tap(find.byKey(const Key('dayRate')));
+      await settle(tester);
+      await tester.enterText(find.byKey(const Key('rateField')), '50');
+      await tester.tap(find.text('OK'));
+      await settle(tester);
+      await tester.tap(find.byKey(const Key('confirmPending')));
+      await drain(tester);
+      expect(await pendingAmounts(tester, c), isEmpty);
+      final entries = await tester.runAsync(
+        () => latest(c, entryItemsProvider.future),
+      );
+      expect(entries!.single.dayRate?.rate, Rate.tryParse('50'));
+    },
+  );
 
   testWidgets('Discard removes a Pending Entry', (tester) async {
     final (c, incoming) = await start(tester);
