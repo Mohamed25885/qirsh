@@ -536,13 +536,20 @@ class EntriesRepository {
                 entry.refundOfEntryId == null))) {
       throw ArgumentError('This Entry has no Category of its own');
     }
-    if (coverage != null && entry.type != EntryType.expense) {
+    if ((coverage != null || clearCoverage) &&
+        entry.type != EntryType.expense) {
       throw ArgumentError('Only an Expense has Coverage');
     }
     if (dayRate != null &&
         (entry.dayRate == null || dayRate.to != entry.dayRateTo)) {
       throw ArgumentError.value(dayRate, 'dayRate', 'This Entry has no rate');
     }
+    // A Coverage column is set, cleared to null, or left alone.
+    Value<T?> change<T>(T? set) => set != null
+        ? Value(set)
+        : clearCoverage
+        ? Value<T?>(null)
+        : const Value.absent();
     await (_db.update(_db.entries)..where((e) => e.id.equals(id))).write(
       EntriesCompanion(
         hlc: Value(_hlc.stamp()),
@@ -552,21 +559,9 @@ class EntriesRepository {
         paidDate: paidDate == null
             ? const Value.absent()
             : Value(paidDate.toString()),
-        coverageStart: coverage != null
-            ? Value(coverage.start.toString())
-            : clearCoverage
-            ? const Value(null)
-            : const Value.absent(),
-        coverageEnd: coverage != null
-            ? Value(coverage.end.toString())
-            : clearCoverage
-            ? const Value(null)
-            : const Value.absent(),
-        coverageUnit: coverage != null
-            ? Value(coverage.unit)
-            : clearCoverage
-            ? const Value(null)
-            : const Value.absent(),
+        coverageStart: change(coverage?.start.toString()),
+        coverageEnd: change(coverage?.end.toString()),
+        coverageUnit: change(coverage?.unit),
         dayRate: dayRate == null
             ? const Value.absent()
             : Value(dayRate.rate.toString()),

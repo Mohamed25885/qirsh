@@ -110,5 +110,6 @@ void main() {
       paidDate: paid,
     );
     expect(() => repo().update(id, coverage: stay), throwsArgumentError);
+    expect(() => repo().update(id, clearCoverage: true), throwsArgumentError);
   });
 }
