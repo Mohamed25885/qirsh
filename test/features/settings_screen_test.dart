@@ -102,12 +102,14 @@ void main() {
     }
   });
 
-  testWidgets('changing the Default Currency explains first, and saves only '
-      'after the currency is chosen', (tester) async {
+  testWidgets('changing the Default Currency: pick first, then the sheet '
+      'names it, and it is saved only on confirm', (tester) async {
     await start(tester);
     await tap(tester, find.byKey(const Key('settingsDefaultCurrency')));
+    await pickCurrency(tester, 'USD');
+    expect(find.text('Change the Default Currency?'), findsOneWidget);
     expect(
-      find.textContaining('keep the rate they were saved with'),
+      find.text('Totals switch to USD. Old Entries keep their stored rate.'),
       findsOneWidget,
     );
     // Cancel leaves it alone.
@@ -116,11 +118,44 @@ void main() {
     expect((await saved(tester))!.defaultCurrency, 'EGP');
 
     await tap(tester, find.byKey(const Key('settingsDefaultCurrency')));
-    await tester.tap(find.text('Choose a currency'));
-    await drain(tester);
     await pickCurrency(tester, 'USD');
+    await tester.tap(find.text('Change to USD'));
+    await drain(tester);
     expect((await saved(tester))!.defaultCurrency, 'USD');
-    expect(find.text('USD'), findsWidgets);
+  });
+
+  testWidgets('the sheet says when the Display Currency will be cleared', (
+    tester,
+  ) async {
+    await start(tester);
+    await tap(tester, find.byKey(const Key('settingsDisplayCurrency')));
+    await pickCurrency(tester, 'USD');
+    await tap(tester, find.byKey(const Key('settingsDefaultCurrency')));
+    await pickCurrency(tester, 'USD');
+    expect(find.textContaining('Display Currency is cleared'), findsOneWidget);
+    await tester.tap(find.text('Change to USD'));
+    await drain(tester);
+    expect((await saved(tester))!.displayCurrency, isNull);
+  });
+
+  testWidgets('the Display Currency picker leaves the Default Currency out', (
+    tester,
+  ) async {
+    await start(tester);
+    await tap(tester, find.byKey(const Key('settingsDisplayCurrency')));
+    final sheet = find.byType(BottomSheet);
+    await tester.enterText(
+      find.descendant(of: sheet, matching: find.byType(TextField)),
+      'EGP',
+    );
+    await settle(tester);
+    expect(find.widgetWithText(ListTile, 'EGP'), findsNothing);
+    await tester.enterText(
+      find.descendant(of: sheet, matching: find.byType(TextField)),
+      'EUR',
+    );
+    await settle(tester);
+    expect(find.widgetWithText(ListTile, 'EUR'), findsOneWidget);
   });
 
   testWidgets('the Display Currency is chosen, and cleared with None', (

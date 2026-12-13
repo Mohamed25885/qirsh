@@ -4,11 +4,13 @@ import 'package:material_ui/material_ui.dart';
 import '../../domain/money.dart';
 
 /// Every currency, filtered by what the user types. Returns the tapped code,
-/// or an empty string for "None" when [allowNone] is set.
+/// or an empty string for "None" when [allowNone] is set. [exclude] is left
+/// out of the list (the Default Currency, when picking a Display Currency).
 class CurrencySheet extends StatefulWidget {
-  const CurrencySheet({super.key, this.allowNone = false});
+  const CurrencySheet({super.key, this.allowNone = false, this.exclude});
 
   final bool allowNone;
+  final String? exclude;
 
   @override
   State<CurrencySheet> createState() => _CurrencySheetState();
@@ -22,7 +24,7 @@ class _CurrencySheetState extends State<CurrencySheet> {
     final query = _query.trim().toUpperCase();
     final matches = [
       for (final c in Money.currencies)
-        if (c.contains(query)) c,
+        if (c != widget.exclude && c.contains(query)) c,
     ];
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),

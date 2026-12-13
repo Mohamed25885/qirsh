@@ -359,6 +359,7 @@
   "versionLabel": "Version {}",
   "settingsFooter": "Your data stays on your phone, encrypted.",
   "changeDefaultTitle": "Change the Default Currency?",
-  "changeDefaultMessage": "Your old Entries keep the rate they were saved with, so their amounts don't change. New Entries and totals use the new currency.",
-  "changeDefaultConfirm": "Choose a currency"
+  "changeDefaultMessage": "Totals switch to {}. Old Entries keep their stored rate.",
+  "changeDefaultConfirm": "Change to {}",
+  "changeDefaultClears": "Your Display Currency is cleared, as it must differ from the Default Currency."
 }

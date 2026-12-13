@@ -28,38 +28,54 @@ class SettingsScreen extends ConsumerWidget {
       Navigator.of(context)
           .push(MaterialPageRoute<void>(builder: (_) => screen));
 
-  /// Explains that old Entries keep their rate, then asks for the currency.
-  Future<void> _changeDefault(BuildContext context, WidgetRef ref) async {
+  /// Asks for the new currency first, then says what the change does with
+  /// that currency named, and saves only on confirm.
+  Future<void> _changeDefault(
+    BuildContext context,
+    WidgetRef ref,
+    String current,
+    String? display,
+  ) async {
+    final picked = await _pickCurrency(context);
+    if (picked == null || picked.isEmpty || picked == current) return;
+    if (!context.mounted) return;
     final ok = await showConfirmSheet(
       context,
       title: context.tr('changeDefaultTitle'),
-      message: context.tr('changeDefaultMessage'),
-      confirmLabel: context.tr('changeDefaultConfirm'),
+      message: [
+        context.tr('changeDefaultMessage', args: [picked]),
+        if (display == picked) context.tr('changeDefaultClears'),
+      ].join(' '),
+      confirmLabel: context.tr('changeDefaultConfirm', args: [picked]),
       cancelLabel: context.tr('cancel'),
       icon: Icons.currency_exchange,
     );
-    if (!ok || !context.mounted) return;
-    final picked = await _pickCurrency(context);
-    if (picked == null || picked.isEmpty) return;
+    if (!ok) return;
     await ref.read(settingsRepositoryProvider).setDefaultCurrency(picked);
   }
 
-  Future<String?> _pickCurrency(BuildContext context, {bool none = false}) =>
-      showModalBottomSheet<String>(
-        context: context,
-        isScrollControlled: true,
-        builder: (_) => CurrencySheet(allowNone: none),
-      );
+  Future<String?> _pickCurrency(
+    BuildContext context, {
+    bool none = false,
+    String? exclude,
+  }) => showModalBottomSheet<String>(
+    context: context,
+    isScrollControlled: true,
+    builder: (_) => CurrencySheet(allowNone: none, exclude: exclude),
+  );
 
+  /// The Default Currency is left out of the list: the two must differ.
   Future<void> _changeDisplay(
     BuildContext context,
     WidgetRef ref,
-    String? current,
     String defaultCurrency,
   ) async {
-    final picked = await _pickCurrency(context, none: true);
-    // The Display Currency must differ from the Default Currency.
-    if (picked == null || picked == defaultCurrency) return;
+    final picked = await _pickCurrency(
+      context,
+      none: true,
+      exclude: defaultCurrency,
+    );
+    if (picked == null) return;
     await ref
         .read(settingsRepositoryProvider)
         .setDisplayCurrency(picked.isEmpty ? null : picked);
@@ -148,7 +164,12 @@ class SettingsScreen extends ConsumerWidget {
                 title: context.tr('defaultCurrency'),
                 subtitle: context.tr('defaultCurrencyHint'),
                 value: defaultCurrency,
-                onTap: () => _changeDefault(context, ref),
+                onTap: () => _changeDefault(
+                  context,
+                  ref,
+                  defaultCurrency,
+                  settings?.displayCurrency,
+                ),
               ),
               NavRow(
                 key: const Key('settingsDisplayCurrency'),
@@ -156,12 +177,7 @@ class SettingsScreen extends ConsumerWidget {
                 title: context.tr('displayCurrency'),
                 subtitle: context.tr('displayCurrencyHint'),
                 value: settings?.displayCurrency ?? context.tr('none'),
-                onTap: () => _changeDisplay(
-                  context,
-                  ref,
-                  settings?.displayCurrency,
-                  defaultCurrency,
-                ),
+                onTap: () => _changeDisplay(context, ref, defaultCurrency),
               ),
               ToggleRow(
                 key: const Key('settingsLocation'),
