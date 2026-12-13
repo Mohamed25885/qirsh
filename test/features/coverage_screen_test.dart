@@ -1,7 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:qirsh/data/accounts_repository.dart';
 import 'package:qirsh/data/providers.dart';
+import 'package:qirsh/domain/money.dart';
 import 'package:qirsh/domain/calendar_day.dart';
 import 'package:qirsh/domain/coverage.dart';
 import 'package:qirsh/domain/entry_item.dart';
@@ -110,5 +112,109 @@ void main() {
     await tester.tap(find.text('أيام'));
     await settle(tester);
     expect(find.text('يومان'), findsOneWidget);
+  });
+
+  testWidgets('changing the Paid Date leaves the Coverage as it was', (
+    tester,
+  ) async {
+    final c = await start(tester, 'en');
+    await tester.tap(find.byTooltip('Log Expense'));
+    await settle(tester);
+    await show(tester, find.byKey(const Key('coverage')));
+    await tester.tap(find.byKey(const Key('coverage')));
+    await settle(tester);
+    await tester.tap(find.text('Done'));
+    await settle(tester);
+    await tester.enterText(find.byType(TextFormField).first, '400');
+    String coverageText() => tester
+        .widget<ListTile>(find.byKey(const Key('coverage')))
+        .subtitle!
+        .toString();
+    final before = coverageText();
+    expect(find.textContaining('2 days'), findsOneWidget);
+
+    // A pre-paid stay can start on any day, so the Paid Date moves alone.
+    // Scroll to the end, clear of the pinned Save button.
+    while (tester.getCenter(find.text('Paid Date')).dy > 410) {
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -60));
+      await settle(tester);
+    }
+    await tester.tap(find.text('Paid Date'));
+    await settle(tester);
+    await tester.tap(find.text('20'));
+    await tester.tap(find.text('OK'));
+    await settle(tester);
+    await show(tester, find.byKey(const Key('coverage')));
+    expect(coverageText(), before);
+    expect(find.textContaining('2 days'), findsOneWidget);
+    await tester.tap(find.text('Save'));
+    await settle(tester);
+    final e = (await tester.runAsync(
+      () => latest<List<EntryItem>>(c, entryItemsProvider.future),
+    ))!.single;
+    expect(e.paidDate, CalendarDay(2026, 12, 20));
+    expect(e.coverage!.start, CalendarDay(2026, 12, 12));
+  });
+
+  testWidgets('the Edit screen switches the unit and clears the Coverage', (
+    tester,
+  ) async {
+    final c = await start(tester, 'en');
+    await tester.runAsync(() async {
+      final food = (await latest(c, categoriesProvider.future)).first.id;
+      await c
+          .read(entriesRepositoryProvider)
+          .logExpense(
+            accountId: AccountsRepository.cashWalletId('EGP'),
+            amount: Money(40000, 'EGP'),
+            categoryId: food,
+            paidDate: CalendarDay(2026, 12, 12),
+            coverage: Coverage(
+              CalendarDay(2026, 12, 14),
+              CalendarDay(2026, 12, 18),
+              CoverageUnit.nights,
+            ),
+          );
+    });
+    Future<Coverage?> stored() async => (await tester.runAsync(
+      () => latest<List<EntryItem>>(c, entryItemsProvider.future),
+    ))!.single.coverage;
+    Future<void> edit() async {
+      await tester.tap(find.byTooltip('Entries'));
+      await settle(tester);
+      await tester.tap(find.text('Food'));
+      await settle(tester);
+      await show(tester, find.byKey(const Key('coverage')));
+    }
+
+    await edit();
+    expect(find.textContaining('4 nights'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('coverage')));
+    await settle(tester);
+    await tester.tap(find.text('Days'));
+    await settle(tester);
+    await tester.tap(find.text('Done'));
+    await settle(tester);
+    expect(find.textContaining('5 days'), findsOneWidget);
+    await tester.tap(find.text('Save'));
+    await settle(tester);
+    expect(
+      await stored(),
+      Coverage(
+        CalendarDay(2026, 12, 14),
+        CalendarDay(2026, 12, 18),
+        CoverageUnit.days,
+      ),
+    );
+
+    await edit();
+    await tester.tap(find.byKey(const Key('coverage')));
+    await settle(tester);
+    await tester.tap(find.text('Remove Coverage'));
+    await settle(tester);
+    expect(find.text('Just the Paid Date'), findsOneWidget);
+    await tester.tap(find.text('Save'));
+    await settle(tester);
+    expect(await stored(), isNull);
   });
 }
