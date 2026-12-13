@@ -81,9 +81,11 @@ class ToggleRow extends StatelessWidget {
     required this.value,
     required this.onChanged,
     this.subtitle,
+    this.icon,
   });
 
   final String title;
+  final IconData? icon;
 
   /// A muted line under the title.
   final String? subtitle;
@@ -100,6 +102,7 @@ class ToggleRow extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           child: Row(
             children: [
+              ..._leading(theme, icon),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,

@@ -165,6 +165,7 @@ class SettingsScreen extends ConsumerWidget {
               ),
               ToggleRow(
                 key: const Key('settingsLocation'),
+                icon: Icons.location_on_outlined,
                 title: context.tr('locationBasedCurrency'),
                 subtitle: context.tr('locationBasedCurrencyHint'),
                 value: settings?.locationBasedCurrency ?? false,
@@ -249,6 +250,7 @@ class SettingsScreen extends ConsumerWidget {
               ),
               ToggleRow(
                 key: const Key('settingsReminders'),
+                icon: Icons.notifications_outlined,
                 title: context.tr('remindersRow'),
                 subtitle: context.tr('remindersRowHint'),
                 value: reminders,
