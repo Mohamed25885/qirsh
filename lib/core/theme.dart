@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../data/tables.dart' show categoryColourValues;
+
 /// Qirsh's colour tokens, named as in docs/design/theme.md. No red and no
 /// pink anywhere: amber stands in for warnings and errors.
 abstract final class QirshColours {
@@ -39,38 +41,109 @@ abstract final class QirshColours {
   static const mutedOnLight = Color(0xFF666666);
 }
 
-/// A built-in Category's round icon: its symbol and its soft colour.
+/// A Category's round icon: its symbol and its soft colour.
 typedef CategoryStyle = ({IconData icon, Color colour});
 
-/// The fixed look of each built-in Category, by its key in
-/// `builtInCategories`. Blues, teals, greens and ambers only.
-const categoryStyles = <String, CategoryStyle>{
-  'food': (icon: Icons.restaurant_outlined, colour: Color(0xFFE0A23B)),
-  'groceries': (
-    icon: Icons.shopping_basket_outlined,
-    colour: Color(0xFF3FA66B),
-  ),
-  'transport': (icon: Icons.directions_bus_outlined, colour: Color(0xFF2F80ED)),
-  'lodging': (icon: Icons.bed_outlined, colour: Color(0xFF1C9C8C)),
-  'shopping': (icon: Icons.shopping_bag_outlined, colour: Color(0xFF4DB6AC)),
-  'bills_utilities': (
-    icon: Icons.receipt_long_outlined,
-    colour: Color(0xFF5B8DEF),
-  ),
-  'health': (icon: Icons.healing_outlined, colour: Color(0xFF26C6DA)),
-  'entertainment': (icon: Icons.movie_outlined, colour: Color(0xFF9CCC65)),
-  'travel_activities': (icon: Icons.hiking_outlined, colour: Color(0xFF00897B)),
-  'fees': (icon: Icons.request_quote_outlined, colour: Color(0xFF78909C)),
-  'gifts': (icon: Icons.card_giftcard_outlined, colour: Color(0xFFFFB74D)),
-  'other': (icon: Icons.more_horiz, colour: Color(0xFF90A4AE)),
+/// The 12 soft colours of the colour picker, shared by Categories and Tags:
+/// ambers, greens, teals and blues, never red or pink.
+final categoryColours = [for (final v in categoryColourValues) Color(v)];
+
+/// The 24 icons of the icon picker, by the key stored on a Category.
+const categoryIcons = <String, IconData>{
+  'cup': Icons.local_cafe_outlined,
+  'cart': Icons.shopping_cart_outlined,
+  'bus': Icons.directions_bus_outlined,
+  'bed': Icons.bed_outlined,
+  'bag': Icons.shopping_bag_outlined,
+  'receipt': Icons.receipt_long_outlined,
+  'heart': Icons.favorite_border,
+  'film': Icons.movie_outlined,
+  'percent': Icons.percent,
+  'flag': Icons.flag_outlined,
+  'gift': Icons.card_giftcard_outlined,
+  'book': Icons.menu_book_outlined,
+  'phone': Icons.smartphone_outlined,
+  'fuel': Icons.local_gas_station_outlined,
+  'dumbbell': Icons.fitness_center_outlined,
+  'school': Icons.school_outlined,
+  'music': Icons.music_note_outlined,
+  'wifi': Icons.wifi,
+  'home': Icons.home_outlined,
+  'plane': Icons.flight_outlined,
+  'card': Icons.credit_card_outlined,
+  'cash': Icons.payments_outlined,
+  'tag': Icons.label_outline,
+  'dots': Icons.more_horiz,
 };
 
-/// A Category the user added: no built-in key, so one look for all of them
+/// The icon key each built-in Category shows until the user picks another.
+const builtInIconKeys = <String, String>{
+  'food': 'cup',
+  'groceries': 'cart',
+  'transport': 'bus',
+  'lodging': 'bed',
+  'shopping': 'bag',
+  'bills_utilities': 'receipt',
+  'health': 'heart',
+  'entertainment': 'film',
+  'travel_activities': 'flag',
+  'fees': 'percent',
+  'gifts': 'gift',
+  'other': 'dots',
+};
+
+/// The colour each built-in Category shows until the user picks another. Blues,
+/// teals, greens and ambers only; every one is a swatch of the picker.
+const builtInColours = <String, Color>{
+  'food': Color(0xFFE0A23B),
+  'groceries': Color(0xFF3FA66B),
+  'transport': Color(0xFF2F80ED),
+  'lodging': Color(0xFF1C9C8C),
+  'shopping': Color(0xFF4DB6AC),
+  'bills_utilities': Color(0xFF5B8DEF),
+  'health': Color(0xFF26C6DA),
+  'entertainment': Color(0xFF9CCC65),
+  'travel_activities': Color(0xFF00897B),
+  'fees': Color(0xFF78909C),
+  'gifts': Color(0xFFFFB74D),
+  'other': Color(0xFF90A4AE),
+};
+
+/// The fixed look of each built-in Category, by its key in
+/// `builtInCategories`.
+final categoryStyles = <String, CategoryStyle>{
+  for (final MapEntry(:key, :value) in builtInColours.entries)
+    key: (icon: categoryIcons[builtInIconKeys[key]]!, colour: value),
+};
+
+/// A Category the user added and has not restyled: one look for all of them
 /// (ADR 0018).
 const customCategoryStyle = (
   icon: Icons.label_outline,
   colour: Color(0xFF5B8DEF),
 );
+
+/// The look of a Category: the user's colour and icon, else the built-in
+/// one's default, else the custom one.
+CategoryStyle categoryStyleOf(String? builtIn, int? colour, String? icon) {
+  final base = categoryStyles[builtIn] ?? customCategoryStyle;
+  return (
+    icon: categoryIcons[icon] ?? base.icon,
+    colour: colour == null ? base.colour : Color(colour),
+  );
+}
+
+/// The icon key to show as chosen in the icon picker.
+String categoryIconKeyOf(String? builtIn, String? icon) =>
+    icon ?? builtInIconKeys[builtIn] ?? 'tag';
+
+/// The colour to show as chosen in the colour picker.
+Color categoryColourOf(String? builtIn, int? colour) => colour == null
+    ? (builtInColours[builtIn] ?? customCategoryStyle.colour)
+    : Color(colour);
+
+/// The colour of a Tag that was never given one.
+const defaultTagColour = Color(0xFF5B8DEF);
 
 /// The colour of good-news text (Income, Refunds, saved): green, darker on
 /// light surfaces so it stays readable.

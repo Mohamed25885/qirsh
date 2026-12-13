@@ -39,17 +39,20 @@ class SectionCaption extends StatelessWidget {
   }
 }
 
-/// A Category's round, softly coloured icon. A null [category] is one the
-/// user added, which has no built-in look (ADR 0018).
+/// A Category's round, softly coloured icon: [style] when the user picked a
+/// look, else the built-in Category's, else the one of a Category they added
+/// (ADR 0018).
 class _CategoryIcon extends StatelessWidget {
-  const _CategoryIcon(this.category, {this.radius = 20});
+  const _CategoryIcon(this.category, {this.style, this.radius = 20});
 
   final String? category;
+  final CategoryStyle? style;
   final double radius;
 
   @override
   Widget build(BuildContext context) {
-    final style = categoryStyles[category] ?? customCategoryStyle;
+    final style =
+        this.style ?? categoryStyles[category] ?? customCategoryStyle;
     return CircleAvatar(
       radius: radius,
       backgroundColor: style.colour.withValues(alpha: 0.18),
@@ -72,10 +75,14 @@ class EntryRow extends StatelessWidget {
     this.income = false,
     this.note,
     this.subtitle,
+    this.style,
   });
 
   /// The built-in Category's key, or null for a Category the user added.
   final String? category;
+
+  /// The Category's look when the user changed it; else [category]'s.
+  final CategoryStyle? style;
   final String title;
   final Money amount;
   final Money? original;
@@ -101,7 +108,7 @@ class EntryRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
       child: Row(
         children: [
-          _CategoryIcon(category),
+          _CategoryIcon(category, style: style),
           const SizedBox(width: 16),
           Expanded(
             flex: 3,
@@ -517,11 +524,15 @@ class CategoryChoice {
     required this.id,
     required this.builtIn,
     required this.label,
+    this.style,
   });
 
   final String id;
   final String? builtIn;
   final String label;
+
+  /// The look the user gave it; else the built-in one's, or the custom one.
+  final CategoryStyle? style;
 }
 
 /// Categories as round icons, 4 to a row, for picking one. With [onAdd] the
@@ -550,6 +561,7 @@ class CategoryGrid extends StatelessWidget {
         _CategoryCell(
           c.builtIn,
           c.label,
+          style: c.style,
           selected: c.id == selected,
           onTap: () => onSelected(c.id),
         ),
@@ -582,12 +594,14 @@ class _CategoryCell extends StatelessWidget {
   const _CategoryCell(
     this.category,
     this.label, {
+    this.style,
     required this.selected,
     required this.onTap,
     this.icon,
   });
 
   final String? category;
+  final CategoryStyle? style;
   final String label;
   final bool selected;
   final VoidCallback onTap;
@@ -625,7 +639,7 @@ class _CategoryCell extends StatelessWidget {
                           .surfaceContainerHigh,
                       child: Icon(icon, size: 22),
                     )
-                  : _CategoryIcon(category, radius: 22),
+                  : _CategoryIcon(category, style: style, radius: 22),
             ),
             const SizedBox(height: 6),
             // Two lines, so "Travel activities" is not cut short.
