@@ -201,7 +201,7 @@ _Avoid_: Trash, bin, archive
 ## Currency
 
 **Default Currency**:
-The currency the user thinks in. Totals are reported in it.
+The currency the user thinks in. Totals are reported in it. The user can change it in Settings: they pick the new currency first, then Qirsh says totals switch to it and old Entries keep their stored rate. Changing it creates that currency's Cash Wallet if it is missing (the old wallet stays), and clears the Display Currency if that was the new one, as the two must differ. The settings record is written once, with one HLC stamp (ADR 0011).
 
 **Location-Based Currency**:
 A Money setting, synced, that turns on suggesting the currency of the country the phone's network is in (ADR 0012). Stored now; #21 makes it work.
@@ -218,7 +218,7 @@ _Avoid_: Local setting
 Opened from the gear in Home's app bar. Groups: Money settings, Manage (Categories, Tags, Recurring Rules), This phone (Device preferences), Security and backup (App Lock and Backup, disabled "Coming soon" until #17 and #18) and About (version and licences).
 
 **Display Currency**:
-An optional second currency whose equivalent is shown next to totals.
+An optional second currency whose equivalent is shown next to totals. It must differ from the Default Currency, so Settings leaves the Default Currency out of its picker, and a Display Currency that equals a newly chosen Default Currency is cleared.
 _Avoid_: Backed currency, secondary currency
 
 **Display Currency line**:
