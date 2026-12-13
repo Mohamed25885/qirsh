@@ -68,10 +68,6 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
   Rate? _typedRate;
   String? _typedFor;
 
-  /// The Day's Rate the form is showing, set while building; null when none
-  /// is needed or none is known yet.
-  DayRate? _shownRate;
-  bool _needsRate = false;
   bool _saving = false;
   late DateTime _paidDate = ref.read(clockProvider)();
 
@@ -96,6 +92,11 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
     final amount = Money.tryParse(_amount.text, currency)!;
     final day = CalendarDay.of(_paidDate);
     final home = ref.read(settingsProvider).value?.defaultCurrency;
+    // The validator has accepted whatever is typed as the Fee, so a typed one
+    // is never null here and is never dropped.
+    final fee = _kind == _Kind.exchange && _fee.text.trim().isNotEmpty
+        ? _feeAmount(currency)!
+        : null;
     // Only a rate the user typed is passed on; otherwise the repository uses
     // the rate it fetched for this day, which the form is showing.
     final typed = _typedFor == _rateKey(currency, day) && home != null
@@ -131,9 +132,9 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
           sent: amount,
           received: Money.tryParse(_received.text, to.currency)!,
           paidDate: day,
-          fee: _fee.text.trim().isEmpty
-              ? null
-              : Money.tryParse(_fee.text, currency),
+          fee: fee,
+          // Typed for the Fee: the Exchange itself needs no rate.
+          feeRate: typed,
         ),
         // Into a Credit Card it is a Card Payment (ADR 0016).
         _Kind.transfer when to?.type == AccountType.creditCard =>
@@ -192,6 +193,22 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
           chosen;
     }
     return _toOptions(accounts).firstOrNull;
+  }
+
+  /// The Fee typed on an Exchange, in [currency]; null when none is typed or
+  /// it isn't a valid amount (the field's validator reports that).
+  Money? _feeAmount(String currency) => Money.tryParse(_fee.text, currency);
+
+  /// Whether a Day's Rate is needed: for an Entry in a foreign currency, and
+  /// for an Exchange's Fee in one. A Transfer between two Accounts nets to
+  /// nothing, so needs none, and an Exchange carries its own rate.
+  bool _needsRate(String? home, String currency, Money? fee) {
+    if (home == null || currency == home) return false;
+    return switch (_kind) {
+      _Kind.exchange => fee != null,
+      _Kind.transfer => _external != null,
+      _ => true,
+    };
   }
 
   static String _rateKey(String currency, CalendarDay day) => '$currency@$day';
@@ -270,17 +287,17 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
     String home,
     bool loading,
     Money? amount,
+    DayRate? rate,
   ) {
     final muted = TextStyle(
       color: Theme.of(context).colorScheme.onSurfaceVariant,
     );
-    final rate = _shownRate;
     final converted = rate == null || amount == null
         ? null
         : rate.rate.convert(amount, home);
     return ListTile(
       key: const Key('dayRate'),
-      title: Text(context.tr('dayRate')),
+      title: Text(context.tr(_kind == _Kind.exchange ? 'feeRate' : 'dayRate')),
       subtitle: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -349,18 +366,15 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
     final currency = _currency(to);
     final home = ref.watch(settingsProvider).value?.defaultCurrency;
     final day = CalendarDay.of(_paidDate);
-    // An Entry in a foreign currency is converted with its Day's Rate. A
-    // Transfer between two Accounts nets to nothing, so needs none.
-    _needsRate =
-        home != null &&
-        currency != home &&
-        !exchange &&
-        (!transfer || _external != null);
-    final lookup = _needsRate
+    // An Entry in a foreign currency is converted with its Day's Rate, and so
+    // is an Exchange's Fee.
+    final fee = exchange ? _feeAmount(currency) : null;
+    final needsRate = _needsRate(home, currency, fee);
+    final lookup = needsRate
         ? ref.watch(dayRateProvider((from: currency, to: home!, day: day)))
         : null;
     final typed = _typedFor == _rateKey(currency, day) ? _typedRate : null;
-    _shownRate = !_needsRate
+    final shownRate = !needsRate
         ? null
         : typed != null
         ? DayRate(typed, home!, RateKind.manual)
@@ -594,6 +608,7 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
                         TextFormField(
                           key: const Key('fee'),
                           controller: _fee,
+                          onChanged: (_) => setState(() {}),
                           keyboardType: const TextInputType.numberWithOptions(
                             decimal: true,
                           ),
@@ -612,7 +627,7 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
                     ],
                     // Blocks Save when a foreign Entry has no rate yet.
                     FormField<String>(
-                      validator: (_) => _needsRate && _shownRate == null
+                      validator: (_) => needsRate && shownRate == null
                           ? context.tr('rateRequired')
                           : null,
                       builder: (field) => field.hasError
@@ -644,13 +659,14 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
                             trailing: const Icon(Icons.chevron_right),
                             onTap: () => _pickExpense(currency),
                           ),
-                        if (_needsRate)
+                        if (needsRate)
                           _rateTile(
                             context,
                             currency,
                             home!,
                             lookup!.isLoading && typed == null,
-                            amountMoney,
+                            exchange ? fee : amountMoney,
+                            shownRate,
                           ),
                         if (exchange) _impliedTile(context, to, amountMoney),
                         ListTile(

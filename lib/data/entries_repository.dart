@@ -152,11 +152,10 @@ class EntriesRepository {
   /// Moves [sent] out of [fromAccountId] and [received] into [toAccountId], in
   /// two currencies: an ATM withdrawal abroad, or an exchange booth. It keeps
   /// the rate it implies. A [fee], if given, is saved as its own Expense in
-  /// the Fees Category, paid from [fromAccountId] (ADR 0017). Both are saved
-  /// together or not at all.
-  // shortcut: the Fee is in the sending Account's currency, and with no rate
-  // for it the save fails (the user can't type one yet), until a Fee charged
-  // in the receiving currency, or offline Fees, are needed.
+  /// the Fees Category, paid from [fromAccountId] (ADR 0017), in the sending
+  /// Account's currency. When that is not the Default Currency the Fee needs a
+  /// rate: [feeRate] if the user typed one, else the cached or fetched one.
+  /// Both are saved together or not at all.
   Future<String> logExchange({
     required String fromAccountId,
     required String toAccountId,
@@ -164,6 +163,7 @@ class EntriesRepository {
     required Money received,
     required CalendarDay paidDate,
     Money? fee,
+    DayRate? feeRate,
   }) async {
     final exchange = await _draft(
       EntryType.exchange,
@@ -187,6 +187,7 @@ class EntriesRepository {
             expenseLegs(from: fromAccountId, amount: fee),
             paidDate,
             categoryId: stableId('category/fees'),
+            dayRate: feeRate,
           );
     await _db.transaction(() async {
       await _insert(exchange);
@@ -264,7 +265,7 @@ class EntriesRepository {
         }
         rate ??=
             await _rates.dayRate(currency, home, paidDate) ??
-            (throw const RateUnavailableException());
+            (throw RateUnavailableException(from: currency, to: home));
       }
     }
     return _Draft(

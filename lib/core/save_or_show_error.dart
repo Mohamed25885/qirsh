@@ -1,6 +1,8 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../data/rate_source.dart';
+
 /// Runs [save]. If it fails, logs why and tells the user, in their language,
 /// that it couldn't be saved. Returns whether it worked.
 Future<bool> saveOrShowError(
@@ -13,8 +15,15 @@ Future<bool> saveOrShowError(
   } catch (error) {
     debugPrint('Save failed: $error');
     if (context.mounted) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(context.tr('saveFailed'))));
+      // Say what is missing when a rate is: the user can type one.
+      final text = switch (error) {
+        RateUnavailableException(:final from?, :final to?) => context.tr(
+          'rateUnavailable',
+          args: [from, to],
+        ),
+        _ => context.tr('saveFailed'),
+      };
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
     }
     return false;
   }

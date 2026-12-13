@@ -221,6 +221,71 @@ void main() {
     expect(balance('EGP'), egp(540000));
   });
 
+  Future<void> startExchange(WidgetTester tester) async {
+    await onboard(tester);
+    await tester.runAsync(() async {
+      final id = await c
+          .read(accountsRepositoryProvider)
+          .createBankAccount(name: 'Travel', currency: 'USD');
+      await c
+          .read(entriesRepositoryProvider)
+          .logIncome(
+            accountId: id,
+            amount: usd(50000),
+            paidDate: CalendarDay.of(DateTime.now()),
+            dayRate: DayRate(Rate.tryParse('54')!, 'EGP', RateKind.manual),
+          );
+    });
+    await pumpQirsh(tester, c, phoneStorage: {'locale': 'en'});
+    await openAdd(tester);
+    await tester.tap(find.byKey(const Key('kind.exchange')));
+    await settle(tester);
+    await tapVisible(tester, find.text('Travel').first);
+    await tester.enterText(find.byType(TextFormField).first, '100');
+    await tester.enterText(find.byKey(const Key('received')), '5400');
+  }
+
+  testWidgets('an Exchange with a Fee offline asks for the Fee\'s rate', (
+    tester,
+  ) async {
+    await startExchange(tester);
+    source.offline = true;
+    await tester.runAsync(() async {
+      final db = c.read(databaseProvider);
+      await db.delete(db.cachedRates).go();
+    });
+    await tester.enterText(find.byKey(const Key('fee')), '3');
+    await settle(tester);
+    expect(find.text("Fee's rate"), findsOneWidget);
+    expect(find.text('No rate yet. Tap to type one.'), findsOneWidget);
+    await tester.tap(find.text('Save'));
+    await settle(tester);
+    expect(find.text('Type a rate to save'), findsOneWidget);
+    final before = (await entries(tester)).length;
+
+    await tapVisible(tester, find.byKey(const Key('dayRate')));
+    await tester.enterText(find.byKey(const Key('rateField')), '50');
+    await tester.tap(find.text('OK'));
+    await settle(tester);
+    await tester.tap(find.text('Save'));
+    await settle(tester);
+    final all = await entries(tester);
+    expect(all.length, before + 2);
+    final fee = all.singleWhere((e) => e.type == EntryType.expense);
+    expect(fee.dayRate, '50');
+    expect(fee.dayRateKind, RateKind.manual);
+  });
+
+  testWidgets('a typed Fee that is not an amount blocks Save', (tester) async {
+    await startExchange(tester);
+    final before = (await entries(tester)).length;
+    await tester.enterText(find.byKey(const Key('fee')), 'abc');
+    await tester.tap(find.text('Save'));
+    await settle(tester);
+    expect(find.text('Enter an amount above zero'), findsOneWidget);
+    expect((await entries(tester)).length, before);
+  });
+
   testWidgets('Home shows the Display Currency equivalent at the latest rate', (
     tester,
   ) async {

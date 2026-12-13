@@ -117,5 +117,7 @@
   "chooseCurrency": "Choose a currency",
   "displayCurrency": "Display Currency",
   "none": "None",
-  "olderRateNote": "Using an older rate"
+  "olderRateNote": "Using an older rate",
+  "rateUnavailable": "No rate from {} to {} yet. Type one and try again.",
+  "feeRate": "Fee's rate"
 }

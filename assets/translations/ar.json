@@ -117,5 +117,7 @@
   "chooseCurrency": "اختر عملة",
   "displayCurrency": "عملة العرض",
   "none": "بدون",
-  "olderRateNote": "يُستخدم سعر أقدم"
+  "olderRateNote": "يُستخدم سعر أقدم",
+  "rateUnavailable": "لا يوجد سعر من {} إلى {} بعد. اكتب سعرًا وحاول مرة أخرى.",
+  "feeRate": "سعر الرسوم"
 }

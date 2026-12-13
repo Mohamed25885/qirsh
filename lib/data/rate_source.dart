@@ -10,10 +10,14 @@ import '../domain/rate.dart';
 
 /// No source could give a rate: offline, an unknown currency, or a bad answer.
 class RateUnavailableException implements Exception {
-  const RateUnavailableException();
+  /// [from] and [to] name the missing rate when it is known.
+  const RateUnavailableException({this.from, this.to});
+
+  final String? from;
+  final String? to;
 
   @override
-  String toString() => 'RateUnavailableException';
+  String toString() => 'RateUnavailableException($from>$to)';
 }
 
 /// Where rates come from (ADR 0002). Tests use a fake; the app uses

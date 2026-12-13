@@ -244,11 +244,52 @@ void main() {
       expect((await flow()).moneyOut, egp(16260));
     });
 
+    test('offline, a typed rate for the Fee lets the Exchange save', () async {
+      source.offline = true;
+      final db = c.read(databaseProvider);
+      await db.delete(db.cachedRates).go();
+      await repo().logExchange(
+        fromAccountId: bank,
+        toAccountId: egpWallet,
+        sent: usd(10000),
+        received: egp(540000),
+        paidDate: earlier,
+        fee: usd(300),
+        feeRate: DayRate(Rate.tryParse('50')!, 'EGP', RateKind.manual),
+      );
+      final fee = (await entries()).singleWhere(
+        (e) => e.type == EntryType.expense,
+      );
+      expect(fee.dayRate, '50');
+      expect(fee.dayRateKind, RateKind.manual);
+    });
+
+    test('the missing-rate error names the currencies', () async {
+      source.offline = true;
+      final db = c.read(databaseProvider);
+      await db.delete(db.cachedRates).go();
+      await expectLater(
+        repo().logExchange(
+          fromAccountId: bank,
+          toAccountId: egpWallet,
+          sent: usd(10000),
+          received: egp(540000),
+          paidDate: earlier,
+          fee: usd(300),
+        ),
+        throwsA(
+          isA<RateUnavailableException>()
+              .having((e) => e.from, 'from', 'USD')
+              .having((e) => e.to, 'to', 'EGP'),
+        ),
+      );
+    });
+
     test(
       'works between two foreign currencies, e.g. cash for a trip',
       () async {
-        final vnd = (await c.read(accountsRepositoryProvider).cashWallet('VND'))
-            .id;
+        final vnd =
+            (await c.read(accountsRepositoryProvider).cashWallet('VND')).id;
         await repo().logExchange(
           fromAccountId: bank,
           toAccountId: vnd,
