@@ -31,6 +31,7 @@ Future<(ProviderContainer, FakeIncoming)> start(
   WidgetTester tester, {
   bool arabic = false,
   double textScale = 1,
+  bool onboarded = true,
   Future<void> Function(ProviderContainer c)? seed,
 }) async {
   final incoming = FakeIncoming();
@@ -40,9 +41,11 @@ Future<(ProviderContainer, FakeIncoming)> start(
   });
   final c = makeContainer(incoming: incoming);
   await tester.runAsync(() async {
-    await c
-        .read(settingsRepositoryProvider)
-        .completeOnboarding(defaultCurrency: 'EGP');
+    if (onboarded) {
+      await c
+          .read(settingsRepositoryProvider)
+          .completeOnboarding(defaultCurrency: 'EGP');
+    }
     await seed?.call(c);
   });
   await pumpQirsh(
@@ -102,6 +105,40 @@ void main() {
     // Home says so.
     expect(find.byType(InboxBanner), findsOneWidget);
     expect(find.text('1 Pending'), findsOneWidget);
+  });
+
+  testWidgets('text shared before onboarding is done is imported after it', (
+    tester,
+  ) async {
+    final (c, incoming) = await start(tester, onboarded: false);
+    incoming.text.add('Paid 85 EGP at coffee shop');
+    incoming.link.add(Uri.parse('qirsh://import?text=150%20pho'));
+    await drain(tester);
+    await tester.runAsync(
+      () => c
+          .read(settingsRepositoryProvider)
+          .completeOnboarding(defaultCurrency: 'EGP'),
+    );
+    await drain(tester);
+    expect(
+      await pendingAmounts(tester, c),
+      unorderedEquals([Money(8500, 'EGP'), Money(15000, 'EGP')]),
+    );
+  });
+
+  testWidgets('the same share delivered twice imports once', (tester) async {
+    final (c, incoming) = await start(tester);
+    incoming.text
+      ..add('85 coffee')
+      ..add('85 coffee');
+    incoming.link
+      ..add(Uri.parse('qirsh://import?text=150%20pho'))
+      ..add(Uri.parse('qirsh://import?text=150%20pho'));
+    await drain(tester);
+    expect(
+      await pendingAmounts(tester, c),
+      unorderedEquals([Money(8500, 'EGP'), Money(15000, 'EGP')]),
+    );
   });
 
   testWidgets('a qirsh://import link becomes a Pending Entry', (tester) async {
@@ -165,7 +202,10 @@ void main() {
               .logPendingExpense(
                 accountId: AccountsRepository.cashWalletId('USD'),
                 amount: Money(2000, 'USD'),
-                categoryId: (await latest(c, categoriesProvider.future)).first.id,
+                categoryId: (await latest(
+                  c,
+                  categoriesProvider.future,
+                )).first.id,
                 paidDate: CalendarDay(2026, 12, 12),
               );
         },

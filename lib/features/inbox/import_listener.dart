@@ -4,18 +4,18 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../data/providers.dart';
 import 'incoming.dart';
 import 'inbox_providers.dart';
 
-/// Says what an import did. Nothing for [ImportResult.notReady].
+/// Says what an import did. Text is never dropped without a word.
 void showImportResult(BuildContext context, ImportResult result) {
   final key = switch (result) {
     ImportResult.added => 'importAdded',
     ImportResult.unreadable => 'quickEntryUnreadable',
     ImportResult.failed => 'saveFailed',
-    ImportResult.notReady => null,
+    ImportResult.notReady => 'saveFailed',
   };
-  if (key == null) return;
   ScaffoldMessenger.of(context)
       .showSnackBar(SnackBar(content: Text(context.tr(key))));
 }
@@ -34,9 +34,14 @@ Future<void> importAndReport(
 /// Imports everything that is shared to Qirsh or opened as a `qirsh://`
 /// link, for as long as it is on screen, one at a time and in order.
 ///
-/// // shortcut: this lives in the main shell, so text shared before onboarding
-/// is finished is dropped; keep it and import after onboarding if real use
-/// shows people sharing first.
+/// It sits above onboarding, so nothing arriving at start-up is missed. What
+/// arrives before the app is ready (no settings yet) is held and imported once
+/// it is. The same text or link arriving twice within [_window] (the plugin
+/// reports the one that started the app both as initial and as streamed)
+/// imports once.
+///
+// shortcut: held in memory only; a share waiting when the app is killed during
+// onboarding is lost. Persist the queue if that is ever seen.
 class ImportListener extends ConsumerStatefulWidget {
   const ImportListener({super.key, required this.child});
 
@@ -47,7 +52,11 @@ class ImportListener extends ConsumerStatefulWidget {
 }
 
 class _ImportListenerState extends ConsumerState<ImportListener> {
+  static const _window = Duration(seconds: 5);
+
   final _subs = <StreamSubscription<Object?>>[];
+  final _seen = <String, DateTime>{};
+  final _ready = Completer<void>();
   Future<void> _queue = Future.value();
 
   @override
@@ -56,20 +65,28 @@ class _ImportListenerState extends ConsumerState<ImportListener> {
     final source = ref.read(incomingSourceProvider);
     _subs.add(
       source.sharedText.listen(
-        (text) => _run((i) => i.importText(text)),
+        (text) => _receive('t$text', (i) => i.importText(text)),
         onError: (Object _) {},
       ),
     );
     _subs.add(
       source.links.listen(
-        (link) => _run((i) => i.importLink(link)),
+        (link) => _receive('l$link', (i) => i.importLink(link)),
         onError: (Object _) {},
       ),
     );
   }
 
-  void _run(Future<ImportResult> Function(TextImporter) import) {
+  void _receive(
+    String key,
+    Future<ImportResult> Function(TextImporter) import,
+  ) {
+    final now = ref.read(clockProvider)();
+    _seen.removeWhere((_, at) => now.difference(at) > _window);
+    if (_seen.containsKey(key)) return;
+    _seen[key] = now;
     _queue = _queue.then((_) async {
+      await _ready.future;
       if (mounted) await importAndReport(context, ref, import);
     });
   }
@@ -83,5 +100,10 @@ class _ImportListenerState extends ConsumerState<ImportListener> {
   }
 
   @override
-  Widget build(BuildContext context) => widget.child;
+  Widget build(BuildContext context) {
+    if (ref.watch(settingsProvider).value != null && !_ready.isCompleted) {
+      _ready.complete();
+    }
+    return widget.child;
+  }
 }
