@@ -2,7 +2,9 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/currency_names.dart';
 import '../../core/digits.dart';
+import '../../core/format_money.dart';
 import '../../core/languages.dart';
 import '../../core/save_or_show_error.dart';
 import '../../core/theme.dart';
@@ -177,6 +179,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   Widget _currencyStep(BuildContext context) {
     final theme = Theme.of(context);
+    final language = context.locale.languageCode;
     final suggestion = widget.suggestion;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -204,14 +207,34 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             borderRadius: BorderRadius.circular(12),
             onTap: _pickCurrency,
             child: InputDecorator(
-              decoration: const InputDecoration(
-                suffixIcon: Icon(Icons.arrow_drop_down),
-              ),
-              child: Text(
-                _currency,
-                style: theme.textTheme.bodyLarge!.copyWith(
-                  fontWeight: FontWeight.w600,
+              decoration: InputDecoration(
+                suffixIcon: Icon(
+                  Icons.chevron_right,
+                  size: 16,
+                  color: theme.colorScheme.onSurfaceVariant,
                 ),
+              ),
+              child: Row(
+                children: [
+                  Text(
+                    _currency,
+                    style: theme.textTheme.bodyLarge!.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  if (currencyName(_currency, language) case final name?) ...[
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        name,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodyLarge!.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
               ),
             ),
           ),
@@ -219,11 +242,26 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         if (suggestion != null)
           Padding(
             padding: const EdgeInsets.only(top: 10),
-            child: Text(
-              context.tr('suggestedFromNetwork', args: [suggestion.country]),
-              style: theme.textTheme.bodySmall!.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.public,
+                  size: 14,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    context.tr(
+                      'suggestedFromNetwork',
+                      args: [isolate(suggestion.country)],
+                    ),
+                    style: theme.textTheme.bodySmall!.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         const SizedBox(height: 10),

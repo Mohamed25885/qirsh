@@ -162,6 +162,70 @@ void main() {
     expect(phone!.getBool('arabicIndicDigits'), isTrue);
   });
 
+  testWidgets('step 2: the field reads code, name and a chevron; a currency '
+      'without a name shows its code alone', (tester) async {
+    final c = makeContainer();
+    await pumpQirsh(tester, c, phoneStorage: {'locale': 'en'});
+    await _tap(tester, find.text('Continue'));
+
+    final field = find.byKey(const Key('defaultCurrency'));
+    for (final text in ['EGP', 'Egyptian Pound']) {
+      expect(
+        find.descendant(of: field, matching: find.text(text)),
+        findsOneWidget,
+      );
+    }
+    expect(
+      find.descendant(of: field, matching: find.byIcon(Icons.chevron_right)),
+      findsOneWidget,
+    );
+
+    await _tap(tester, find.widgetWithText(ChoiceChip, 'USD'));
+    expect(
+      find.descendant(of: field, matching: find.text('US Dollar')),
+      findsOneWidget,
+    );
+    await _tap(tester, field);
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.byType(TextField),
+      ),
+      'XOF',
+    );
+    await settle(tester);
+    await _tap(tester, find.widgetWithText(ListTile, 'XOF'));
+    expect(
+      find.descendant(of: field, matching: find.text('XOF')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: field, matching: find.byType(Text)),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('step 2: the suggestion line has a globe and isolates the '
+      'country', (tester) async {
+    final c = makeContainer();
+    await pumpInLocale(
+      tester,
+      const OnboardingScreen(
+        suggestion: (currency: 'SAR', country: 'Saudi Arabia'),
+      ),
+      language: 'ar',
+    );
+    await _tap(tester, find.text('متابعة'));
+
+    final line = find.textContaining('Saudi Arabia');
+    expect(
+      tester.widget<Text>(line).data,
+      contains('\u2068Saudi Arabia\u2069'),
+    );
+    expect(find.byIcon(Icons.public), findsOneWidget);
+    c.dispose();
+  });
+
   testWidgets('step 2: a suggestion, once given, is chosen and named', (
     tester,
   ) async {
@@ -176,7 +240,7 @@ void main() {
     await _tap(tester, find.text('Continue'));
 
     expect(
-      find.text('Suggested from your mobile network: Saudi Arabia'),
+      find.text('Suggested from your mobile network: \u2068Saudi Arabia\u2069'),
       findsOneWidget,
     );
     expect(_chipSelected(tester, 'SAR'), isTrue);

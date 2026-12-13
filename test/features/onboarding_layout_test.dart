@@ -6,7 +6,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qirsh/core/widgets/rows.dart';
-import 'package:qirsh/features/onboarding/onboarding_screen.dart';
 
 import '../helpers.dart';
 import '../widget_helpers.dart';
