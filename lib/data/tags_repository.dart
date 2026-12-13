@@ -3,15 +3,17 @@ import 'package:uuid/uuid.dart';
 
 import '../domain/hlc.dart';
 import 'database.dart';
-import 'tables.dart';
+import 'ordered_records.dart';
 
 /// The Tags in the user's own order (ADR 0018). A Tag has a name and a colour,
 /// no icon. Every change stamps it with a new HLC.
 class TagsRepository {
-  TagsRepository(this._db, this._hlc);
+  TagsRepository(this._db, this._hlc)
+    : _order = OrderedRecords(_db, _hlc, _db.tags);
 
   final AppDatabase _db;
   final HlcClock _hlc;
+  final OrderedRecords _order;
 
   /// Every Tag in the user's order.
   Stream<List<Tag>> watchAll() =>
@@ -25,19 +27,13 @@ class TagsRepository {
           .watch();
 
   /// How many live Entries carry each Tag, by Tag id.
-  Stream<Map<String, int>> watchEntryCounts() => _db
-      .customSelect(
-        'SELECT et.tag_id AS id, count(*) AS n FROM entry_tags et '
-        'JOIN entries e ON e.id = et.entry_id WHERE e.deleted = 0 '
-        'GROUP BY et.tag_id',
-        readsFrom: {_db.entries, _db.entryTags},
-      )
-      .watch()
-      .map(
-        (rows) => {
-          for (final r in rows) r.read<String>('id'): r.read<int>('n'),
-        },
-      );
+  Stream<Map<String, int>> watchEntryCounts() => OrderedRecords.watchCounts(
+    _db,
+    'SELECT et.tag_id AS id, count(*) AS n FROM entry_tags et '
+    'JOIN entries e ON e.id = et.entry_id WHERE e.deleted = 0 '
+    'GROUP BY et.tag_id',
+    {_db.entries, _db.entryTags},
+  );
 
   /// Adds a Tag at the end of the order and returns its id: a random UUID,
   /// never derived from the name. A name this phone already has (ignoring
@@ -46,7 +42,7 @@ class TagsRepository {
   Future<String> add(String name, {int? colour}) async {
     final trimmed = name.trim();
     if (trimmed.isEmpty) throw ArgumentError.value(name, 'name');
-    _check(colour);
+    OrderedRecords.checkColour(colour);
     final existing =
         await (_db.select(_db.tags)..where(
               (t) =>
@@ -55,9 +51,6 @@ class TagsRepository {
             ))
             .get();
     if (existing.isNotEmpty) return existing.first.id;
-    final last = await _db
-        .customSelect('SELECT max(sort_order) AS m FROM tags')
-        .getSingle();
     final id = const Uuid().v4();
     await _db
         .into(_db.tags)
@@ -67,16 +60,10 @@ class TagsRepository {
             hlc: _hlc.stamp(),
             name: trimmed,
             colour: Value(colour),
-            sortOrder: Value((last.read<int?>('m') ?? -1) + 1),
+            sortOrder: Value(await _order.nextSortOrder()),
           ),
         );
     return id;
-  }
-
-  static void _check(int? colour) {
-    if (colour != null && !swatchColourValues.contains(colour)) {
-      throw ArgumentError.value(colour, 'colour', 'Not one of the swatches');
-    }
   }
 
   /// Changes the fields given and stamps the Tag.
@@ -85,7 +72,7 @@ class TagsRepository {
     if (trimmed != null && trimmed.isEmpty) {
       throw ArgumentError.value(name, 'name');
     }
-    _check(colour);
+    OrderedRecords.checkColour(colour);
     await (_db.update(_db.tags)..where((t) => t.id.equals(id))).write(
       TagsCompanion(
         hlc: Value(_hlc.stamp()),
@@ -95,23 +82,8 @@ class TagsRepository {
     );
   }
 
-  /// Puts the Tags in [orderedIds]' order. Only those whose place changed are
-  /// stamped.
-  Future<void> reorder(List<String> orderedIds) => _db.transaction(() async {
-    final rows = {
-      for (final t in await (_db.select(
-        _db.tags,
-      )..where((t) => t.id.isIn(orderedIds))).get())
-        t.id: t,
-    };
-    for (final (i, id) in orderedIds.indexed) {
-      final row = rows[id];
-      if (row == null || row.sortOrder == i) continue;
-      await (_db.update(_db.tags)..where((t) => t.id.equals(id))).write(
-        TagsCompanion(hlc: Value(_hlc.stamp()), sortOrder: Value(i)),
-      );
-    }
-  });
+  /// Puts them in [orderedIds]' order; only those that moved are stamped.
+  Future<void> reorder(List<String> orderedIds) => _order.reorder(orderedIds);
 
   /// Deletes a Tag: it comes off every Entry, which stay. Each of those
   /// Entries gets a new stamp, because its Tags are part of its record.
