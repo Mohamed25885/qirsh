@@ -274,9 +274,12 @@ void main() {
       tester,
       SingleChildScrollView(
         child: CategoryGrid(
-          categories: builtInCategories,
-          selected: 'food',
-          onSelected: (key) => picked = key,
+          categories: [
+            for (final key in builtInCategories)
+              CategoryChoice(id: 'id-$key', builtIn: key, label: key),
+          ],
+          selected: 'id-food',
+          onSelected: (id) => picked = id,
         ),
       ),
     );
@@ -288,7 +291,52 @@ void main() {
       find.byIcon(categoryStyles['shopping']!.icon),
     );
     expect(shopping.dy, greaterThan(food.dy)); // the 5th starts a new row
-    await tester.tap(find.text('مواصلات'));
-    expect(picked, 'transport');
+    await tester.tap(find.text('transport'));
+    expect(picked, 'id-transport');
   });
+
+  testWidgets('CategoryGrid shows a Category the user added by its name, with '
+      'its own icon, and a New Category cell', (tester) async {
+    var added = 0;
+    await pumpInArabic(
+      tester,
+      SingleChildScrollView(
+        child: CategoryGrid(
+          categories: const [
+            CategoryChoice(id: 'a', builtIn: 'food', label: 'طعام'),
+            CategoryChoice(id: 'b', builtIn: null, label: 'حيوانات أليفة'),
+          ],
+          selected: 'b',
+          onSelected: (_) {},
+          onAdd: () => added++,
+        ),
+      ),
+    );
+    expect(find.text('حيوانات أليفة'), findsOneWidget);
+    expect(find.byIcon(customCategoryStyle.icon), findsOneWidget);
+    // It is not shown as the built-in Other.
+    expect(find.byIcon(categoryStyles['other']!.icon), findsNothing);
+    await tester.tap(find.text('فئة جديدة'));
+    expect(added, 1);
+  });
+
+  testWidgets(
+    'EntryRow shows a user Category\'s icon, and Income with a plus',
+    (tester) async {
+      await pumpInArabic(
+        tester,
+        EntryRow(
+          category: null,
+          title: 'راتب',
+          amount: Money(2500000, 'EGP'),
+          income: true,
+        ),
+      );
+      expect(find.byIcon(customCategoryStyle.icon), findsOneWidget);
+      expect(
+        find.textContaining('+EGP 25,000.00', findRichText: true),
+        findsOneWidget,
+      );
+    },
+  );
 }

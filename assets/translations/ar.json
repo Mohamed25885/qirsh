@@ -87,7 +87,8 @@
     "income": "دخل",
     "refund": "استرداد",
     "transfer": "تحويل",
-    "exchange": "صرف"
+    "exchange": "صرف",
+    "cardPayment": "سداد بطاقة"
   },
   "from": "من",
   "to": "إلى",
@@ -121,5 +122,37 @@
   "rateUnavailable": "لا يوجد سعر من {} إلى {} بعد. اكتب سعرًا وحاول مرة أخرى.",
   "feeRate": "سعر الرسوم",
   "entriesNotCounted": "قيود غير محتسبة، لا يوجد سعر بعد: {}",
-  "approximateTotals": "بعض القيود تستخدم سعر اليوم، لذا المجاميع تقريبية"
+  "approximateTotals": "بعض القيود تستخدم سعر اليوم، لذا المجاميع تقريبية",
+  "summaryIn": "داخل",
+  "summaryOut": "خارج",
+  "summaryNet": "الصافي",
+  "entriesView": {
+    "daily": "يومي",
+    "calendar": "تقويم",
+    "monthly": "شهري"
+  },
+  "searchEntries": "ابحث في القيود",
+  "allTypes": "كل الأنواع",
+  "allAccounts": "كل الحسابات",
+  "allCategories": "كل الفئات",
+  "allTags": "كل الوسوم",
+  "tag": "وسم",
+  "tags": "الوسوم",
+  "type": "النوع",
+  "noEntries": "لا قيود بعد",
+  "noMatches": "لا قيود مطابقة",
+  "today": "اليوم",
+  "yesterday": "أمس",
+  "entryDeleted": "حُذف القيد",
+  "undo": "تراجع",
+  "entryRestored": "استُعيد القيد",
+  "recentlyDeleted": "المحذوفة مؤخرًا",
+  "restore": "استعادة",
+  "noDeleted": "لا شيء محذوف في آخر 30 يومًا",
+  "editEntry": "تعديل القيد",
+  "newCategory": "فئة جديدة",
+  "newTag": "وسم جديد",
+  "done": "تم",
+  "noTags": "بلا وسوم",
+  "add": "إضافة"
 }

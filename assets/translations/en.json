@@ -87,7 +87,8 @@
     "income": "Income",
     "refund": "Refund",
     "transfer": "Transfer",
-    "exchange": "Exchange"
+    "exchange": "Exchange",
+    "cardPayment": "Card Payment"
   },
   "from": "From",
   "to": "To",
@@ -121,5 +122,37 @@
   "rateUnavailable": "No rate from {} to {} yet. Type one and try again.",
   "feeRate": "Fee's rate",
   "entriesNotCounted": "Entries not counted, no rate yet: {}",
-  "approximateTotals": "Some entries use today's rate, so totals are approximate"
+  "approximateTotals": "Some entries use today's rate, so totals are approximate",
+  "summaryIn": "In",
+  "summaryOut": "Out",
+  "summaryNet": "Net",
+  "entriesView": {
+    "daily": "Daily",
+    "calendar": "Calendar",
+    "monthly": "Monthly"
+  },
+  "searchEntries": "Search Entries",
+  "allTypes": "All types",
+  "allAccounts": "All accounts",
+  "allCategories": "All categories",
+  "allTags": "All tags",
+  "tag": "Tag",
+  "tags": "Tags",
+  "type": "Type",
+  "noEntries": "No Entries yet",
+  "noMatches": "No Entries match",
+  "today": "Today",
+  "yesterday": "Yesterday",
+  "entryDeleted": "Entry deleted",
+  "undo": "Undo",
+  "entryRestored": "Entry restored",
+  "recentlyDeleted": "Recently deleted",
+  "restore": "Restore",
+  "noDeleted": "Nothing deleted in the last 30 days",
+  "editEntry": "Edit Entry",
+  "newCategory": "New Category",
+  "newTag": "New Tag",
+  "done": "Done",
+  "noTags": "No Tags",
+  "add": "Add"
 }

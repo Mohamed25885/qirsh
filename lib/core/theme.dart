@@ -61,6 +61,13 @@ const categoryStyles = <String, CategoryStyle>{
   'other': (icon: Icons.more_horiz, colour: Color(0xFF90A4AE)),
 };
 
+/// A Category the user added: no built-in key, so one look for all of them
+/// (ADR 0018).
+const customCategoryStyle = (
+  icon: Icons.label_outline,
+  colour: Color(0xFF5B8DEF),
+);
+
 /// The app theme for [brightness]. Dark is designed first; the ColorScheme
 /// roles are mapped in docs/design/theme.md.
 ThemeData qirshTheme(Brightness brightness) {

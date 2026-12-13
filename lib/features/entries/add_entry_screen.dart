@@ -18,7 +18,9 @@ import '../../domain/calendar_day.dart';
 import '../../domain/money.dart';
 import '../../domain/rate.dart';
 import '../accounts/account_display.dart';
+import 'category_display.dart';
 import 'entries_providers.dart';
+import 'tag_picker.dart';
 
 /// What the form is adding. A Card Payment is a Transfer whose destination is
 /// a Credit Card, so it has no kind of its own (ADR 0016).
@@ -62,6 +64,7 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
   /// The Expense a Refund is linked to, if any.
   ExpenseSummary? _linked;
   String? _categoryId;
+  Set<String> _tagIds = {};
 
   /// A rate the user typed, and the currency and day it was typed for: it
   /// stops applying when either changes.
@@ -111,12 +114,14 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
           categoryId: _categoryId!,
           paidDate: day,
           dayRate: typed,
+          tagIds: _tagIds,
         ),
         _Kind.income => repo.logIncome(
           accountId: _account.id,
           amount: amount,
           paidDate: day,
           dayRate: typed,
+          tagIds: _tagIds,
         ),
         _Kind.refund => repo.logRefund(
           accountId: _account.id,
@@ -125,6 +130,7 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
           refundOfEntryId: _linked?.id,
           categoryId: _linked == null ? _categoryId : null,
           dayRate: typed,
+          tagIds: _tagIds,
         ),
         _Kind.exchange => repo.logExchange(
           fromAccountId: _account.id,
@@ -135,6 +141,7 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
           fee: fee,
           // Typed for the Fee: the Exchange itself needs no rate.
           feeRate: typed,
+          tagIds: _tagIds,
         ),
         // Into a Credit Card it is a Card Payment (ADR 0016).
         _Kind.transfer when to?.type == AccountType.creditCard =>
@@ -144,6 +151,7 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
             amount: amount,
             paidDate: day,
             dayRate: typed,
+            tagIds: _tagIds,
           ),
         _Kind.transfer => repo.logTransfer(
           fromAccountId: from?.id,
@@ -151,6 +159,7 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
           amount: amount,
           paidDate: day,
           dayRate: typed,
+          tagIds: _tagIds,
         ),
       },
     );
@@ -274,6 +283,20 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
     // A sheet closed by tapping outside picks nothing; "None" pops false.
     if (picked == null) return;
     setState(() => _linked = picked is ExpenseSummary ? picked : null);
+  }
+
+  Future<void> _pickTags() async {
+    final picked = await showModalBottomSheet<Set<String>>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => TagPicker(selected: _tagIds),
+    );
+    if (picked != null) setState(() => _tagIds = picked);
+  }
+
+  Future<void> _addCategory() async {
+    final id = await addCategoryDialog(context, ref);
+    if (id != null && mounted) setState(() => _categoryId = id);
   }
 
   Future<void> _pickDate() async {
@@ -426,7 +449,7 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
     final linked = _linked;
     final linkedCategory = linked == null
         ? null
-        : _builtIn(categories, linked.categoryId);
+        : _category(categories, linked.categoryId);
     return Scaffold(
       appBar: AppBar(title: Text(context.tr('addTitle.${_kind.name}'))),
       body: Form(
@@ -529,16 +552,13 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
                             : const SizedBox.shrink(),
                       ),
                       CategoryGrid(
-                        categories: [for (final c in categories) c.builtIn!],
-                        selected: categories
-                            .where((c) => c.id == _categoryId)
-                            .firstOrNull
-                            ?.builtIn,
-                        onSelected: (key) => setState(
-                          () => _categoryId = categories
-                              .firstWhere((c) => c.builtIn == key)
-                              .id,
-                        ),
+                        categories: [
+                          for (final c in categories)
+                            categoryChoice(context, c),
+                        ],
+                        selected: _categoryId,
+                        onSelected: (id) => setState(() => _categoryId = id),
+                        onAdd: _addCategory,
                       ),
                     ],
                     if (!transfer && !exchange) ...[
@@ -651,6 +671,19 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
                     SectionCaption(context.tr('details')),
                     InsetGroupedRows(
                       children: [
+                        ListTile(
+                          key: const Key('tags'),
+                          title: Text(context.tr('tags')),
+                          subtitle: Text(
+                            tagNames(
+                              context,
+                              ref.watch(tagsProvider).value ?? [],
+                              _tagIds,
+                            ),
+                          ),
+                          trailing: const Icon(Icons.chevron_right),
+                          onTap: _pickTags,
+                        ),
                         if (_kind == _Kind.refund)
                           ListTile(
                             title: Text(context.tr('refundOf')),
@@ -660,9 +693,7 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
                                     spacing: 8,
                                     children: [
                                       Text(
-                                        context.tr(
-                                          'categoryName.$linkedCategory',
-                                        ),
+                                        categoryLabel(context, linkedCategory!),
                                       ),
                                       MoneyText(linked.amount),
                                     ],
@@ -717,8 +748,8 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
   }
 }
 
-String _builtIn(List<Category> categories, String id) =>
-    categories.firstWhere((c) => c.id == id).builtIn!;
+Category _category(List<Category> categories, String id) =>
+    categories.firstWhere((c) => c.id == id);
 
 /// A bottom sheet of the latest Expenses to link a Refund to. It pops the
 /// Expense picked, or false for "None".
@@ -753,7 +784,7 @@ class _ExpensePicker extends ConsumerWidget {
     ExpenseSummary e,
     String locale,
   ) {
-    final category = _builtIn(categories, e.categoryId);
+    final category = _category(categories, e.categoryId);
     final day = formatDay(
       DateTime(e.paidDate.year, e.paidDate.month, e.paidDate.day),
       locale,
@@ -762,8 +793,8 @@ class _ExpensePicker extends ConsumerWidget {
     return InkWell(
       onTap: () => Navigator.of(context).pop(e),
       child: EntryRow(
-        category: category,
-        title: '${context.tr('categoryName.$category')} \u00b7 $day',
+        category: category.builtIn,
+        title: '${categoryLabel(context, category)} \u00b7 $day',
         amount: e.amount,
       ),
     );

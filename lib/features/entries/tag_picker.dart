@@ -1,0 +1,73 @@
+import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../data/database.dart';
+import '../../data/providers.dart';
+import 'category_display.dart';
+import 'entries_providers.dart';
+
+/// A bottom sheet to pick any number of Tags, and add new ones. It pops the
+/// chosen Tag ids when Done is pressed; closing it any other way changes
+/// nothing.
+class TagPicker extends ConsumerStatefulWidget {
+  const TagPicker({super.key, required this.selected});
+
+  final Set<String> selected;
+
+  @override
+  ConsumerState<TagPicker> createState() => _TagPickerState();
+}
+
+class _TagPickerState extends ConsumerState<TagPicker> {
+  late final Set<String> _picked = {...widget.selected};
+
+  Future<void> _add() async {
+    final name = await askName(context, context.tr('newTag'));
+    if (name == null) return;
+    final id = await ref.read(tagsRepositoryProvider).add(name);
+    if (mounted) setState(() => _picked.add(id));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tags = ref.watch(tagsProvider).value ?? [];
+    return SafeArea(
+      child: ListView(
+        shrinkWrap: true,
+        children: [
+          for (final t in tags)
+            CheckboxListTile(
+              value: _picked.contains(t.id),
+              title: Text(t.name),
+              onChanged: (on) => setState(
+                () => on! ? _picked.add(t.id) : _picked.remove(t.id),
+              ),
+            ),
+          ListTile(
+            leading: const Icon(Icons.add),
+            title: Text(context.tr('newTag')),
+            onTap: _add,
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+            child: FilledButton(
+              onPressed: () => Navigator.of(context).pop(_picked),
+              child: Text(context.tr('done')),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The names of [ids], in the order of the Tags list, joined for a row's
+/// subtitle; "No Tags" when there are none.
+String tagNames(BuildContext context, List<Tag> all, Set<String> ids) {
+  final names = [
+    for (final t in all)
+      if (ids.contains(t.id)) t.name,
+  ];
+  return names.isEmpty ? context.tr('noTags') : names.join(', ');
+}

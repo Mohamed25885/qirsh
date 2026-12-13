@@ -4,6 +4,7 @@ import 'package:qirsh/core/widgets/widgets.dart';
 import 'package:qirsh/data/providers.dart';
 import 'package:qirsh/domain/money.dart';
 import 'package:qirsh/features/entries/add_entry_screen.dart';
+import 'package:qirsh/features/entries/entries_providers.dart';
 
 import '../helpers.dart';
 import '../widget_helpers.dart';
@@ -83,5 +84,57 @@ void main() {
       const Offset(300, 0),
     );
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('an Expense takes a new Category and Tags added on the form', (
+    tester,
+  ) async {
+    final c = makeContainer();
+    await tester.runAsync(
+      () => c
+          .read(settingsRepositoryProvider)
+          .completeOnboarding(defaultCurrency: 'EGP'),
+    );
+    await pumpQirsh(tester, c, phoneStorage: {'locale': 'en'});
+    await tester.tap(find.byTooltip('Log Expense'));
+    await settle(tester);
+    await tester.enterText(find.byType(TextFormField), '10');
+
+    await tester.ensureVisible(find.text('New Category'));
+    await tester.tap(find.text('New Category'));
+    await settle(tester);
+    await tester.enterText(find.byKey(const Key('nameField')), 'Pets');
+    await tester.tap(find.text('OK'));
+    await settle(tester);
+    expect(find.text('Pets'), findsOneWidget);
+
+    await tester.ensureVisible(find.byKey(const Key('tags')));
+    await tester.tap(find.byKey(const Key('tags')));
+    await settle(tester);
+    for (final name in ['work', 'trip']) {
+      await tester.tap(find.text('New Tag'));
+      await settle(tester);
+      await tester.enterText(find.byKey(const Key('nameField')), name);
+      await tester.tap(find.text('OK'));
+      await settle(tester);
+    }
+    await tester.tap(find.text('Done'));
+    await settle(tester);
+    expect(find.text('trip, work'), findsOneWidget);
+
+    await tester.tap(find.text('Save'));
+    await settle(tester);
+
+    final items = await tester.runAsync(
+      () => latest(c, entryItemsProvider.future),
+    );
+    final categories = await tester.runAsync(
+      () => latest(c, categoriesProvider.future),
+    );
+    final tags = await tester.runAsync(() => latest(c, tagsProvider.future));
+    expect(items!.single.categoryId, categories!.last.id);
+    expect(categories.last.name, 'Pets');
+    expect(items.single.tagIds, {for (final t in tags!) t.id});
+    expect(tags.map((t) => t.name), ['trip', 'work']);
   });
 }

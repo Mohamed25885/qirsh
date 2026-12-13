@@ -29,16 +29,17 @@ class SectionCaption extends StatelessWidget {
   );
 }
 
-/// A built-in Category's round, softly coloured icon.
+/// A Category's round, softly coloured icon. A null [category] is one the
+/// user added, which has no built-in look (ADR 0018).
 class _CategoryIcon extends StatelessWidget {
   const _CategoryIcon(this.category, {this.radius = 20});
 
-  final String category;
+  final String? category;
   final double radius;
 
   @override
   Widget build(BuildContext context) {
-    final style = categoryStyles[category] ?? categoryStyles['other']!;
+    final style = categoryStyles[category] ?? customCategoryStyle;
     return CircleAvatar(
       radius: radius,
       backgroundColor: style.colour.withValues(alpha: 0.18),
@@ -58,13 +59,17 @@ class EntryRow extends StatelessWidget {
     required this.title,
     required this.amount,
     this.original,
+    this.income = false,
   });
 
-  /// The built-in Category's key.
-  final String category;
+  /// The built-in Category's key, or null for a Category the user added.
+  final String? category;
   final String title;
   final Money amount;
   final Money? original;
+
+  /// Income or a Refund: the amount shows with a plus, in green.
+  final bool income;
 
   @override
   Widget build(BuildContext context) {
@@ -92,7 +97,7 @@ class EntryRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                MoneyText(amount, style: text.bodyLarge),
+                MoneyText(amount, income: income, style: text.bodyLarge),
                 if (original != null && original.currency != amount.currency)
                   MoneyText(
                     original,
@@ -353,54 +358,90 @@ class InsetGroupedRows extends StatelessWidget {
   );
 }
 
-/// The built-in Categories as round icons, 4 to a row, for picking one.
+/// A Category to pick: its id, its built-in key (null for one the user
+/// added) and the name to show.
+class CategoryChoice {
+  const CategoryChoice({
+    required this.id,
+    required this.builtIn,
+    required this.label,
+  });
+
+  final String id;
+  final String? builtIn;
+  final String label;
+}
+
+/// Categories as round icons, 4 to a row, for picking one. With [onAdd] the
+/// last cell is New Category.
 class CategoryGrid extends StatelessWidget {
   const CategoryGrid({
     super.key,
     required this.categories,
     required this.selected,
     required this.onSelected,
+    this.onAdd,
   });
 
-  /// Built-in Category keys, in display order.
-  final List<String> categories;
+  /// In display order.
+  final List<CategoryChoice> categories;
+
+  /// The picked Category's id.
   final String? selected;
   final ValueChanged<String> onSelected;
+  final VoidCallback? onAdd;
 
   @override
-  Widget build(BuildContext context) => Column(
-    children: [
-      // Rows rather than a fixed-ratio grid, so cells grow with the text.
-      for (var row = 0; row < categories.length; row += 4)
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            for (var i = row; i < row + 4; i++)
-              Expanded(
-                child: i < categories.length
-                    ? _CategoryCell(
-                        categories[i],
-                        selected: categories[i] == selected,
-                        onTap: () => onSelected(categories[i]),
-                      )
-                    : const SizedBox(),
-              ),
-          ],
+  Widget build(BuildContext context) {
+    final cells = <Widget>[
+      for (final c in categories)
+        _CategoryCell(
+          c.builtIn,
+          c.label,
+          selected: c.id == selected,
+          onTap: () => onSelected(c.id),
         ),
-    ],
-  );
+      if (onAdd != null)
+        _CategoryCell(
+          null,
+          context.tr('newCategory'),
+          selected: false,
+          onTap: onAdd!,
+          icon: Icons.add,
+        ),
+    ];
+    return Column(
+      children: [
+        // Rows rather than a fixed-ratio grid, so cells grow with the text.
+        for (var row = 0; row < cells.length; row += 4)
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (var i = row; i < row + 4; i++)
+                Expanded(child: i < cells.length ? cells[i] : const SizedBox()),
+            ],
+          ),
+      ],
+    );
+  }
 }
 
 class _CategoryCell extends StatelessWidget {
   const _CategoryCell(
-    this.category, {
+    this.category,
+    this.label, {
     required this.selected,
     required this.onTap,
+    this.icon,
   });
 
-  final String category;
+  final String? category;
+  final String label;
   final bool selected;
   final VoidCallback onTap;
+
+  /// Replaces the Category's own icon (the New Category cell).
+  final IconData? icon;
 
   @override
   Widget build(BuildContext context) => Semantics(
@@ -424,11 +465,19 @@ class _CategoryCell extends StatelessWidget {
                       : Colors.transparent,
                 ),
               ),
-              child: _CategoryIcon(category, radius: 22),
+              child: icon != null
+                  ? CircleAvatar(
+                      radius: 22,
+                      backgroundColor: Theme.of(context)
+                          .colorScheme
+                          .surfaceContainerHigh,
+                      child: Icon(icon, size: 22),
+                    )
+                  : _CategoryIcon(category, radius: 22),
             ),
             const SizedBox(height: 4),
             Text(
-              context.tr('categoryName.$category'),
+              label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
