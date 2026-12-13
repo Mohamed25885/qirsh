@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart' show debugPrint, listEquals;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/device_preferences.dart';
 import '../../core/digits.dart';
 import '../../core/local_notifications.dart';
 import '../../data/accounts_repository.dart';
@@ -47,7 +48,15 @@ final reminderPlanProvider = Provider<List<Reminder>?>((ref) {
   final rules = ref.watch(recurringRulesProvider);
   final balances = ref.watch(balancesProvider);
   final pending = ref.watch(pendingCountProvider);
-  if (!rules.hasValue || !balances.hasValue || !pending.hasValue) return null;
+  final enabled = ref.watch(remindersEnabledProvider);
+  if (!rules.hasValue ||
+      !balances.hasValue ||
+      !pending.hasValue ||
+      !enabled.hasValue) {
+    return null;
+  }
+  // Off clears what is scheduled: an empty plan replaces it.
+  if (!enabled.requireValue) return const [];
   return planReminders(
     now: ref.watch(clockProvider)(),
     rules: rules.requireValue,

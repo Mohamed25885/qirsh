@@ -11,6 +11,8 @@ import 'package:qirsh/domain/reminders.dart';
 import 'package:qirsh/features/entries/entries_providers.dart';
 import 'package:qirsh/features/reminders/reminders_providers.dart';
 
+import 'package:shared_preferences/shared_preferences.dart';
+
 import '../helpers.dart';
 
 Money egp(int minor) => Money(minor, 'EGP');
@@ -22,6 +24,7 @@ void main() {
   late String wallet, food, card;
 
   setUp(() async {
+    SharedPreferences.setMockInitialValues({});
     scheduler = FakeReminderScheduler();
     clock = FakeClock()..now = DateTime(2026, 12, 12, 8);
     c = makeContainer(clock: clock, reminders: scheduler);

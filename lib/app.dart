@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'core/device_preferences.dart';
 import 'core/languages.dart';
 import 'core/theme.dart';
 import 'data/providers.dart';
@@ -51,7 +52,9 @@ class _App extends ConsumerWidget {
         ...GlobalMaterialLocalizations.delegates,
         ...context.localizationDelegates,
       ],
-      // Follows the phone's light or dark setting (docs/design/theme.md).
+      // System follows the phone's light or dark setting; Settings can fix
+      // Dark or Light (docs/design/theme.md).
+      themeMode: ref.watch(themeModeProvider).value ?? ThemeMode.system,
       // Above onboarding, so a share that starts the app is held, not lost.
       builder: (context, child) =>
           ImportListener(child: child ?? const SizedBox.shrink()),
