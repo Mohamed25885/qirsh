@@ -243,7 +243,7 @@ ThemeData qirshTheme(Brightness brightness) {
       trackOutlineColor: WidgetStateProperty.resolveWith(
         (states) => states.contains(WidgetState.selected)
             ? Colors.transparent
-            : scheme.outline,
+            : scheme.onSurfaceVariant, // 3:1 on the surfaces; outline is 2:1
       ),
     ),
   );

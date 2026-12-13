@@ -161,7 +161,26 @@ void main() {
       expect(track, isNot(s.primary));
       expect(track, isNot(s.primaryContainer));
       expect(theme.switchTheme.thumbColor!.resolve({}), s.onSurfaceVariant);
-      expect(theme.switchTheme.trackOutlineColor!.resolve({}), s.outline);
+      expect(
+        theme.switchTheme.trackOutlineColor!.resolve({}),
+        s.onSurfaceVariant,
+      );
+    }
+  });
+
+  test('the off switch meets 3:1 non-text contrast on the surfaces', () {
+    for (final theme in [dark, light]) {
+      final s = theme.colorScheme;
+      final outline = theme.switchTheme.trackOutlineColor!.resolve({})!;
+      final thumb = theme.switchTheme.thumbColor!.resolve({})!;
+      for (final surface in [
+        s.surface,
+        s.surfaceContainerLow,
+        s.surfaceContainer,
+      ]) {
+        expect(_contrast(outline, surface), greaterThanOrEqualTo(3));
+        expect(_contrast(thumb, surface), greaterThanOrEqualTo(3));
+      }
     }
   });
 
