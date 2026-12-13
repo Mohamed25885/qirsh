@@ -34,7 +34,7 @@ class RecurringRuleForm extends ConsumerStatefulWidget {
 class _RecurringRuleFormState extends ConsumerState<RecurringRuleForm> {
   final _form = GlobalKey<FormState>();
   final _name = TextEditingController();
-  final _amount = TextEditingController();
+  final _amount = HeroAmountController();
   final _every = TextEditingController(text: '1');
   EntryType _kind = EntryType.expense;
   RecurrenceUnit _unit = RecurrenceUnit.months;
@@ -130,66 +130,71 @@ class _RecurringRuleFormState extends ConsumerState<RecurringRuleForm> {
         child: Column(
           children: [
             Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    SectionCaption(context.tr('amount')),
-                    HeroAmountField(
-                      key: const Key('amount'),
-                      controller: _amount,
-                      currency: currency,
-                      hintText: ref.digits('0'),
-                    ),
-                    const SizedBox(height: 12),
-                    Wrap(
-                      spacing: 8,
-                      children: [
-                        for (final kind in [
-                          EntryType.expense,
-                          EntryType.income,
-                        ])
-                          ChoiceChip(
-                            key: Key('kind.${kind.name}'),
-                            label: Text(context.tr('kind.${kind.name}')),
-                            selected: _kind == kind,
-                            showCheckmark: false,
-                            onSelected: (_) => setState(() => _kind = kind),
-                          ),
-                      ],
-                    ),
-                    SectionCaption(context.tr('ruleName')),
-                    TextFormField(
-                      key: const Key('ruleName'),
-                      controller: _name,
-                      textInputAction: TextInputAction.next,
-                      validator: (t) => (t ?? '').trim().isEmpty
-                          ? context.tr('ruleNameRequired')
-                          : null,
-                    ),
-                    SwitchListTile(
-                      key: const Key('estimated'),
-                      contentPadding: EdgeInsets.zero,
-                      title: Text(context.tr('estimatedAmount')),
-                      value: _estimated,
-                      onChanged: (v) => setState(() => _estimated = v),
-                    ),
-                    if (_kind == EntryType.expense) ...[
-                      SectionCaption(context.tr('category')),
-                      CategoryGrid(
-                        categories: [
-                          for (final c in categories)
-                            categoryChoice(context, c),
-                        ],
-                        selected: _categoryId,
-                        onSelected: (id) => setState(() => _categoryId = id),
+              // It fades out above the pinned Save.
+              child: BottomFade(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      // No AMOUNT caption: the canvas starts with the amount.
+                      HeroAmountField(
+                        key: const Key('amount'),
+                        controller: _amount,
+                        currency: currency,
+                        hintText: ref.digits('0'),
                       ),
-                    ],
-                    SectionCaption(context.tr('account')),
-                    SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
+                      const SizedBox(height: 12),
+                      ChipRow(
+                        inset: 16,
+                        children: [
+                          for (final kind in [
+                            EntryType.expense,
+                            EntryType.income,
+                          ])
+                            ChoiceChip(
+                              key: Key('kind.${kind.name}'),
+                              label: Text(context.tr('kind.${kind.name}')),
+                              selected: _kind == kind,
+                              showCheckmark: false,
+                              onSelected: (_) => setState(() => _kind = kind),
+                            ),
+                        ],
+                      ),
+                      SectionCaption(context.tr('ruleName')),
+                      TextFormField(
+                        key: const Key('ruleName'),
+                        controller: _name,
+                        textInputAction: TextInputAction.next,
+                        validator: (t) => (t ?? '').trim().isEmpty
+                            ? context.tr('ruleNameRequired')
+                            : null,
+                      ),
+                      const SizedBox(height: 8),
+                      SwitchListTile(
+                        key: const Key('estimated'),
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(
+                          context.tr('estimatedAmount'),
+                          style: theme.textTheme.bodyLarge,
+                        ),
+                        value: _estimated,
+                        onChanged: (v) => setState(() => _estimated = v),
+                      ),
+                      if (_kind == EntryType.expense) ...[
+                        SectionCaption(context.tr('category')),
+                        CategoryGrid(
+                          categories: [
+                            for (final c in categories)
+                              categoryChoice(context, c),
+                          ],
+                          selected: _categoryId,
+                          onSelected: (id) => setState(() => _categoryId = id),
+                        ),
+                      ],
+                      SectionCaption(context.tr('account')),
+                      ChipRow(
+                        inset: 16,
                         children: [
                           for (final b in accounts)
                             AccountChip(
@@ -201,88 +206,91 @@ class _RecurringRuleFormState extends ConsumerState<RecurringRuleForm> {
                             ),
                         ],
                       ),
-                    ),
-                    SectionCaption(context.tr('every')),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        SizedBox(
-                          width: 72,
-                          child: TextFormField(
-                            key: const Key('every'),
-                            controller: _every,
-                            keyboardType: TextInputType.number,
-                            textDirection: TextDirection.ltr,
-                            validator: (t) {
-                              final n = parseWholeNumber(t ?? '');
-                              return n == null || n < 1 || n > 999
-                                  ? context.tr('everyInvalid')
-                                  : null;
-                            },
+                      SectionCaption(context.tr('every')),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          SizedBox(
+                            width: 72,
+                            child: TextFormField(
+                              key: const Key('every'),
+                              controller: _every,
+                              keyboardType: TextInputType.number,
+                              textDirection: TextDirection.ltr,
+                              textAlign: numberAlign(context),
+                              validator: (t) {
+                                final n = parseWholeNumber(t ?? '');
+                                return n == null || n < 1 || n > 999
+                                    ? context.tr('everyInvalid')
+                                    : null;
+                              },
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Wrap(
-                            spacing: 8,
-                            children: [
-                              for (final unit in RecurrenceUnit.values)
-                                ChoiceChip(
-                                  key: Key('unit.${unit.name}'),
-                                  label: Text(context.tr('unit.${unit.name}')),
-                                  selected: _unit == unit,
-                                  showCheckmark: false,
-                                  onSelected: (_) =>
-                                      setState(() => _unit = unit),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Wrap(
+                              spacing: 8,
+                              children: [
+                                for (final unit in RecurrenceUnit.values)
+                                  ChoiceChip(
+                                    key: Key('unit.${unit.name}'),
+                                    label: Text(
+                                      context.tr('unit.${unit.name}'),
+                                    ),
+                                    selected: _unit == unit,
+                                    showCheckmark: false,
+                                    onSelected: (_) =>
+                                        setState(() => _unit = unit),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      SectionCaption(context.tr('remindMe')),
+                      Wrap(
+                        spacing: 8,
+                        children: [
+                          for (final days in _remindChoices)
+                            ChoiceChip(
+                              key: Key('remind.${days ?? 'off'}'),
+                              label: Text(switch (days) {
+                                null => context.tr('remindOff'),
+                                0 => context.tr('remindOnDay'),
+                                1 => context.tr('remindDayBefore'),
+                                final n => context.tr(
+                                  'remindDaysBefore',
+                                  args: [ref.digits('$n')],
                                 ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    SectionCaption(context.tr('remindMe')),
-                    Wrap(
-                      spacing: 8,
-                      children: [
-                        for (final days in _remindChoices)
-                          ChoiceChip(
-                            key: Key('remind.${days ?? 'off'}'),
-                            label: Text(switch (days) {
-                              null => context.tr('remindOff'),
-                              0 => context.tr('remindOnDay'),
-                              1 => context.tr('remindDayBefore'),
-                              final n => context.tr(
-                                'remindDaysBefore',
-                                args: [ref.digits('$n')],
+                              }),
+                              selected: _remind == days,
+                              showCheckmark: false,
+                              onSelected: (_) => setState(() => _remind = days),
+                            ),
+                        ],
+                      ),
+                      SectionCaption(context.tr('details')),
+                      InsetGroupedRows(
+                        children: [
+                          ListTile(
+                            title: Text(context.tr('startDate')),
+                            trailing: Text(
+                              formatDay(
+                                _start,
+                                locale,
+                                arabicIndicDigits: ref.arabicIndic,
                               ),
-                            }),
-                            selected: _remind == days,
-                            showCheckmark: false,
-                            onSelected: (_) => setState(() => _remind = days),
-                          ),
-                      ],
-                    ),
-                    SectionCaption(context.tr('details')),
-                    InsetGroupedRows(
-                      children: [
-                        ListTile(
-                          title: Text(context.tr('startDate')),
-                          trailing: Text(
-                            formatDay(
-                              _start,
-                              locale,
-                              arabicIndicDigits: ref.arabicIndic,
+                              style: TextStyle(
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
                             ),
-                            style: TextStyle(
-                              color: theme.colorScheme.onSurfaceVariant,
-                            ),
+                            onTap: _pickStart,
                           ),
-                          onTap: _pickStart,
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 24),
-                  ],
+                        ],
+                      ),
+                      const SizedBox(height: kBottomFade + 16),
+                    ],
+                  ),
                 ),
               ),
             ),

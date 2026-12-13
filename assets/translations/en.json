@@ -210,7 +210,7 @@
   "noRecurringRules": "No Recurring Rules yet. Add your salary or a bill, and each one waits in the Inbox when it is due.",
   "ruleName": "Name",
   "ruleNameRequired": "Enter a name",
-  "estimatedAmount": "The amount changes each time (estimate)",
+  "estimatedAmount": "Amount varies (estimate)",
   "every": "Every",
   "everyInvalid": "Enter a whole number, 1 or more",
   "startDate": "First date",

@@ -54,7 +54,7 @@ class AddEntryScreen extends ConsumerStatefulWidget {
 
 class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
   final _form = GlobalKey<FormState>();
-  final _amount = TextEditingController();
+  final _amount = HeroAmountController();
   final _received = TextEditingController();
   final _fee = TextEditingController();
   _Kind _kind = _Kind.expense;
@@ -400,26 +400,24 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
       required List<Account> choices,
       required ValueChanged<Account> onAccount,
       VoidCallback? onExternal,
-    }) => SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        children: [
-          for (final a in choices)
-            AccountChip(
-              icon: accountIcon(a.type),
-              name: accountName(context, a),
-              selected: a.id == selectedId,
-              onPressed: () => onAccount(a),
-            ),
-          if (onExternal != null)
-            AccountChip(
-              icon: Icons.public,
-              name: context.tr('external'),
-              selected: selectedId == null,
-              onPressed: onExternal,
-            ),
-        ],
-      ),
+    }) => ChipRow(
+      inset: 16,
+      children: [
+        for (final a in choices)
+          AccountChip(
+            icon: accountIcon(a.type),
+            name: accountName(context, a),
+            selected: a.id == selectedId,
+            onPressed: () => onAccount(a),
+          ),
+        if (onExternal != null)
+          AccountChip(
+            icon: Icons.public,
+            name: context.tr('external'),
+            selected: selectedId == null,
+            onPressed: onExternal,
+          ),
+      ],
     );
 
     // A wallet picked for a new currency isn't in the list until it is saved.
@@ -440,57 +438,185 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
             Expanded(
               // Not a lazy ListView: a field scrolled out of view must stay
               // built, or the Form would skip validating it.
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    SectionCaption(context.tr(exchange ? 'sent' : 'amount')),
-                    // The amount comes first, huge, after its currency.
-                    // Tapping the currency picks another (and its Cash
-                    // Wallet). A Transfer's and an Exchange's currency comes
-                    // from their Accounts.
-                    HeroAmountField(
-                      key: const Key('amount'),
-                      controller: _amount,
-                      currency: currency,
-                      currencyKey: transfer || exchange
-                          ? null
-                          : const Key('currencyPill'),
-                      onCurrency: transfer || exchange
-                          ? null
-                          : () => _pickCurrency(received: false),
-                      autofocus: true,
-                      hintText: ref.digits('0'),
-                      onChanged: (_) => setState(() {}),
-                    ),
-                    const SizedBox(height: 12),
-                    // Expense / Income / Refund / Transfer / Exchange. A Wrap, so
-                    // all of them stay in view on a small phone at any text size.
-                    Wrap(
-                      spacing: 8,
-                      children: [
-                        for (final kind in _Kind.values)
-                          ChoiceChip(
-                            key: Key('kind.${kind.name}'),
-                            label: Text(context.tr('kind.${kind.name}')),
-                            selected: _kind == kind,
-                            showCheckmark: false,
-                            onSelected: (_) => setState(() {
-                              _kind = kind;
-                              // An Exchange has no External side.
-                              if (kind == _Kind.exchange) _external = null;
-                            }),
-                          ),
+              // It fades out above the pinned Save.
+              child: BottomFade(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      // The canvas has no AMOUNT caption; an Exchange still
+                      // says which side this is.
+                      if (exchange) SectionCaption(context.tr('sent')),
+                      // The amount comes first, huge, after its currency.
+                      // Tapping the currency picks another (and its Cash
+                      // Wallet). A Transfer's and an Exchange's currency comes
+                      // from their Accounts.
+                      HeroAmountField(
+                        key: const Key('amount'),
+                        controller: _amount,
+                        currency: currency,
+                        currencyKey: transfer || exchange
+                            ? null
+                            : const Key('currencyPill'),
+                        onCurrency: transfer || exchange
+                            ? null
+                            : () => _pickCurrency(received: false),
+                        autofocus: true,
+                        hintText: ref.digits('0'),
+                        onChanged: (_) => setState(() {}),
+                      ),
+                      const SizedBox(height: 12),
+                      // Expense / Income / Refund / Transfer / Exchange: one
+                      // row that scrolls sideways on a small phone, never wraps.
+                      ChipRow(
+                        inset: 16,
+                        children: [
+                          for (final kind in _Kind.values)
+                            ChoiceChip(
+                              key: Key('kind.${kind.name}'),
+                              label: Text(context.tr('kind.${kind.name}')),
+                              selected: _kind == kind,
+                              showCheckmark: false,
+                              onSelected: (_) => setState(() {
+                                _kind = kind;
+                                // An Exchange has no External side.
+                                if (kind == _Kind.exchange) _external = null;
+                              }),
+                            ),
+                        ],
+                      ),
+                      if (showCategories) ...[
+                        SectionCaption(context.tr('category')),
+                        // Blocks Save with a plain message when there is no
+                        // Category to give the Expense or Refund.
+                        FormField<String>(
+                          validator: (_) => _categoryId == null
+                              ? context.tr('categoryRequired')
+                              : null,
+                          builder: (field) => field.hasError
+                              ? Text(
+                                  field.errorText!,
+                                  style: TextStyle(
+                                    color: theme.colorScheme.error,
+                                  ),
+                                )
+                              : const SizedBox.shrink(),
+                        ),
+                        CategoryGrid(
+                          categories: [
+                            for (final c in categories)
+                              categoryChoice(context, c),
+                          ],
+                          selected: _categoryId,
+                          onSelected: (id) => setState(() => _categoryId = id),
+                          onAdd: _addCategory,
+                        ),
                       ],
-                    ),
-                    if (showCategories) ...[
-                      SectionCaption(context.tr('category')),
-                      // Blocks Save with a plain message when there is no
-                      // Category to give the Expense or Refund.
+                      if (!transfer && !exchange) ...[
+                        SectionCaption(context.tr('account')),
+                        accountRow(
+                          selectedId: _account.id,
+                          choices: all,
+                          onAccount: (a) => setState(() {
+                            _account = a;
+                            // A Refund's Expense is in one currency.
+                            if (_linked?.amount.currency != a.currency) {
+                              _linked = null;
+                            }
+                          }),
+                        ),
+                      ] else ...[
+                        SectionCaption(context.tr('from')),
+                        accountRow(
+                          selectedId: _fromExternal ? null : _account.id,
+                          choices: all,
+                          onAccount: (a) => setState(() {
+                            _account = a;
+                            if (_fromExternal) _external = null;
+                          }),
+                          onExternal: exchange
+                              ? null
+                              : () => setState(() => _external = _Side.from),
+                        ),
+                        SectionCaption(context.tr('to')),
+                        accountRow(
+                          selectedId: to?.id,
+                          choices: _toOptions(accounts),
+                          onAccount: (a) => setState(() {
+                            _toAccount = a;
+                            if (_external == _Side.to) _external = null;
+                          }),
+                          // Not External to External, and never in an Exchange.
+                          onExternal: _fromExternal || exchange
+                              ? null
+                              : () => setState(() => _external = _Side.to),
+                        ),
+                        if (exchange) ...[
+                          SectionCaption(context.tr('received')),
+                          Row(
+                            textDirection: TextDirection.ltr,
+                            children: [
+                              ActionChip(
+                                key: const Key('receivedCurrencyPill'),
+                                label: Text(
+                                  to?.currency ?? context.tr('chooseCurrency'),
+                                ),
+                                shape: const StadiumBorder(),
+                                onPressed: () => _pickCurrency(received: true),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: TextFormField(
+                                  key: const Key('received'),
+                                  controller: _received,
+                                  keyboardType:
+                                      const TextInputType.numberWithOptions(
+                                        decimal: true,
+                                      ),
+                                  textDirection: TextDirection.ltr,
+                                  textAlign: numberAlign(context),
+                                  onChanged: (_) => setState(() {}),
+                                  style: theme.textTheme.titleLarge,
+                                  validator: (text) => to == null
+                                      ? context.tr('chooseCurrency')
+                                      : Money.tryParse(
+                                              text ?? '',
+                                              to.currency,
+                                            ) ==
+                                            null
+                                      ? context.tr('amountInvalid')
+                                      : null,
+                                ),
+                              ),
+                            ],
+                          ),
+                          SectionCaption(context.tr('fee')),
+                          TextFormField(
+                            key: const Key('fee'),
+                            controller: _fee,
+                            onChanged: (_) => setState(() {}),
+                            keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true,
+                            ),
+                            textDirection: TextDirection.ltr,
+                            textAlign: numberAlign(context),
+                            decoration: InputDecoration(
+                              prefixText: '$currency ',
+                              hintText: ref.digits('0'),
+                            ),
+                            validator: (text) =>
+                                (text ?? '').trim().isEmpty ||
+                                    Money.tryParse(text!, currency) != null
+                                ? null
+                                : context.tr('amountInvalid'),
+                          ),
+                        ],
+                      ],
+                      // Blocks Save when a foreign Entry has no rate yet.
                       FormField<String>(
-                        validator: (_) => _categoryId == null
-                            ? context.tr('categoryRequired')
+                        validator: (_) => needsRate && shownRate == null
+                            ? context.tr('rateRequired')
                             : null,
                         builder: (field) => field.hasError
                             ? Text(
@@ -501,193 +627,80 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
                               )
                             : const SizedBox.shrink(),
                       ),
-                      CategoryGrid(
-                        categories: [
-                          for (final c in categories)
-                            categoryChoice(context, c),
-                        ],
-                        selected: _categoryId,
-                        onSelected: (id) => setState(() => _categoryId = id),
-                        onAdd: _addCategory,
-                      ),
-                    ],
-                    if (!transfer && !exchange) ...[
-                      SectionCaption(context.tr('account')),
-                      accountRow(
-                        selectedId: _account.id,
-                        choices: all,
-                        onAccount: (a) => setState(() {
-                          _account = a;
-                          // A Refund's Expense is in one currency.
-                          if (_linked?.amount.currency != a.currency) {
-                            _linked = null;
-                          }
-                        }),
-                      ),
-                    ] else ...[
-                      SectionCaption(context.tr('from')),
-                      accountRow(
-                        selectedId: _fromExternal ? null : _account.id,
-                        choices: all,
-                        onAccount: (a) => setState(() {
-                          _account = a;
-                          if (_fromExternal) _external = null;
-                        }),
-                        onExternal: exchange
-                            ? null
-                            : () => setState(() => _external = _Side.from),
-                      ),
-                      SectionCaption(context.tr('to')),
-                      accountRow(
-                        selectedId: to?.id,
-                        choices: _toOptions(accounts),
-                        onAccount: (a) => setState(() {
-                          _toAccount = a;
-                          if (_external == _Side.to) _external = null;
-                        }),
-                        // Not External to External, and never in an Exchange.
-                        onExternal: _fromExternal || exchange
-                            ? null
-                            : () => setState(() => _external = _Side.to),
-                      ),
-                      if (exchange) ...[
-                        SectionCaption(context.tr('received')),
-                        Row(
-                          textDirection: TextDirection.ltr,
-                          children: [
-                            ActionChip(
-                              key: const Key('receivedCurrencyPill'),
-                              label: Text(
-                                to?.currency ?? context.tr('chooseCurrency'),
-                              ),
-                              shape: const StadiumBorder(),
-                              onPressed: () => _pickCurrency(received: true),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: TextFormField(
-                                key: const Key('received'),
-                                controller: _received,
-                                keyboardType:
-                                    const TextInputType.numberWithOptions(
-                                      decimal: true,
-                                    ),
-                                textDirection: TextDirection.ltr,
-                                onChanged: (_) => setState(() {}),
-                                style: theme.textTheme.titleLarge,
-                                validator: (text) => to == null
-                                    ? context.tr('chooseCurrency')
-                                    : Money.tryParse(text ?? '', to.currency) ==
-                                          null
-                                    ? context.tr('amountInvalid')
-                                    : null,
-                              ),
-                            ),
-                          ],
-                        ),
-                        SectionCaption(context.tr('fee')),
-                        TextFormField(
-                          key: const Key('fee'),
-                          controller: _fee,
-                          onChanged: (_) => setState(() {}),
-                          keyboardType: const TextInputType.numberWithOptions(
-                            decimal: true,
-                          ),
-                          textDirection: TextDirection.ltr,
-                          decoration: InputDecoration(
-                            prefixText: '$currency ',
-                            hintText: ref.digits('0'),
-                          ),
-                          validator: (text) =>
-                              (text ?? '').trim().isEmpty ||
-                                  Money.tryParse(text!, currency) != null
-                              ? null
-                              : context.tr('amountInvalid'),
-                        ),
-                      ],
-                    ],
-                    // Blocks Save when a foreign Entry has no rate yet.
-                    FormField<String>(
-                      validator: (_) => needsRate && shownRate == null
-                          ? context.tr('rateRequired')
-                          : null,
-                      builder: (field) => field.hasError
-                          ? Text(
-                              field.errorText!,
-                              style: TextStyle(color: theme.colorScheme.error),
-                            )
-                          : const SizedBox.shrink(),
-                    ),
-                    SectionCaption(context.tr('details')),
-                    InsetGroupedRows(
-                      children: [
-                        ListTile(
-                          key: const Key('tags'),
-                          title: Text(context.tr('tags')),
-                          subtitle: Text(
-                            tagNames(
-                              context,
-                              ref.watch(tagsProvider).value ?? [],
-                              _tagIds,
-                            ),
-                          ),
-                          trailing: const Icon(Icons.chevron_right),
-                          onTap: _pickTags,
-                        ),
-                        if (_kind == _Kind.expense)
-                          CoverageTile(
-                            coverage: _coverage,
-                            paidDate: day,
-                            defaultUnit: categoryById(
-                              categories,
-                              _categoryId,
-                            ).defaultCoverageUnit,
-                            onChanged: (c) => setState(() => _coverage = c),
-                          ),
-                        if (_kind == _Kind.refund)
+                      SectionCaption(context.tr('details')),
+                      InsetGroupedRows(
+                        children: [
                           ListTile(
-                            title: Text(context.tr('refundOf')),
-                            subtitle: linked == null
-                                ? Text(context.tr('noLinkedExpense'))
-                                : Wrap(
-                                    spacing: 8,
-                                    children: [
-                                      Text(
-                                        categoryLabel(context, linkedCategory!),
-                                      ),
-                                      MoneyText(linked.amount),
-                                    ],
-                                  ),
-                            trailing: const Icon(Icons.chevron_right),
-                            onTap: () => _pickExpense(currency),
-                          ),
-                        if (needsRate)
-                          DayRateTile(
-                            currency: currency,
-                            home: home!,
-                            loading: lookup!.isLoading && typed == null,
-                            amount: exchange ? fee : amountMoney,
-                            rate: shownRate,
-                            titleKey: exchange ? 'feeRate' : 'dayRate',
-                            onTap: () => _typeRate(currency, home),
-                          ),
-                        if (exchange) _impliedTile(context, to, amountMoney),
-                        ListTile(
-                          title: Text(context.tr('paidDate')),
-                          trailing: Text(
-                            formatDay(
-                              _paidDate,
-                              Localizations.localeOf(context).toLanguageTag(),
-                              arabicIndicDigits: ref.arabicIndic,
+                            key: const Key('tags'),
+                            title: Text(context.tr('tags')),
+                            subtitle: Text(
+                              tagNames(
+                                context,
+                                ref.watch(tagsProvider).value ?? [],
+                                _tagIds,
+                              ),
                             ),
-                            style: muted,
+                            trailing: const Icon(Icons.chevron_right),
+                            onTap: _pickTags,
                           ),
-                          onTap: _pickDate,
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 24),
-                  ],
+                          if (_kind == _Kind.expense)
+                            CoverageTile(
+                              coverage: _coverage,
+                              paidDate: day,
+                              defaultUnit: categoryById(
+                                categories,
+                                _categoryId,
+                              ).defaultCoverageUnit,
+                              onChanged: (c) => setState(() => _coverage = c),
+                            ),
+                          if (_kind == _Kind.refund)
+                            ListTile(
+                              title: Text(context.tr('refundOf')),
+                              subtitle: linked == null
+                                  ? Text(context.tr('noLinkedExpense'))
+                                  : Wrap(
+                                      spacing: 8,
+                                      children: [
+                                        Text(
+                                          categoryLabel(
+                                            context,
+                                            linkedCategory!,
+                                          ),
+                                        ),
+                                        MoneyText(linked.amount),
+                                      ],
+                                    ),
+                              trailing: const Icon(Icons.chevron_right),
+                              onTap: () => _pickExpense(currency),
+                            ),
+                          if (needsRate)
+                            DayRateTile(
+                              currency: currency,
+                              home: home!,
+                              loading: lookup!.isLoading && typed == null,
+                              amount: exchange ? fee : amountMoney,
+                              rate: shownRate,
+                              titleKey: exchange ? 'feeRate' : 'dayRate',
+                              onTap: () => _typeRate(currency, home),
+                            ),
+                          if (exchange) _impliedTile(context, to, amountMoney),
+                          ListTile(
+                            title: Text(context.tr('paidDate')),
+                            trailing: Text(
+                              formatDay(
+                                _paidDate,
+                                Localizations.localeOf(context).toLanguageTag(),
+                                arabicIndicDigits: ref.arabicIndic,
+                              ),
+                              style: muted,
+                            ),
+                            onTap: _pickDate,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: kBottomFade + 16),
+                    ],
+                  ),
                 ),
               ),
             ),

@@ -137,4 +137,36 @@ void main() {
     expect(items.single.tagIds, {for (final t in tags!) t.id});
     expect(tags.map((t) => t.name), ['trip', 'work']);
   });
+
+  testWidgets('the five types stay on one line in Arabic at 1.3x', (
+    tester,
+  ) async {
+    final c = makeContainer();
+    await tester.runAsync(
+      () => c
+          .read(settingsRepositoryProvider)
+          .completeOnboarding(defaultCurrency: 'EGP'),
+    );
+    await pumpQirsh(tester, c, textScale: 1.3, phoneStorage: {'locale': 'ar'});
+    await tester.tap(find.byTooltip('تسجيل مصروف'));
+    await settle(tester);
+    final tops = {
+      for (final kind in [
+        'expense',
+        'income',
+        'refund',
+        'transfer',
+        'exchange',
+      ])
+        tester.getTopLeft(find.byKey(Key('kind.$kind'))).dy,
+    };
+    expect(tops, hasLength(1));
+    expect(
+      find.ancestor(
+        of: find.byKey(const Key('kind.exchange')),
+        matching: find.byType(ChipRow),
+      ),
+      findsOneWidget,
+    );
+  });
 }

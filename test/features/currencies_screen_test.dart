@@ -214,6 +214,9 @@ void main() {
     });
     await pumpQirsh(tester, c, phoneStorage: {'locale': 'en'});
     await openAdd(tester);
+    // The types scroll sideways on a small phone.
+    await tester.ensureVisible(find.byKey(const Key('kind.exchange')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('kind.exchange')));
     await settle(tester);
     expect(find.text('Add Exchange'), findsOneWidget);
@@ -257,6 +260,9 @@ void main() {
     });
     await pumpQirsh(tester, c, phoneStorage: {'locale': 'en'});
     await openAdd(tester);
+    // The types scroll sideways on a small phone.
+    await tester.ensureVisible(find.byKey(const Key('kind.exchange')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('kind.exchange')));
     await settle(tester);
     await tapVisible(tester, find.text('Travel').first);
@@ -383,6 +389,9 @@ void main() {
     expectRtl(tester, AddEntryScreen);
     expect(tester.takeException(), isNull);
 
+    // The types scroll sideways on a small phone.
+    await tester.ensureVisible(find.byKey(const Key('kind.exchange')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('kind.exchange')));
     await settle(tester);
     await tester.enterText(find.byKey(const Key('received')), '500');

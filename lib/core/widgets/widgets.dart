@@ -408,7 +408,7 @@ class InboxBanner extends ConsumerWidget {
 
 /// An outlined Account chip: its icon, name and, where it helps, balance.
 /// Without [onPressed] it only shows the Account. Lay these out in a
-/// horizontal scroll.
+/// [ChipRow].
 class AccountChip extends StatelessWidget {
   const AccountChip({
     super.key,
@@ -455,18 +455,16 @@ class AccountChip extends StatelessWidget {
         ],
       ],
     );
-    return Padding(
-      padding: const EdgeInsetsDirectional.only(end: 8),
-      child: onPressed == null
-          ? Chip(avatar: avatar, label: label)
-          : ChoiceChip(
-              avatar: avatar,
-              label: label,
-              selected: selected,
-              showCheckmark: false,
-              onSelected: (_) => onPressed(),
-            ),
-    );
+    // Spaced by the ChipRow it sits in.
+    return onPressed == null
+        ? Chip(avatar: avatar, label: label)
+        : ChoiceChip(
+            avatar: avatar,
+            label: label,
+            selected: selected,
+            showCheckmark: false,
+            onSelected: (_) => onPressed(),
+          );
   }
 }
 
@@ -722,7 +720,7 @@ class ChipRow extends StatelessWidget {
             child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               padding: EdgeInsetsDirectional.symmetric(horizontal: inset),
-              child: Row(children: children),
+              child: Row(spacing: 8, children: children),
             ),
           ),
         );

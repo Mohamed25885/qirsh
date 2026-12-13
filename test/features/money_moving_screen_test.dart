@@ -89,6 +89,9 @@ void main() {
   }
 
   Future<void> tapKind(WidgetTester tester, String kind) async {
+    // The types scroll sideways on a small phone.
+    await tester.ensureVisible(find.byKey(Key('kind.$kind')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(Key('kind.$kind')));
     await settle(tester);
   }

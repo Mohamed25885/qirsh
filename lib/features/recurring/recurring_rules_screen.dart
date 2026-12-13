@@ -6,7 +6,6 @@ import '../../core/digits.dart';
 import '../../core/format_day.dart';
 import '../../core/format_money.dart';
 import '../../core/save_or_show_error.dart';
-import '../../core/widgets/money_text.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/providers.dart';
 import '../../domain/calendar_day.dart';
@@ -88,9 +87,9 @@ class _RuleRow extends ConsumerWidget {
       arabicIndicDigits: ref.arabicIndic,
     );
     // As an Upcoming row: icon, semi-bold name, muted schedule, then the
-    // amount on the trailing side and the bin.
+    // amount on the trailing side, and the bin.
     return Padding(
-      padding: const EdgeInsetsDirectional.fromSTEB(16, 12, 4, 12),
+      padding: const EdgeInsetsDirectional.fromSTEB(16, 16, 4, 16),
       child: Row(
         children: [
           Icon(
@@ -109,26 +108,26 @@ class _RuleRow extends ConsumerWidget {
                     fontWeight: FontWeight.w600,
                   ),
                 ),
+                const SizedBox(height: 2),
                 Text(
-                  '${repeatSummary(context, rule.recurrence, ref)} · '
-                  '${context.tr('nextOn', args: [nextText])}',
+                  repeatSummary(context, rule.recurrence, ref),
                   style: muted,
                 ),
-                Wrap(
-                  spacing: 6,
-                  children: [
-                    if (rule.estimated) Text(context.tr('about'), style: muted),
-                    MoneyText(
-                      rule.amount,
-                      income: rule.kind == EntryType.income,
-                      style: theme.textTheme.bodyMedium!.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ),
+                Text(context.tr('nextOn', args: [nextText]), style: muted),
               ],
             ),
+          ),
+          const SizedBox(width: 12),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              OneLineMoney(
+                rule.amount,
+                income: rule.kind == EntryType.income,
+                style: theme.textTheme.bodyLarge,
+              ),
+              if (rule.estimated) Text(context.tr('about'), style: muted),
+            ],
           ),
           IconButton(
             key: const Key('deleteRule'),

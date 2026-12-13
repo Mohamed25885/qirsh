@@ -38,7 +38,7 @@ class EditEntryScreen extends ConsumerStatefulWidget {
 
 class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
   final _form = GlobalKey<FormState>();
-  late final _amount = TextEditingController(
+  late final _amount = HeroAmountController(
     text: plainAmount(widget.entry.amount),
   );
   late String? _categoryId = widget.entry.categoryId;
@@ -192,55 +192,56 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
         child: Column(
           children: [
             Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    SectionCaption(context.tr('kind.${_entry.type.name}')),
-                    if (_exchange) ...[
-                      // Both amounts stay as they were: the rate they imply
-                      // is what the Exchange is.
-                      Wrap(
-                        spacing: 12,
-                        children: [
-                          for (final l in _entry.legs)
-                            MoneyText(
-                              l.amount.minorUnits < 0 ? -l.amount : l.amount,
-                              style: theme.textTheme.titleLarge,
-                            ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        context.tr('exchangeEditNote'),
-                        style: theme.textTheme.bodySmall!.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
+              // It fades out above the pinned Save.
+              child: BottomFade(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      SectionCaption(context.tr('kind.${_entry.type.name}')),
+                      if (_exchange) ...[
+                        // Both amounts stay as they were: the rate they imply
+                        // is what the Exchange is.
+                        Wrap(
+                          spacing: 12,
+                          children: [
+                            for (final l in _entry.legs)
+                              MoneyText(
+                                l.amount.minorUnits < 0 ? -l.amount : l.amount,
+                                style: theme.textTheme.titleLarge,
+                              ),
+                          ],
                         ),
-                      ),
-                    ] else
-                      HeroAmountField(
-                        key: const Key('amount'),
-                        controller: _amount,
-                        currency: currency,
-                      ),
-                    if (_hasCategory) ...[
-                      SectionCaption(context.tr('category')),
-                      CategoryGrid(
-                        categories: [
-                          for (final c in categories)
-                            categoryChoice(context, c),
-                        ],
-                        selected: _categoryId,
-                        onSelected: (id) => setState(() => _categoryId = id),
-                        onAdd: _addCategory,
-                      ),
-                    ],
-                    if (_singleLeg) ...[
-                      SectionCaption(context.tr('account')),
-                      SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: Row(
+                        const SizedBox(height: 8),
+                        Text(
+                          context.tr('exchangeEditNote'),
+                          style: theme.textTheme.bodySmall!.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ] else
+                        HeroAmountField(
+                          key: const Key('amount'),
+                          controller: _amount,
+                          currency: currency,
+                        ),
+                      if (_hasCategory) ...[
+                        SectionCaption(context.tr('category')),
+                        CategoryGrid(
+                          categories: [
+                            for (final c in categories)
+                              categoryChoice(context, c),
+                          ],
+                          selected: _categoryId,
+                          onSelected: (id) => setState(() => _categoryId = id),
+                          onAdd: _addCategory,
+                        ),
+                      ],
+                      if (_singleLeg) ...[
+                        SectionCaption(context.tr('account')),
+                        ChipRow(
+                          inset: 16,
                           children: [
                             // Only Accounts in the Entry's currency, so its
                             // Day's Rate still fits.
@@ -255,74 +256,74 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
                                 ),
                           ],
                         ),
-                      ),
-                    ],
-                    SectionCaption(context.tr('details')),
-                    InsetGroupedRows(
-                      children: [
-                        if (stored != null && rate != null)
-                          ListTile(
-                            key: const Key('dayRate'),
-                            title: Text(context.tr('dayRate')),
-                            subtitle: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  rateLine(
-                                    currency,
-                                    rate,
-                                    stored.to,
-                                    digits: ref.digits,
+                      ],
+                      SectionCaption(context.tr('details')),
+                      InsetGroupedRows(
+                        children: [
+                          if (stored != null && rate != null)
+                            ListTile(
+                              key: const Key('dayRate'),
+                              title: Text(context.tr('dayRate')),
+                              subtitle: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    rateLine(
+                                      currency,
+                                      rate,
+                                      stored.to,
+                                      digits: ref.digits,
+                                    ),
                                   ),
-                                ),
-                                if (kind == RateKind.stale)
-                                  Text(context.tr('rateStale'), style: muted),
-                                if (kind == RateKind.manual)
-                                  Text(context.tr('rateTyped'), style: muted),
-                              ],
+                                  if (kind == RateKind.stale)
+                                    Text(context.tr('rateStale'), style: muted),
+                                  if (kind == RateKind.manual)
+                                    Text(context.tr('rateTyped'), style: muted),
+                                ],
+                              ),
+                              trailing: const Icon(Icons.chevron_right),
+                              onTap: _typeRate,
+                            ),
+                          ListTile(
+                            key: const Key('tags'),
+                            title: Text(context.tr('tags')),
+                            subtitle: Text(
+                              tagNames(
+                                context,
+                                ref.watch(tagsProvider).value ?? [],
+                                _tagIds,
+                              ),
                             ),
                             trailing: const Icon(Icons.chevron_right),
-                            onTap: _typeRate,
+                            onTap: _pickTags,
                           ),
-                        ListTile(
-                          key: const Key('tags'),
-                          title: Text(context.tr('tags')),
-                          subtitle: Text(
-                            tagNames(
-                              context,
-                              ref.watch(tagsProvider).value ?? [],
-                              _tagIds,
+                          if (_entry.type == EntryType.expense)
+                            CoverageTile(
+                              coverage: _coverage,
+                              paidDate: CalendarDay.of(_paidDate),
+                              defaultUnit: categoryById(
+                                categories,
+                                _categoryId,
+                              ).defaultCoverageUnit,
+                              onChanged: (c) => setState(() => _coverage = c),
                             ),
-                          ),
-                          trailing: const Icon(Icons.chevron_right),
-                          onTap: _pickTags,
-                        ),
-                        if (_entry.type == EntryType.expense)
-                          CoverageTile(
-                            coverage: _coverage,
-                            paidDate: CalendarDay.of(_paidDate),
-                            defaultUnit: categoryById(
-                              categories,
-                              _categoryId,
-                            ).defaultCoverageUnit,
-                            onChanged: (c) => setState(() => _coverage = c),
-                          ),
-                        ListTile(
-                          title: Text(context.tr('paidDate')),
-                          trailing: Text(
-                            formatDay(
-                              _paidDate,
-                              Localizations.localeOf(context).toLanguageTag(),
-                              arabicIndicDigits: ref.arabicIndic,
+                          ListTile(
+                            title: Text(context.tr('paidDate')),
+                            trailing: Text(
+                              formatDay(
+                                _paidDate,
+                                Localizations.localeOf(context).toLanguageTag(),
+                                arabicIndicDigits: ref.arabicIndic,
+                              ),
+                              style: muted,
                             ),
-                            style: muted,
+                            onTap: _pickDate,
                           ),
-                          onTap: _pickDate,
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 24),
-                  ],
+                        ],
+                      ),
+                      const SizedBox(height: kBottomFade + 16),
+                    ],
+                  ),
                 ),
               ),
             ),
