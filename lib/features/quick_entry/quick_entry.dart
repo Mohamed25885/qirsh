@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/motion/page_route.dart';
 import '../../core/format_money.dart';
 import '../../data/providers.dart';
 import '../../domain/account.dart';
@@ -117,7 +118,7 @@ Future<bool> runQuickEntry(
     return false;
   }
   return await Navigator.of(context).push<bool>(
-        MaterialPageRoute(
+        MotionPageRoute<bool>(
           builder: (_) => QuickEntryConfirmScreen(parsed: parsed),
         ),
       ) ??
