@@ -1,6 +1,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- Rates are fetched from the app (ADR 0002); nothing else uses the network. -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Reminders (ADR 0024): asked for only when the user saves their first rule.
+         No exact-alarm permission: Reminders are inexact on purpose. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <!-- So scheduled Reminders survive a reboot. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <application
         android:label="Qirsh"
         android:allowBackup="false"
@@ -45,6 +50,15 @@
                 <data android:scheme="qirsh" android:host="import"/>
             </intent-filter>
         </activity>
+        <!-- flutter_local_notifications: shows scheduled Reminders, and puts them
+             back after a reboot or an update. Not exported. -->
+        <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />
+        <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED"/>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+            </intent-filter>
+        </receiver>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

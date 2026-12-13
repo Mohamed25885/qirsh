@@ -6,6 +6,8 @@ import 'package:qirsh/data/providers.dart';
 import 'package:qirsh/data/rate_source.dart';
 import 'package:qirsh/domain/calendar_day.dart';
 import 'package:qirsh/domain/rate.dart';
+import 'package:qirsh/domain/reminders.dart';
+import 'package:qirsh/features/reminders/reminders_providers.dart';
 import 'package:qirsh/features/inbox/incoming.dart';
 
 const testKey =
@@ -52,6 +54,7 @@ ProviderContainer makeContainer({
   FakeClock? clock,
   FakeRateSource? rates,
   IncomingSource? incoming,
+  FakeReminderScheduler? reminders,
   List<Override> overrides = const [],
 }) {
   final db = AppDatabase.encrypted(key: testKey);
@@ -62,6 +65,9 @@ ProviderContainer makeContainer({
       hlcNodeProvider.overrideWithValue('test-node'),
       rateSourceProvider.overrideWithValue(rates ?? FakeRateSource()),
       incomingSourceProvider.overrideWithValue(incoming ?? SilentIncoming()),
+      reminderSchedulerProvider.overrideWithValue(
+        reminders ?? FakeReminderScheduler(),
+      ),
       ...overrides,
     ],
   );
@@ -84,4 +90,28 @@ Future<T> latest<T>(
   addTearDown(sub.close);
   await pumpEventQueue();
   return sub.read();
+}
+
+/// A reminder scheduler that only remembers what it was asked. Tests never
+/// touch the plugin.
+class FakeReminderScheduler implements ReminderScheduler {
+  /// What the phone answers when asked for permission.
+  bool allowed = true;
+  int permissionAsks = 0;
+
+  /// The Reminders scheduled now: the last [replaceAll].
+  List<Reminder> scheduled = [];
+  int replaceCalls = 0;
+
+  @override
+  Future<bool> requestPermission() async {
+    permissionAsks++;
+    return allowed;
+  }
+
+  @override
+  Future<void> replaceAll(List<Reminder> reminders) async {
+    replaceCalls++;
+    scheduled = reminders;
+  }
 }

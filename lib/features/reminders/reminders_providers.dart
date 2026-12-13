@@ -1,0 +1,69 @@
+import 'package:flutter/foundation.dart' show debugPrint, listEquals;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/digits.dart';
+import '../../core/local_notifications.dart';
+import '../../data/providers.dart';
+import '../../domain/account.dart';
+import '../../domain/money.dart';
+import '../../domain/reminders.dart';
+import '../inbox/inbox_providers.dart';
+
+/// How Reminders reach the phone. Tests override it with a fake one
+/// (ADR 0024).
+final reminderSchedulerProvider = Provider<ReminderScheduler>(
+  (ref) => LocalNotificationScheduler(
+    arabicIndic: () => ref.read(arabicIndicDigitsProvider).value ?? false,
+  ),
+);
+
+/// Every Reminder that should be scheduled now, or null until what it is
+/// planned from has loaded.
+final reminderPlanProvider = Provider<List<Reminder>?>((ref) {
+  final rules = ref.watch(recurringRulesProvider);
+  final balances = ref.watch(balancesProvider);
+  final pending = ref.watch(pendingCountProvider);
+  if (!rules.hasValue || !balances.hasValue || !pending.hasValue) return null;
+  return planReminders(
+    now: ref.watch(clockProvider)(),
+    rules: rules.requireValue,
+    cards: [
+      for (final b in balances.requireValue)
+        // A Credit Card's balance is negative when it owes (ADR 0015).
+        if (b.account.type == AccountType.creditCard &&
+            b.account.dueDay != null &&
+            b.balance.minorUnits < 0)
+          CardDue(
+            id: b.account.id,
+            name: b.account.name ?? '',
+            dueDay: b.account.dueDay!,
+            owed: Money(-b.balance.minorUnits, b.balance.currency),
+          ),
+    ],
+    pendingCount: pending.requireValue,
+  );
+});
+
+/// Keeps the phone's scheduled Reminders equal to the plan: whenever a rule,
+/// a balance or the Inbox changes, the old ones are replaced. A Card Payment
+/// that settles a card, or a deleted rule, so cancels its Reminders without
+/// anything calling cancel (ADR 0024). Watch it from the app shell.
+final reminderSyncProvider = Provider<void>((ref) {
+  List<Reminder>? last;
+  // One after another, so a replace never starts while the last still runs.
+  var queue = Future<void>.value();
+  ref.listen(reminderPlanProvider, (_, plan) {
+    // An unchanged plan isn't sent again.
+    if (plan == null || (last != null && listEquals(last, plan))) return;
+    last = plan;
+    queue = queue.then((_) async {
+      try {
+        await ref.read(reminderSchedulerProvider).replaceAll(plan);
+      } on Object catch (error) {
+        // Tried again when the plan next changes or the app next starts.
+        last = null;
+        debugPrint('Scheduling Reminders failed: $error');
+      }
+    });
+  }, fireImmediately: true);
+});

@@ -153,7 +153,7 @@
   "recentlyDeleted": "Recently deleted",
   "restore": "Restore",
   "restoreBlocked": "Can't restore this Entry: one of its Accounts was deleted.",
-"confirmBlocked": "Can't confirm this Entry: one of its Accounts was deleted.",
+  "confirmBlocked": "Can't confirm this Entry: one of its Accounts was deleted.",
   "noDeleted": "Nothing deleted in the last 30 days",
   "exchangeEditNote": "Only the date and Tags of an Exchange can change. To change the amounts, delete it and add it again.",
   "editEntry": "Edit Entry",
@@ -169,7 +169,14 @@
   "nights": "Nights",
   "days": "Days",
   "removeCoverage": "Remove Coverage",
-  "nightCount": {"zero": "{} nights", "one": "{} night", "two": "{} nights", "few": "{} nights", "many": "{} nights", "other": "{} nights"},
+  "nightCount": {
+    "zero": "{} nights",
+    "one": "{} night",
+    "two": "{} nights",
+    "few": "{} nights",
+    "many": "{} nights",
+    "other": "{} nights"
+  },
   "inbox": "Inbox",
   "inboxEmpty": "Nothing is waiting",
   "inboxNote": "Pending Entries don't count until you confirm them.",
@@ -178,5 +185,23 @@
   "paste": "Paste",
   "projected": "Projected",
   "importAdded": "Added to your Inbox",
-  "dayCount": {"zero": "{} days", "one": "{} day", "two": "{} days", "few": "{} days", "many": "{} days", "other": "{} days"}
+  "dayCount": {
+    "zero": "{} days",
+    "one": "{} day",
+    "two": "{} days",
+    "few": "{} days",
+    "many": "{} days",
+    "other": "{} days"
+  },
+  "reminder": {
+    "channel": "Reminders",
+    "ruleToday": "Due today",
+    "ruleTomorrow": "Due tomorrow",
+    "ruleDays": "Due in {} days",
+    "cardTitle": "{} payment is due",
+    "cardToday": "Due today. Something is still owed on this card.",
+    "cardDays": "Due in {} days. Something is still owed on this card.",
+    "pendingTitle": "Entries are waiting",
+    "pendingBody": "Open the Inbox to confirm or discard them."
+  }
 }

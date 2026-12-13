@@ -135,7 +135,10 @@ void main() {
   test('ids are stable, differ, and fit in 31 bits', () {
     final input = (
       now: at(2026, 12, 12),
-      rules: [rule(d(2026, 10, 25)), rule(d(2026, 10, 3), id: 'r2')],
+      rules: [
+        rule(d(2026, 10, 25)),
+        rule(d(2026, 10, 3), id: 'r2'),
+      ],
       cards: [card(20)],
     );
     List<Reminder> plan() => planReminders(
@@ -155,15 +158,16 @@ void main() {
       now: at(2026, 12, 12),
       rules: [
         for (var i = 0; i < 30; i++)
-          rule(d(2026, 12, 20), id: 'r$i', every: const Recurrence(RecurrenceUnit.weeks)),
+          rule(
+            d(2026, 12, 20),
+            id: 'r$i',
+            every: const Recurrence(RecurrenceUnit.weeks),
+          ),
       ],
       cards: const [],
       pendingCount: 0,
     );
     expect(plan, hasLength(40));
-    expect(
-      plan.map((r) => r.at).toList(),
-      [...plan.map((r) => r.at)]..sort(),
-    );
+    expect(plan.map((r) => r.at).toList(), [...plan.map((r) => r.at)]..sort());
   });
 }
