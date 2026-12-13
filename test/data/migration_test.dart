@@ -216,7 +216,7 @@ void main() {
     expect(entry.coverageUnit, isNull);
   });
 
-  test('a version 7 database upgrades to 8 and gets Category rules', () async {
+  test('a version 7 database upgrades to 8 and keeps its rows', () async {
     final db = AppDatabase(
       NativeDatabase.memory(
         setup: (raw) {
@@ -229,13 +229,45 @@ void main() {
             "INSERT INTO categories (id, hlc, built_in) "
             "VALUES ('c', 'h', 'food')",
           );
+          raw.execute(
+            entriesTable(
+              'category_id TEXT NULL, refund_of_entry_id TEXT NULL, paid_date TEXT NOT NULL, day_rate TEXT NULL, day_rate_to TEXT NULL, day_rate_kind TEXT NULL, coverage_start TEXT NULL, coverage_end TEXT NULL, coverage_unit TEXT NULL',
+            ),
+          );
+          raw.execute(
+            "INSERT INTO entries (id, hlc, type, category_id, paid_date, "
+            "day_rate, day_rate_to, day_rate_kind, coverage_start, "
+            "coverage_end, coverage_unit) VALUES ('e', 'h', 'expense', 'c', "
+            "'2026-12-12', '54.2', 'EGP', 'fetched', '2026-12-01', "
+            "'2026-12-31', 'days')",
+          );
           raw.execute('PRAGMA user_version = 7');
         },
       ),
     );
     addTearDown(db.close);
     expect((await db.select(db.categories).getSingle()).builtIn, 'food');
+    // An Entry written before the upgrade is still there, whole.
+    final entry = await db.select(db.entries).getSingle();
+    expect(entry.id, 'e');
+    expect(entry.type, EntryType.expense);
+    expect(entry.categoryId, 'c');
+    expect(entry.paidDate, '2026-12-12');
+    expect(entry.dayRate, '54.2');
+    expect(entry.coverageStart, '2026-12-01');
+    expect(entry.coverageEnd, '2026-12-31');
     // The new table exists and can be used.
     expect(await db.select(db.categoryRules).get(), isEmpty);
+    await db
+        .into(db.categoryRules)
+        .insert(
+          CategoryRulesCompanion.insert(
+            id: 'r',
+            hlc: 'h',
+            keyword: 'pho',
+            categoryId: 'c',
+          ),
+        );
+    expect((await db.select(db.categoryRules).getSingle()).keyword, 'pho');
   });
 }
