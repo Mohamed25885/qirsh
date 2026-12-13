@@ -254,5 +254,6 @@
     "months": "months",
     "years": "years"
   },
-  "nextOn": "Next: {}"
+  "nextOn": "Next: {}",
+  "stepOf": "Step {} of {}"
 }

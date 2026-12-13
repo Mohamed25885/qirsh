@@ -5,6 +5,8 @@ import 'package:qirsh/core/widgets/big_money.dart';
 import 'package:qirsh/core/widgets/captioned_field.dart';
 import 'package:qirsh/core/widgets/confirm_sheet.dart';
 import 'package:qirsh/core/widgets/pill_button.dart';
+import 'package:qirsh/core/widgets/radio_option.dart';
+import 'package:qirsh/core/widgets/step_dots.dart';
 import 'package:qirsh/core/widgets/rows.dart';
 import 'package:qirsh/core/widgets/segmented_control.dart';
 import 'package:qirsh/core/widgets/widgets.dart';
@@ -176,6 +178,65 @@ void main() {
         expect(theme.badgeTheme.textColor, scheme.onPrimary);
         expect(theme.badgeTheme.largeSize, 20);
         expect(find.text('3'), findsOneWidget);
+      });
+
+      testWidgets('RadioOption: a large card, the chosen one filled with a '
+          'check', (tester) async {
+        var taps = 0;
+        await pump(
+          tester,
+          Column(
+            children: [
+              RadioOption(
+                title: 'English',
+                subtitle: 'Left to right',
+                selected: true,
+                onTap: () => taps++,
+              ),
+              RadioOption(
+                title: 'Other',
+                selected: false,
+                onTap: () => taps += 10,
+              ),
+            ],
+          ),
+        );
+        final scheme = qirshTheme(Brightness.dark).colorScheme;
+        BoxDecoration card(String title) => tester
+            .widget<Ink>(
+              find.ancestor(of: find.text(title), matching: find.byType(Ink)),
+            )
+            .decoration! as BoxDecoration;
+        expect(card('English').color, scheme.secondaryContainer);
+        expect((card('English').border! as Border).top.width, 2);
+        expect((card('English').border! as Border).top.color, scheme.primary);
+        expect(card('Other').color, isNull);
+        expect((card('Other').border! as Border).top.width, 1);
+        expect(find.byIcon(Icons.check), findsOneWidget);
+        expect(find.text('Left to right'), findsOneWidget);
+        expect(
+          tester.getSemantics(find.text('English')),
+          isSemantics(isInMutuallyExclusiveGroup: true, hasCheckedState: true),
+        );
+        await tester.tap(find.text('Other'));
+        expect(taps, 10);
+      });
+
+      testWidgets('StepDots: the current step is a wide dot, labelled', (
+        tester,
+      ) async {
+        await pump(tester, const StepDots(count: 3, current: 1));
+        final sizes = [
+          for (final box in tester.widgetList<Container>(
+            find.descendant(
+              of: find.byType(StepDots),
+              matching: find.byType(Container),
+            ),
+          ))
+            box.constraints!.maxWidth,
+        ];
+        expect(sizes, [8, 22, 8]);
+        expect(find.bySemanticsLabel(RegExp('2')), findsWidgets);
       });
 
       testWidgets('CaptionedField: a caption over a field, amber error', (
