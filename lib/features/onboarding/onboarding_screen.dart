@@ -64,8 +64,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             borderRadius: BorderRadius.circular(12),
             onTap: _pickCurrency,
             child: InputDecorator(
-              decoration: const InputDecoration(
-                suffixIcon: Icon(Icons.arrow_drop_down),
+              // A hint, so the empty picker reads as one to tap.
+              decoration: InputDecoration(
+                hintText: context.tr('chooseCurrency'),
+                suffixIcon: const Icon(Icons.arrow_drop_down),
               ),
               isEmpty: _currency == null,
               child: Text(_currency ?? ''),

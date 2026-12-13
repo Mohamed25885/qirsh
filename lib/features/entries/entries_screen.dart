@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/widgets/money_text.dart';
+import '../../core/widgets/widgets.dart';
 import '../../data/providers.dart';
 import '../../domain/entry.dart';
 import '../../domain/entry_item.dart';
@@ -74,16 +75,21 @@ class EntriesScreen extends ConsumerWidget {
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
             sliver: SliverList.list(
               children: [
-                Row(
-                  children: [
-                    _Figure(
-                      context.tr('summaryIn'),
-                      flow.moneyIn,
-                      income: flow.moneyIn.minorUnits > 0,
-                    ),
-                    _Figure(context.tr('summaryOut'), flow.moneyOut),
-                    _Figure(context.tr('summaryNet'), net),
-                  ],
+                // In · Out · Net, inset and spaced, not edge to edge.
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(8, 4, 8, 4),
+                  child: Row(
+                    spacing: 16,
+                    children: [
+                      _Figure(
+                        context.tr('summaryIn'),
+                        flow.moneyIn,
+                        income: flow.moneyIn.minorUnits > 0,
+                      ),
+                      _Figure(context.tr('summaryOut'), flow.moneyOut),
+                      _Figure(context.tr('summaryNet'), net),
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 16),
                 // Calendar and Monthly come with Reports.
@@ -122,55 +128,52 @@ class EntriesScreen extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(height: 8),
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: [
-                      _FilterChip<EntryType>(
-                        id: 'type',
-                        all: context.tr('allTypes'),
-                        value: filter.type,
-                        options: [
-                          for (final t in EntryType.values)
-                            (t, context.tr('kind.${t.name}')),
-                        ],
-                        onChanged: (v) =>
-                            notifier.setFilter(filter.copyWith(type: () => v)),
+                ChipRow(
+                  children: [
+                    _FilterChip<EntryType>(
+                      id: 'type',
+                      all: context.tr('allTypes'),
+                      value: filter.type,
+                      options: [
+                        for (final t in EntryType.values)
+                          (t, context.tr('kind.${t.name}')),
+                      ],
+                      onChanged: (v) =>
+                          notifier.setFilter(filter.copyWith(type: () => v)),
+                    ),
+                    _FilterChip<String>(
+                      id: 'account',
+                      all: context.tr('allAccounts'),
+                      value: filter.accountId,
+                      options: [
+                        for (final b in accounts)
+                          (b.account.id, accountName(context, b.account)),
+                      ],
+                      onChanged: (v) => notifier.setFilter(
+                        filter.copyWith(accountId: () => v),
                       ),
-                      _FilterChip<String>(
-                        id: 'account',
-                        all: context.tr('allAccounts'),
-                        value: filter.accountId,
-                        options: [
-                          for (final b in accounts)
-                            (b.account.id, accountName(context, b.account)),
-                        ],
-                        onChanged: (v) => notifier.setFilter(
-                          filter.copyWith(accountId: () => v),
-                        ),
+                    ),
+                    _FilterChip<String>(
+                      id: 'category',
+                      all: context.tr('allCategories'),
+                      value: filter.categoryId,
+                      options: [
+                        for (final c in categories)
+                          (c.id, categoryLabel(context, c)),
+                      ],
+                      onChanged: (v) => notifier.setFilter(
+                        filter.copyWith(categoryId: () => v),
                       ),
-                      _FilterChip<String>(
-                        id: 'category',
-                        all: context.tr('allCategories'),
-                        value: filter.categoryId,
-                        options: [
-                          for (final c in categories)
-                            (c.id, categoryLabel(context, c)),
-                        ],
-                        onChanged: (v) => notifier.setFilter(
-                          filter.copyWith(categoryId: () => v),
-                        ),
-                      ),
-                      _FilterChip<String>(
-                        id: 'tag',
-                        all: context.tr('allTags'),
-                        value: filter.tagId,
-                        options: [for (final t in tags) (t.id, t.name)],
-                        onChanged: (v) =>
-                            notifier.setFilter(filter.copyWith(tagId: () => v)),
-                      ),
-                    ],
-                  ),
+                    ),
+                    _FilterChip<String>(
+                      id: 'tag',
+                      all: context.tr('allTags'),
+                      value: filter.tagId,
+                      options: [for (final t in tags) (t.id, t.name)],
+                      onChanged: (v) =>
+                          notifier.setFilter(filter.copyWith(tagId: () => v)),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -258,40 +261,38 @@ class _FilterChip<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final current = options.where((o) => o.$1 == value).firstOrNull;
-    return Padding(
-      padding: const EdgeInsetsDirectional.only(end: 8),
-      child: FilterChip(
-        key: Key('filter.$id'),
-        label: Text(current?.$2 ?? all),
-        selected: current != null,
-        showCheckmark: false,
-        onSelected: (_) async {
-          // A wrapper tells "All" (null) from a sheet closed without a pick.
-          final picked = await showModalBottomSheet<_Pick<T>>(
-            context: context,
-            isScrollControlled: true,
-            builder: (context) => SafeArea(
-              child: ListView(
-                shrinkWrap: true,
-                children: [
+    // Spaced by the ChipRow it sits in.
+    return FilterChip(
+      key: Key('filter.$id'),
+      label: Text(current?.$2 ?? all),
+      selected: current != null,
+      showCheckmark: false,
+      onSelected: (_) async {
+        // A wrapper tells "All" (null) from a sheet closed without a pick.
+        final picked = await showModalBottomSheet<_Pick<T>>(
+          context: context,
+          isScrollControlled: true,
+          builder: (context) => SafeArea(
+            child: ListView(
+              shrinkWrap: true,
+              children: [
+                ListTile(
+                  title: Text(all),
+                  selected: current == null,
+                  onTap: () => Navigator.of(context).pop(_Pick<T>(null)),
+                ),
+                for (final (v, label) in options)
                   ListTile(
-                    title: Text(all),
-                    selected: current == null,
-                    onTap: () => Navigator.of(context).pop(_Pick<T>(null)),
+                    title: Text(label),
+                    selected: v == value,
+                    onTap: () => Navigator.of(context).pop(_Pick<T>(v)),
                   ),
-                  for (final (v, label) in options)
-                    ListTile(
-                      title: Text(label),
-                      selected: v == value,
-                      onTap: () => Navigator.of(context).pop(_Pick<T>(v)),
-                    ),
-                ],
-              ),
+              ],
             ),
-          );
-          if (picked != null) onChanged(picked.value);
-        },
-      ),
+          ),
+        );
+        if (picked != null) onChanged(picked.value);
+      },
     );
   }
 }

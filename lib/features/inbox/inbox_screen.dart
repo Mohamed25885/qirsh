@@ -87,12 +87,10 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
                 // One card per Pending Entry: the row, then its actions.
                 for (final e in items)
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                    // The same 20 inset as the note above; a radius-28 card.
+                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
                     child: Card(
                       clipBehavior: Clip.antiAlias,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
-                      ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
@@ -131,25 +129,13 @@ class _PendingRow extends ConsumerWidget {
       ref.watch(categoriesProvider).value ?? [],
       entry.categoryId,
     );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        EntryRow(
-          category: category?.builtIn,
-          title: entryTitle(context, entry, ref),
-          amount: shown.amount,
-          original: shown.original,
-        ),
-        Padding(
-          padding: const EdgeInsetsDirectional.only(start: 76, end: 20),
-          child: Text(
-            context.tr(entry.estimated ? 'projectedEstimated' : 'projected'),
-            style: Theme.of(context).textTheme.bodySmall!.copyWith(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ),
-      ],
+    // "Projected" sits under the amount, where it belongs.
+    return EntryRow(
+      category: category?.builtIn,
+      title: entryTitle(context, entry, ref),
+      amount: shown.amount,
+      original: shown.original,
+      note: context.tr(entry.estimated ? 'projectedEstimated' : 'projected'),
     );
   }
 }
