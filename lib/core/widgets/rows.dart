@@ -50,38 +50,49 @@ class NavRow extends StatelessWidget {
         onTap: enabled ? onTap : null,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          child: Row(
-            children: [
-              ..._leading(theme, icon),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(title, style: titleStyle),
-                    if (subtitleWidget != null)
-                      DefaultTextStyle.merge(
-                        style: muted,
-                        child: subtitleWidget!,
-                      )
-                    else if (subtitle != null)
-                      Text(subtitle!, style: muted),
-                  ],
+          child: LayoutBuilder(
+            builder: (context, box) => Row(
+              children: [
+                ..._leading(theme, icon),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(title, style: titleStyle),
+                      if (subtitleWidget != null)
+                        DefaultTextStyle.merge(
+                          style: muted,
+                          child: subtitleWidget!,
+                        )
+                      else if (subtitle != null)
+                        Text(subtitle!, style: muted),
+                    ],
+                  ),
                 ),
-              ),
-              if (value != null) ...[
-                const SizedBox(width: 12),
-                Flexible(
-                  child: Text(value!, textAlign: TextAlign.end, style: muted),
-                ),
+                if (value != null) ...[
+                  const SizedBox(width: 12),
+                  // The title has priority: the value takes at most a third of
+                  // the row, then ellipsizes.
+                  ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: box.maxWidth / 3),
+                    child: Text(
+                      value!,
+                      textAlign: TextAlign.end,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: muted,
+                    ),
+                  ),
+                ],
+                if (chevron) ...[
+                  const SizedBox(width: 4),
+                  Icon(
+                    Icons.chevron_right,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ],
               ],
-              if (chevron) ...[
-                const SizedBox(width: 4),
-                Icon(
-                  Icons.chevron_right,
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ],
-            ],
+            ),
           ),
         ),
       ),

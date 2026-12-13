@@ -348,7 +348,7 @@
   "themeSystem": "النظام",
   "themeDark": "داكن",
   "themeLight": "فاتح",
-  "locationBasedCurrency": "العملة حسب الموقع",
+  "locationBasedCurrency": "عملة حسب الموقع",
   "locationBasedCurrencyHint": "تختار عملة البلد الذي أنت فيه من شبكة الجوال، دون إذن الموقع.",
   "remindersRow": "التذكيرات",
   "remindersRowHint": "القواعد المتكررة ومواعيد استحقاق البطاقات",

@@ -252,6 +252,26 @@ void main() {
     });
   }
 
+  testWidgets('Money setting titles stay on one line at 320 wide, in Arabic '
+      'at text scale 1.3', (tester) async {
+    await start(tester, arabic: true, textScale: 1.3);
+    await tester.runAsync(loadRealFonts);
+    await settle(tester);
+    for (final key in [
+      'settingsDefaultCurrency',
+      'settingsDisplayCurrency',
+      'settingsLocation',
+    ]) {
+      final title = find.descendant(
+        of: find.byKey(Key(key)),
+        matching: find.byType(Text),
+      );
+      // One 16/24 line at 1.3 is about 31 high; two lines are about 62.
+      final height = tester.getSize(title.first).height;
+      expect(height, lessThan(40), reason: key);
+    }
+  });
+
   testWidgets('digits and language are Device preferences', (tester) async {
     await start(tester);
     await tap(tester, find.text('١٢٣'));
