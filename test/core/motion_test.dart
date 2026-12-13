@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qirsh/core/motion/motion.dart';
@@ -117,6 +118,25 @@ void main() {
       expect(tester.getTopLeft(find.byKey(_pageKey)).dx, greaterThan(0));
       await tester.pumpAndSettle();
       expect(find.byKey(_pageKey), findsNothing);
+    });
+
+    testWidgets('keeps the native back swipe on iOS', (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      await tester.pumpWidget(_app(_opener()));
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+      final route =
+          ModalRoute.of(tester.element(find.byKey(_pageKey)))!
+              as MotionPageRoute<void>;
+      expect(route.popGestureEnabled, isTrue);
+      // cupertino_ui is only a transitive dependency, so match by name.
+      expect(
+        find.byWidgetPredicate(
+          (w) => w.runtimeType.toString() == 'CupertinoPageTransition',
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets('opens and closes at once under Reduce motion', (tester) async {

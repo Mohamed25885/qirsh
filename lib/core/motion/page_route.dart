@@ -4,7 +4,8 @@ import 'motion.dart';
 
 /// An app route: the Shared axis X transition. The new screen slides 24 from
 /// the end and fades in over 300 ms, mirrored in Arabic; Back reverses it.
-/// Under Reduce motion it opens at once.
+/// Under Reduce motion it opens at once. On iOS it keeps Cupertino's slide and
+/// its edge back swipe (ADR 0028).
 ///
 /// This is the package `animations`' SharedAxisTransition, redone at the
 /// board's distance (it fixes 30) and mirrored for right-to-left (it doesn't).
@@ -28,7 +29,10 @@ class MotionPageRoute<T> extends MaterialPageRoute<T> {
     Animation<double> animation,
     Animation<double> secondaryAnimation,
     Widget child,
-  ) => sharedAxisX(context, animation, secondaryAnimation, child);
+  ) => Theme.of(context).platform == TargetPlatform.iOS
+      // Zero durations under Reduce motion already make this instant.
+      ? super.buildTransitions(context, animation, secondaryAnimation, child)
+      : sharedAxisX(context, animation, secondaryAnimation, child);
 }
 
 /// The Shared axis X transform for a route's [child].
