@@ -135,7 +135,7 @@ class EntriesScreen extends ConsumerWidget {
                             (t, context.tr('kind.${t.name}')),
                         ],
                         onChanged: (v) =>
-                            notifier.setFilter(filter.withType(v)),
+                            notifier.setFilter(filter.copyWith(type: () => v)),
                       ),
                       _FilterChip<String>(
                         id: 'account',
@@ -145,8 +145,9 @@ class EntriesScreen extends ConsumerWidget {
                           for (final b in accounts)
                             (b.account.id, accountName(context, b.account)),
                         ],
-                        onChanged: (v) =>
-                            notifier.setFilter(filter.withAccount(v)),
+                        onChanged: (v) => notifier.setFilter(
+                          filter.copyWith(accountId: () => v),
+                        ),
                       ),
                       _FilterChip<String>(
                         id: 'category',
@@ -156,15 +157,17 @@ class EntriesScreen extends ConsumerWidget {
                           for (final c in categories)
                             (c.id, categoryLabel(context, c)),
                         ],
-                        onChanged: (v) =>
-                            notifier.setFilter(filter.withCategory(v)),
+                        onChanged: (v) => notifier.setFilter(
+                          filter.copyWith(categoryId: () => v),
+                        ),
                       ),
                       _FilterChip<String>(
                         id: 'tag',
                         all: context.tr('allTags'),
                         value: filter.tagId,
                         options: [for (final t in tags) (t.id, t.name)],
-                        onChanged: (v) => notifier.setFilter(filter.withTag(v)),
+                        onChanged: (v) =>
+                            notifier.setFilter(filter.copyWith(tagId: () => v)),
                       ),
                     ],
                   ),

@@ -86,32 +86,18 @@ final class EntryFilter {
   final String? categoryId;
   final String? tagId;
 
-  EntryFilter withType(EntryType? v) => EntryFilter(
-    type: v,
-    accountId: accountId,
-    categoryId: categoryId,
-    tagId: tagId,
-  );
-
-  EntryFilter withAccount(String? v) => EntryFilter(
-    type: type,
-    accountId: v,
-    categoryId: categoryId,
-    tagId: tagId,
-  );
-
-  EntryFilter withCategory(String? v) => EntryFilter(
-    type: type,
-    accountId: accountId,
-    categoryId: v,
-    tagId: tagId,
-  );
-
-  EntryFilter withTag(String? v) => EntryFilter(
-    type: type,
-    accountId: accountId,
-    categoryId: categoryId,
-    tagId: v,
+  /// A copy with the fields given changed. A field is a function, so it can
+  /// be set to null to clear it: `copyWith(type: () => null)`.
+  EntryFilter copyWith({
+    EntryType? Function()? type,
+    String? Function()? accountId,
+    String? Function()? categoryId,
+    String? Function()? tagId,
+  }) => EntryFilter(
+    type: type == null ? this.type : type(),
+    accountId: accountId == null ? this.accountId : accountId(),
+    categoryId: categoryId == null ? this.categoryId : categoryId(),
+    tagId: tagId == null ? this.tagId : tagId(),
   );
 
   bool matches(EntryItem e) =>

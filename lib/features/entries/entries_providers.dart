@@ -35,17 +35,18 @@ class EntriesQuery {
 
   final EntryFilter filter;
   final String text;
+
+  EntriesQuery copyWith({EntryFilter? filter, String? text}) =>
+      EntriesQuery(filter: filter ?? this.filter, text: text ?? this.text);
 }
 
 class EntriesQueryNotifier extends Notifier<EntriesQuery> {
   @override
   EntriesQuery build() => const EntriesQuery();
 
-  void setFilter(EntryFilter filter) =>
-      state = EntriesQuery(filter: filter, text: state.text);
+  void setFilter(EntryFilter filter) => state = state.copyWith(filter: filter);
 
-  void setText(String text) =>
-      state = EntriesQuery(filter: state.filter, text: text);
+  void setText(String text) => state = state.copyWith(text: text);
 }
 
 /// The Entries tab's filters and search, kept while the user moves between

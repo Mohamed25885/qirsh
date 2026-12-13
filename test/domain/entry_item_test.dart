@@ -97,4 +97,16 @@ void main() {
       isFalse,
     );
   });
+
+  test('an EntryFilter copy changes one field, and can clear it', () {
+    const f = EntryFilter(type: EntryType.expense, accountId: 'bank');
+    final g = f.copyWith(tagId: () => 'work');
+    expect((g.type, g.accountId, g.tagId), (EntryType.expense, 'bank', 'work'));
+    final cleared = g.copyWith(type: () => null);
+    expect(
+      (cleared.type, cleared.accountId, cleared.tagId),
+      (null, 'bank', 'work'),
+    );
+    expect(g.copyWith().tagId, 'work');
+  });
 }
