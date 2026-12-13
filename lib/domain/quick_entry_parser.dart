@@ -173,32 +173,52 @@ final class RuleQuickEntryParser implements QuickEntryParser {
 
   @override
   ParsedExpense? parse(String text, QuickEntryContext context) {
-    final tokens = [
-      for (final t in text.trim().split(RegExp(r'\s+')))
-        t.replaceAll(RegExp(r'^[,;:!?،؛]+|[,;:!?،؛]+$'), ''),
-    ].where((t) => t.isNotEmpty).toList();
+    final tokens = _tokenise(text);
+    final line = _readTokens(tokens);
+    if (line == null || !_currencyNextToAmount(line, tokens)) return null;
+    final found = _findAccount(line, context);
+    if (found == null) return null;
+    final currency = _currency(line, found.account, context);
+    if (currency == null) return null;
+    final amount = _amount(
+      line.number,
+      currency,
+      _scale(line, currency, context),
+    );
+    if (amount == null) return null;
+    final category = _category(found.unread, context);
+    if (category == null) return null;
+    return ParsedExpense(
+      amount: amount,
+      accountId: found.account?.id,
+      categoryId: category.id,
+      paidDate: _date(line, context),
+      keyword: category.keyword,
+    );
+  }
 
-    // First pass: what each token is.
-    String? number, suffix;
-    int? numberAt;
-    final currencies = <String>{};
-    final extraNumbers = <String>[];
-    final codeAt =
-        <int, String>{}; // loose code words, kept if next to the amount
-    final words = <int, String>{}; // everything else, by position
-    var wantsToday = false, wantsYesterday = false;
+  /// The words of [text], without the punctuation around them.
+  static List<String> _tokenise(String text) => [
+    for (final t in text.trim().split(RegExp(r'\s+')))
+      t.replaceAll(RegExp(r'^[,;:!?،؛]+|[,;:!?،؛]+$'), ''),
+  ].where((t) => t.isNotEmpty).toList();
+
+  /// First pass: what each token is, and so the amount. Null when a token
+  /// that looks like a number isn't one, or there is a second amount.
+  static _Line? _readTokens(List<String> tokens) {
+    final line = _Line();
     for (final (i, raw) in tokens.indexed) {
       var t = Money.normaliseDigits(raw);
       // A currency symbol stuck to the front or the back of a number.
       final symbol = _symbols[t[0]] ?? _symbols[t[t.length - 1]];
       if (symbol != null && RegExp(r'\d').hasMatch(t)) {
-        currencies.add(symbol);
+        line.currencies.add(symbol);
         t = t.replaceAll(
           RegExp('[${RegExp.escape(_symbols.keys.join())}]'),
           '',
         );
       } else if (_symbols.containsKey(t)) {
-        codeAt[i] = _symbols[t]!;
+        line.codeAt[i] = _symbols[t]!;
         continue;
       }
       if (RegExp(r'^[\d.,]*\d').hasMatch(t)) {
@@ -207,14 +227,14 @@ final class RuleQuickEntryParser implements QuickEntryParser {
         final code = m[3]?.toUpperCase();
         if (code != null) {
           if (!Money.currencies.contains(code)) return null;
-          currencies.add(code);
+          line.currencies.add(code);
         }
-        if (numberAt == null) {
-          number = m[1];
-          suffix = m[2];
-          numberAt = i;
+        if (line.numberAt < 0) {
+          line.number = m[1]!;
+          line.suffix = m[2]!;
+          line.numberAt = i;
         } else if (m[2]!.isEmpty && code == null && m[1]!.length == 4) {
-          extraNumbers.add(m[1]!);
+          line.extraNumbers.add(m[1]!);
         } else {
           return null;
         }
@@ -222,38 +242,52 @@ final class RuleQuickEntryParser implements QuickEntryParser {
       }
       final word = _norm(raw);
       if (_today.contains(word)) {
-        wantsToday = true;
+        line.wantsToday = true;
       } else if (_yesterday.contains(word)) {
-        wantsYesterday = true;
+        line.wantsYesterday = true;
       } else if (_currencyWords.containsKey(word)) {
-        codeAt[i] = _currencyWords[word]!;
+        line.codeAt[i] = _currencyWords[word]!;
       } else if (RegExp(r'^[A-Za-z]{3}$').hasMatch(raw) &&
           Money.currencies.contains(raw.toUpperCase()) &&
           (raw == raw.toUpperCase() ||
               !_wordLike.contains(raw.toLowerCase()))) {
-        codeAt[i] = raw.toUpperCase();
+        line.codeAt[i] = raw.toUpperCase();
       } else {
-        words[i] = word;
+        line.words[i] = word;
       }
     }
-    if (numberAt == null || (wantsToday && wantsYesterday)) return null;
+    if (line.numberAt < 0 || (line.wantsToday && line.wantsYesterday)) {
+      return null;
+    }
+    return line;
+  }
 
-    // A loose currency counts only right next to the amount.
-    for (final e in codeAt.entries) {
-      if ((e.key - numberAt).abs() == 1) {
-        currencies.add(e.value);
+  /// A loose currency counts only right next to the amount; anywhere else it
+  /// is a plain word. False when the line names two currencies, or has a lone
+  /// symbol away from the amount.
+  static bool _currencyNextToAmount(_Line line, List<String> tokens) {
+    for (final e in line.codeAt.entries) {
+      if ((e.key - line.numberAt).abs() == 1) {
+        line.currencies.add(e.value);
       } else if (!_symbols.containsValue(e.value) || tokens[e.key].length > 1) {
-        words[e.key] = _norm(tokens[e.key]);
+        line.words[e.key] = _norm(tokens[e.key]);
       } else {
-        return null; // a lone symbol away from the amount
+        return false;
       }
     }
-    if (currencies.length > 1) return null;
+    return line.currencies.length <= 1;
+  }
 
-    // Accounts: cash, names and last 4 digits.
+  /// Accounts: cash, names and last 4 digits. Null when the line names two
+  /// Accounts, or an unknown card; [unread] is the words nothing used.
+  static ({ParserAccount? account, List<String> unread})? _findAccount(
+    _Line line,
+    QuickEntryContext context,
+  ) {
     var cash = false;
     final named = <String>{};
-    final remaining = words.entries.toList()..sort((a, b) => a.key - b.key);
+    final remaining = line.words.entries.toList()
+      ..sort((a, b) => a.key - b.key);
     final rest = [for (final e in remaining) e.value];
     for (final a in context.accounts) {
       for (final name in a.names) {
@@ -274,69 +308,80 @@ final class RuleQuickEntryParser implements QuickEntryParser {
         rest[i] = '';
       }
     }
-    for (final last4 in extraNumbers) {
+    for (final last4 in line.extraNumbers) {
       final owners = context.accounts.where((a) => a.last4s.contains(last4));
       if (owners.isEmpty) return null;
       named.addAll(owners.map((a) => a.id));
     }
     if (named.length > 1 || (cash && named.isNotEmpty)) return null;
-    final account = named.isEmpty
-        ? null
-        : context.accounts.firstWhere((a) => a.id == named.single);
-
-    final explicit = currencies.firstOrNull;
-    if (account != null && explicit != null && explicit != account.currency) {
-      return null; // an Expense is in its Account's currency
-    }
-    final currency = explicit ?? account?.currency ?? context.defaultCurrency;
-
-    final scale = switch (suffix) {
-      'k' => 1000,
-      'm' => 1000000,
-      _ => context.thousandsShorthand.contains(currency) ? 1000 : 1,
-    };
-    final amount = _amount(number!, currency, scale);
-    if (amount == null) return null;
-
-    // The Category: the user's corrections first, then the built-in words.
-    final unread = [
-      for (final w in rest)
-        if (w.isNotEmpty) w,
-    ];
-    String? keyword;
-    String? categoryId;
-    for (final w in unread) {
-      for (final candidate in [w, if (w.startsWith('ال')) w.substring(2)]) {
-        final learned = context.learned[candidate];
-        if (learned != null && categoryId == null) {
-          categoryId = learned;
-          keyword = candidate;
-        }
-      }
-    }
-    if (categoryId == null) {
-      for (final w in unread) {
-        for (final candidate in [w, if (w.startsWith('ال')) w.substring(2)]) {
-          final key = _keywordCategory[candidate];
-          if (key != null && categoryId == null) {
-            categoryId = context.categoryIds[key];
-            keyword = candidate;
-          }
-        }
-      }
-    }
-    categoryId ??= context.categoryIds['other'];
-    if (categoryId == null) return null;
-    keyword ??= unread.firstOrNull;
-
-    return ParsedExpense(
-      amount: amount,
-      accountId: account?.id,
-      categoryId: categoryId,
-      paidDate: wantsYesterday ? context.today.plusDays(-1) : context.today,
-      keyword: keyword,
+    return (
+      account: named.isEmpty
+          ? null
+          : context.accounts.firstWhere((a) => a.id == named.single),
+      unread: [
+        for (final w in rest)
+          if (w.isNotEmpty) w,
+      ],
     );
   }
+
+  /// The amount's currency: the one written, else the Account's, else the
+  /// Default Currency. Null when the Account is in another one (an Expense is
+  /// in its Account's currency).
+  static String? _currency(
+    _Line line,
+    ParserAccount? account,
+    QuickEntryContext context,
+  ) {
+    final explicit = line.currencies.firstOrNull;
+    if (account != null && explicit != null && explicit != account.currency) {
+      return null;
+    }
+    return explicit ?? account?.currency ?? context.defaultCurrency;
+  }
+
+  static int _scale(_Line line, String currency, QuickEntryContext context) =>
+      switch (line.suffix) {
+        'k' => 1000,
+        'm' => 1000000,
+        _ => context.thousandsShorthand.contains(currency) ? 1000 : 1,
+      };
+
+  /// The Category: the user's corrections first, then the built-in words;
+  /// else Other. Null only when there is no Other. [keyword] is the word that
+  /// chose it, or else the first word nothing recognised.
+  static ({String id, String? keyword})? _category(
+    List<String> unread,
+    QuickEntryContext context,
+  ) {
+    final match =
+        _firstMatch(unread, (w) => context.learned[w]) ??
+        _firstMatch(unread, (w) {
+          final key = _keywordCategory[w];
+          return key == null ? null : context.categoryIds[key];
+        });
+    if (match != null) return match;
+    final other = context.categoryIds['other'];
+    return other == null ? null : (id: other, keyword: unread.firstOrNull);
+  }
+
+  /// The first of [words] that [lookup] knows, also trying it without a
+  /// leading `ال`.
+  static ({String id, String? keyword})? _firstMatch(
+    List<String> words,
+    String? Function(String word) lookup,
+  ) {
+    for (final w in words) {
+      for (final candidate in [w, if (w.startsWith('ال')) w.substring(2)]) {
+        final id = lookup(candidate);
+        if (id != null) return (id: id, keyword: candidate);
+      }
+    }
+    return null;
+  }
+
+  static CalendarDay _date(_Line line, QuickEntryContext context) =>
+      line.wantsYesterday ? context.today.plusDays(-1) : context.today;
 
   static bool _sameWords(List<String> a, List<String> b) {
     for (var i = 0; i < a.length; i++) {
@@ -351,9 +396,8 @@ final class RuleQuickEntryParser implements QuickEntryParser {
   /// Read like [Money.tryParse] reads an amount, but the decimals are counted
   /// after scaling, so `1.25` in `1.25k` isn't refused for a Dong.
   static Money? _amount(String number, String currency, int scale) {
-    final match = RegExp(
-      r'^(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d*))?$',
-    ).firstMatch(Money.normaliseDigits(number));
+    final match = RegExp(r'^(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d*))?$')
+        .firstMatch(Money.normaliseDigits(number));
     if (match == null) return null;
     final fraction = match[2] ?? '';
     // digits / 10^fraction.length is the number; its minor units are that
@@ -369,4 +413,24 @@ final class RuleQuickEntryParser implements QuickEntryParser {
         ? Money(minor.toInt(), currency)
         : null;
   }
+}
+
+/// What the first pass made of a line: the amount, and the loose words and
+/// currencies still to be placed.
+class _Line {
+  String number = '', suffix = '';
+
+  /// Where the amount is; -1 until one is found.
+  int numberAt = -1;
+  final currencies = <String>{};
+
+  /// The 4-digit numbers after the amount: the last digits of a card.
+  final extraNumbers = <String>[];
+
+  /// Loose currency words, kept if next to the amount.
+  final codeAt = <int, String>{};
+
+  /// Everything else, by position.
+  final words = <int, String>{};
+  bool wantsToday = false, wantsYesterday = false;
 }
