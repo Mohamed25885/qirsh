@@ -10,17 +10,23 @@ import '../entries/category_display.dart';
 /// Asks where [category]'s Entries move before it is deleted, in a
 /// ConfirmSheet: Other is preselected, the Category Limit goes too, and the
 /// button is amber. Returns the id they move to, or null when cancelled
-/// (ADR 0018). [others] is every Category that is left.
+/// (ADR 0018). [others] is every Category that is left, in the user's order;
+/// [counts] is how many Entries each has, to suggest the two most used.
 Future<String?> showDeleteCategorySheet(
   BuildContext context,
   WidgetRef ref, {
   required Category category,
   required List<Category> others,
+  required Map<String, int> counts,
   required int entries,
 }) async {
   final name = categoryLabel(context, category);
   final other = others.where((c) => c.builtIn == 'other').firstOrNull;
   final picked = ValueNotifier<String>((other ?? others.first).id);
+  // Other, then the two most used (the user's order breaks a tie).
+  final used = [...others.where((c) => c != other)]
+    ..sort((a, b) => (counts[b.id] ?? 0).compareTo(counts[a.id] ?? 0));
+  final suggested = [?other, ...used.take(other == null ? 3 : 2)];
   final ok = await showConfirmSheet(
     context,
     title: context.tr('deleteCategoryTitle', args: [name]),
@@ -36,6 +42,7 @@ Future<String?> showDeleteCategorySheet(
     child: _MoveTo(
       picked: picked,
       others: others,
+      suggested: suggested,
       name: name,
       showPicker: entries > 0,
     ),
@@ -49,12 +56,14 @@ class _MoveTo extends StatelessWidget {
   const _MoveTo({
     required this.picked,
     required this.others,
+    required this.suggested,
     required this.name,
     required this.showPicker,
   });
 
   final ValueNotifier<String> picked;
   final List<Category> others;
+  final List<Category> suggested;
   final String name;
   final bool showPicker;
 
@@ -75,19 +84,25 @@ class _MoveTo extends StatelessWidget {
           ValueListenableBuilder(
             valueListenable: picked,
             builder: (context, id, _) {
-              final chosen = others.firstWhere((c) => c.id == id);
+              // A Category picked with Choose... joins the chips.
+              final chips = [
+                ...suggested,
+                if (!suggested.any((c) => c.id == id))
+                  others.firstWhere((c) => c.id == id),
+              ];
               return Wrap(
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  FilterChip(
-                    key: const Key('moveTarget'),
-                    selected: true,
-                    showCheckmark: false,
-                    avatar: Icon(chosen.look.icon, size: 18),
-                    label: Text(categoryLabel(context, chosen)),
-                    onSelected: (_) {},
-                  ),
+                  for (final o in chips)
+                    FilterChip(
+                      key: o.id == id ? const Key('moveTarget') : null,
+                      selected: o.id == id,
+                      showCheckmark: false,
+                      avatar: Icon(o.look.icon, size: 18),
+                      label: Text(categoryLabel(context, o)),
+                      onSelected: (_) => picked.value = o.id,
+                    ),
                   ActionChip(
                     key: const Key('chooseTarget'),
                     label: Text(context.tr('chooseCategory')),

@@ -240,6 +240,38 @@ void main() {
       expect(find.byType(ManageCategoriesScreen), findsOneWidget);
     });
 
+    testWidgets('the sheet offers Other and the two most used Categories', (
+      tester,
+    ) async {
+      await start(
+        tester,
+        seed: () async {
+          final gym = await c.read(categoriesRepositoryProvider).add('Gym');
+          await addExpense(gym);
+          for (final (key, n) in [
+            ('health', 2),
+            ('groceries', 3),
+            ('fees', 1),
+          ]) {
+            for (var i = 0; i < n; i++) {
+              await addExpense(stableId('category/$key'));
+            }
+          }
+        },
+      );
+      await openFromHome(tester, 'openCategories');
+      await tap(tester, find.text('Gym'));
+      await tap(tester, find.byKey(const Key('deleteCategory')));
+      final labels = [
+        for (final chip in tester.widgetList<FilterChip>(
+          find.byType(FilterChip),
+        ))
+          (chip.label as Text).data,
+      ];
+      expect(labels, ['Other', 'Groceries', 'Health']);
+      expect(find.byKey(const Key('chooseTarget')), findsOneWidget);
+    });
+
     testWidgets('the Entries can move to another Category', (tester) async {
       late String gym;
       await start(
@@ -253,15 +285,15 @@ void main() {
       await tap(tester, find.text('Gym'));
       await tap(tester, find.byKey(const Key('deleteCategory')));
       await tap(tester, find.byKey(const Key('chooseTarget')));
-      await tap(tester, find.text('Groceries'));
+      await tap(tester, find.text('Transport'));
       await tap(tester, find.text('Delete and move 1 Entry'));
-      final groceries = (await categories(tester))
-          .firstWhere((x) => x.builtIn == 'groceries');
+      final transport = (await categories(tester))
+          .firstWhere((x) => x.builtIn == 'transport');
       final entries = await db(
         tester,
         () => c.read(entriesRepositoryProvider).watchEntries().first,
       );
-      expect(entries.single.categoryId, groceries.id);
+      expect(entries.single.categoryId, transport.id);
     });
 
     testWidgets('the Add Expense grid follows the new name and order', (

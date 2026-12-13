@@ -93,6 +93,7 @@ class _EditCategoryScreenState extends ConsumerState<EditCategoryScreen> {
         for (final o in categories)
           if (o.id != c.id) o,
       ],
+      counts: counts,
       entries: counts[c.id] ?? 0,
     );
     if (moveTo == null || !mounted) return;
