@@ -198,6 +198,18 @@ How a Category is deleted: its Entries first move to the Category the user picks
 Where an Entry waits for 30 days after being deleted, and can be restored. After that it is purged: only a bare Delete Marker is left (ADR 0019).
 _Avoid_: Trash, bin, archive
 
+**Undo**:
+The button on the snackbar that follows deleting an Entry: "Entry deleted · in Recently deleted for 30 days", 5 seconds, and Undo restores it (ADR 0019). Entries are deleted at once, with no question first.
+
+**Ask first**:
+How an Account or Recurring Rule is deleted: a Confirm dialog with a question as its title, a line saying what happens to what is left, then Cancel and an amber Delete. A Category asks first in its move-and-delete sheet.
+
+**Blocked dialog**:
+What an Account that still holds money shows instead of the Confirm dialog ("Settle CIB first"): a Move money button that opens a Transfer from that Account, and OK. It has no Delete button.
+
+**Swipe to delete**:
+Swiping a row toward the start (left in English, right in Arabic) over an amber background with a bin. On an Entry it deletes with Undo; on a Recurring Rule it asks first.
+
 ## Currency
 
 **Default Currency**:
