@@ -1,0 +1,56 @@
+// Onboarding's sizes against the canvas, with the real fonts (the test font
+// is as wide as it is tall and would wrap everything).
+import 'dart:convert';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:qirsh/core/widgets/rows.dart';
+import 'package:qirsh/features/onboarding/onboarding_screen.dart';
+
+import '../helpers.dart';
+import '../widget_helpers.dart';
+
+Future<void> _loadFonts() async {
+  final manifest =
+      jsonDecode(await rootBundle.loadString('FontManifest.json')) as List;
+  for (final family in manifest.cast<Map<String, dynamic>>()) {
+    final loader = FontLoader(family['family'] as String);
+    for (final font in (family['fonts'] as List).cast<Map>()) {
+      loader.addFont(rootBundle.load(font['asset'] as String));
+    }
+    await loader.load();
+  }
+}
+
+Future<void> _pump(WidgetTester tester, String language, Size size) async {
+  final c = makeContainer();
+  await pumpQirsh(tester, c, phoneStorage: {'locale': language});
+  await tester.runAsync(_loadFonts);
+  tester.view.physicalSize = size;
+  await settle(tester);
+}
+
+Future<void> _next(WidgetTester tester) async {
+  await tester.tap(find.byType(FilledButton));
+  await settle(tester);
+}
+
+void main() {
+  for (final language in ['en', 'ar']) {
+    testWidgets('step 3 at 390 wide ($language): the PIN and fingerprint '
+        'titles are one line each, with no value text', (tester) async {
+      await _pump(tester, language, const Size(390, 844));
+      await _next(tester);
+      await _next(tester);
+
+      final rows = tester.widgetList<NavRow>(find.byType(NavRow)).toList();
+      expect(rows, hasLength(2));
+      for (final row in rows) {
+        expect(row.value, isNull);
+        // One 16/24 line, not two.
+        expect(tester.getSize(find.text(row.title)).height, lessThan(30));
+      }
+    });
+  }
+}

@@ -317,13 +317,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             NavRow(
               icon: Icons.lock_outline,
               title: context.tr('lockPin'),
-              value: context.tr('comingSoon'),
               chevron: false,
             ),
             NavRow(
               icon: Icons.fingerprint,
               title: context.tr('lockFingerprint'),
-              value: context.tr('comingSoon'),
               chevron: false,
             ),
           ],
@@ -342,11 +340,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   List<Widget> _lockButtons(BuildContext context) => [
     // shortcut: disabled until App Lock (#17), which turns it on.
-    PillButton(label: context.tr('setPin')),
+    PillButton(label: '${context.tr('setPin')} · ${context.tr('comingSoon')}'),
     const SizedBox(height: 10),
     PillButton(
       label: context.tr('notNow'),
-      kind: PillKind.outlined,
+      kind: PillKind.ghost,
       onPressed: _saving ? null : _finish,
     ),
   ];

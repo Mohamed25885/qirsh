@@ -73,9 +73,12 @@ void main() {
     await _tap(tester, find.text('Continue'));
 
     expect(find.text('Lock Qirsh?'), findsOneWidget);
-    expect(_enabled(tester, 'Set a PIN'), isFalse);
-    expect(find.text('Coming soon'), findsNWidgets(2));
+    expect(_enabled(tester, 'Set a PIN · Coming soon'), isFalse);
+    // Only the button says it; the rows are the canvas's plain ones.
+    expect(find.text('Coming soon'), findsNothing);
     expect(find.text('Not now'), findsOneWidget);
+    // "Not now" is the borderless ghost pill.
+    expect(find.widgetWithText(TextButton, 'Not now'), findsOneWidget);
     // Nothing is saved until the user finishes.
     expect(
       await tester.runAsync(() => latest(c, settingsProvider.future)),
@@ -279,7 +282,7 @@ void main() {
       await _tap(tester, find.text('متابعة'));
 
       expect(find.text('قفل قرش؟'), findsOneWidget);
-      expect(_enabled(tester, 'تعيين رمز'), isFalse);
+      expect(_enabled(tester, 'تعيين رمز · قريبًا'), isFalse);
       expect(find.byType(PillButton), findsNWidgets(2));
       await _tap(tester, find.byType(BackButton));
       expect(_chipSelected(tester, 'AED'), isTrue);
