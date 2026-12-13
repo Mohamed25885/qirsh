@@ -41,6 +41,9 @@ _Avoid_: Other account, outside source
 
 ## Entries
 
+**Spent this month**:
+Home's big figure: the confirmed money that went out this calendar month, in the Default Currency, net of Refunds, and never below zero. Pending Entries are not counted. Entries with no rate are left out and said so under it.
+
 **Entry**:
 Anything recorded that moves money or describes a movement of money: an Expense, Income, Refund, Transfer or Installment.
 _Avoid_: Transaction, record
@@ -180,6 +183,9 @@ The currency the user thinks in. Totals are reported in it.
 **Display Currency**:
 An optional second currency whose equivalent is shown next to totals.
 _Avoid_: Backed currency, secondary currency
+
+**Display Currency line**:
+The "≈" line under a total: its equivalent in the Display Currency at the latest rate, in whole units, rounded half away from zero. It is an equivalent, not a figure to add up. A negative equivalent is said in words ("≈ USD 20 below zero"), never with a minus sign.
 
 **Day's Rate**:
 The exchange rate on an Entry's Paid Date. It is filled in automatically and the user can override it. The Entry keeps it as an exact decimal and converts with it, so the converted value never changes later (ADR 0017).
