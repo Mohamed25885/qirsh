@@ -9,6 +9,7 @@ class NavRow extends StatelessWidget {
     required this.title,
     this.icon,
     this.subtitle,
+    this.subtitleWidget,
     this.value,
     this.onTap,
     this.chevron = true,
@@ -17,6 +18,9 @@ class NavRow extends StatelessWidget {
   final String title;
   final IconData? icon;
   final String? subtitle;
+
+  /// A richer muted line than [subtitle] (a Wrap of amounts); wins over it.
+  final Widget? subtitleWidget;
   final String? value;
   final VoidCallback? onTap;
 
@@ -41,7 +45,10 @@ class NavRow extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(title, style: theme.textTheme.bodyLarge),
-                  if (subtitle != null) Text(subtitle!, style: muted),
+                  if (subtitleWidget != null)
+                    DefaultTextStyle.merge(style: muted, child: subtitleWidget!)
+                  else if (subtitle != null)
+                    Text(subtitle!, style: muted),
                 ],
               ),
             ),

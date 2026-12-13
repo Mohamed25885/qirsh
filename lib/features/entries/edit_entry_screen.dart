@@ -274,10 +274,10 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
                       InsetGroupedRows(
                         children: [
                           if (stored != null && rate != null)
-                            ListTile(
+                            NavRow(
                               key: const Key('dayRate'),
-                              title: Text(context.tr('dayRate')),
-                              subtitle: Column(
+                              title: context.tr('dayRate'),
+                              subtitleWidget: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
@@ -294,7 +294,6 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
                                     Text(context.tr('rateTyped'), style: muted),
                                 ],
                               ),
-                              trailing: const Icon(Icons.chevron_right),
                               onTap: _typeRate,
                             ),
                           NavRow(

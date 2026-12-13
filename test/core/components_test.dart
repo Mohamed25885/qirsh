@@ -251,6 +251,39 @@ void main() {
         expect(chevron.icon!.matchTextDirection, isTrue);
       });
 
+      testWidgets('NavRow: a subtitleWidget replaces the subtitle', (
+        tester,
+      ) async {
+        await pump(
+          tester,
+          InsetGroupedRows(
+            children: [
+              NavRow(
+                title: 'Refund of',
+                subtitle: 'plain',
+                subtitleWidget: const Text('rich'),
+                onTap: () {},
+              ),
+            ],
+          ),
+        );
+        expect(find.text('rich'), findsOneWidget);
+        expect(find.text('plain'), findsNothing);
+      });
+
+      testWidgets(
+        'PillButton: compact is shorter than the 52 pill, not full width',
+        (tester) async {
+          await pump(
+            tester,
+            const Center(child: PillButton(label: "Confirm", compact: true)),
+          );
+          final size = tester.getSize(find.byType(FilledButton));
+          expect(size.height, lessThan(52)); // 40 plus the tap target
+          expect(size.width, lessThan(200));
+        },
+      );
+
       testWidgets('ToggleRow: the whole row flips the switch', (tester) async {
         var on = false;
         await pump(

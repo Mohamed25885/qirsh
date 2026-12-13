@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/digits.dart';
 import '../../core/format_money.dart';
 import '../../core/widgets/money_text.dart';
+import '../../core/widgets/rows.dart';
 import '../../domain/money.dart';
 import '../../domain/rate.dart';
 
@@ -52,10 +53,10 @@ class DayRateTile extends ConsumerWidget {
     final converted = rate == null || amount == null
         ? null
         : rate.rate.convert(amount, home);
-    return ListTile(
+    return NavRow(
       key: const Key('dayRate'),
-      title: Text(context.tr(titleKey)),
-      subtitle: Column(
+      title: context.tr(titleKey),
+      subtitleWidget: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
@@ -76,7 +77,6 @@ class DayRateTile extends ConsumerWidget {
             ),
         ],
       ),
-      trailing: const Icon(Icons.chevron_right),
       onTap: onTap,
     );
   }

@@ -19,6 +19,7 @@ class PillButton extends StatelessWidget {
     this.onPressed,
     this.kind = PillKind.primary,
     this.icon,
+    this.compact = false,
   });
 
   final String label;
@@ -28,24 +29,33 @@ class PillButton extends StatelessWidget {
   final PillKind kind;
   final IconData? icon;
 
+  /// A 40-high pill that is only as wide as its label (96 at least), for a
+  /// row's own action; the full-width one is a screen's main action.
+  final bool compact;
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final text = Text(label);
     final leading = icon == null ? null : Icon(icon);
+    final sized = compact
+        ? FilledButton.styleFrom(minimumSize: const Size(96, 40))
+        : null;
     switch (kind) {
       case PillKind.primary:
         return leading == null
-            ? FilledButton(onPressed: onPressed, child: text)
+            ? FilledButton(style: sized, onPressed: onPressed, child: text)
             : FilledButton.icon(
+                style: sized,
                 onPressed: onPressed,
                 icon: leading,
                 label: text,
               );
       case PillKind.outlined:
         return leading == null
-            ? OutlinedButton(onPressed: onPressed, child: text)
+            ? OutlinedButton(style: sized, onPressed: onPressed, child: text)
             : OutlinedButton.icon(
+                style: sized,
                 onPressed: onPressed,
                 icon: leading,
                 label: text,
@@ -54,6 +64,7 @@ class PillButton extends StatelessWidget {
         final style = FilledButton.styleFrom(
           backgroundColor: scheme.errorContainer,
           foregroundColor: scheme.onErrorContainer,
+          minimumSize: compact ? const Size(96, 40) : null,
         );
         return leading == null
             ? FilledButton(style: style, onPressed: onPressed, child: text)

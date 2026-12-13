@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/save_or_show_error.dart';
+import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/providers.dart';
 import '../../domain/entry_item.dart';
@@ -256,11 +257,11 @@ class _ActionsState extends ConsumerState<_Actions> {
               ),
               // A compact pill: the theme's full-width one is for a screen's
               // single main action.
-              FilledButton.tonal(
+              PillButton(
                 key: const Key('confirmPending'),
-                style: FilledButton.styleFrom(minimumSize: const Size(96, 40)),
+                label: context.tr('confirm'),
+                compact: true,
                 onPressed: _confirm,
-                child: Text(context.tr('confirm')),
               ),
             ],
           ),

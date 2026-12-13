@@ -284,12 +284,11 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
                         InsetGroupedRows(
                           children: [
                             for (final d in cards)
-                              ListTile(
-                                title: Text(d.name),
-                                subtitle: Text(
-                                  '$ltrIsolateStart•••• ${ref.digits(d.last4)}'
-                                  '$ltrIsolateEnd',
-                                ),
+                              NavRow(
+                                title: d.name,
+                                subtitle:
+                                    '$ltrIsolateStart•••• ${ref.digits(d.last4)}'
+                                    '$ltrIsolateEnd',
                                 onTap: () => _editCard(d),
                               ),
                           ],

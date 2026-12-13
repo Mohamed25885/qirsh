@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/digits.dart';
 import '../../core/widgets/money_text.dart';
 import '../../core/widgets/pill_button.dart';
+import '../../core/widgets/rows.dart';
 import '../../core/widgets/widgets.dart';
 import '../../core/format_money.dart';
 import '../../data/accounts_repository.dart';
@@ -87,15 +88,12 @@ class _AccountTile extends ConsumerWidget {
     final isCredit = account.type == AccountType.creditCard;
     final isWallet = account.type == AccountType.cashWallet;
     final warn = account.type.warnsBelowZero(item.balance);
-    return ListTile(
-      leading: Icon(accountIcon(account.type)),
-      title: Text(
-        accountName(context, account),
-        style: theme.textTheme.bodyLarge!.copyWith(fontWeight: FontWeight.w600),
-      ),
+    return NavRow(
+      icon: accountIcon(account.type),
+      title: accountName(context, account),
       // The balance sits under the name, not beside it, so a long amount never
       // squeezes the name on a small phone.
-      subtitle: Column(
+      subtitleWidget: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           MoneyText(
@@ -145,7 +143,7 @@ class _AccountTile extends ConsumerWidget {
             ),
         ],
       ),
-      trailing: isWallet ? null : const Icon(Icons.chevron_right),
+      chevron: !isWallet,
       onTap: isWallet
           ? null
           : () => Navigator.of(context).push(

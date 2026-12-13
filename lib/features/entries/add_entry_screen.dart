@@ -390,19 +390,18 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
     final received = to == null
         ? null
         : Money.tryParse(_received.text, to.currency);
-    return ListTile(
+    return NavRow(
       key: const Key('impliedRate'),
-      title: Text(context.tr('impliedRate')),
+      title: context.tr('impliedRate'),
       subtitle: sent == null || received == null
           ? null
-          : Text(
-              rateLine(
-                sent.currency,
-                Rate.implied(sent, received),
-                received.currency,
-                digits: ref.digits,
-              ),
+          : rateLine(
+              sent.currency,
+              Rate.implied(sent, received),
+              received.currency,
+              digits: ref.digits,
             ),
+      chevron: false,
     );
   }
 
@@ -710,9 +709,9 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
                               onChanged: (c) => setState(() => _coverage = c),
                             ),
                           if (_kind == _Kind.refund)
-                            ListTile(
-                              title: Text(context.tr('refundOf')),
-                              subtitle: linked == null
+                            NavRow(
+                              title: context.tr('refundOf'),
+                              subtitleWidget: linked == null
                                   ? Text(context.tr('noLinkedExpense'))
                                   : Wrap(
                                       spacing: 8,
@@ -726,7 +725,6 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
                                         MoneyText(linked.amount),
                                       ],
                                     ),
-                              trailing: const Icon(Icons.chevron_right),
                               onTap: () => _pickExpense(currency),
                             ),
                           if (needsRate)

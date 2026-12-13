@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/format_money.dart';
+import '../../core/widgets/pill_button.dart';
 import '../../domain/money.dart';
 
 /// Asks for the real amount of an estimated Pending Entry, filled with the
@@ -53,14 +54,15 @@ class _RealAmountDialogState extends State<_RealAmountDialog> {
         onPressed: () => Navigator.of(context).pop(),
         child: Text(context.tr('cancel')),
       ),
-      FilledButton(
+      PillButton(
         key: const Key('realAmountOk'),
+        label: context.tr('confirm'),
+        compact: true,
         onPressed: () {
           if (!_form.currentState!.validate()) return;
           Navigator.of(context)
               .pop(Money.tryParse(_text.text, widget.estimate.currency));
         },
-        child: Text(context.tr('confirm')),
       ),
     ],
   );

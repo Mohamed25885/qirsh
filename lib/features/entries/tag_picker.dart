@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/widgets/pill_button.dart';
+import '../../core/widgets/rows.dart';
 import '../../data/database.dart';
 import '../../data/providers.dart';
 import 'category_display.dart';
@@ -45,9 +46,10 @@ class _TagPickerState extends ConsumerState<TagPicker> {
                 () => on! ? _picked.add(t.id) : _picked.remove(t.id),
               ),
             ),
-          ListTile(
-            leading: const Icon(Icons.add),
-            title: Text(context.tr('newTag')),
+          NavRow(
+            icon: Icons.add,
+            title: context.tr('newTag'),
+            chevron: false,
             onTap: _add,
           ),
           Padding(
