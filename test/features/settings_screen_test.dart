@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:qirsh/core/device_preferences.dart';
 import 'package:qirsh/core/digits.dart';
 import 'package:qirsh/core/widgets/rows.dart';
+import 'package:qirsh/core/widgets/segmented_control.dart';
 import 'package:qirsh/data/database.dart';
 import 'package:qirsh/data/providers.dart';
 import 'package:qirsh/features/manage/manage_categories_screen.dart';
@@ -215,6 +216,41 @@ void main() {
     );
     expect(c.read(themeModeProvider).value, ThemeMode.light);
   });
+
+  /// Settings at [size] with the real fonts.
+  Future<void> startAt(WidgetTester tester, Size size) async {
+    await start(tester);
+    await tester.runAsync(loadRealFonts);
+    tester.view.physicalSize = size;
+    await settle(tester);
+  }
+
+  for (final (label, row, size, sameLine) in [
+    ('Digits', 'settingsDigits', const Size(390, 844), true),
+    ('Theme', 'settingsTheme', const Size(390, 844), true),
+    ('Digits', 'settingsDigits', const Size(320, 568), true),
+    ('Theme', 'settingsTheme', const Size(320, 568), false),
+  ]) {
+    testWidgets('$label is ${sameLine ? 'on one line' : 'stacked'} at '
+        '${size.width.toInt()} wide', (tester) async {
+      await startAt(tester, size);
+      await tester.scrollUntilVisible(find.byKey(Key(row)), 150);
+      final title = tester.getRect(
+        find.descendant(of: find.byKey(Key(row)), matching: find.text(label)),
+      );
+      final control = tester.getRect(
+        find.descendant(
+          of: find.byKey(Key(row)),
+          matching: find.byWidgetPredicate((w) => w is SegmentedControl),
+        ),
+      );
+      expect(
+        title.center.dy > control.top && title.center.dy < control.bottom,
+        sameLine,
+      );
+      if (!sameLine) expect(control.top, greaterThanOrEqualTo(title.bottom));
+    });
+  }
 
   testWidgets('digits and language are Device preferences', (tester) async {
     await start(tester);

@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
@@ -108,4 +110,18 @@ void expectRtl(WidgetTester tester, Type screen) {
     Directionality.of(tester.element(find.byType(screen))),
     TextDirection.rtl,
   );
+}
+
+/// Real fonts instead of the test font (as wide as it is tall, so it wraps
+/// everything): every family the app bundles. Run it in `tester.runAsync`.
+Future<void> loadRealFonts() async {
+  final manifest =
+      jsonDecode(await rootBundle.loadString('FontManifest.json')) as List;
+  for (final family in manifest.cast<Map<String, dynamic>>()) {
+    final loader = FontLoader(family['family'] as String);
+    for (final font in (family['fonts'] as List).cast<Map>()) {
+      loader.addFont(rootBundle.load(font['asset'] as String));
+    }
+    await loader.load();
+  }
 }

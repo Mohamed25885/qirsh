@@ -19,6 +19,12 @@ import '../manage/manage_tags_screen.dart';
 import '../recurring/recurring_rules_screen.dart';
 import '../reminders/reminder_permission.dart';
 
+const _themeOptions = [
+  (ThemeMode.system, 'themeSystem'),
+  (ThemeMode.dark, 'themeDark'),
+  (ThemeMode.light, 'themeLight'),
+];
+
 /// Settings: Money settings (synced, ADR 0011), Manage, This phone (Device
 /// preferences), Security and backup (not built yet) and About.
 class SettingsScreen extends ConsumerWidget {
@@ -236,8 +242,10 @@ class SettingsScreen extends ConsumerWidget {
                 onTap: () => _pickLanguage(context),
               ),
               _ChoiceRow(
+                key: const Key('settingsDigits'),
                 icon: Icons.pin_outlined,
                 title: context.tr('digits'),
+                labels: const ['123', '١٢٣'],
                 child: SegmentedControl<bool>(
                   options: const [
                     SegmentedOption(false, '123'),
@@ -249,16 +257,14 @@ class SettingsScreen extends ConsumerWidget {
                 ),
               ),
               _ChoiceRow(
+                key: const Key('settingsTheme'),
                 icon: Icons.brightness_6_outlined,
                 title: context.tr('theme'),
+                labels: [for (final (_, key) in _themeOptions) context.tr(key)],
                 child: SegmentedControl<ThemeMode>(
                   options: [
-                    SegmentedOption(
-                      ThemeMode.system,
-                      context.tr('themeSystem'),
-                    ),
-                    SegmentedOption(ThemeMode.dark, context.tr('themeDark')),
-                    SegmentedOption(ThemeMode.light, context.tr('themeLight')),
+                    for (final (mode, key) in _themeOptions)
+                      SegmentedOption(mode, context.tr(key)),
                   ],
                   selected: theme,
                   onChanged: (m) => ref.read(themeModeProvider.notifier).set(m),
@@ -331,37 +337,76 @@ class SettingsScreen extends ConsumerWidget {
   }
 }
 
-/// A row with a title and a segmented choice. The title takes what it needs
-/// and the control the rest, so three segments still fit a small phone.
+/// A row with a title and a segmented choice, on one line as the canvas
+/// draws it. Only when the title and the control don't both fit (a small
+/// phone, large text) does the control drop to a line under the title.
 class _ChoiceRow extends StatelessWidget {
   const _ChoiceRow({
+    super.key,
     required this.icon,
     required this.title,
+    required this.labels,
     required this.child,
   });
 
   final IconData icon;
   final String title;
+
+  /// The segments' labels, to know how wide the control needs to be.
+  final List<String> labels;
   final Widget child;
+
+  double _width(BuildContext context, String text, TextStyle style) =>
+      (TextPainter(
+        text: TextSpan(text: text, style: style),
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+      )..layout()).width;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final segment = theme.textTheme.labelLarge!.copyWith(
+      fontSize: 14,
+      fontWeight: FontWeight.w600,
+    );
+    // The segments share the widest label's width: 8 padding in the tray and
+    // 16 inside each segment (SegmentedControl).
+    final control =
+        8 +
+        labels.length *
+            (16 +
+                labels
+                    .map((l) => _width(context, l, segment))
+                    .reduce((a, b) => a > b ? a : b));
+    final heading = Row(
+      children: [
+        Icon(icon, size: 22, color: theme.colorScheme.onSurfaceVariant),
+        const SizedBox(width: 12),
+        Expanded(child: Text(title, style: theme.textTheme.bodyLarge)),
+      ],
+    );
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final titleWidth = _width(context, title, theme.textTheme.bodyLarge!);
+          // Icon and gaps: 22 + 12 before the title, 12 before the control.
+          final inline = box.maxWidth >= 22 + 12 + titleWidth + 12 + control;
+          if (!inline) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [heading, const SizedBox(height: 8), child],
+            );
+          }
+          return Row(
             children: [
-              Icon(icon, size: 22, color: theme.colorScheme.onSurfaceVariant),
+              Expanded(child: heading),
               const SizedBox(width: 12),
-              Expanded(child: Text(title, style: theme.textTheme.bodyLarge)),
+              SizedBox(width: control, child: child),
             ],
-          ),
-          const SizedBox(height: 8),
-          child,
-        ],
+          );
+        },
       ),
     );
   }
