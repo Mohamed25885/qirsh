@@ -2169,6 +2169,37 @@ class $EntriesTable extends Entries with TableInfo<$EntriesTable, Entry> {
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _coverageStartMeta = const VerificationMeta(
+    'coverageStart',
+  );
+  @override
+  late final GeneratedColumn<String> coverageStart = GeneratedColumn<String>(
+    'coverage_start',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _coverageEndMeta = const VerificationMeta(
+    'coverageEnd',
+  );
+  @override
+  late final GeneratedColumn<String> coverageEnd = GeneratedColumn<String>(
+    'coverage_end',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<CoverageUnit?, String>
+  coverageUnit = GeneratedColumn<String>(
+    'coverage_unit',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  ).withConverter<CoverageUnit?>($EntriesTable.$convertercoverageUnitn);
   static const VerificationMeta _dayRateMeta = const VerificationMeta(
     'dayRate',
   );
@@ -2209,6 +2240,9 @@ class $EntriesTable extends Entries with TableInfo<$EntriesTable, Entry> {
     categoryId,
     refundOfEntryId,
     paidDate,
+    coverageStart,
+    coverageEnd,
+    coverageUnit,
     dayRate,
     dayRateTo,
     dayRateKind,
@@ -2267,6 +2301,24 @@ class $EntriesTable extends Entries with TableInfo<$EntriesTable, Entry> {
     } else if (isInserting) {
       context.missing(_paidDateMeta);
     }
+    if (data.containsKey('coverage_start')) {
+      context.handle(
+        _coverageStartMeta,
+        coverageStart.isAcceptableOrUnknown(
+          data['coverage_start']!,
+          _coverageStartMeta,
+        ),
+      );
+    }
+    if (data.containsKey('coverage_end')) {
+      context.handle(
+        _coverageEndMeta,
+        coverageEnd.isAcceptableOrUnknown(
+          data['coverage_end']!,
+          _coverageEndMeta,
+        ),
+      );
+    }
     if (data.containsKey('day_rate')) {
       context.handle(
         _dayRateMeta,
@@ -2318,6 +2370,20 @@ class $EntriesTable extends Entries with TableInfo<$EntriesTable, Entry> {
         DriftSqlType.string,
         data['${effectivePrefix}paid_date'],
       )!,
+      coverageStart: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}coverage_start'],
+      ),
+      coverageEnd: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}coverage_end'],
+      ),
+      coverageUnit: $EntriesTable.$convertercoverageUnitn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}coverage_unit'],
+        ),
+      ),
       dayRate: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}day_rate'],
@@ -2342,6 +2408,14 @@ class $EntriesTable extends Entries with TableInfo<$EntriesTable, Entry> {
 
   static JsonTypeConverter2<EntryType, String, String> $convertertype =
       const EnumNameConverter<EntryType>(EntryType.values);
+  static JsonTypeConverter2<CoverageUnit, String, String>
+  $convertercoverageUnit = const EnumNameConverter<CoverageUnit>(
+    CoverageUnit.values,
+  );
+  static JsonTypeConverter2<CoverageUnit?, String?, String?>
+  $convertercoverageUnitn = JsonTypeConverter2.asNullable(
+    $convertercoverageUnit,
+  );
   static JsonTypeConverter2<RateKind, String, String> $converterdayRateKind =
       const EnumNameConverter<RateKind>(RateKind.values);
   static JsonTypeConverter2<RateKind?, String?, String?>
@@ -2362,6 +2436,12 @@ class Entry extends DataClass implements Insertable<Entry> {
   /// Account.
   final String paidDate;
 
+  /// An Expense's Coverage (ADR 0020): its first and last date as
+  /// `yyyy-mm-dd`, and how they are counted. All three are null, or all set.
+  final String? coverageStart;
+  final String? coverageEnd;
+  final CoverageUnit? coverageUnit;
+
   /// The Day's Rate (ADR 0004, ADR 0017): an exact decimal that converts this
   /// Entry's currency into [dayRateTo], the Default Currency when it was
   /// saved. Null for an Entry in the Default Currency. Never recomputed, so a
@@ -2377,6 +2457,9 @@ class Entry extends DataClass implements Insertable<Entry> {
     this.categoryId,
     this.refundOfEntryId,
     required this.paidDate,
+    this.coverageStart,
+    this.coverageEnd,
+    this.coverageUnit,
     this.dayRate,
     this.dayRateTo,
     this.dayRateKind,
@@ -2397,6 +2480,17 @@ class Entry extends DataClass implements Insertable<Entry> {
       map['refund_of_entry_id'] = Variable<String>(refundOfEntryId);
     }
     map['paid_date'] = Variable<String>(paidDate);
+    if (!nullToAbsent || coverageStart != null) {
+      map['coverage_start'] = Variable<String>(coverageStart);
+    }
+    if (!nullToAbsent || coverageEnd != null) {
+      map['coverage_end'] = Variable<String>(coverageEnd);
+    }
+    if (!nullToAbsent || coverageUnit != null) {
+      map['coverage_unit'] = Variable<String>(
+        $EntriesTable.$convertercoverageUnitn.toSql(coverageUnit),
+      );
+    }
     if (!nullToAbsent || dayRate != null) {
       map['day_rate'] = Variable<String>(dayRate);
     }
@@ -2424,6 +2518,15 @@ class Entry extends DataClass implements Insertable<Entry> {
           ? const Value.absent()
           : Value(refundOfEntryId),
       paidDate: Value(paidDate),
+      coverageStart: coverageStart == null && nullToAbsent
+          ? const Value.absent()
+          : Value(coverageStart),
+      coverageEnd: coverageEnd == null && nullToAbsent
+          ? const Value.absent()
+          : Value(coverageEnd),
+      coverageUnit: coverageUnit == null && nullToAbsent
+          ? const Value.absent()
+          : Value(coverageUnit),
       dayRate: dayRate == null && nullToAbsent
           ? const Value.absent()
           : Value(dayRate),
@@ -2451,6 +2554,11 @@ class Entry extends DataClass implements Insertable<Entry> {
       categoryId: serializer.fromJson<String?>(json['categoryId']),
       refundOfEntryId: serializer.fromJson<String?>(json['refundOfEntryId']),
       paidDate: serializer.fromJson<String>(json['paidDate']),
+      coverageStart: serializer.fromJson<String?>(json['coverageStart']),
+      coverageEnd: serializer.fromJson<String?>(json['coverageEnd']),
+      coverageUnit: $EntriesTable.$convertercoverageUnitn.fromJson(
+        serializer.fromJson<String?>(json['coverageUnit']),
+      ),
       dayRate: serializer.fromJson<String?>(json['dayRate']),
       dayRateTo: serializer.fromJson<String?>(json['dayRateTo']),
       dayRateKind: $EntriesTable.$converterdayRateKindn.fromJson(
@@ -2471,6 +2579,11 @@ class Entry extends DataClass implements Insertable<Entry> {
       'categoryId': serializer.toJson<String?>(categoryId),
       'refundOfEntryId': serializer.toJson<String?>(refundOfEntryId),
       'paidDate': serializer.toJson<String>(paidDate),
+      'coverageStart': serializer.toJson<String?>(coverageStart),
+      'coverageEnd': serializer.toJson<String?>(coverageEnd),
+      'coverageUnit': serializer.toJson<String?>(
+        $EntriesTable.$convertercoverageUnitn.toJson(coverageUnit),
+      ),
       'dayRate': serializer.toJson<String?>(dayRate),
       'dayRateTo': serializer.toJson<String?>(dayRateTo),
       'dayRateKind': serializer.toJson<String?>(
@@ -2487,6 +2600,9 @@ class Entry extends DataClass implements Insertable<Entry> {
     Value<String?> categoryId = const Value.absent(),
     Value<String?> refundOfEntryId = const Value.absent(),
     String? paidDate,
+    Value<String?> coverageStart = const Value.absent(),
+    Value<String?> coverageEnd = const Value.absent(),
+    Value<CoverageUnit?> coverageUnit = const Value.absent(),
     Value<String?> dayRate = const Value.absent(),
     Value<String?> dayRateTo = const Value.absent(),
     Value<RateKind?> dayRateKind = const Value.absent(),
@@ -2500,6 +2616,11 @@ class Entry extends DataClass implements Insertable<Entry> {
         ? refundOfEntryId.value
         : this.refundOfEntryId,
     paidDate: paidDate ?? this.paidDate,
+    coverageStart: coverageStart.present
+        ? coverageStart.value
+        : this.coverageStart,
+    coverageEnd: coverageEnd.present ? coverageEnd.value : this.coverageEnd,
+    coverageUnit: coverageUnit.present ? coverageUnit.value : this.coverageUnit,
     dayRate: dayRate.present ? dayRate.value : this.dayRate,
     dayRateTo: dayRateTo.present ? dayRateTo.value : this.dayRateTo,
     dayRateKind: dayRateKind.present ? dayRateKind.value : this.dayRateKind,
@@ -2517,6 +2638,15 @@ class Entry extends DataClass implements Insertable<Entry> {
           ? data.refundOfEntryId.value
           : this.refundOfEntryId,
       paidDate: data.paidDate.present ? data.paidDate.value : this.paidDate,
+      coverageStart: data.coverageStart.present
+          ? data.coverageStart.value
+          : this.coverageStart,
+      coverageEnd: data.coverageEnd.present
+          ? data.coverageEnd.value
+          : this.coverageEnd,
+      coverageUnit: data.coverageUnit.present
+          ? data.coverageUnit.value
+          : this.coverageUnit,
       dayRate: data.dayRate.present ? data.dayRate.value : this.dayRate,
       dayRateTo: data.dayRateTo.present ? data.dayRateTo.value : this.dayRateTo,
       dayRateKind: data.dayRateKind.present
@@ -2535,6 +2665,9 @@ class Entry extends DataClass implements Insertable<Entry> {
           ..write('categoryId: $categoryId, ')
           ..write('refundOfEntryId: $refundOfEntryId, ')
           ..write('paidDate: $paidDate, ')
+          ..write('coverageStart: $coverageStart, ')
+          ..write('coverageEnd: $coverageEnd, ')
+          ..write('coverageUnit: $coverageUnit, ')
           ..write('dayRate: $dayRate, ')
           ..write('dayRateTo: $dayRateTo, ')
           ..write('dayRateKind: $dayRateKind')
@@ -2551,6 +2684,9 @@ class Entry extends DataClass implements Insertable<Entry> {
     categoryId,
     refundOfEntryId,
     paidDate,
+    coverageStart,
+    coverageEnd,
+    coverageUnit,
     dayRate,
     dayRateTo,
     dayRateKind,
@@ -2566,6 +2702,9 @@ class Entry extends DataClass implements Insertable<Entry> {
           other.categoryId == this.categoryId &&
           other.refundOfEntryId == this.refundOfEntryId &&
           other.paidDate == this.paidDate &&
+          other.coverageStart == this.coverageStart &&
+          other.coverageEnd == this.coverageEnd &&
+          other.coverageUnit == this.coverageUnit &&
           other.dayRate == this.dayRate &&
           other.dayRateTo == this.dayRateTo &&
           other.dayRateKind == this.dayRateKind);
@@ -2579,6 +2718,9 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
   final Value<String?> categoryId;
   final Value<String?> refundOfEntryId;
   final Value<String> paidDate;
+  final Value<String?> coverageStart;
+  final Value<String?> coverageEnd;
+  final Value<CoverageUnit?> coverageUnit;
   final Value<String?> dayRate;
   final Value<String?> dayRateTo;
   final Value<RateKind?> dayRateKind;
@@ -2591,6 +2733,9 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
     this.categoryId = const Value.absent(),
     this.refundOfEntryId = const Value.absent(),
     this.paidDate = const Value.absent(),
+    this.coverageStart = const Value.absent(),
+    this.coverageEnd = const Value.absent(),
+    this.coverageUnit = const Value.absent(),
     this.dayRate = const Value.absent(),
     this.dayRateTo = const Value.absent(),
     this.dayRateKind = const Value.absent(),
@@ -2604,6 +2749,9 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
     this.categoryId = const Value.absent(),
     this.refundOfEntryId = const Value.absent(),
     required String paidDate,
+    this.coverageStart = const Value.absent(),
+    this.coverageEnd = const Value.absent(),
+    this.coverageUnit = const Value.absent(),
     this.dayRate = const Value.absent(),
     this.dayRateTo = const Value.absent(),
     this.dayRateKind = const Value.absent(),
@@ -2620,6 +2768,9 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
     Expression<String>? categoryId,
     Expression<String>? refundOfEntryId,
     Expression<String>? paidDate,
+    Expression<String>? coverageStart,
+    Expression<String>? coverageEnd,
+    Expression<String>? coverageUnit,
     Expression<String>? dayRate,
     Expression<String>? dayRateTo,
     Expression<String>? dayRateKind,
@@ -2633,6 +2784,9 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
       if (categoryId != null) 'category_id': categoryId,
       if (refundOfEntryId != null) 'refund_of_entry_id': refundOfEntryId,
       if (paidDate != null) 'paid_date': paidDate,
+      if (coverageStart != null) 'coverage_start': coverageStart,
+      if (coverageEnd != null) 'coverage_end': coverageEnd,
+      if (coverageUnit != null) 'coverage_unit': coverageUnit,
       if (dayRate != null) 'day_rate': dayRate,
       if (dayRateTo != null) 'day_rate_to': dayRateTo,
       if (dayRateKind != null) 'day_rate_kind': dayRateKind,
@@ -2648,6 +2802,9 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
     Value<String?>? categoryId,
     Value<String?>? refundOfEntryId,
     Value<String>? paidDate,
+    Value<String?>? coverageStart,
+    Value<String?>? coverageEnd,
+    Value<CoverageUnit?>? coverageUnit,
     Value<String?>? dayRate,
     Value<String?>? dayRateTo,
     Value<RateKind?>? dayRateKind,
@@ -2661,6 +2818,9 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
       categoryId: categoryId ?? this.categoryId,
       refundOfEntryId: refundOfEntryId ?? this.refundOfEntryId,
       paidDate: paidDate ?? this.paidDate,
+      coverageStart: coverageStart ?? this.coverageStart,
+      coverageEnd: coverageEnd ?? this.coverageEnd,
+      coverageUnit: coverageUnit ?? this.coverageUnit,
       dayRate: dayRate ?? this.dayRate,
       dayRateTo: dayRateTo ?? this.dayRateTo,
       dayRateKind: dayRateKind ?? this.dayRateKind,
@@ -2694,6 +2854,17 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
     if (paidDate.present) {
       map['paid_date'] = Variable<String>(paidDate.value);
     }
+    if (coverageStart.present) {
+      map['coverage_start'] = Variable<String>(coverageStart.value);
+    }
+    if (coverageEnd.present) {
+      map['coverage_end'] = Variable<String>(coverageEnd.value);
+    }
+    if (coverageUnit.present) {
+      map['coverage_unit'] = Variable<String>(
+        $EntriesTable.$convertercoverageUnitn.toSql(coverageUnit.value),
+      );
+    }
     if (dayRate.present) {
       map['day_rate'] = Variable<String>(dayRate.value);
     }
@@ -2721,6 +2892,9 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
           ..write('categoryId: $categoryId, ')
           ..write('refundOfEntryId: $refundOfEntryId, ')
           ..write('paidDate: $paidDate, ')
+          ..write('coverageStart: $coverageStart, ')
+          ..write('coverageEnd: $coverageEnd, ')
+          ..write('coverageUnit: $coverageUnit, ')
           ..write('dayRate: $dayRate, ')
           ..write('dayRateTo: $dayRateTo, ')
           ..write('dayRateKind: $dayRateKind, ')
@@ -5535,6 +5709,9 @@ typedef $$EntriesTableCreateCompanionBuilder = EntriesCompanion Function({
   Value<String?> categoryId,
   Value<String?> refundOfEntryId,
   required String paidDate,
+  Value<String?> coverageStart,
+  Value<String?> coverageEnd,
+  Value<CoverageUnit?> coverageUnit,
   Value<String?> dayRate,
   Value<String?> dayRateTo,
   Value<RateKind?> dayRateKind,
@@ -5548,6 +5725,9 @@ typedef $$EntriesTableUpdateCompanionBuilder = EntriesCompanion Function({
   Value<String?> categoryId,
   Value<String?> refundOfEntryId,
   Value<String> paidDate,
+  Value<String?> coverageStart,
+  Value<String?> coverageEnd,
+  Value<CoverageUnit?> coverageUnit,
   Value<String?> dayRate,
   Value<String?> dayRateTo,
   Value<RateKind?> dayRateKind,
@@ -5663,6 +5843,22 @@ class $$EntriesTableFilterComposer
   ColumnFilters<String> get paidDate => $composableBuilder(
     column: $table.paidDate,
     builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get coverageStart => $composableBuilder(
+    column: $table.coverageStart,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get coverageEnd => $composableBuilder(
+    column: $table.coverageEnd,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<CoverageUnit?, CoverageUnit, String>
+  get coverageUnit => $composableBuilder(
+    column: $table.coverageUnit,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
   );
 
   ColumnFilters<String> get dayRate => $composableBuilder(
@@ -5812,6 +6008,21 @@ class $$EntriesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get coverageStart => $composableBuilder(
+    column: $table.coverageStart,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get coverageEnd => $composableBuilder(
+    column: $table.coverageEnd,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get coverageUnit => $composableBuilder(
+    column: $table.coverageUnit,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get dayRate => $composableBuilder(
     column: $table.dayRate,
     builder: (column) => ColumnOrderings(column),
@@ -5897,6 +6108,22 @@ class $$EntriesTableAnnotationComposer
 
   GeneratedColumn<String> get paidDate =>
       $composableBuilder(column: $table.paidDate, builder: (column) => column);
+
+  GeneratedColumn<String> get coverageStart => $composableBuilder(
+    column: $table.coverageStart,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get coverageEnd => $composableBuilder(
+    column: $table.coverageEnd,
+    builder: (column) => column,
+  );
+
+  GeneratedColumnWithTypeConverter<CoverageUnit?, String> get coverageUnit =>
+      $composableBuilder(
+        column: $table.coverageUnit,
+        builder: (column) => column,
+      );
 
   GeneratedColumn<String> get dayRate =>
       $composableBuilder(column: $table.dayRate, builder: (column) => column);
@@ -6047,6 +6274,9 @@ class $$EntriesTableTableManager
                 Value<String?> categoryId = const Value.absent(),
                 Value<String?> refundOfEntryId = const Value.absent(),
                 Value<String> paidDate = const Value.absent(),
+                Value<String?> coverageStart = const Value.absent(),
+                Value<String?> coverageEnd = const Value.absent(),
+                Value<CoverageUnit?> coverageUnit = const Value.absent(),
                 Value<String?> dayRate = const Value.absent(),
                 Value<String?> dayRateTo = const Value.absent(),
                 Value<RateKind?> dayRateKind = const Value.absent(),
@@ -6059,6 +6289,9 @@ class $$EntriesTableTableManager
                 categoryId: categoryId,
                 refundOfEntryId: refundOfEntryId,
                 paidDate: paidDate,
+                coverageStart: coverageStart,
+                coverageEnd: coverageEnd,
+                coverageUnit: coverageUnit,
                 dayRate: dayRate,
                 dayRateTo: dayRateTo,
                 dayRateKind: dayRateKind,
@@ -6073,6 +6306,9 @@ class $$EntriesTableTableManager
                 Value<String?> categoryId = const Value.absent(),
                 Value<String?> refundOfEntryId = const Value.absent(),
                 required String paidDate,
+                Value<String?> coverageStart = const Value.absent(),
+                Value<String?> coverageEnd = const Value.absent(),
+                Value<CoverageUnit?> coverageUnit = const Value.absent(),
                 Value<String?> dayRate = const Value.absent(),
                 Value<String?> dayRateTo = const Value.absent(),
                 Value<RateKind?> dayRateKind = const Value.absent(),
@@ -6085,6 +6321,9 @@ class $$EntriesTableTableManager
                 categoryId: categoryId,
                 refundOfEntryId: refundOfEntryId,
                 paidDate: paidDate,
+                coverageStart: coverageStart,
+                coverageEnd: coverageEnd,
+                coverageUnit: coverageUnit,
                 dayRate: dayRate,
                 dayRateTo: dayRateTo,
                 dayRateKind: dayRateKind,

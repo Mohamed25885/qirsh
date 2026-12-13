@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
 import '../domain/account.dart';
+import '../domain/coverage.dart';
 import '../domain/entry.dart';
 import '../domain/rate.dart';
 
@@ -116,6 +117,12 @@ class Entries extends Table with SyncRecord {
   /// A [CalendarDay] as `yyyy-mm-dd`: the day money left or entered the
   /// Account.
   TextColumn get paidDate => text()();
+
+  /// An Expense's Coverage (ADR 0020): its first and last date as
+  /// `yyyy-mm-dd`, and how they are counted. All three are null, or all set.
+  TextColumn get coverageStart => text().nullable()();
+  TextColumn get coverageEnd => text().nullable()();
+  TextColumn get coverageUnit => textEnum<CoverageUnit>().nullable()();
 
   /// The Day's Rate (ADR 0004, ADR 0017): an exact decimal that converts this
   /// Entry's currency into [dayRateTo], the Default Currency when it was

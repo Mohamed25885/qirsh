@@ -1,4 +1,5 @@
 import 'calendar_day.dart';
+import 'coverage.dart';
 import 'entry.dart';
 import 'ledger.dart';
 import 'money.dart';
@@ -16,6 +17,7 @@ final class EntryItem {
     this.refundOfEntryId,
     this.tagIds = const {},
     this.dayRate,
+    this.coverage,
   });
 
   final String id;
@@ -28,6 +30,13 @@ final class EntryItem {
   final String? refundOfEntryId;
   final Set<String> tagIds;
   final DayRate? dayRate;
+
+  /// The days an Expense is for, if more than its Paid Date.
+  final Coverage? coverage;
+
+  /// [amount] spread over the Coverage, or null with none (ADR 0020).
+  List<({CalendarDay day, Money share})>? get spread =>
+      coverage?.spread(amount);
 
   /// Income and a Refund raise a balance; the list shows them with a plus.
   bool get raisesBalance =>

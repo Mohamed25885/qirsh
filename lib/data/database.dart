@@ -5,6 +5,7 @@ import 'package:drift/native.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 import '../domain/account.dart';
+import '../domain/coverage.dart';
 import '../domain/entry.dart';
 import '../domain/hlc.dart';
 import '../domain/rate.dart';
@@ -55,7 +56,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -88,6 +89,12 @@ class AppDatabase extends _$AppDatabase {
       }
       // v6 (ADR 0019): a purged Entry leaves a bare Delete Marker.
       if (from < 6) await m.createTable(deleteMarkers);
+      // v7 (ADR 0020): an Expense's Coverage.
+      if (from < 7) {
+        await m.addColumn(entries, entries.coverageStart);
+        await m.addColumn(entries, entries.coverageEnd);
+        await m.addColumn(entries, entries.coverageUnit);
+      }
     },
     onCreate: (m) async {
       await m.createAll();

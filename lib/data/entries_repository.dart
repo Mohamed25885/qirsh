@@ -4,6 +4,7 @@ import 'package:uuid/uuid.dart';
 
 import '../domain/account.dart';
 import '../domain/calendar_day.dart';
+import '../domain/coverage.dart';
 import '../domain/entry.dart';
 import '../domain/entry_item.dart';
 import '../domain/hlc.dart';
@@ -51,6 +52,7 @@ class EntriesRepository {
     required CalendarDay paidDate,
     DayRate? dayRate,
     Set<String> tagIds = const {},
+    Coverage? coverage,
   }) => _record(
     EntryType.expense,
     expenseLegs(from: accountId, amount: amount),
@@ -58,6 +60,7 @@ class EntriesRepository {
     categoryId: categoryId,
     dayRate: dayRate,
     tagIds: tagIds,
+    coverage: coverage,
   );
 
   /// Records Income of [amount] into [accountId].
@@ -244,6 +247,7 @@ class EntriesRepository {
     String? refundOfEntryId,
     DayRate? dayRate,
     Set<String> tagIds = const {},
+    Coverage? coverage,
   }) async {
     final draft = await _draft(
       type,
@@ -253,6 +257,7 @@ class EntriesRepository {
       refundOfEntryId: refundOfEntryId,
       dayRate: dayRate,
       tagIds: tagIds,
+      coverage: coverage,
     );
     await _db.transaction(() => _insert(draft));
     return draft.id;
@@ -272,6 +277,7 @@ class EntriesRepository {
     String? refundOfEntryId,
     DayRate? dayRate,
     Set<String> tagIds = const {},
+    Coverage? coverage,
   }) async {
     for (final leg in legs) {
       final account = await _liveOrNewWallet(leg);
@@ -312,6 +318,7 @@ class EntriesRepository {
       refundOfEntryId,
       rate,
       tagIds,
+      coverage,
     );
   }
 
@@ -327,6 +334,9 @@ class EntriesRepository {
             categoryId: Value(d.categoryId),
             refundOfEntryId: Value(d.refundOfEntryId),
             paidDate: d.paidDate.toString(),
+            coverageStart: Value(d.coverage?.start.toString()),
+            coverageEnd: Value(d.coverage?.end.toString()),
+            coverageUnit: Value(d.coverage?.unit),
             dayRate: Value(d.dayRate?.rate.toString()),
             dayRateTo: Value(d.dayRate?.to),
             dayRateKind: Value(d.dayRate?.kind),
@@ -458,7 +468,8 @@ class EntriesRepository {
   /// on an Exchange, [categoryId] on anything but an Expense or an unlinked
   /// Refund, [accountId] on anything but a one-Leg Expense, Income or Refund
   /// (and then only to an Account in the same currency), and [dayRate] on an
-  /// Entry that has none.
+  /// Entry that has none. [coverage] sets an Expense's Coverage and
+  /// [clearCoverage] removes it (ADR 0020); other types have none.
   Future<void> update(
     String id, {
     Money? amount,
@@ -467,6 +478,8 @@ class EntriesRepository {
     CalendarDay? paidDate,
     Set<String>? tagIds,
     DayRate? dayRate,
+    Coverage? coverage,
+    bool clearCoverage = false,
   }) => _db.transaction(() async {
     final entry = await (_db.select(
       _db.entries,
@@ -523,6 +536,9 @@ class EntriesRepository {
                 entry.refundOfEntryId == null))) {
       throw ArgumentError('This Entry has no Category of its own');
     }
+    if (coverage != null && entry.type != EntryType.expense) {
+      throw ArgumentError('Only an Expense has Coverage');
+    }
     if (dayRate != null &&
         (entry.dayRate == null || dayRate.to != entry.dayRateTo)) {
       throw ArgumentError.value(dayRate, 'dayRate', 'This Entry has no rate');
@@ -536,6 +552,21 @@ class EntriesRepository {
         paidDate: paidDate == null
             ? const Value.absent()
             : Value(paidDate.toString()),
+        coverageStart: coverage != null
+            ? Value(coverage.start.toString())
+            : clearCoverage
+            ? const Value(null)
+            : const Value.absent(),
+        coverageEnd: coverage != null
+            ? Value(coverage.end.toString())
+            : clearCoverage
+            ? const Value(null)
+            : const Value.absent(),
+        coverageUnit: coverage != null
+            ? Value(coverage.unit)
+            : clearCoverage
+            ? const Value(null)
+            : const Value.absent(),
         dayRate: dayRate == null
             ? const Value.absent()
             : Value(dayRate.rate.toString()),
@@ -624,9 +655,18 @@ class EntriesRepository {
               refundOfEntryId: e.refundOfEntryId,
               tagIds: tags[e.id] ?? const {},
               dayRate: _storedRate(e),
+              coverage: _storedCoverage(e),
             ),
         ];
       });
+
+  static Coverage? _storedCoverage(Entry e) {
+    final start = e.coverageStart, end = e.coverageEnd;
+    final unit = e.coverageUnit;
+    return start == null || end == null || unit == null
+        ? null
+        : Coverage(CalendarDay.parse(start), CalendarDay.parse(end), unit);
+  }
 
   static DayRate? _storedRate(Entry e) {
     final rate = Rate.tryParse(e.dayRate ?? '');
@@ -722,6 +762,7 @@ class _Draft {
     this.refundOfEntryId,
     this.dayRate,
     this.tagIds,
+    this.coverage,
   );
 
   final String id;
@@ -732,4 +773,5 @@ class _Draft {
   final String? refundOfEntryId;
   final DayRate? dayRate;
   final Set<String> tagIds;
+  final Coverage? coverage;
 }
