@@ -284,6 +284,7 @@ class SettingsScreen extends ConsumerWidget {
                 title: context.tr('appLock'),
                 value: context.tr('comingSoon'),
                 chevron: false,
+                enabled: false,
               ),
               NavRow(
                 key: const Key('settingsBackup'),
@@ -291,6 +292,7 @@ class SettingsScreen extends ConsumerWidget {
                 title: context.tr('backup'),
                 value: context.tr('comingSoon'),
                 chevron: false,
+                enabled: false,
               ),
             ],
           ),

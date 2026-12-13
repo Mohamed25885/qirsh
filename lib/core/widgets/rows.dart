@@ -13,6 +13,7 @@ class NavRow extends StatelessWidget {
     this.value,
     this.onTap,
     this.chevron = true,
+    this.enabled = true,
   });
 
   final String title;
@@ -27,45 +28,61 @@ class NavRow extends StatelessWidget {
   /// False for a row that does not lead to another screen (a date picker).
   final bool chevron;
 
+  /// False for a row that cannot be used yet (App Lock before it exists): it
+  /// is muted, ignores taps and is read out as disabled.
+  final bool enabled;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final muted = theme.textTheme.bodyMedium!.copyWith(
       color: theme.colorScheme.onSurfaceVariant,
     );
-    return InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        child: Row(
-          children: [
-            ..._leading(theme, icon),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(title, style: theme.textTheme.bodyLarge),
-                  if (subtitleWidget != null)
-                    DefaultTextStyle.merge(style: muted, child: subtitleWidget!)
-                  else if (subtitle != null)
-                    Text(subtitle!, style: muted),
-                ],
+    final titleStyle = enabled
+        ? theme.textTheme.bodyLarge
+        : theme.textTheme.bodyLarge!.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          );
+    return Semantics(
+      container: true,
+      enabled: enabled,
+      child: InkWell(
+        onTap: enabled ? onTap : null,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          child: Row(
+            children: [
+              ..._leading(theme, icon),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: titleStyle),
+                    if (subtitleWidget != null)
+                      DefaultTextStyle.merge(
+                        style: muted,
+                        child: subtitleWidget!,
+                      )
+                    else if (subtitle != null)
+                      Text(subtitle!, style: muted),
+                  ],
+                ),
               ),
-            ),
-            if (value != null) ...[
-              const SizedBox(width: 12),
-              Flexible(
-                child: Text(value!, textAlign: TextAlign.end, style: muted),
-              ),
+              if (value != null) ...[
+                const SizedBox(width: 12),
+                Flexible(
+                  child: Text(value!, textAlign: TextAlign.end, style: muted),
+                ),
+              ],
+              if (chevron) ...[
+                const SizedBox(width: 4),
+                Icon(
+                  Icons.chevron_right,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ],
             ],
-            if (chevron) ...[
-              const SizedBox(width: 4),
-              Icon(
-                Icons.chevron_right,
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ],
-          ],
+          ),
         ),
       ),
     );

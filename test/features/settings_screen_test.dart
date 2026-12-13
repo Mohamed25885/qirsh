@@ -1,3 +1,5 @@
+import 'dart:ui' show Tristate;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -248,6 +250,7 @@ void main() {
   testWidgets('App Lock and Backup are shown but disabled, "Coming soon"', (
     tester,
   ) async {
+    final handle = tester.ensureSemantics();
     await start(tester);
     for (final key in ['settingsAppLock', 'settingsBackup']) {
       final row = find.byKey(Key(key));
@@ -256,8 +259,23 @@ void main() {
         find.descendant(of: row, matching: find.text('Coming soon')),
         findsOneWidget,
       );
+      expect(tester.widget<NavRow>(row).enabled, isFalse);
       expect(tester.widget<NavRow>(row).onTap, isNull);
+      // Read out as disabled, and drawn muted.
+      expect(
+        tester.getSemantics(row).getSemanticsData().flagsCollection.isEnabled,
+        Tristate.isFalse,
+      );
+      final title = find.descendant(
+        of: row,
+        matching: find.text(key == 'settingsAppLock' ? 'App Lock' : 'Backup'),
+      );
+      expect(
+        tester.widget<Text>(title).style!.color,
+        Theme.of(tester.element(row)).colorScheme.onSurfaceVariant,
+      );
     }
+    handle.dispose();
   });
 
   testWidgets('About shows the version and opens the licence page', (
