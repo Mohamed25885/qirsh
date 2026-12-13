@@ -203,6 +203,11 @@ void main() {
     await tap(tester, find.byKey(const Key('settingsReminders')));
     expect(c.read(remindersEnabledProvider).value, isTrue);
     expect(scheduler.permissionAsks, 1);
+    // Off and on again: never asked a second time.
+    await tap(tester, find.byKey(const Key('settingsReminders')));
+    await tap(tester, find.byKey(const Key('settingsReminders')));
+    expect(c.read(remindersEnabledProvider).value, isTrue);
+    expect(scheduler.permissionAsks, 1);
   });
 
   testWidgets('App Lock and Backup are shown but disabled, "Coming soon"', (
