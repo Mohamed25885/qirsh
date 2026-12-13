@@ -205,7 +205,7 @@ class AccountsRepository {
         .customSelect(
           'SELECT COALESCE(SUM(amount), 0) AS legs FROM legs WHERE account_id = ? '
           'AND entry_id IN (SELECT id FROM entries '
-          "WHERE deleted = 0 AND status = 'confirmed')",
+          "WHERE deleted = 0 AND status = $confirmedStatusSql)",
           variables: [Variable.withString(id)],
         )
         .getSingle();
@@ -328,7 +328,7 @@ class AccountsRepository {
         'SELECT a.*, a.opening_balance + COALESCE(SUM(l.amount), 0) AS balance '
         'FROM accounts a LEFT JOIN legs l ON l.account_id = a.id '
         'AND l.entry_id IN (SELECT id FROM entries '
-        "WHERE deleted = 0 AND status = 'confirmed') "
+        "WHERE deleted = 0 AND status = $confirmedStatusSql) "
         'WHERE a.deleted = 0 GROUP BY a.id ORDER BY a.currency',
         readsFrom: {_db.accounts, _db.legs, _db.entries},
       )

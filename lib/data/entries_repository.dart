@@ -781,7 +781,7 @@ class EntriesRepository {
       .customSelect(
         'SELECT e.id, e.category_id, e.paid_date, SUM(l.amount) AS net '
         'FROM entries e JOIN legs l ON l.entry_id = e.id '
-        "WHERE e.deleted = 0 AND e.status = 'confirmed' "
+        "WHERE e.deleted = 0 AND e.status = $confirmedStatusSql "
         "AND e.type = 'expense' AND l.currency = ? "
         'GROUP BY e.id ORDER BY e.paid_date DESC, e.hlc DESC LIMIT 30',
         variables: [Variable.withString(currency)],
@@ -811,7 +811,7 @@ class EntriesRepository {
       .customSelect(
         'SELECT e.type, l.currency, SUM(l.amount) AS net, e.day_rate, '
         'e.day_rate_to FROM entries e JOIN legs l ON l.entry_id = e.id '
-        "WHERE e.deleted = 0 AND e.status = 'confirmed' AND e.paid_date >= ? "
+        "WHERE e.deleted = 0 AND e.status = $confirmedStatusSql AND e.paid_date >= ? "
         'AND e.paid_date < ? GROUP BY e.id, l.currency',
         variables: [
           Variable.withString(from.toString()),

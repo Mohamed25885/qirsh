@@ -6,6 +6,10 @@ import '../domain/coverage.dart';
 import '../domain/entry.dart';
 import '../domain/rate.dart';
 
+/// The stored text of [EntryStatus.confirmed], quoted for raw SQL: every query
+/// that adds money up filters on `status = $confirmedStatusSql` (ADR 0022).
+final confirmedStatusSql = "'${EntryStatus.confirmed.name}'";
+
 /// Columns every synced record carries (ADR 0003): a UUID, the HLC stamp of
 /// its last change, and a delete marker instead of removing the row.
 mixin SyncRecord on Table {
