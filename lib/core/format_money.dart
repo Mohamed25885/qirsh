@@ -61,3 +61,16 @@ String plainAmount(Money money) {
       ? digits
       : '${digits.substring(0, cut)}.${digits.substring(cut)}';
 }
+
+/// [text], an amount typed in a field, with its whole part grouped in
+/// thousands ("50000.00" reads "50,000.00"), for when it is not being
+/// edited. Anything that is not a plain amount comes back as it was.
+String groupedAmount(String text) {
+  final m = RegExp(r'^(\d+)(\.\d*)?$').firstMatch(text.trim());
+  if (m == null) return text;
+  final whole = m[1]!.replaceAllMapped(
+    RegExp(r'\B(?=(\d{3})+(?!\d))'),
+    (_) => ',',
+  );
+  return '$whole${m[2] ?? ''}';
+}

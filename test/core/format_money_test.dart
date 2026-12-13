@@ -53,4 +53,15 @@ void main() {
       '\u0661 USD = \u0665\u0664\u066B\u0662 EGP$ltrIsolateEnd',
     );
   });
+
+  test('an amount to edit can be grouped, and still parses', () {
+    expect(groupedAmount('50000.00'), '50,000.00');
+    expect(groupedAmount('1234567'), '1,234,567');
+    expect(groupedAmount('950.5'), '950.5');
+    expect(groupedAmount('abc'), 'abc');
+    expect(
+      Money.tryParse(groupedAmount('50000.00'), 'EGP'),
+      Money(5000000, 'EGP'),
+    );
+  });
 }

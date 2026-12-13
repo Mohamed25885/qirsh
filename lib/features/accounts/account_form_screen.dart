@@ -6,6 +6,7 @@ import '../../core/digits.dart';
 import '../../core/format_money.dart';
 import '../../core/save_or_show_error.dart';
 import '../../core/widgets/currency_sheet.dart';
+import '../../core/widgets/hero_amount_field.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/accounts_repository.dart';
 import '../../data/database.dart';
@@ -31,7 +32,9 @@ class AccountFormScreen extends ConsumerStatefulWidget {
 class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
   final _form = GlobalKey<FormState>();
   late final _name = TextEditingController(text: widget.account?.name);
-  late final _amount = TextEditingController(text: _initialAmount());
+  late final _amount = TextEditingController(
+    text: groupedAmount(_initialAmount() ?? ''),
+  );
   late final _statement = TextEditingController(
     text: widget.account?.statementDay?.toString(),
   );
@@ -217,21 +220,30 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
                     SectionCaption(
                       context.tr(_isCredit ? 'creditLimit' : 'openingBalance'),
                     ),
-                    TextFormField(
-                      controller: _amount,
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
-                      ),
-                      textDirection: TextDirection.ltr,
-                      decoration: InputDecoration(hintText: ref.digits('0')),
-                      validator: (t) {
-                        final empty = (t ?? '').trim().isEmpty;
-                        if (empty && !_isCredit) return null;
-                        return currency == null ||
-                                Money.tryParse(t ?? '', currency) == null
-                            ? context.tr('amountInvalid')
-                            : null;
+                    // Grouped (50,000.00) whenever it is not being edited.
+                    Focus(
+                      onFocusChange: (focused) {
+                        if (!focused) {
+                          _amount.text = groupedAmount(_amount.text);
+                        }
                       },
+                      child: TextFormField(
+                        controller: _amount,
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        textDirection: TextDirection.ltr,
+                        textAlign: numberAlign(context),
+                        decoration: InputDecoration(hintText: ref.digits('0')),
+                        validator: (t) {
+                          final empty = (t ?? '').trim().isEmpty;
+                          if (empty && !_isCredit) return null;
+                          return currency == null ||
+                                  Money.tryParse(t ?? '', currency) == null
+                              ? context.tr('amountInvalid')
+                              : null;
+                        },
+                      ),
                     ),
                     if (!_isCredit)
                       SwitchListTile(
@@ -246,6 +258,7 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
                         controller: _statement,
                         keyboardType: TextInputType.number,
                         textDirection: TextDirection.ltr,
+                        textAlign: numberAlign(context),
                         validator: _day,
                       ),
                       SectionCaption(context.tr('dueDay')),
@@ -253,6 +266,7 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
                         controller: _due,
                         keyboardType: TextInputType.number,
                         textDirection: TextDirection.ltr,
+                        textAlign: numberAlign(context),
                         validator: _day,
                       ),
                     ],
