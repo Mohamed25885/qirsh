@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:qirsh/core/digits.dart';
 import 'package:qirsh/core/format_money.dart';
 import 'package:qirsh/domain/money.dart';
+import 'package:qirsh/domain/rate.dart';
 
 void main() {
   final cases = <(Money, String, String)>[
@@ -36,5 +38,19 @@ void main() {
     }
     expect(plainAmount(Money(120000, 'USD')), '1200.00');
     expect(plainAmount(Money(150000000, 'VND')), '150000000');
+  });
+
+  test('a rate line reads 1 X = rate Y, as one left-to-right run', () {
+    final rate = Rate.tryParse('54.2')!;
+    expect(
+      rateLine('USD', rate, 'EGP'),
+      '$ltrIsolateStart'
+      '1 USD = 54.2 EGP$ltrIsolateEnd',
+    );
+    expect(
+      rateLine('USD', rate, 'EGP', digits: toArabicIndic),
+      '$ltrIsolateStart'
+      '\u0661 USD = \u0665\u0664\u066B\u0662 EGP$ltrIsolateEnd',
+    );
   });
 }

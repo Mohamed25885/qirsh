@@ -6,6 +6,7 @@ import '../../core/digits.dart';
 import '../../core/format_day.dart';
 import '../../core/format_money.dart';
 import '../../core/save_or_show_error.dart';
+import '../../core/widgets/hero_amount_field.dart';
 import '../../core/widgets/money_text.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/providers.dart';
@@ -169,7 +170,6 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
     final stored = _entry.dayRate;
     final rate = _typedRate ?? stored?.rate;
     final kind = _typedRate != null ? RateKind.manual : stored?.kind;
-    const noBorder = OutlineInputBorder(borderSide: BorderSide.none);
     return Scaffold(
       appBar: AppBar(
         title: Text(context.tr('editEntry')),
@@ -215,28 +215,10 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
                           ),
                           const SizedBox(width: 12),
                           Expanded(
-                            child: TextFormField(
+                            child: HeroAmountField(
                               key: const Key('amount'),
                               controller: _amount,
-                              keyboardType:
-                                  const TextInputType.numberWithOptions(
-                                    decimal: true,
-                                  ),
-                              textDirection: TextDirection.ltr,
-                              style: theme.textTheme.displaySmall!.copyWith(
-                                fontWeight: FontWeight.w300,
-                              ),
-                              decoration: const InputDecoration(
-                                border: noBorder,
-                                enabledBorder: noBorder,
-                                focusedBorder: noBorder,
-                                errorBorder: noBorder,
-                                focusedErrorBorder: noBorder,
-                              ),
-                              validator: (text) =>
-                                  Money.tryParse(text ?? '', currency) == null
-                                  ? context.tr('amountInvalid')
-                                  : null,
+                              currency: currency,
                             ),
                           ),
                         ],
@@ -285,9 +267,12 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  '$ltrIsolateStart${ref.digits('1')} $currency = '
-                                  '${ref.digits(rate.toString())} ${stored.to}'
-                                  '$ltrIsolateEnd',
+                                  rateLine(
+                                    currency,
+                                    rate,
+                                    stored.to,
+                                    digits: ref.digits,
+                                  ),
                                 ),
                                 if (kind == RateKind.stale)
                                   Text(context.tr('rateStale'), style: muted),

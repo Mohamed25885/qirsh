@@ -1,6 +1,7 @@
 import 'package:intl/intl.dart';
 
 import '../domain/money.dart';
+import '../domain/rate.dart';
 
 /// [money]'s pieces for display in [locale]: the sign, the code, the whole
 /// number and the fraction with its decimal mark (empty for currencies
@@ -31,6 +32,19 @@ import '../domain/money.dart';
 
 /// Starts and ends a left-to-right isolate inside text of either direction.
 const ltrIsolateStart = '\u2066', ltrIsolateEnd = '\u2069';
+
+/// `1 USD = 54.2 EGP`, left to right in every language. [digits] turns the
+/// numbers into the phone's digits (`ref.digits`).
+String rateLine(
+  String from,
+  Rate rate,
+  String to, {
+  String Function(String) digits = _same,
+}) =>
+    '$ltrIsolateStart${digits('1')} $from = '
+    '${digits(rate.toString())} $to$ltrIsolateEnd';
+
+String _same(String s) => s;
 
 /// [money] as plain digits with no grouping, such as `1200.00`: what an
 /// amount field is filled with, and what [Money.tryParse] reads back.

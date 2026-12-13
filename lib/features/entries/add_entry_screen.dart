@@ -7,6 +7,7 @@ import '../../core/format_day.dart';
 import '../../core/save_or_show_error.dart';
 import '../../core/format_money.dart';
 import '../../core/widgets/currency_sheet.dart';
+import '../../core/widgets/hero_amount_field.dart';
 import '../../core/widgets/money_text.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/accounts_repository.dart';
@@ -337,7 +338,7 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
                 ? context.tr('rateLoading')
                 : rate == null
                 ? context.tr('rateMissing')
-                : _rateLine(currency, rate.rate, home),
+                : rateLine(currency, rate.rate, home, digits: ref.digits),
           ),
           if (rate?.kind == RateKind.stale)
             Text(context.tr('rateStale'), style: muted),
@@ -366,19 +367,15 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
       subtitle: sent == null || received == null
           ? null
           : Text(
-              _rateLine(
+              rateLine(
                 sent.currency,
                 Rate.implied(sent, received),
                 received.currency,
+                digits: ref.digits,
               ),
             ),
     );
   }
-
-  /// `1 USD = 54.2 EGP`, left to right in every language, in the phone's digits.
-  String _rateLine(String from, Rate rate, String to) =>
-      '$ltrIsolateStart${ref.digits('1')} $from = '
-      '${ref.digits(rate.toString())} $to$ltrIsolateEnd';
 
   @override
   Widget build(BuildContext context) {
@@ -413,7 +410,6 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
     final amountMoney = Money.tryParse(_amount.text, currency);
     final showCategories =
         _kind == _Kind.expense || (_kind == _Kind.refund && _linked == null);
-    const noBorder = OutlineInputBorder(borderSide: BorderSide.none);
 
     Widget accountRow({
       required String? selectedId,
@@ -488,30 +484,13 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
                           ),
                         const SizedBox(width: 12),
                         Expanded(
-                          child: TextFormField(
+                          child: HeroAmountField(
+                            key: const Key('amount'),
                             controller: _amount,
+                            currency: currency,
                             autofocus: true,
-                            keyboardType: const TextInputType.numberWithOptions(
-                              decimal: true,
-                            ),
-                            textDirection: TextDirection.ltr,
+                            hintText: ref.digits('0'),
                             onChanged: (_) => setState(() {}),
-                            style: theme.textTheme.displaySmall!.copyWith(
-                              fontWeight: FontWeight.w300,
-                            ),
-                            decoration: InputDecoration(
-                              hintText: ref.digits('0'),
-                              hintStyle: muted,
-                              border: noBorder,
-                              enabledBorder: noBorder,
-                              focusedBorder: noBorder,
-                              errorBorder: noBorder,
-                              focusedErrorBorder: noBorder,
-                            ),
-                            validator: (text) =>
-                                Money.tryParse(text ?? '', currency) == null
-                                ? context.tr('amountInvalid')
-                                : null,
                           ),
                         ),
                       ],
