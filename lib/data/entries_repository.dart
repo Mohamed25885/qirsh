@@ -9,6 +9,7 @@ import '../domain/hlc.dart';
 import '../domain/ledger.dart';
 import '../domain/money.dart';
 import '../domain/rate.dart';
+import 'accounts_repository.dart';
 import 'database.dart';
 import 'rate_source.dart';
 import 'rates_repository.dart';
@@ -204,6 +205,16 @@ class EntriesRepository {
     return account;
   }
 
+  /// The Leg's Account, or the Cash Wallet it would create: a wallet exists
+  /// only once an Entry in its currency is saved ([_insert] creates it).
+  Future<Account> _liveOrNewWallet(LegDraft leg) async {
+    final currency = leg.amount.currency;
+    if (leg.accountId != AccountsRepository.cashWalletId(currency)) {
+      return _live(leg.accountId);
+    }
+    return AccountsRepository(_db, _hlc).pendingCashWallet(currency);
+  }
+
   Future<String> _record(
     EntryType type,
     List<LegDraft> legs,
@@ -239,7 +250,7 @@ class EntriesRepository {
     DayRate? dayRate,
   }) async {
     for (final leg in legs) {
-      final account = await _live(leg.accountId);
+      final account = await _liveOrNewWallet(leg);
       if (account.currency != leg.amount.currency) {
         throw ArgumentError.value(
           leg.amount,
@@ -297,6 +308,14 @@ class EntriesRepository {
           ),
         );
     for (final leg in d.legs) {
+      // Insert-or-ignore: a wallet made for the first Entry in a currency.
+      if (leg.accountId ==
+          AccountsRepository.cashWalletId(leg.amount.currency)) {
+        await AccountsRepository(
+          _db,
+          _hlc,
+        ).ensureCashWallet(leg.amount.currency);
+      }
       await _db
           .into(_db.legs)
           .insert(

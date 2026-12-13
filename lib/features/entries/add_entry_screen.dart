@@ -181,6 +181,12 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
                 (b.account.id != _account.id &&
                     b.account.currency == _account.currency))
         b.account,
+    // An Exchange's destination that is a new wallet, not yet saved.
+    if (_kind == _Kind.exchange &&
+        _toAccount != null &&
+        _toAccount!.currency != _account.currency &&
+        !accounts.any((b) => b.account.id == _toAccount!.id))
+      _toAccount!,
   ];
 
   /// An Exchange's destination: the chosen Account if it is in another
@@ -213,8 +219,9 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
 
   static String _rateKey(String currency, CalendarDay day) => '$currency@$day';
 
-  /// Picks any currency for the amount. Its Cash Wallet is created if this is
-  /// the first time the currency is used, and the Entry is paid from it.
+  /// Picks any currency for the amount. The Entry is paid from its Cash
+  /// Wallet, which is created on save if this is the first time the currency
+  /// is used.
   Future<void> _pickCurrency({required bool received}) async {
     final code = await showModalBottomSheet<String>(
       context: context,
@@ -222,11 +229,11 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
       builder: (_) => const CurrencySheet(),
     );
     if (code == null || !mounted) return;
-    late Account wallet;
-    final ok = await saveOrShowError(context, () async {
-      wallet = await ref.read(accountsRepositoryProvider).cashWallet(code);
-    });
-    if (!ok || !mounted) return;
+    // Nothing is written here: the wallet is created when the Entry is saved.
+    final wallet = await ref
+        .read(accountsRepositoryProvider)
+        .pendingCashWallet(code);
+    if (!mounted) return;
     setState(() {
       if (received) {
         if (code != _account.currency) _toAccount = wallet;
@@ -411,7 +418,11 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
       ),
     );
 
-    final all = [for (final b in accounts) b.account];
+    // A wallet picked for a new currency isn't in the list until it is saved.
+    final all = [
+      for (final b in accounts) b.account,
+      if (!accounts.any((b) => b.account.id == _account.id)) _account,
+    ];
     final linked = _linked;
     final linkedCategory = linked == null
         ? null

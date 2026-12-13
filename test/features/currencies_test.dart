@@ -177,6 +177,62 @@ void main() {
     },
   );
 
+  group('a Cash Wallet for a new currency', () {
+    Future<bool> exists(String id) async => (await latest(
+      c,
+      balancesProvider.future,
+    )).any((b) => b.account.id == id);
+
+    test('is not created by looking at it', () async {
+      final pending = await c
+          .read(accountsRepositoryProvider)
+          .pendingCashWallet('VND');
+      expect(pending.id, AccountsRepository.cashWalletId('VND'));
+      expect(await exists(pending.id), isFalse);
+    });
+
+    test('is created when an Entry in that currency is saved', () async {
+      final id = AccountsRepository.cashWalletId('VND');
+      expect(await exists(id), isFalse);
+      await repo().logExpense(
+        accountId: id,
+        amount: Money(5000, 'VND'),
+        categoryId: foodId,
+        paidDate: day,
+        dayRate: DayRate(Rate.tryParse('0.002')!, 'EGP', RateKind.manual),
+      );
+      expect(await exists(id), isTrue);
+      expect(await balanceOf(id), Money(-5000, 'VND'));
+    });
+
+    test('is not created when the save fails', () async {
+      final id = AccountsRepository.cashWalletId('VND');
+      source.offline = true;
+      await expectLater(
+        repo().logExpense(
+          accountId: id,
+          amount: Money(5000, 'VND'),
+          categoryId: foodId,
+          paidDate: day,
+        ),
+        throwsA(isA<RateUnavailableException>()),
+      );
+      expect(await exists(id), isFalse);
+    });
+
+    test('is not made up for another account id', () async {
+      await expectLater(
+        repo().logExpense(
+          accountId: 'nope',
+          amount: Money(5000, 'VND'),
+          categoryId: foodId,
+          paidDate: day,
+        ),
+        throwsArgumentError,
+      );
+    });
+  });
+
   group('an Entry whose rate targets another currency', () {
     Future<void> retarget() async {
       await repo().logExpense(

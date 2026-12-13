@@ -39,6 +39,27 @@ class AccountsRepository {
         mode: InsertMode.insertOrIgnore,
       );
 
+  /// The Cash Wallet for [currency] as it is, or as it will be once an Entry
+  /// is saved to it: nothing is written, so picking a currency and backing out
+  /// leaves no wallet behind. Entries create it in their own save transaction.
+  Future<Account> pendingCashWallet(String currency) async {
+    if (!Money.currencies.contains(currency)) {
+      throw ArgumentError.value(currency, 'currency');
+    }
+    final id = cashWalletId(currency);
+    return await (_db.select(
+          _db.accounts,
+        )..where((a) => a.id.equals(id))).getSingleOrNull() ??
+        Account(
+          id: id,
+          hlc: '',
+          deleted: false,
+          type: AccountType.cashWallet,
+          currency: currency,
+          openingBalance: 0,
+        );
+  }
+
   /// The Cash Wallet for [currency], created first if this is the first time
   /// the currency is used.
   Future<Account> cashWallet(String currency) async {

@@ -111,6 +111,24 @@ void main() {
     );
   });
 
+  testWidgets('picking a currency and backing out leaves no wallet', (
+    tester,
+  ) async {
+    await onboard(tester);
+    await pumpQirsh(tester, c, phoneStorage: {'locale': 'en'});
+    await openAdd(tester);
+    await pickCurrency(tester, const Key('currencyPill'), 'USD');
+    await tester.enterText(find.byType(TextFormField).first, '10');
+    await tester.pageBack();
+    await settle(tester);
+    expect(find.byType(AddEntryScreen), findsNothing);
+    final balances = (await tester.runAsync(
+      () => latest(c, balancesProvider.future),
+    ))!;
+    expect(balances.where((b) => b.account.currency == 'USD'), isEmpty);
+    expect(await entries(tester), isEmpty);
+  });
+
   testWidgets('typing a rate overrides the Day\'s Rate', (tester) async {
     await onboard(tester);
     await pumpQirsh(tester, c, phoneStorage: {'locale': 'en'});
