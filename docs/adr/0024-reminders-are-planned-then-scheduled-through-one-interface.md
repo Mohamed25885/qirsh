@@ -4,13 +4,13 @@ A **Reminder** is a local notification, shown by the phone with no server (ADR 0
 
 - **Recurring Rule:** for the next 3 Occurrences of each rule that has a reminder setting, N days before, at 9 in the morning (0 is the day itself).
 - **Credit Card Due Day:** for each Credit Card that **owes something** (a balance below zero, ADR 0015), 3 days before its next Due Day and on it. The Due Day is clamped to a short month (ADR 0023). A card that owes nothing has none.
-- **Pending Entries:** one at the next 9 in the morning while the Inbox isn't empty (ADR 0022). It says entries are waiting, not how many.
+- **Pending Entries:** a single one-shot at the next 9 in the morning while the Inbox isn't empty (ADR 0022); it does not repeat, so an Inbox left alone is reminded once until the plan is made again. It says entries are waiting, not how many.
 
 A moment already past is dropped, never fired late. The plan keeps the 40 soonest (iOS keeps only 64). Notification text carries **no amounts**, since it shows on a locked screen.
 
 ## Re-planned, not cancelled by hand
 
-`reminderSyncProvider`, watched by the app shell, plans again whenever a rule, a balance or the Pending count changes, and hands the plan to the **`ReminderScheduler`** interface, whose `replaceAll` makes that list exactly what is scheduled (cancel everything, schedule the list). Nothing ever cancels one Reminder by name. So **a Card Payment that clears what a card owes ("I paid") removes its Due Day Reminders**, a deleted rule loses its own, and a discarded Pending Entry ends the Inbox one, all by the plan no longer containing them. An unchanged plan isn't sent again, and sends never overlap. Every start plans afresh, which also repairs anything the phone lost.
+`reminderSyncProvider`, watched by the app shell, plans again whenever a rule, a balance or the Pending count changes, and hands the plan to the **`ReminderScheduler`** interface, whose `replaceAll` makes that list exactly what is scheduled (cancel everything, schedule the list). Nothing ever cancels one Reminder by name. So **a Card Payment that clears what a card owes ("I paid") removes its Due Day Reminders**, a deleted rule loses its own, and a discarded Pending Entry ends the Inbox one, all by the plan no longer containing them. An unchanged plan isn't sent again, and sends never overlap. Every start, and every return to the foreground, plans afresh, which also repairs anything the phone lost.
 
 ## The plugin
 
@@ -22,5 +22,5 @@ A moment already past is dropped, never fired late. The plan keeps the 40 soones
 
 ## Consequences
 
-- Planning runs when data changes or the app starts, not at midnight: an app left open for days keeps the plan it made, which is at most 3 Occurrences ahead.
+- Planning runs when data changes, at each start and each return to the foreground (app lifecycle resumed), not at midnight. A rule keeps at most 3 Occurrences planned ahead, re-planned on each start or resume, so an app left in the background for weeks may run out of them until it is opened.
 - `reminderPlanProvider` needs the Credit Card's name and Due Day from the Account record; the Statement Day has no Reminder.

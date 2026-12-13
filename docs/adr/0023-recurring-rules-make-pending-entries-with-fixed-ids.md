@@ -8,7 +8,7 @@ Occurrence *k* is the start day plus *k* × N units, worked out **from the start
 
 ## Pending, once
 
-Each occurrence that has come round becomes a **Pending** Expense or Income (ADR 0022), never a Confirmed one. It is made by `generateDue(today)`, which runs when the app starts and when a rule is added. The Entry's id is `stableId('recurring/<rule id>/<yyyy-mm-dd>')` (ADR 0009), so:
+Each occurrence that has come round becomes a **Pending** Expense or Income (ADR 0022), never a Confirmed one. It is made by `generateDue(today)`, which runs when the app starts, when it returns to the foreground, and when a rule is added. The Entry's id is `stableId('recurring/<rule id>/<yyyy-mm-dd>')` (ADR 0009), so:
 
 - running it twice, or after the app was closed for weeks, makes each occurrence once, and a missed one is made late with its own date;
 - two phones that both run it make the same Entry, and Merge sees one;
@@ -22,9 +22,9 @@ An **estimated** rule makes Pending Entries marked `estimated` (`entries.estimat
 
 ## Never on a Trip
 
-Recurring Entries are never tagged to a Trip. Nothing in the rule has a Trip, and when Trips arrive (#12) a generated Entry must not be given one.
+Recurring Entries are never tagged to a Trip. Nothing in the rule has a Trip, and when Trips arrive (#12) a generated Entry must not be given one. This needs a guard test once Trips exist (#12): generate for a rule while a Trip is active and assert the Entry has no Trip.
 
 ## Consequences
 
 - `entries.recurring_rule_id` says which rule made an Entry. It is not a foreign key: the Entry outlives its rule.
-- Generation runs on start, not in the background: a phone left on across midnight makes tomorrow's occurrence at the next start. Reminders (ADR 0024) don't depend on it.
+- Generation runs on start, on return to the foreground (app lifecycle resumed) and when a rule is added, not in the background: an app left open across midnight makes the new day's occurrence when the user next comes back to it. Reminders (ADR 0024) don't depend on it.

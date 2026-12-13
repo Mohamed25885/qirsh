@@ -18,7 +18,8 @@ class MainShell extends ConsumerStatefulWidget {
   ConsumerState<MainShell> createState() => _MainShellState();
 }
 
-class _MainShellState extends ConsumerState<MainShell> {
+class _MainShellState extends ConsumerState<MainShell>
+    with WidgetsBindingObserver {
   NavTab _tab = NavTab.home;
 
   @override
@@ -30,8 +31,15 @@ class _MainShellState extends ConsumerState<MainShell> {
       debugPrint('Purge failed: $e');
       return 0;
     });
-    // Occurrences that came round since the last start become Pending Entries
-    // (ADR 0023). Idempotent, so a failure or a repeat does no harm.
+    WidgetsBinding.instance.addObserver(this);
+    _generate();
+  }
+
+  /// Occurrences that came round become Pending Entries (ADR 0023): at start
+  /// and each time the app returns to the foreground, so a phone left on
+  /// across midnight makes today's. Idempotent, so a failure or a repeat does
+  /// no harm.
+  void _generate() {
     ref
         .read(recurringRepositoryProvider)
         .generateDue(CalendarDay.of(ref.read(clockProvider)()))
@@ -39,6 +47,20 @@ class _MainShellState extends ConsumerState<MainShell> {
           debugPrint('Recurring Rules failed: $e');
           return 0;
         });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) return;
+    _generate();
+    // Plan again from the new day (ADR 0024); an unchanged plan isn't resent.
+    ref.invalidate(reminderPlanProvider);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
   }
 
   @override

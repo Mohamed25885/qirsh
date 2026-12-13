@@ -24,10 +24,11 @@ Future<(ProviderContainer, FakeReminderScheduler)> start(
   bool arabic = false,
   double textScale = 1,
   bool notificationsAllowed = true,
+  FakeClock? clock,
   Future<void> Function(ProviderContainer c)? seed,
 }) async {
   final scheduler = FakeReminderScheduler()..allowed = notificationsAllowed;
-  final clock = FakeClock()..now = DateTime(2026, 12, 12, 8);
+  clock ??= FakeClock()..now = DateTime(2026, 12, 12, 8);
   final c = makeContainer(clock: clock, reminders: scheduler);
   await tester.runAsync(() async {
     await c
@@ -220,6 +221,31 @@ void main() {
       () => latest(c, recurringRulesProvider.future),
     );
     expect(rules!.single.remindDaysBefore, isNull);
+  });
+
+  testWidgets('coming back to the app after midnight makes the new day\'s '
+      'occurrence', (tester) async {
+    final clock = FakeClock()..now = DateTime(2026, 12, 24, 23, 50);
+    final (c, _) = await start(
+      tester,
+      clock: clock,
+      seed: (c) async {
+        await c.read(accountsRepositoryProvider).ensureCashWallet('EGP');
+        await seedRule(c);
+      },
+    );
+    expect(
+      await tester.runAsync(() => latest(c, pendingEntriesProvider.future)),
+      isEmpty,
+    );
+    // The rule falls on the 25th; the app stays open past midnight.
+    clock.now = DateTime(2026, 12, 25, 0, 5);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await drain(tester);
+    expect(
+      await tester.runAsync(() => latest(c, pendingEntriesProvider.future)),
+      hasLength(1),
+    );
   });
 
   testWidgets('a rule can be deleted, after asking', (tester) async {
