@@ -192,7 +192,7 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     SectionCaption(context.tr('kind.${_entry.type.name}')),
-                    if (_exchange)
+                    if (_exchange) ...[
                       // Both amounts stay as they were: the rate they imply
                       // is what the Exchange is.
                       Wrap(
@@ -204,8 +204,15 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
                               style: theme.textTheme.titleLarge,
                             ),
                         ],
-                      )
-                    else
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        context.tr('exchangeEditNote'),
+                        style: theme.textTheme.bodySmall!.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ] else
                       Row(
                         textDirection: TextDirection.ltr,
                         children: [

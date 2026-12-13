@@ -348,6 +348,28 @@ void main() {
     expect(find.textContaining('EGP'), findsNothing);
   });
 
+  testWidgets('an Exchange says only its date and Tags can change', (
+    tester,
+  ) async {
+    await seed(tester);
+    await tester.runAsync(() async {
+      final accounts = c.read(accountsRepositoryProvider);
+      await c
+          .read(entriesRepositoryProvider)
+          .logExchange(
+            fromAccountId: bank,
+            toAccountId: (await accounts.cashWallet('USD')).id,
+            sent: egp(5000),
+            received: Money(100, 'USD'),
+            paidDate: CalendarDay(2026, 12, 12),
+          );
+    });
+    await open(tester);
+    await tester.tap(find.text('Exchange').first);
+    await settle(tester);
+    expect(find.textContaining('delete it and add it again'), findsOneWidget);
+  });
+
   testWidgets('an empty list says so', (tester) async {
     c = makeContainer();
     await tester.runAsync(
