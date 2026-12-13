@@ -49,6 +49,11 @@ abstract final class Motion {
   static bool off(BuildContext context) =>
       MediaQuery.disableAnimationsOf(context);
 
+  /// +1 toward the end edge in left-to-right, -1 in right-to-left: the sign
+  /// for a horizontal offset that points at the end.
+  static double endSign(BuildContext context) =>
+      Directionality.of(context) == TextDirection.rtl ? -1.0 : 1.0;
+
   /// [d], or zero when animation is off.
   static Duration duration(BuildContext context, Duration d) =>
       off(context) ? Duration.zero : d;
@@ -62,14 +67,6 @@ abstract final class Motion {
           curve: emphasizedDecelerate,
           reverseCurve: emphasizedAccelerate,
         );
-
-  /// Passes [child] through, or [wrap]s it when animation is on, so a motion
-  /// never leaves a transform behind under Reduce motion.
-  static Widget when(
-    BuildContext context,
-    Widget child,
-    Widget Function(Widget child) wrap,
-  ) => off(context) ? child : wrap(child);
 }
 
 /// Opens a bottom sheet with the motion layer's transition.

@@ -43,7 +43,7 @@ Widget sharedAxisX(
   Widget child,
 ) {
   if (Motion.off(context)) return child;
-  final sign = Directionality.of(context) == TextDirection.rtl ? -1.0 : 1.0;
+  final sign = Motion.endSign(context);
   Animation<double> curved(Animation<double> a) => CurvedAnimation(
     parent: a,
     curve: Motion.emphasizedDecelerate,

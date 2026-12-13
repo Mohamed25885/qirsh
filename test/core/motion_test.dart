@@ -78,6 +78,29 @@ void main() {
     });
   });
 
+  group('Motion.endSign', () {
+    for (final (d, sign) in [
+      (TextDirection.ltr, 1.0),
+      (TextDirection.rtl, -1.0),
+    ]) {
+      testWidgets('is $sign in $d', (tester) async {
+        late double got;
+        await tester.pumpWidget(
+          _app(
+            direction: d,
+            Builder(
+              builder: (c) {
+                got = Motion.endSign(c);
+                return const SizedBox();
+              },
+            ),
+          ),
+        );
+        expect(got, sign);
+      });
+    }
+  });
+
   group('MotionPageRoute', () {
     // The page's left edge, where it started and where it settles.
     Future<(double, double)> openAndMeasure(

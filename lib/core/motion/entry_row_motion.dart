@@ -142,7 +142,7 @@ class _LeavingRowState extends State<LeavingRow>
 
   @override
   Widget build(BuildContext context) {
-    final sign = Directionality.of(context) == TextDirection.rtl ? -1.0 : 1.0;
+    final sign = Motion.endSign(context);
     return SizeTransition(
       sizeFactor: ReverseAnimation(
         CurvedAnimation(
