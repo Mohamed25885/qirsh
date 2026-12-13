@@ -7,23 +7,41 @@ CalendarDay d(int y, int m, int day) => CalendarDay(y, m, day);
 
 void main() {
   group('counting', () {
-    // start, end, unit, expected count, expected first and last covered day
-    final table = <(CalendarDay, CalendarDay, CoverageUnit, int)>[
-      (d(2026, 12, 2), d(2026, 12, 6), CoverageUnit.nights, 4),
-      (d(2026, 12, 2), d(2026, 12, 6), CoverageUnit.days, 5),
-      (d(2026, 12, 2), d(2026, 12, 3), CoverageUnit.nights, 1),
-      (d(2026, 12, 2), d(2026, 12, 2), CoverageUnit.days, 1),
-      (d(2026, 1, 30), d(2026, 2, 2), CoverageUnit.nights, 3),
-      (d(2026, 1, 30), d(2026, 2, 2), CoverageUnit.days, 4),
-      (d(2026, 12, 30), d(2027, 1, 2), CoverageUnit.nights, 3),
-      (d(2026, 12, 30), d(2027, 1, 2), CoverageUnit.days, 4),
-      (d(2028, 2, 28), d(2028, 3, 1), CoverageUnit.nights, 2),
-      (d(2028, 2, 28), d(2028, 3, 1), CoverageUnit.days, 3),
-      (d(2026, 2, 28), d(2026, 3, 1), CoverageUnit.nights, 1),
-      (d(2026, 2, 28), d(2026, 3, 1), CoverageUnit.days, 2),
+    // name, start, end, unit, expected count
+    final table = <(String, CalendarDay, CalendarDay, CoverageUnit, int)>[
+      ('a few days', d(2026, 12, 2), d(2026, 12, 6), CoverageUnit.nights, 4),
+      ('a few days', d(2026, 12, 2), d(2026, 12, 6), CoverageUnit.days, 5),
+      (
+        'a single night',
+        d(2026, 12, 2),
+        d(2026, 12, 3),
+        CoverageUnit.nights,
+        1,
+      ),
+      ('a single Day', d(2026, 12, 2), d(2026, 12, 2), CoverageUnit.days, 1),
+      (
+        'a month boundary',
+        d(2026, 1, 30),
+        d(2026, 2, 2),
+        CoverageUnit.nights,
+        3,
+      ),
+      ('a month boundary', d(2026, 1, 30), d(2026, 2, 2), CoverageUnit.days, 4),
+      (
+        'a year boundary',
+        d(2026, 12, 30),
+        d(2027, 1, 2),
+        CoverageUnit.nights,
+        3,
+      ),
+      ('a year boundary', d(2026, 12, 30), d(2027, 1, 2), CoverageUnit.days, 4),
+      ('a leap day', d(2028, 2, 28), d(2028, 3, 1), CoverageUnit.nights, 2),
+      ('a leap day', d(2028, 2, 28), d(2028, 3, 1), CoverageUnit.days, 3),
+      ('no leap day', d(2026, 2, 28), d(2026, 3, 1), CoverageUnit.nights, 1),
+      ('no leap day', d(2026, 2, 28), d(2026, 3, 1), CoverageUnit.days, 2),
     ];
-    for (final (start, end, unit, count) in table) {
-      test('$start to $end in ${unit.name} is $count', () {
+    for (final (name, start, end, unit, count) in table) {
+      test('$name: $start to $end in ${unit.name} is $count', () {
         final c = Coverage(start, end, unit);
         expect(c.count, count);
         expect(c.covered, hasLength(count));
