@@ -8,3 +8,7 @@ Settings come in two kinds. **Money settings**, such as the Default Currency, de
 - `AppSettings` has no language column, and a test checks this.
 - The digits setting (Western, the default, or Arabic-Indic) is a device preference too, saved in `shared_preferences` next to the language.
 - A new setting must be classed as one or the other before it is added. Secrets for a device preference (such as an App Lock PIN) belong in the Keystore or Keychain, not in plain preferences.
+
+## Amended 2026-12-13: where the Settings screen's rows belong
+
+The user decided that **Location-Based Currency** (suggesting the local currency from the phone's network country, ADR 0012) is a **Money setting**. It is synced, so turning it on or off on one phone applies to all of them. Language, digits, theme (System / Dark / Light) and reminders stay **Device preferences**.
