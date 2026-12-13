@@ -16,7 +16,7 @@ import 'package:qirsh/features/quick_entry/quick_entry_confirm_screen.dart';
 import '../helpers.dart';
 import '../widget_helpers.dart';
 
-// Title and Description on the screens (ADR 0026). Every pump is a 320x568
+// Title and Description on the screens (ADR 0027). Every pump is a 320x568
 // phone; the Arabic ones run at text scale 1.3.
 
 Future<ProviderContainer> start(

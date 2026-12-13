@@ -148,11 +148,11 @@ class EntryTags extends Table {
 class Entries extends Table with SyncRecord {
   TextColumn get type => textEnum<EntryType>()();
 
-  /// What the Entry is called: required, never empty once saved (ADR 0026).
+  /// What the Entry is called: required, never empty once saved (ADR 0027).
   /// The default is only for the migration, which fills it in.
   TextColumn get title => text().withDefault(const Constant(''))();
 
-  /// A longer, optional note; null for none (ADR 0026).
+  /// A longer, optional note; null for none (ADR 0027).
   TextColumn get description => text().nullable()();
 
   /// Confirmed Entries count; Pending ones wait in the Inbox (ADR 0022).

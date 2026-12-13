@@ -110,7 +110,7 @@ final class ParsedExpense {
 
   /// The default Title: the words typed besides the amount, currency, Account
   /// and date, as typed. Empty when there were none; the caller then names it
-  /// after the Category (ADR 0026).
+  /// after the Category (ADR 0027).
   final String title;
 }
 

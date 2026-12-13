@@ -1,4 +1,4 @@
-// GENERATED CODE - DO NOT MODIFY BY HAND
+﻿// GENERATED CODE - DO NOT MODIFY BY HAND
 
 part of 'database.dart';
 
@@ -2906,11 +2906,11 @@ class Entry extends DataClass implements Insertable<Entry> {
   final bool deleted;
   final EntryType type;
 
-  /// What the Entry is called: required, never empty once saved (ADR 0026).
+  /// What the Entry is called: required, never empty once saved (ADR 0027).
   /// The default is only for the migration, which fills it in.
   final String title;
 
-  /// A longer, optional note; null for none (ADR 0026).
+  /// A longer, optional note; null for none (ADR 0027).
   final String? description;
 
   /// Confirmed Entries count; Pending ones wait in the Inbox (ADR 0022).

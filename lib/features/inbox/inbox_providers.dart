@@ -59,7 +59,7 @@ class TextImporter {
         return ImportResult.unreadable;
       }
       if (parsed == null) return ImportResult.unreadable;
-      // The typed words name it; with none, its Category does (ADR 0026).
+      // The typed words name it; with none, its Category does (ADR 0027).
       var title = parsed.title;
       if (title.isEmpty) {
         final categories = await _ref.read(categoriesProvider.future);

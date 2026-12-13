@@ -25,7 +25,7 @@ final class EntryItem {
 
   final String id;
 
-  /// What the Entry is called, never empty (ADR 0026).
+  /// What the Entry is called, never empty (ADR 0027).
   final String title;
 
   /// The optional longer note.

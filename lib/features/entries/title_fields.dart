@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/widgets/widgets.dart';
 
 /// The Title (required) and Description (optional, several lines) of an
-/// Entry, each under its UPPERCASE caption (ADR 0026). Shared by Add, Edit
+/// Entry, each under its UPPERCASE caption (ADR 0027). Shared by Add, Edit
 /// and the quick-entry confirm screen.
 class TitleFields extends StatelessWidget {
   const TitleFields({

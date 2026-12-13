@@ -37,6 +37,7 @@ void main() {
       await c
           .read(entriesRepositoryProvider)
           .logExpense(
+            title: 'Test',
             accountId: AccountsRepository.cashWalletId('EGP'),
             amount: Money(785000, 'EGP'),
             categoryId: food,
@@ -68,17 +69,20 @@ void main() {
           .first
           .id;
       await repo.logIncome(
+        title: 'Test',
         accountId: wallet,
         amount: Money(60000, 'EGP'),
         paidDate: day,
       );
       await repo.logExpense(
+        title: 'Test',
         accountId: wallet,
         amount: Money(4500, 'EGP'),
         categoryId: food,
         paidDate: day,
       );
       await repo.logPendingExpense(
+        title: 'Test',
         accountId: wallet,
         amount: Money(99900, 'EGP'),
         categoryId: food,
@@ -111,6 +115,7 @@ void main() {
       await c
           .read(entriesRepositoryProvider)
           .logExpense(
+            title: 'Test',
             accountId:
                 (await c.read(accountsRepositoryProvider).cashWallet('USD')).id,
             amount: Money(1000, 'USD'),

@@ -49,11 +49,11 @@ Anything recorded that moves money or describes a movement of money: an Expense,
 _Avoid_: Transaction, record
 
 **Title**:
-What an Entry is called: required, and what its row shows in every list. Qirsh gives an Entry it creates itself a default Title so nothing is blocked: quick entry and imports use the typed words without the amount, currency, Account and date (else the Category's name), a Recurring occurrence uses its rule's name, and an Exchange and its Fee use their kind. A Title is a synced field of the Entry (ADR 0026).
+What an Entry is called: required, and what its row shows in every list. Qirsh gives an Entry it creates itself a default Title so nothing is blocked: quick entry and imports use the typed words without the amount, currency, Account and date (else the Category's name), a Recurring occurrence uses its rule's name, and an Exchange and its Fee use their kind. A Title is a synced field of the Entry (ADR 0027).
 _Avoid_: Name, label, note
 
 **Description**:
-An Entry's optional longer note, several lines, shown on its edit screen and matched by search. Synced with the Entry (ADR 0026).
+An Entry's optional longer note, several lines, shown on its edit screen and matched by search. Synced with the Entry (ADR 0027).
 _Avoid_: Memo, comment
 
 **Expense**:

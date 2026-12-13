@@ -544,7 +544,7 @@ class EntriesRepository {
     );
   }
 
-  /// [title] trimmed; an Entry is never saved without one (ADR 0026).
+  /// [title] trimmed; an Entry is never saved without one (ADR 0027).
   static String _requireTitle(String title) {
     final clean = title.trim();
     if (clean.isEmpty) throw ArgumentError.value(title, 'title', 'Required');

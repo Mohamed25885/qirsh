@@ -63,7 +63,7 @@ class AppDatabase extends _$AppDatabase {
 
   /// Gives each Entry saved before Titles existed its Category's name, else
   /// its type's. The stamp is left alone: every phone derives the same text,
-  /// so this is not an edit (ADR 0026).
+  /// so this is not an edit (ADR 0027).
   // shortcut: the names are English, as the Database layer has no
   // translations; the user can edit any Title.
   Future<void> _titleOldEntries() async {
@@ -138,7 +138,7 @@ class AppDatabase extends _$AppDatabase {
         await m.addColumn(entries, entries.estimated);
         await m.createTable(recurringRules);
       }
-      // v11 (ADR 0026): every Entry has a Title and may have a Description.
+      // v11 (ADR 0027): every Entry has a Title and may have a Description.
       if (from < 11) {
         await m.addColumn(entries, entries.title);
         await m.addColumn(entries, entries.description);
