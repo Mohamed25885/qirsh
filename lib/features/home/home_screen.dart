@@ -43,9 +43,9 @@ class HomeScreen extends ConsumerWidget {
     final pending = ref.watch(pendingCountProvider).value ?? 0;
     // The Display Currency is set in Settings (#39); Home only shows it.
     final rate = display == null ? null : ref.watch(displayRateProvider).value;
-    void openInbox() =>
-        Navigator.of(context)
-            .push(MaterialPageRoute<void>(builder: (_) => const InboxScreen()));
+    void openInbox() => Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => const InboxScreen()));
     final wallet = balances.where((b) => b.account.id == walletId).firstOrNull;
     return Scaffold(
       appBar: AppBar(
@@ -165,8 +165,9 @@ class _FlowNotes extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final muted = Theme.of(context).textTheme.bodyMedium!
-        .copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
+    final muted = Theme.of(context).textTheme.bodyMedium!.copyWith(
+      color: Theme.of(context).colorScheme.onSurfaceVariant,
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -205,10 +206,12 @@ class _CashFlowRows extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final label = Theme.of(context).textTheme.bodyLarge!
-        .copyWith(fontWeight: FontWeight.w600);
-    final muted = Theme.of(context).textTheme.bodyMedium!
-        .copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
+    final label = Theme.of(
+      context,
+    ).textTheme.bodyLarge!.copyWith(fontWeight: FontWeight.w600);
+    final muted = Theme.of(context).textTheme.bodyMedium!.copyWith(
+      color: Theme.of(context).colorScheme.onSurfaceVariant,
+    );
     Widget row(String key, Money money, {bool income = false}) {
       // Refunds above spending make a negative total, which is not shown as
       // "below zero": it is money back, in words.
