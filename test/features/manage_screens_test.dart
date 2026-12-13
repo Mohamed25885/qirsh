@@ -240,6 +240,29 @@ void main() {
       expect(find.byType(ManageCategoriesScreen), findsOneWidget);
     });
 
+    testWidgets('the last Category keeps a disabled bin that says why', (
+      tester,
+    ) async {
+      await start(
+        tester,
+        seed: () async {
+          final repo = c.read(categoriesRepositoryProvider);
+          final all = await latest(c, categoriesProvider.future);
+          final other = stableId('category/other');
+          for (final x in all.where((x) => x.id != other)) {
+            await repo.delete(x.id, moveTo: other);
+          }
+        },
+      );
+      await openFromHome(tester, 'openCategories');
+      await tap(tester, find.text('Other'));
+      final bin = tester.widget<IconButton>(
+        find.byKey(const Key('deleteCategory')),
+      );
+      expect(bin.onPressed, isNull);
+      expect(bin.tooltip, 'Qirsh needs at least one Category');
+    });
+
     testWidgets('the sheet offers Other and the two most used Categories', (
       tester,
     ) async {

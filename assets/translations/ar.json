@@ -285,6 +285,7 @@
   "addCategory": "إضافة فئة",
   "editCategory": "تعديل الفئة",
   "deleteCategory": "حذف الفئة",
+  "lastCategoryNote": "يحتاج قرش إلى فئة واحدة على الأقل",
   "colour": "اللون",
   "icon": "الأيقونة",
   "dragToReorder": "اسحب لإعادة الترتيب",

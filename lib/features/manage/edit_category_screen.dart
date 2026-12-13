@@ -116,12 +116,14 @@ class _EditCategoryScreenState extends ConsumerState<EditCategoryScreen> {
         ),
         actions: [
           // The last Category can't go: Entries need somewhere to move to.
-          if (_existing != null && categories.length > 1)
+          if (_existing != null)
             IconButton(
               key: const Key('deleteCategory'),
-              tooltip: context.tr('deleteCategory'),
+              tooltip: context.tr(
+                categories.length > 1 ? 'deleteCategory' : 'lastCategoryNote',
+              ),
               icon: const Icon(Icons.delete_outline),
-              onPressed: _delete,
+              onPressed: categories.length > 1 ? _delete : null,
             ),
         ],
       ),

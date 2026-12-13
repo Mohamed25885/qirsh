@@ -285,6 +285,7 @@
   "addCategory": "Add Category",
   "editCategory": "Edit Category",
   "deleteCategory": "Delete Category",
+  "lastCategoryNote": "Qirsh needs at least one Category",
   "colour": "Colour",
   "icon": "Icon",
   "dragToReorder": "Drag to reorder",
