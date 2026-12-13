@@ -1,0 +1,287 @@
+// Screenshots of every screen, for checking them by eye against the design.
+// Not part of the normal run: it needs a phase, and writes PNGs outside git.
+//
+//   fvm flutter test --tags screenshots --dart-define=SHOTS=before
+//
+// writes build/screenshots/before/<screen>_<dark|light>_<en|ar>.png.
+@Tags(['screenshots'])
+library;
+
+import 'dart:convert';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:qirsh/app.dart';
+import 'package:qirsh/core/widgets/widgets.dart';
+import 'package:qirsh/data/accounts_repository.dart';
+import 'package:qirsh/data/database.dart';
+import 'package:qirsh/data/providers.dart';
+import 'package:qirsh/domain/account.dart';
+import 'package:qirsh/domain/calendar_day.dart';
+import 'package:qirsh/domain/entry.dart';
+import 'package:qirsh/domain/money.dart';
+import 'package:qirsh/domain/recurrence.dart';
+import 'package:qirsh/domain/recurring_rule.dart';
+import 'package:qirsh/features/accounts/account_form_screen.dart';
+import 'package:qirsh/features/entries/add_entry_screen.dart';
+import 'package:qirsh/features/entries/edit_entry_screen.dart';
+import 'package:qirsh/features/entries/entries_providers.dart';
+import 'package:qirsh/features/inbox/inbox_screen.dart';
+import 'package:qirsh/features/recurring/recurring_rule_form.dart';
+import 'package:qirsh/features/recurring/recurring_rules_screen.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:easy_localization/easy_localization.dart' hide TextDirection;
+
+import '../helpers.dart';
+import '../widget_helpers.dart';
+
+const _phase = String.fromEnvironment('SHOTS');
+final _shot = GlobalKey();
+
+Money egp(int pounds) => Money(pounds * 100, 'EGP');
+
+/// Real fonts instead of the test font: every family the app bundles,
+/// Material's icons included.
+Future<void> _loadFonts() async {
+  final manifest =
+      jsonDecode(await rootBundle.loadString('FontManifest.json')) as List;
+  for (final family in manifest.cast<Map<String, dynamic>>()) {
+    final loader = FontLoader(family['family'] as String);
+    for (final font in (family['fonts'] as List).cast<Map>()) {
+      loader.addFont(rootBundle.load(font['asset'] as String));
+    }
+    await loader.load();
+  }
+}
+
+/// EGP 7,850 spent this month across days and Accounts, a Credit Card that
+/// owes, a Pending Entry and a Recurring Rule.
+Future<void> _seed(ProviderContainer c) async {
+  await c
+      .read(settingsRepositoryProvider)
+      .completeOnboarding(defaultCurrency: 'EGP');
+  final accounts = c.read(accountsRepositoryProvider);
+  final entries = c.read(entriesRepositoryProvider);
+  await accounts.ensureCashWallet('EGP');
+  final wallet = AccountsRepository.cashWalletId('EGP');
+  final cib = await accounts.createBankAccount(
+    name: 'CIB',
+    currency: 'EGP',
+    openingBalance: egp(18000),
+  );
+  final visa = await accounts.createCreditCard(
+    name: 'Visa',
+    limit: egp(50000),
+    statementDay: 5,
+    dueDay: 20,
+  );
+  final cats = {
+    for (final x in await latest(c, categoriesProvider.future)) x.builtIn: x.id,
+  };
+  CalendarDay d(int day) => CalendarDay(2026, 12, day);
+  await entries.logIncome(accountId: cib, amount: egp(25000), paidDate: d(1));
+  await entries.logTransfer(
+    fromAccountId: cib,
+    toAccountId: wallet,
+    amount: egp(2000),
+    paidDate: d(2),
+  );
+  for (final (acc, pounds, cat, day) in [
+    (visa, 3200, 'shopping', 3),
+    (cib, 1460, 'health', 8),
+    (visa, 1105, 'entertainment', 10),
+    (cib, 640, 'bills_utilities', 11),
+    (wallet, 1240, 'groceries', 12),
+    (wallet, 120, 'transport', 13),
+    (wallet, 85, 'food', 13),
+  ]) {
+    await entries.logExpense(
+      accountId: acc,
+      amount: egp(pounds),
+      categoryId: cats[cat]!,
+      paidDate: d(day),
+    );
+  }
+  await entries.logPendingExpense(
+    accountId: cib,
+    amount: egp(240),
+    categoryId: cats['bills_utilities']!,
+    paidDate: d(13),
+  );
+  await c
+      .read(recurringRepositoryProvider)
+      .add(
+        RecurringRule.draft(
+          kind: EntryType.expense,
+          name: 'Rent',
+          accountId: cib,
+          amount: egp(4000),
+          categoryId: cats['bills_utilities']!,
+          recurrence: const Recurrence(RecurrenceUnit.months),
+          start: d(25),
+        ),
+      );
+}
+
+Future<void> _drain(WidgetTester tester) async {
+  for (var i = 0; i < 4; i++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    await tester.pump();
+  }
+  await settle(tester);
+}
+
+void main() {
+  // Without a phase this file has nothing to do, so the normal run skips it.
+  if (_phase.isEmpty) return;
+  autoUpdateGoldenFiles = true;
+
+  for (final dark in [true, false]) {
+    for (final arabic in [false, true]) {
+      final variant = '${dark ? 'dark' : 'light'}_${arabic ? 'ar' : 'en'}';
+
+      Future<ProviderContainer> start(
+        WidgetTester tester, {
+        bool seeded = true,
+      }) async {
+        tester.view.physicalSize = const Size(780, 1688);
+        tester.view.devicePixelRatio = 2;
+        tester.platformDispatcher.platformBrightnessTestValue = dark
+            ? Brightness.dark
+            : Brightness.light;
+        addTearDown(tester.view.reset);
+        addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+        SharedPreferences.setMockInitialValues({
+          'locale': arabic ? 'ar' : 'en',
+        });
+        rootBundle.clear();
+        await tester.runAsync(() async {
+          await _loadFonts();
+          await EasyLocalization.ensureInitialized();
+        });
+        DateFormat.useNativeDigitsByDefaultFor('ar', false);
+        final c = makeContainer(
+          clock: FakeClock()..now = DateTime(2026, 12, 13, 9),
+        );
+        if (seeded) await tester.runAsync(() => _seed(c));
+        await tester.pumpWidget(
+          RepaintBoundary(
+            key: _shot,
+            child: UncontrolledProviderScope(
+              container: c,
+              child: const QirshApp(),
+            ),
+          ),
+        );
+        await _drain(tester);
+        return c;
+      }
+
+      Future<void> shoot(WidgetTester tester, String screen) async {
+        await _drain(tester);
+        await expectLater(
+          find.byKey(_shot),
+          matchesGoldenFile(
+            '../../build/screenshots/$_phase/${screen}_$variant.png',
+          ),
+        );
+      }
+
+      NavigatorState nav(WidgetTester tester) =>
+          tester.state<NavigatorState>(find.byType(Navigator).last);
+
+      Future<void> open(WidgetTester tester, Widget screen) async {
+        nav(tester).push(MaterialPageRoute<void>(builder: (_) => screen));
+        await _drain(tester);
+      }
+
+      Future<void> back(WidgetTester tester) async {
+        nav(tester).pop();
+        await _drain(tester);
+      }
+
+      Future<void> tab(WidgetTester tester, int i) async {
+        await tester.tap(
+          find
+              .descendant(
+                of: find.byType(FloatingNavBar),
+                matching: find.byType(InkWell),
+              )
+              .at(i),
+        );
+        await _drain(tester);
+      }
+
+      testWidgets('onboarding $variant', (tester) async {
+        await start(tester, seeded: false);
+        await shoot(tester, '01_onboarding');
+      });
+
+      testWidgets('every screen $variant', (tester) async {
+        final c = await start(tester);
+        await shoot(tester, '02_home');
+
+        final balances = await tester.runAsync(
+          () => c.read(accountsRepositoryProvider).watchBalances().first,
+        );
+        Account named(String? name, AccountType type) => balances!
+            .firstWhere((b) => b.account.type == type && b.account.name == name)
+            .account;
+        final wallet = named(null, AccountType.cashWallet);
+
+        await open(tester, AddEntryScreen(account: wallet));
+        await shoot(tester, '03_add_entry');
+        await back(tester);
+
+        await tester.enterText(
+          find.byKey(const Key('quickEntryField')),
+          '85 coffee cash',
+        );
+        await tester.testTextInput.receiveAction(TextInputAction.send);
+        await _drain(tester);
+        await shoot(tester, '04_quick_confirm');
+        await back(tester);
+
+        await open(tester, const InboxScreen());
+        await shoot(tester, '09_inbox');
+        await back(tester);
+
+        await open(tester, const RecurringRulesScreen());
+        await shoot(tester, '10_recurring_rules');
+        await open(tester, const RecurringRuleForm());
+        await shoot(tester, '11_recurring_form');
+        await back(tester);
+        await back(tester);
+
+        await tab(tester, 1);
+        await shoot(tester, '05_entries');
+        final items = await tester.runAsync(
+          () => latest(c, entryItemsProvider.future),
+        );
+        await open(
+          tester,
+          EditEntryScreen(
+            entry: items!.firstWhere((e) => e.type == EntryType.expense),
+          ),
+        );
+        await shoot(tester, '06_edit_entry');
+        await back(tester);
+
+        await tab(tester, 2);
+        await shoot(tester, '07_accounts');
+        await open(
+          tester,
+          AccountFormScreen(
+            type: AccountType.creditCard,
+            account: named('Visa', AccountType.creditCard),
+          ),
+        );
+        await shoot(tester, '08_account_form');
+      });
+    }
+  }
+}
