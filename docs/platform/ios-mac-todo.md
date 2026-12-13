@@ -1,0 +1,30 @@
+# iOS work that needs a Mac
+
+Everything so far was built and tested on Windows, which can't build iOS. The items below were written from the plugin docs, but have never been built or run. Do them in one sitting on a Mac with Xcode and a real iPhone. The simulator can't test share sheets, notifications on a locked screen, or Face ID properly.
+
+## 1. Build and run at all
+
+- `fvm flutter build ios --debug` and run on a device. Fix signing (team, bundle id `com.qirsh.app`).
+- Check that native libraries link: SQLCipher (via the sqlite3 build hook) and `sodium` (the Sumo build is needed for Argon2id later).
+- Open an existing database and confirm the key is read from the **Keychain** (ADR 0008). Confirm the database file is excluded from iCloud backup, matching Android, where Auto Backup is off.
+- Fonts: confirm IBM Plex Sans and IBM Plex Sans Arabic load from the bundled assets (ADR 0014) with no network.
+
+## 2. Text import (#9; ticket stays open)
+
+- **qirsh:// link:** verify the URL scheme in `ios/Runner/Info.plist`. `qirsh://import?text=...` from Safari or Notes should create a Pending Entry (ADR 0022).
+- **Share extension (not built):** add a Share Extension target in Xcode for `receive_sharing_intent`. Follow its iOS setup: App Group, `NSExtensionActivationRule` for text only, and a matching bundle id suffix. Share text from Messages or Notes and confirm a Pending Entry appears and is deduped. This is the item that keeps #9 open.
+- **Shortcuts:** check the facts in `docs/research/0001-open-facts.md`. Can a "Message" personal automation run without asking, and can it pass the message text to `qirsh://import`? Write down the steps for users if it works.
+
+## 3. Reminders (#10)
+
+- Verify the `flutter_local_notifications` iOS setup in `AppDelegate`/`SceneDelegate`, and the permission prompt wording.
+- Confirm all three reminder types fire: rule, card Due Day and Inbox. Check that notifications show no amounts on the locked screen, and that "I paid" removes the card reminders.
+- Check the 64-pending-notification limit. The plan caps at 40 (ADR 0024).
+
+## 4. Later tickets that will add to this list
+
+- App Lock (#17): Face ID permission string (`NSFaceIDUsageDescription`), and biometrics with PIN fallback.
+- Location-Based Currency (#21): no GPS in v1, so check that no location permission string is needed.
+- Backup export (#18): the share sheet and Files app export path.
+
+When an item is verified, tick it here and remove the matching "unverified" note from the ADR or code comment.
