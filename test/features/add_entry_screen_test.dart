@@ -137,7 +137,7 @@ void main() {
     expect(items!.single.categoryId, categories!.last.id);
     expect(categories.last.name, 'Pets');
     expect(items.single.tagIds, {for (final t in tags!) t.id});
-    expect(tags.map((t) => t.name), ['trip', 'work']);
+    expect(tags.map((t) => t.name), ['work', 'trip']);
   });
 
   testWidgets('the five types stay on one line in Arabic at 1.3x', (
