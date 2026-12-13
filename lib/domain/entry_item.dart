@@ -35,8 +35,7 @@ final class EntryItem {
   final Coverage? coverage;
 
   /// [amount] spread over the Coverage, or null with none (ADR 0020).
-  List<({CalendarDay day, Money share})>? get spread =>
-      coverage?.spread(amount);
+  List<DaySpread>? get spread => coverage?.spread(amount);
 
   /// Income and a Refund raise a balance; the list shows them with a plus.
   bool get raisesBalance =>

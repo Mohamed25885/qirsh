@@ -82,8 +82,7 @@ void main() {
   });
 
   group('spread', () {
-    int sum(List<({CalendarDay day, Money share})> s) =>
-        s.fold(0, (a, e) => a + e.share.minorUnits);
+    int sum(List<DaySpread> s) => s.fold(0, (a, e) => a + e.share.minorUnits);
 
     test('an even split gives every day the same share', () {
       final c = Coverage(d(2026, 12, 2), d(2026, 12, 6), CoverageUnit.nights);

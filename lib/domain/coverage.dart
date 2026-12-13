@@ -14,6 +14,9 @@ enum CoverageUnit {
       lodging ? nights : days;
 }
 
+/// One covered day and its part of the amount (ADR 0020).
+typedef DaySpread = ({CalendarDay day, Money share});
+
 /// The days an Expense is for, from [start] to [end] counted in [unit]. An
 /// Expense without one covers only its Paid Date. Nights need at least one
 /// night, Days at least one day.
@@ -43,7 +46,7 @@ final class Coverage {
   /// [total] split over [covered] in whole minor units. Every day gets the
   /// same share, except that the remainder goes one minor unit at a time to
   /// the first days, so the shares add up to [total] exactly (ADR 0020).
-  List<({CalendarDay day, Money share})> spread(Money total) {
+  List<DaySpread> spread(Money total) {
     if (total.minorUnits < 0) {
       throw ArgumentError.value(total, 'total', 'Must not be negative');
     }
