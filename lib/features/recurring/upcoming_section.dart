@@ -80,9 +80,12 @@ class _Row extends ConsumerWidget {
         ? isolate(rule.name)
         : context.tr('cardPaymentDue', args: [isolate(item.card!.name)]);
     final amountStyle = theme.textTheme.bodyLarge;
+    // The title has the row's whole width, so "Visa payment due" never
+    // wraps; the date and the amount share the line under it.
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Icon(
             rule != null ? Icons.event_repeat_outlined : Icons.credit_card,
@@ -91,54 +94,68 @@ class _Row extends ConsumerWidget {
           const SizedBox(width: 12),
           Expanded(
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
                   title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.bodyLarge!.copyWith(
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-                Text(date, style: muted),
-              ],
-            ),
-          ),
-          const SizedBox(width: 12),
-          // The amount on one line, and "I paid" tight under it, so a card
-          // row is about as tall as a rule's.
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              if (rule != null) ...[
-                OneLineMoney(
-                  rule.amount,
-                  income: rule.kind == EntryType.income,
-                  style: amountStyle,
+                Row(
+                  children: [
+                    Expanded(child: Text(date, style: muted)),
+                    const SizedBox(width: 8),
+                    if (rule != null)
+                      OneLineMoney(
+                        rule.amount,
+                        income: rule.kind == EntryType.income,
+                        style: amountStyle,
+                      )
+                    else
+                      // The card's own balance, below zero, so it reads "owed".
+                      OneLineMoney(
+                        card!.balance,
+                        owed: true,
+                        style: amountStyle,
+                      ),
+                  ],
                 ),
-                if (rule.estimated) Text(context.tr('about'), style: muted),
-              ] else ...[
-                // The card's own balance, below zero, so it reads "owed".
-                OneLineMoney(card!.balance, owed: true, style: amountStyle),
-                TextButton(
-                  key: const Key('payCard'),
-                  style: TextButton.styleFrom(
-                    minimumSize: const Size(48, 32),
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    visualDensity: VisualDensity.compact,
+                if (rule != null && rule.estimated)
+                  Text(
+                    context.tr('about'),
+                    textAlign: TextAlign.end,
+                    style: muted,
                   ),
-                  // A Card Payment of what is owed, to change before saving
-                  // (ADR 0016). Saving it is what clears the Due Day Reminder.
-                  onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) =>
-                          AddEntryScreen(account: card.account, payCard: card),
+                if (card != null)
+                  Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: TextButton(
+                      key: const Key('payCard'),
+                      style: TextButton.styleFrom(
+                        minimumSize: const Size(48, 32),
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        visualDensity: VisualDensity.compact,
+                      ),
+                      // A Card Payment of what is owed, to change before
+                      // saving (ADR 0016). Saving it is what clears the Due
+                      // Day Reminder.
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => AddEntryScreen(
+                            account: card.account,
+                            payCard: card,
+                          ),
+                        ),
+                      ),
+                      child: Text(context.tr('iPaid')),
                     ),
                   ),
-                  child: Text(context.tr('iPaid')),
-                ),
               ],
-            ],
+            ),
           ),
         ],
       ),

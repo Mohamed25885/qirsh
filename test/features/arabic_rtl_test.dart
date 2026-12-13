@@ -52,10 +52,11 @@ void main() {
       await settle(tester);
 
       expectRtl(tester, HomeScreen);
-      expect(find.text('محفظة نقدية'), findsWidgets);
+      // The hero is this month's spending; the wallet is its Cash chip.
+      expect(find.text('أنفقت هذا الشهر'), findsOneWidget);
       expect(find.byType(QuickEntryBar), findsOneWidget);
-      // One Account: the hero shows it, so there are no chips.
-      expect(find.byType(AccountChip), findsNothing);
+      expect(find.byType(AccountChip), findsOneWidget);
+      expect(find.text('نقد'), findsOneWidget);
       expect(
         tester.widget<MoneyText>(find.byType(MoneyText).first).hero,
         isTrue,
@@ -116,10 +117,19 @@ void main() {
       await settle(tester);
 
       expectRtl(tester, HomeScreen);
-      // Words, not a minus sign, and the code stays before the number.
+      // The wallet's chip: words, not a minus sign, and the code stays
+      // before the number. (The hero above it is what was spent.)
       final balance = tester
           .widget<RichText>(
-            find.textContaining('EGP 12.50', findRichText: true).first,
+            find
+                .descendant(
+                  of: find.byType(AccountChip),
+                  matching: find.textContaining(
+                    'EGP 12.50',
+                    findRichText: true,
+                  ),
+                )
+                .first,
           )
           .text
           .toPlainText();

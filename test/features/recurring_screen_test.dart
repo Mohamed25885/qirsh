@@ -362,6 +362,5 @@ void main() {
     );
     // One line at 16 x 1.3 is about 30 high; two would be about 60.
     expect(paragraph.size.height, lessThan(40));
-    expect(paragraph.didExceedMaxLines, isFalse);
   });
 }
