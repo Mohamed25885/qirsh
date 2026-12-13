@@ -150,7 +150,7 @@ void main() {
         expect(theme.switchTheme.trackColor!.resolve({}), Colors.transparent);
         expect(
           theme.switchTheme.trackOutlineColor!.resolve({}),
-          scheme.outline,
+          scheme.onSurfaceVariant,
         );
         expect(
           theme.switchTheme.thumbColor!.resolve({}),
