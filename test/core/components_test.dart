@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:qirsh/core/theme.dart';
 import 'package:qirsh/core/widgets/big_money.dart';
 import 'package:qirsh/core/widgets/captioned_field.dart';
+import 'package:qirsh/core/widgets/coin_mark.dart';
 import 'package:qirsh/core/widgets/confirm_sheet.dart';
 import 'package:qirsh/core/widgets/pill_button.dart';
 import 'package:qirsh/core/widgets/radio_option.dart';
@@ -118,6 +119,31 @@ void main() {
           style.foregroundColor!.resolve({}),
           qirshTheme(Brightness.dark).colorScheme.primary,
         );
+      });
+
+      testWidgets('CoinMark: the 88 navy-06 coin with the drawn glyph, or a '
+          'quiet circle with an icon', (tester) async {
+        await pump(tester, const CoinMark());
+        final disc = find.descendant(
+          of: find.byType(CoinMark),
+          matching: find.byType(Container),
+        );
+        expect(tester.getSize(disc), const Size(88, 88));
+        final coin = tester.widget<Container>(disc);
+        expect((coin.decoration! as BoxDecoration).color, QirshColours.navy06);
+        expect(
+          tester.getSize(
+            find.descendant(
+              of: find.byType(CoinMark),
+              matching: find.byType(CustomPaint),
+            ),
+          ),
+          const Size.square(44),
+        );
+        expect(find.byType(Icon), findsNothing);
+
+        await pump(tester, const CoinMark(icon: Icons.shield_outlined));
+        expect(find.byIcon(Icons.shield_outlined), findsOneWidget);
       });
 
       testWidgets('SegmentedControl: the picked segment is filled', (

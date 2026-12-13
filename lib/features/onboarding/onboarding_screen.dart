@@ -7,9 +7,9 @@ import '../../core/digits.dart';
 import '../../core/format_money.dart';
 import '../../core/languages.dart';
 import '../../core/save_or_show_error.dart';
-import '../../core/theme.dart';
 import '../../core/widgets/big_money.dart';
 import '../../core/widgets/captioned_field.dart';
+import '../../core/widgets/coin_mark.dart';
 import '../../core/widgets/currency_sheet.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/radio_option.dart';
@@ -134,7 +134,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const SizedBox(height: 32),
-        const _Mark(Icons.monetization_on_outlined, filled: true),
+        const CoinMark(),
         const SizedBox(height: 24),
         Text(
           context.tr('appTitle'),
@@ -332,7 +332,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const SizedBox(height: 24),
-        const _Mark(Icons.shield_outlined),
+        const CoinMark(icon: Icons.shield_outlined),
         const SizedBox(height: 24),
         Text(
           context.tr('lockTitle'),
@@ -386,34 +386,4 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       onPressed: _saving ? null : _finish,
     ),
   ];
-}
-
-/// The 88 round mark on top of Welcome and Lock Qirsh.
-class _Mark extends StatelessWidget {
-  const _Mark(this.icon, {this.filled = false});
-
-  final IconData icon;
-
-  /// The coin: navy-06 in both themes, as the canvas; otherwise a quiet circle with an accent.
-  final bool filled;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Center(
-      child: Container(
-        width: 88,
-        height: 88,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: filled ? QirshColours.navy06 : scheme.secondaryContainer,
-        ),
-        child: Icon(
-          icon,
-          size: 44,
-          color: filled ? Colors.white : scheme.primary,
-        ),
-      ),
-    );
-  }
 }
