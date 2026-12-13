@@ -215,7 +215,8 @@ void main() {
     await tester.tap(find.text('Save'));
     await settle(tester);
     expect(find.byType(HomeScreen), findsOneWidget);
-    expect(find.textContaining('owed', findRichText: true), findsOneWidget);
+    // The card's chip, and its Due Day row under Upcoming.
+    expect(find.textContaining('owed', findRichText: true), findsNWidgets(2));
     expect(
       (await tester.runAsync(() => latest(c, balancesProvider.future)))!
           .firstWhere((b) => b.account.id == card)
