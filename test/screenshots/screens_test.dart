@@ -9,6 +9,7 @@ library;
 
 import 'dart:convert';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -29,6 +30,9 @@ import 'package:qirsh/features/entries/add_entry_screen.dart';
 import 'package:qirsh/features/entries/edit_entry_screen.dart';
 import 'package:qirsh/features/entries/entries_providers.dart';
 import 'package:qirsh/features/inbox/inbox_screen.dart';
+import 'package:qirsh/features/manage/edit_category_screen.dart';
+import 'package:qirsh/features/manage/edit_tag_screen.dart';
+import 'package:qirsh/features/manage/manage_tags_screen.dart';
 import 'package:qirsh/features/recurring/recurring_rule_form.dart';
 import 'package:qirsh/features/recurring/recurring_rules_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -123,6 +127,46 @@ Future<void> _seed(ProviderContainer c) async {
     categoryId: cats['bills_utilities']!,
     paidDate: d(13),
   );
+  // User Categories and Tags for the manage screens: Gym with its dumbbell,
+  // and "work" twice, as after two phones each added it.
+  final categoriesRepo = c.read(categoriesRepositoryProvider);
+  final gym = await categoriesRepo.add(
+    'Gym',
+    colour: 0xFF4DB6AC,
+    icon: 'dumbbell',
+  );
+  await categoriesRepo.add("Kids' school", colour: 0xFFFFB74D, icon: 'school');
+  final tagsRepo = c.read(tagsRepositoryProvider);
+  final work = await tagsRepo.add('work', colour: 0xFF2F80ED);
+  final reimbursable = await tagsRepo.add('reimbursable', colour: 0xFF00897B);
+  final family = await tagsRepo.add('family', colour: 0xFFFFB74D);
+  final subs = await tagsRepo.add('subscriptions', colour: 0xFF90A4AE);
+  await c
+      .read(databaseProvider)
+      .into(c.read(databaseProvider).tags)
+      .insert(
+        TagsCompanion.insert(
+          id: 'tag/work',
+          hlc: 'h',
+          name: 'work',
+          colour: const Value(0xFF2F80ED),
+          sortOrder: const Value(9),
+        ),
+      );
+  for (final (title, category, pounds, tags) in [
+    ('Gym membership', gym, 450, {subs}),
+    ('Team lunch', cats['food']!, 210, {work, reimbursable}),
+    ('Birthday dinner', cats['food']!, 380, {family}),
+  ]) {
+    await entries.logExpense(
+      title: title,
+      accountId: wallet,
+      amount: egp(pounds),
+      categoryId: category,
+      paidDate: d(9),
+      tagIds: tags,
+    );
+  }
   await c
       .read(recurringRepositoryProvider)
       .add(
@@ -301,6 +345,40 @@ void main() {
           ),
         );
         await shoot(tester, '08_account_form');
+        await back(tester);
+
+        // Settings (#39) doesn't exist yet, so the manage screens open
+        // straight from Home's temporary menu.
+        await tab(tester, 0);
+        await tester.tap(find.byKey(const Key('homeMenu')));
+        await _drain(tester);
+        await tester.tap(find.byKey(const Key('openCategories')));
+        await _drain(tester);
+        await shoot(tester, '12_categories');
+        final categories = await tester.runAsync(
+          () => latest(c, categoriesProvider.future),
+        );
+        final gym = categories!.firstWhere((x) => x.name == 'Gym');
+        await open(tester, EditCategoryScreen(category: gym));
+        await shoot(tester, '13_edit_category');
+        await tester.tap(find.byKey(const Key('deleteCategory')));
+        await _drain(tester);
+        await shoot(tester, '14_delete_category');
+        await tester.tap(find.text(arabic ? 'إلغاء' : 'Cancel'));
+        await _drain(tester);
+        await back(tester);
+        await back(tester);
+
+        await open(tester, const ManageTagsScreen());
+        await shoot(tester, '15_tags');
+        final tags = await tester.runAsync(
+          () => latest(c, tagsProvider.future),
+        );
+        await open(
+          tester,
+          EditTagScreen(tag: tags!.firstWhere((t) => t.name == 'reimbursable')),
+        );
+        await shoot(tester, '16_edit_tag');
       });
     }
   }

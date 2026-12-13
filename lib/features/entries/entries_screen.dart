@@ -167,6 +167,12 @@ class EntriesScreen extends ConsumerWidget {
                         for (final c in categories)
                           (c.id, categoryLabel(context, c)),
                       ],
+                      leading: (id) {
+                        final c = categoryById(categories, id);
+                        return c == null
+                            ? null
+                            : Icon(c.look.icon, color: c.look.colour);
+                      },
                       onChanged: (v) => notifier.setFilter(
                         filter.copyWith(categoryId: () => v),
                       ),
@@ -176,6 +182,16 @@ class EntriesScreen extends ConsumerWidget {
                       all: context.tr('allTags'),
                       value: filter.tagId,
                       options: [for (final t in tags) (t.id, t.name)],
+                      leading: (id) {
+                        final t = tags.where((t) => t.id == id).firstOrNull;
+                        return t == null
+                            ? null
+                            : Icon(
+                                Icons.circle,
+                                size: 12,
+                                color: t.colourValue,
+                              );
+                      },
                       onChanged: (v) =>
                           notifier.setFilter(filter.copyWith(tagId: () => v)),
                     ),
@@ -256,12 +272,16 @@ class _FilterChip<T> extends StatelessWidget {
     required this.value,
     required this.options,
     required this.onChanged,
+    this.leading,
   });
 
   final String id;
   final String all;
   final T? value;
   final List<(T, String)> options;
+
+  /// A small mark before an option's name (a Category's icon, a Tag's dot).
+  final Widget? Function(T)? leading;
   final ValueChanged<T?> onChanged;
 
   @override
@@ -289,6 +309,7 @@ class _FilterChip<T> extends StatelessWidget {
                 ),
                 for (final (v, label) in options)
                   ListTile(
+                    leading: leading?.call(v),
                     title: Text(label),
                     selected: v == value,
                     onTap: () => Navigator.of(context).pop(_Pick<T>(v)),

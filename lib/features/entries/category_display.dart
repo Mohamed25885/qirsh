@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/theme.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/database.dart';
 import '../../data/providers.dart';
@@ -16,7 +17,17 @@ String categoryLabel(BuildContext context, Category c) =>
 
 /// [categoryLabel] for code with no [BuildContext]: [tr] is the language.
 String categoryLabelWith(Translate tr, Category c) =>
-    c.builtIn != null ? tr('categoryName.${c.builtIn}') : c.name ?? '';
+    c.name ?? (c.builtIn != null ? tr('categoryName.${c.builtIn}') : '');
+
+/// How a Category looks: the user's colour and icon, else its default.
+extension CategoryLook on Category {
+  CategoryStyle get look => categoryStyleOf(builtIn, colour, icon);
+}
+
+/// A Tag's colour: the user's, else the default blue.
+extension TagLook on Tag {
+  Color get colourValue => colour == null ? defaultTagColour : Color(colour!);
+}
 
 /// The small line under an Entry's Title: its Category, then its Tags, as
 /// "Food · Birthday, Trip". Null when it has neither.
@@ -54,6 +65,7 @@ CategoryChoice categoryChoice(BuildContext context, Category c) =>
       id: c.id,
       builtIn: c.builtIn,
       label: categoryLabel(context, c),
+      style: c.look,
     );
 
 /// Asks for one name in a dialog, and returns it (trimmed), or null when

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/rows.dart';
+import '../../core/widgets/tag_chip.dart';
 import '../../data/database.dart';
 import '../../data/providers.dart';
 import 'category_display.dart';
@@ -41,7 +42,10 @@ class _TagPickerState extends ConsumerState<TagPicker> {
           for (final t in tags)
             CheckboxListTile(
               value: _picked.contains(t.id),
-              title: Text(t.name),
+              title: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TagChip(name: t.name, colour: t.colourValue),
+              ),
               onChanged: (on) => setState(
                 () => on! ? _picked.add(t.id) : _picked.remove(t.id),
               ),

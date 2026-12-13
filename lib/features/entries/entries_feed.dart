@@ -76,6 +76,7 @@ class SliverEntriesFeed extends ConsumerWidget {
               onTap: onTap == null ? null : () => onTap!(e),
               child: EntryRow(
                 category: category?.builtIn,
+                style: category?.look,
                 title: e.title,
                 subtitle: entrySubtitle(context, e, categories, tags),
                 amount: shown.amount,

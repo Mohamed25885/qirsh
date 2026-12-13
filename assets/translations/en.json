@@ -269,5 +269,69 @@
   "setPin": "Set a PIN",
   "notNow": "Not now",
   "comingSoon": "Coming soon",
-  "chooseCurrency": "Choose a currency"
+  "chooseCurrency": "Choose a currency",
+  "categories": "Categories",
+  "manageHint": "Rename, recolour or reorder any Category, built-in ones too. Drag to change the order of the grid on Add Expense.",
+  "manageIdNote": "A renamed built-in Category keeps its id, so your history and budgets follow it.",
+  "builtIn": "Built-in",
+  "entryCount": {
+    "zero": "No Entries",
+    "one": "{} Entry",
+    "two": "{} Entries",
+    "few": "{} Entries",
+    "many": "{} Entries",
+    "other": "{} Entries"
+  },
+  "addCategory": "Add Category",
+  "editCategory": "Edit Category",
+  "deleteCategory": "Delete Category",
+  "colour": "Colour",
+  "icon": "Icon",
+  "dragToReorder": "Drag to reorder",
+  "moreActions": "More",
+  "deleteCategoryTitle": "Delete {}?",
+  "deleteCategoryBody": {
+    "zero": "No Entries use {name}.",
+    "one": "{count} uses {name}. It stays, and moves to the Category you pick.",
+    "two": "{count} use {name}. They stay, and move to the Category you pick.",
+    "few": "{count} use {name}. They stay, and move to the Category you pick.",
+    "many": "{count} use {name}. They stay, and move to the Category you pick.",
+    "other": "{count} use {name}. They stay, and move to the Category you pick."
+  },
+  "moveEntriesTo": "Move its Entries to",
+  "chooseCategory": "Choose…",
+  "categoryLimitGoes": "{}'s Category Limit is removed too.",
+  "deleteAndMove": {
+    "zero": "Delete",
+    "one": "Delete and move {} Entry",
+    "two": "Delete and move {} Entries",
+    "few": "Delete and move {} Entries",
+    "many": "Delete and move {} Entries",
+    "other": "Delete and move {} Entries"
+  },
+  "yourTags": "Your Tags",
+  "tagsHint": "Renaming a Tag keeps it on its Entries. Drag to change the order in the Tag picker.",
+  "addTag": "Add Tag",
+  "editTag": "Edit Tag",
+  "deleteTag": "Delete Tag",
+  "seeEntries": {
+    "zero": "No Entries have it",
+    "one": "See its {} Entry",
+    "two": "See its {} Entries",
+    "few": "See its {} Entries",
+    "many": "See its {} Entries",
+    "other": "See its {} Entries"
+  },
+  "deleteTagNote": {
+    "zero": "No Entries have this Tag.",
+    "one": "Deleting a Tag takes it off its {} Entry. The Entry itself stays.",
+    "two": "Deleting a Tag takes it off its {} Entries. The Entries themselves stay.",
+    "few": "Deleting a Tag takes it off its {} Entries. The Entries themselves stay.",
+    "many": "Deleting a Tag takes it off its {} Entries. The Entries themselves stay.",
+    "other": "Deleting a Tag takes it off its {} Entries. The Entries themselves stay."
+  },
+  "mergeTitle": "“{}” is here twice",
+  "mergeBody": "Both phones added it before a Merge",
+  "merge": "Merge",
+  "noTagsYet": "No Tags yet"
 }

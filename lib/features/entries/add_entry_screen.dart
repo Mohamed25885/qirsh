@@ -820,6 +820,7 @@ class _ExpensePicker extends ConsumerWidget {
       onTap: () => Navigator.of(context).pop(e),
       child: EntryRow(
         category: category.builtIn,
+        style: category.look,
         title: '${categoryLabel(context, category)} \u00b7 $day',
         amount: e.amount,
       ),

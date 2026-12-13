@@ -131,6 +131,7 @@ class _PendingRow extends ConsumerWidget {
     // "Projected" sits under the amount, where it belongs.
     return EntryRow(
       category: category?.builtIn,
+      style: category?.look,
       title: entry.title,
       subtitle: entrySubtitle(
         context,

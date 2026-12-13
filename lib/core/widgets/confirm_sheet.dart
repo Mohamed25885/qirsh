@@ -12,6 +12,8 @@ Future<bool> showConfirmSheet(
   required String confirmLabel,
   required String cancelLabel,
   IconData icon = Icons.delete_outline,
+  Color? iconColour,
+  Widget? child,
 }) async {
   final scheme = Theme.of(context).colorScheme;
   final ok = await showModalBottomSheet<bool>(
@@ -28,6 +30,8 @@ Future<bool> showConfirmSheet(
       confirmLabel: confirmLabel,
       cancelLabel: cancelLabel,
       icon: icon,
+      iconColour: iconColour,
+      child: child,
     ),
   );
   return ok == true;
@@ -42,6 +46,8 @@ class ConfirmSheet extends StatelessWidget {
     required this.confirmLabel,
     required this.cancelLabel,
     this.icon = Icons.delete_outline,
+    this.iconColour,
+    this.child,
   });
 
   final String title;
@@ -50,10 +56,17 @@ class ConfirmSheet extends StatelessWidget {
   final String cancelLabel;
   final IconData icon;
 
+  /// The round icon's colour; amber unless the sheet is about something with
+  /// a colour of its own (a Category).
+  final Color? iconColour;
+
+  /// Under the message, above the buttons: a choice the sheet asks for.
+  final Widget? child;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final amber = theme.colorScheme.errorContainer;
+    final amber = iconColour ?? theme.colorScheme.errorContainer;
     return SafeArea(
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
@@ -99,6 +112,7 @@ class ConfirmSheet extends StatelessWidget {
               const SizedBox(height: 10),
               Text(message!, style: theme.textTheme.bodyMedium),
             ],
+            if (child != null) ...[const SizedBox(height: 14), child!],
             const SizedBox(height: 14),
             PillButton(
               label: confirmLabel,

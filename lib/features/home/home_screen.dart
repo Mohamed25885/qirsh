@@ -17,6 +17,8 @@ import '../entries/entries_providers.dart';
 import '../entries/add_entry_screen.dart';
 import '../inbox/inbox_providers.dart';
 import '../inbox/inbox_screen.dart';
+import '../manage/manage_categories_screen.dart';
+import '../manage/manage_tags_screen.dart';
 import '../quick_entry/quick_entry.dart';
 import '../recurring/recurring_rules_screen.dart';
 import '../recurring/upcoming_section.dart';
@@ -69,6 +71,26 @@ class HomeScreen extends ConsumerWidget {
               label: Text(ref.digits('$pending')),
               child: const Icon(Icons.inbox_outlined),
             ),
+          ),
+          // shortcut: moves into Settings → Manage with #39.
+          PopupMenuButton<Widget>(
+            key: const Key('homeMenu'),
+            tooltip: context.tr('moreActions'),
+            onSelected: (screen) => Navigator.of(
+              context,
+            ).push(MaterialPageRoute<void>(builder: (_) => screen)),
+            itemBuilder: (_) => [
+              PopupMenuItem(
+                key: const Key('openCategories'),
+                value: const ManageCategoriesScreen(),
+                child: Text(context.tr('categories')),
+              ),
+              PopupMenuItem(
+                key: const Key('openTags'),
+                value: const ManageTagsScreen(),
+                child: Text(context.tr('tags')),
+              ),
+            ],
           ),
         ],
       ),
