@@ -62,7 +62,7 @@ Rules:
 ## Shape and spacing
 - Cards and banners: radius 28. Chips and fields: radius 8–16 (12 in the app), inset grouped rows 16. Buttons are full-width pills, 52 high.
 - **Chips**: outlined in navy-02, 14, text in the plain text colour. A selected chip is filled with secondaryContainer, no border, semi-bold.
-- **Ghost pill**: a full-width outlined pill (navy-02 border, primary text) for a second action, such as Add Bank Account. A screen has at most one filled pill.
+- **Outlined pill**: a full-width outlined pill (navy-02 border, primary text) for a second action, such as Add Bank Account. The borderless **ghost** pill is for "Not now". A screen has at most one filled pill.
 - Page padding 16–20. Generous vertical rhythm between sections.
 
 ## Components
@@ -80,7 +80,7 @@ Rules:
 - **Pinned bars** (Save, the quick-entry bar): the content above fades out over 24 (BottomFade) instead of a hard edge, and every scroll view has enough bottom padding that its last row scrolls fully clear of the fade.
 - **Display Currency line** (DisplayCurrencyLine): "≈ USD 645", muted, 13, rounded to whole units, one space, no cents, in a left-to-right isolate. Under a total, 6 below it.
 - **BigMoney**: the one strong, read-only number of a screen. Light (w300) figure, left-to-right isolate, code and cents muted and about 0.42 of the figure (52 → 22, 34 → 14, 28 → 12). `BigMoney(money, size: 52)`; Home's hero and the quick confirm amount use it. HeroAmountField is its editable twin.
-- **PillButton**: the full-width pill, 52 high, from the theme. `PillKind.primary` (filled, the screen's one), `outlined` (the ghost pill, navy-02 border, primary text, an optional leading icon) and `destructive` (amber fill, #0A0A0A text, for wiping or deleting, never red). Text buttons stay for small actions (Review, I paid).
+- **PillButton**: the full-width pill, 52 high, from the theme. `PillKind.primary` (filled, the screen's one), `outlined` (navy-02 border, primary text, an optional leading icon), `ghost` (a borderless text pill, 52 high, primary text, for "Not now" under the filled one) and `destructive` (amber fill, #0A0A0A text, for wiping or deleting, never red). Text buttons stay for small actions (Review, I paid).
 - **SegmentedControl**: a tray (surfaceContainerLow, radius 14, 4 padding) of equal segments, 44 high overall (36 segments + 4 padding), each segment with radius 10 and a semi-bold 14 label; the selected one is filled with secondaryContainer. A disabled segment is muted. Used for Daily / Calendar / Monthly, Nights / Days, language and digits. Never Material's SegmentedButton.
 - **RadioOption**: a large radio card for a choice of few (onboarding's language): radius 20, 18 across and 16 above and below, a 17 semi-bold title with an optional muted 13 line, and a 24 round mark on the trailing side. The chosen card is filled with secondaryContainer and bordered 2 in primary, with a check in a primary mark; the others are outlined 1 in `outline` with an empty ring. Reads as a mutually exclusive group, checked or not.
 - **StepDots**: onboarding's progress, centred above the buttons: 8 dots 6 apart, the current one a 22-wide pill; reached steps are primary, those to come surfaceContainerHigh. Spoken as "Step 2 of 3".

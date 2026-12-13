@@ -4,8 +4,12 @@ enum PillKind {
   /// The screen's one filled action.
   primary,
 
-  /// A second action beside it: the ghost pill.
+  /// A second action beside it: the outlined pill.
   outlined,
+
+  /// A quiet last-resort action under the filled one ("Not now"): primary
+  /// text on nothing, no border.
+  ghost,
 
   /// Wiping or deleting: amber, never red.
   destructive,
@@ -56,6 +60,22 @@ class PillButton extends StatelessWidget {
             ? OutlinedButton(style: sized, onPressed: onPressed, child: text)
             : OutlinedButton.icon(
                 style: sized,
+                onPressed: onPressed,
+                icon: leading,
+                label: text,
+              );
+      case PillKind.ghost:
+        final style = TextButton.styleFrom(
+          foregroundColor: scheme.primary,
+          minimumSize: compact ? const Size(96, 40) : const Size.fromHeight(52),
+          shape: const StadiumBorder(),
+          textStyle: Theme.of(context).textTheme.labelLarge!
+              .copyWith(fontSize: 16, fontWeight: FontWeight.w600),
+        );
+        return leading == null
+            ? TextButton(style: style, onPressed: onPressed, child: text)
+            : TextButton.icon(
+                style: style,
                 onPressed: onPressed,
                 icon: leading,
                 label: text,

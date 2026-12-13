@@ -94,6 +94,32 @@ void main() {
         );
       });
 
+      testWidgets('PillButton: ghost is a borderless 52-high text pill', (
+        tester,
+      ) async {
+        var taps = 0;
+        await pump(
+          tester,
+          PillButton(
+            label: 'Not now',
+            kind: PillKind.ghost,
+            onPressed: () => taps++,
+          ),
+        );
+        await tester.tap(find.text('Not now'));
+        expect(taps, 1);
+        final button = find.byType(TextButton);
+        expect(tester.getSize(button).height, 52);
+        expect(tester.getSize(button).width, greaterThan(250));
+        final style = tester.widget<TextButton>(button).style!;
+        expect(style.shape!.resolve({}), isA<StadiumBorder>());
+        expect(style.side?.resolve({}), anyOf(isNull, BorderSide.none));
+        expect(
+          style.foregroundColor!.resolve({}),
+          qirshTheme(Brightness.dark).colorScheme.primary,
+        );
+      });
+
       testWidgets('SegmentedControl: the picked segment is filled', (
         tester,
       ) async {
