@@ -1,4 +1,3 @@
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -136,6 +135,23 @@ void main() {
         await tester.pumpAndSettle();
         expect(leaving, findsNothing);
         expect(find.text('Lunch'), findsNothing);
+        expect(find.byType(SnackBar), findsOneWidget);
+      });
+
+      testWidgets('the Undo snackbar waits for the edit screen to close', (
+        tester,
+      ) async {
+        await open(tester);
+        await tester.tap(find.text('Lunch'));
+        await settle(tester);
+        await tester.tap(find.byTooltip(en ? 'Delete' : 'حذف'));
+        // The row slides out under the closing screen (300 ms); the snackbar's
+        // 250 ms starts after that.
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(find.byType(SnackBar), findsNothing);
+        await tester.pump(const Duration(milliseconds: 300));
+        await tester.pumpAndSettle();
         expect(find.byType(SnackBar), findsOneWidget);
       });
 

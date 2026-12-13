@@ -127,9 +127,12 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
     final undo = context.tr('undo');
     final blocked = context.tr('restoreBlocked');
     final wait = Motion.duration(context, Motion.medium);
+    final route = ModalRoute.of(context);
     if (!await saveOrShowError(context, () => repo.delete(id))) return;
     navigator.pop();
-    // The row slides out and its space closes first (docs/design/theme.md).
+    // The row slides out under the closing screen, and its space closes after
+    // it (docs/design/theme.md): Undo comes once both are done.
+    await route?.completed;
     if (wait > Duration.zero) await Future<void>.delayed(wait);
     messenger
       ..clearSnackBars()
