@@ -5,9 +5,22 @@ import 'package:qirsh/data/accounts_repository.dart';
 import 'package:qirsh/data/providers.dart';
 import 'package:qirsh/domain/calendar_day.dart';
 import 'package:qirsh/domain/money.dart';
+import 'package:qirsh/domain/rate.dart';
 
 import '../helpers.dart';
 import '../widget_helpers.dart';
+
+/// The plain text of the hero figure.
+String heroText(WidgetTester tester) => tester
+    .widget<RichText>(
+      find.descendant(
+        of: find.byKey(const Key('hero')),
+        matching: find.byType(RichText),
+      ),
+    )
+    .text
+    .toPlainText()
+    .replaceAll(RegExp('[\u2066-\u2069]'), '');
 
 void main() {
   testWidgets('the hero is this month\'s spending; the wallet is a Cash chip', (
@@ -33,11 +46,93 @@ void main() {
     await pumpQirsh(tester, c, phoneStorage: {'locale': 'en'});
     expect(find.text('SPENT THIS MONTH'), findsOneWidget);
     expect(find.text('CASH WALLET'), findsNothing);
-    // The hero: the code, then 7,850 on its own, then the cents.
-    expect(find.textContaining('7,850', findRichText: true), findsWidgets);
+    // The hero itself, not the Cash chip, shows the figure.
+    expect(heroText(tester), 'EGP 7,850.00');
     expect(find.byType(AccountChip), findsOneWidget);
     expect(find.text('Cash'), findsOneWidget);
     expect(find.byKey(const Key('displayCurrency')), findsNothing);
+  });
+
+  testWidgets('the chip reads "Cash · EGP 555.00" and the hero skips Pending', (
+    tester,
+  ) async {
+    final c = makeContainer();
+    await tester.runAsync(() async {
+      await c
+          .read(settingsRepositoryProvider)
+          .completeOnboarding(defaultCurrency: 'EGP');
+      final wallet = AccountsRepository.cashWalletId('EGP');
+      final repo = c.read(entriesRepositoryProvider);
+      final day = CalendarDay.of(DateTime.now());
+      final food = (await c.read(categoriesRepositoryProvider).watchAll().first)
+          .first
+          .id;
+      await repo.logIncome(
+        accountId: wallet,
+        amount: Money(60000, 'EGP'),
+        paidDate: day,
+      );
+      await repo.logExpense(
+        accountId: wallet,
+        amount: Money(4500, 'EGP'),
+        categoryId: food,
+        paidDate: day,
+      );
+      await repo.logPendingExpense(
+        accountId: wallet,
+        amount: Money(99900, 'EGP'),
+        categoryId: food,
+        paidDate: day,
+      );
+    });
+    await pumpQirsh(tester, c, phoneStorage: {'locale': 'en'});
+    expect(heroText(tester), 'EGP 45.00');
+    final chip = tester
+        .widgetList<Text>(
+          find.descendant(
+            of: find.byType(AccountChip),
+            matching: find.byType(Text),
+          ),
+        )
+        .map((t) => t.textSpan?.toPlainText() ?? t.data)
+        .join()
+        .replaceAll(RegExp('[\u2066-\u2069]'), '');
+    expect(chip, 'Cash · EGP 555.00');
+  });
+
+  testWidgets('a foreign Entry with no rate is noted under the hero', (
+    tester,
+  ) async {
+    final c = makeContainer();
+    await tester.runAsync(() async {
+      await c
+          .read(settingsRepositoryProvider)
+          .completeOnboarding(defaultCurrency: 'EGP');
+      await c
+          .read(entriesRepositoryProvider)
+          .logExpense(
+            accountId:
+                (await c.read(accountsRepositoryProvider).cashWallet('USD')).id,
+            amount: Money(1000, 'USD'),
+            categoryId:
+                (await c.read(categoriesRepositoryProvider).watchAll().first)
+                    .first
+                    .id,
+            paidDate: CalendarDay.of(DateTime.now()),
+            dayRate: DayRate(Rate.tryParse('0.9')!, 'EGP', RateKind.manual),
+          );
+      await c
+          .read(databaseProvider)
+          .customStatement("UPDATE entries SET day_rate_to = 'EUR'");
+    });
+    await pumpQirsh(tester, c, phoneStorage: {'locale': 'en'});
+    final note = find.text('Entries not counted, no rate yet: 1');
+    expect(note, findsOneWidget);
+    // Above the THIS MONTH rows, so under the hero.
+    expect(
+      tester.getTopLeft(note).dy,
+      lessThan(tester.getTopLeft(find.text('THIS MONTH')).dy),
+    );
   });
 
   testWidgets('with several Accounts, each chip is labelled by its currency', (
@@ -146,6 +241,8 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('back'), findsOneWidget);
+    // Refunds above spending leave the hero at zero, never negative.
+    expect(heroText(tester), 'EGP 0.00');
     expect(find.textContaining('below zero', findRichText: true), findsNothing);
   });
 

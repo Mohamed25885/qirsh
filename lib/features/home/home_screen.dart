@@ -41,9 +41,9 @@ class HomeScreen extends ConsumerWidget {
     final pending = ref.watch(pendingCountProvider).value ?? 0;
     // The Display Currency is set in Settings (#39); Home only shows it.
     final rate = display == null ? null : ref.watch(displayRateProvider).value;
-    void openInbox() =>
-        Navigator.of(context)
-            .push(MaterialPageRoute<void>(builder: (_) => const InboxScreen()));
+    void openInbox() => Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => const InboxScreen()));
     final wallet = balances.where((b) => b.account.id == walletId).firstOrNull;
     return Scaffold(
       appBar: AppBar(
@@ -82,6 +82,7 @@ class HomeScreen extends ConsumerWidget {
             if (flow != null && currency != null) ...[
               SectionCaption(context.tr('spentThisMonth')),
               MoneyText(
+                key: const Key('hero'),
                 // Refunds above spending show as money back in the rows
                 // below; the hero then reads nothing spent.
                 flow.moneyOut.minorUnits < 0
@@ -100,6 +101,8 @@ class HomeScreen extends ConsumerWidget {
                     rate: rate.rate,
                   ),
                 ),
+              // The hero leaves these out, so say so right under it.
+              _FlowNotes(flow),
             ],
             if (pending > 0) ...[
               const SizedBox(height: 16),
@@ -144,6 +147,42 @@ class HomeScreen extends ConsumerWidget {
   }
 }
 
+/// Under the hero: the Entries it could not count, and that its totals are
+/// approximate.
+class _FlowNotes extends ConsumerWidget {
+  const _FlowNotes(this.flow);
+
+  final CashFlow flow;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final muted = Theme.of(context).textTheme.bodyMedium!.copyWith(
+      color: Theme.of(context).colorScheme.onSurfaceVariant,
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (flow.uncounted > 0)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(
+              context.tr(
+                'entriesNotCounted',
+                args: [ref.digits('${flow.uncounted}')],
+              ),
+              style: muted,
+            ),
+          ),
+        if (flow.approximate)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(context.tr('approximateTotals'), style: muted),
+          ),
+      ],
+    );
+  }
+}
+
 /// Money in, money out and External inflows for this month. External is its
 /// own line, never part of money in (ADR 0016).
 class _CashFlowRows extends ConsumerWidget {
@@ -158,10 +197,12 @@ class _CashFlowRows extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final label = Theme.of(context).textTheme.bodyLarge!
-        .copyWith(fontWeight: FontWeight.w600);
-    final muted = Theme.of(context).textTheme.bodyMedium!
-        .copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
+    final label = Theme.of(
+      context,
+    ).textTheme.bodyLarge!.copyWith(fontWeight: FontWeight.w600);
+    final muted = Theme.of(context).textTheme.bodyMedium!.copyWith(
+      color: Theme.of(context).colorScheme.onSurfaceVariant,
+    );
     Widget row(String key, Money money, {bool income = false}) {
       // Refunds above spending make a negative total, which is not shown as
       // "below zero": it is money back, in words.
@@ -212,22 +253,6 @@ class _CashFlowRows extends ConsumerWidget {
             row('externalIn', flow.externalIn),
           ],
         ),
-        if (flow.uncounted > 0)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-            child: Text(
-              context.tr(
-                'entriesNotCounted',
-                args: [ref.digits('${flow.uncounted}')],
-              ),
-              style: muted,
-            ),
-          ),
-        if (flow.approximate)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-            child: Text(context.tr('approximateTotals'), style: muted),
-          ),
         if (displayRate?.stale ?? false)
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
