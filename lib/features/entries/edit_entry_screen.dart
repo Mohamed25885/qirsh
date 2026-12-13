@@ -11,12 +11,14 @@ import '../../core/widgets/money_text.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/providers.dart';
 import '../../domain/calendar_day.dart';
+import '../../domain/coverage.dart';
 import '../../domain/entry.dart';
 import '../../domain/entry_item.dart';
 import '../../domain/money.dart';
 import '../../domain/rate.dart';
 import '../accounts/account_display.dart';
 import 'category_display.dart';
+import 'coverage_tile.dart';
 import 'entries_providers.dart';
 import 'rate_dialog.dart';
 import 'tag_picker.dart';
@@ -47,6 +49,7 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
     widget.entry.paidDate.month,
     widget.entry.paidDate.day,
   );
+  late Coverage? _coverage = widget.entry.coverage;
   Rate? _typedRate;
   bool _saving = false;
 
@@ -85,6 +88,9 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
             categoryId: _hasCategory ? _categoryId : null,
             paidDate: CalendarDay.of(_paidDate),
             tagIds: _tagIds,
+            coverage: _coverage,
+            clearCoverage:
+                _entry.type == EntryType.expense && _coverage == null,
             dayRate: rate == null
                 ? null
                 : DayRate(rate, _entry.dayRate!.to, RateKind.manual),
@@ -303,6 +309,18 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
                           trailing: const Icon(Icons.chevron_right),
                           onTap: _pickTags,
                         ),
+                        if (_entry.type == EntryType.expense)
+                          CoverageTile(
+                            coverage: _coverage,
+                            paidDate: CalendarDay.of(_paidDate),
+                            lodging:
+                                categoryById(
+                                  categories,
+                                  _categoryId,
+                                )?.builtIn ==
+                                'lodging',
+                            onChanged: (c) => setState(() => _coverage = c),
+                          ),
                         ListTile(
                           title: Text(context.tr('paidDate')),
                           trailing: Text(

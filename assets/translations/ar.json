@@ -156,5 +156,14 @@
   "newTag": "وسم جديد",
   "done": "تم",
   "noTags": "بلا وسوم",
-  "add": "إضافة"
+  "add": "إضافة",
+  "coverage": "التغطية",
+  "coverageNone": "يوم الدفع فقط",
+  "coverageFrom": "من",
+  "coverageTo": "إلى",
+  "nights": "ليالٍ",
+  "days": "أيام",
+  "removeCoverage": "إزالة التغطية",
+  "nightCount": {"zero": "{} ليلة", "one": "ليلة", "two": "ليلتان", "few": "{} ليالٍ", "many": "{} ليلة", "other": "{} ليلة"},
+  "dayCount": {"zero": "{} يوم", "one": "يوم", "two": "يومان", "few": "{} أيام", "many": "{} يومًا", "other": "{} يوم"}
 }

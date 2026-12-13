@@ -16,10 +16,12 @@ import '../../data/entries_repository.dart';
 import '../../data/providers.dart';
 import '../../domain/account.dart';
 import '../../domain/calendar_day.dart';
+import '../../domain/coverage.dart';
 import '../../domain/money.dart';
 import '../../domain/rate.dart';
 import '../accounts/account_display.dart';
 import 'category_display.dart';
+import 'coverage_tile.dart';
 import 'entries_providers.dart';
 import 'rate_dialog.dart';
 import 'tag_picker.dart';
@@ -67,6 +69,7 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
   ExpenseSummary? _linked;
   String? _categoryId;
   Set<String> _tagIds = {};
+  Coverage? _coverage;
 
   /// A rate the user typed, and the currency and day it was typed for: it
   /// stops applying when either changes.
@@ -117,6 +120,7 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
           paidDate: day,
           dayRate: typed,
           tagIds: _tagIds,
+          coverage: _coverage,
         ),
         _Kind.income => repo.logIncome(
           accountId: _account.id,
@@ -664,6 +668,18 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
                           trailing: const Icon(Icons.chevron_right),
                           onTap: _pickTags,
                         ),
+                        if (_kind == _Kind.expense)
+                          CoverageTile(
+                            coverage: _coverage,
+                            paidDate: day,
+                            lodging:
+                                categoryById(
+                                  categories,
+                                  _categoryId,
+                                )?.builtIn ==
+                                'lodging',
+                            onChanged: (c) => setState(() => _coverage = c),
+                          ),
                         if (_kind == _Kind.refund)
                           ListTile(
                             title: Text(context.tr('refundOf')),

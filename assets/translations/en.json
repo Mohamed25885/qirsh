@@ -156,5 +156,14 @@
   "newTag": "New Tag",
   "done": "Done",
   "noTags": "No Tags",
-  "add": "Add"
+  "add": "Add",
+  "coverage": "Coverage",
+  "coverageNone": "Just the Paid Date",
+  "coverageFrom": "From",
+  "coverageTo": "To",
+  "nights": "Nights",
+  "days": "Days",
+  "removeCoverage": "Remove Coverage",
+  "nightCount": {"zero": "{} nights", "one": "{} night", "two": "{} nights", "few": "{} nights", "many": "{} nights", "other": "{} nights"},
+  "dayCount": {"zero": "{} days", "one": "{} day", "two": "{} days", "few": "{} days", "many": "{} days", "other": "{} days"}
 }

@@ -70,6 +70,7 @@ Rules:
 - **Account chips**: horizontal, outlined, icon plus name plus balance. A Cash Wallet chip opens the wallet card.
   - A Credit Card's balance reads "EGP 3,200 **owed**". Any other Account below zero is allowed and shows an amber warning (a warning icon on its chip, and "Balance is below zero" on the Accounts tab), never red.
 - **Add Expense**: the **amount comes first** (huge, with a currency pill), then the Expense / Income / Refund / Transfer chips (a wrapping row, so all four show on a small phone), the **Category icon grid** (4 columns, each showing this month's spend above it), Account chips, then **inset grouped rows** (Paid Date and Local Time, Coverage, Trip, One-off, Tags, Note), with Save pinned at the bottom.
+  - **Coverage** shows only on an Expense (also when editing one). The row says "Just the Paid Date" or "2 Dec – 6 Dec · 4 nights"; tapping it opens a bottom sheet with From and To rows, a Nights / Days segmented control and the count (ADR 0020). A Lodging Expense starts in Nights, any other in Days.
   - Income has no Category grid. A Refund shows the grid, or a "Refund of" row that links an Expense and hides it. A Transfer shows From and To Account chips with an External chip (never External on both sides); a Transfer into a Credit Card is a Card Payment (ADR 0016).
   - *Not built yet:* the per-Category monthly spend in the grid arrives with Entries and Budgets (#6, #15).
 - **Forms**: an UPPERCASE caption above rounded outlined fields, and one full-width primary button.
