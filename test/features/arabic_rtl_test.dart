@@ -20,6 +20,8 @@ void main() {
       await pumpQirsh(tester, c, textScale: textScale);
 
       // Onboarding: picking Arabic switches the app to it at once.
+      // On a small phone at 1.3 the second card is below the fold.
+      await tester.ensureVisible(find.text('العربية'));
       await tester.tap(find.text('العربية'));
       await settle(tester);
       expectRtl(tester, OnboardingScreen);

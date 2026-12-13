@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/digits.dart';
 import '../../core/languages.dart';
 import '../../core/save_or_show_error.dart';
+import '../../core/theme.dart';
 import '../../core/widgets/big_money.dart';
 import '../../core/widgets/captioned_field.dart';
 import '../../core/widgets/currency_sheet.dart';
@@ -130,7 +131,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SizedBox(height: 48),
+        const SizedBox(height: 32),
         const _Mark(Icons.monetization_on_outlined, filled: true),
         const SizedBox(height: 24),
         Text(
@@ -157,11 +158,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           caption: context.tr('language'),
           child: Column(
             children: [
-              for (final MapEntry(key: code, value: name)
-                  in supportedLanguages.entries) ...[
+              for (final MapEntry(key: code, value: note)
+                  in languageDirectionNotes.entries) ...[
                 RadioOption(
-                  title: name,
-                  subtitle: languageDirectionNotes[code],
+                  title: supportedLanguages[code]!,
+                  subtitle: note,
                   selected: code == language,
                   onTap: () => context.setLocale(Locale(code)),
                 ),
@@ -233,6 +234,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             for (final code in _quickCurrencies)
               ChoiceChip(
                 label: Text(code),
+                showCheckmark: false,
                 selected: _currency == code,
                 onSelected: (_) => setState(() => _currency = code),
               ),
@@ -356,7 +358,7 @@ class _Mark extends StatelessWidget {
 
   final IconData icon;
 
-  /// The coin: primary container; otherwise a quiet circle with an accent.
+  /// The coin: navy-06 in both themes, as the canvas; otherwise a quiet circle with an accent.
   final bool filled;
 
   @override
@@ -368,12 +370,12 @@ class _Mark extends StatelessWidget {
         height: 88,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: filled ? scheme.primaryContainer : scheme.secondaryContainer,
+          color: filled ? QirshColours.navy06 : scheme.secondaryContainer,
         ),
         child: Icon(
           icon,
           size: 44,
-          color: filled ? scheme.onPrimaryContainer : scheme.primary,
+          color: filled ? Colors.white : scheme.primary,
         ),
       ),
     );
