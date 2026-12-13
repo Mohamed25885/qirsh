@@ -30,4 +30,15 @@ void main() {
     expect(day.firstOfNextMonth, CalendarDay(2027, 1, 1));
     expect(CalendarDay(2026, 3, 31).firstOfNextMonth, CalendarDay(2026, 4, 1));
   });
+
+  test('days add and count across month, year and leap-day boundaries', () {
+    expect(CalendarDay(2026, 1, 31).plusDays(1), CalendarDay(2026, 2, 1));
+    expect(CalendarDay(2026, 12, 31).plusDays(1), CalendarDay(2027, 1, 1));
+    expect(CalendarDay(2028, 2, 28).plusDays(1), CalendarDay(2028, 2, 29));
+    expect(CalendarDay(2026, 3, 1).plusDays(-1), CalendarDay(2026, 2, 28));
+    expect(CalendarDay(2026, 12, 2).daysUntil(CalendarDay(2026, 12, 6)), 4);
+    expect(CalendarDay(2026, 12, 6).daysUntil(CalendarDay(2026, 12, 2)), -4);
+    expect(CalendarDay(2028, 2, 28).daysUntil(CalendarDay(2028, 3, 1)), 2);
+    expect(CalendarDay(2026, 12, 30).daysUntil(CalendarDay(2027, 1, 2)), 3);
+  });
 }

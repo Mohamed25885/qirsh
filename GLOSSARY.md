@@ -97,10 +97,14 @@ The days an Expense is for, counted in Nights or in Days. A single-day Expense c
 _Avoid_: Duration, period
 
 **Nights**:
-A way of counting Coverage that excludes the end date. A stay from 2 to 6 December covers 4 nights.
+A way of counting Coverage that excludes the end date. A stay from 2 to 6 December covers 4 nights. It is the default for the Lodging Category (ADR 0020).
 
 **Days**:
-A way of counting Coverage that includes the end date. A tour from 2 to 6 December covers 5 days.
+A way of counting Coverage that includes the end date. A tour from 2 to 6 December covers 5 days. It is the default for every Category but Lodging (ADR 0020).
+
+**Spread**:
+An Expense's amount divided over the days its Coverage covers, in whole minor units. Each day gets the same share, and the remainder goes one minor unit at a time to the first days, so the shares add up to the amount exactly (ADR 0020). The Account balance is not spread: it takes the full amount on the Paid Date.
+_Avoid_: Split, allocation
 
 **Pending**:
 The state of an Entry that Qirsh created automatically, or imported, and that the user hasn't confirmed yet. It doesn't count toward balances or budgets and is shown only as projected.

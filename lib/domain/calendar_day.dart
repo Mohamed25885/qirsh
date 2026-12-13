@@ -33,6 +33,18 @@ final class CalendarDay {
       ? CalendarDay(year + 1, 1, 1)
       : CalendarDay(year, month + 1, 1);
 
+  /// The day [days] after this one (before, when negative).
+  CalendarDay plusDays(int days) =>
+      CalendarDay.of(DateTime.utc(year, month, day + days));
+
+  /// How many days from this day to [other]; negative when [other] is
+  /// earlier. Counted on UTC dates, so no time zone or clock change moves it.
+  int daysUntil(CalendarDay other) => DateTime.utc(
+    other.year,
+    other.month,
+    other.day,
+  ).difference(DateTime.utc(year, month, day)).inDays;
+
   @override
   bool operator ==(Object other) =>
       other is CalendarDay &&
