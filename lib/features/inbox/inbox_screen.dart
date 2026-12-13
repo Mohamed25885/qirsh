@@ -41,10 +41,11 @@ class InboxScreen extends ConsumerWidget {
             onPressed: () async {
               final clip = await Clipboard.getData(Clipboard.kTextPlain);
               if (!context.mounted) return;
-              final result = await ref
-                  .read(textImporterProvider)
-                  .importText(clip?.text ?? '');
-              if (context.mounted) showImportResult(context, result);
+              await importAndReport(
+                context,
+                ref,
+                (i) => i.importText(clip?.text ?? ''),
+              );
             },
           ),
         ],

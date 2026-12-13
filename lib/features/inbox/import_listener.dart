@@ -20,6 +20,17 @@ void showImportResult(BuildContext context, ImportResult result) {
       .showSnackBar(SnackBar(content: Text(context.tr(key))));
 }
 
+/// Runs [import] and says what came of it: the one path for text that is
+/// pasted, shared or opened as a link.
+Future<void> importAndReport(
+  BuildContext context,
+  WidgetRef ref,
+  Future<ImportResult> Function(TextImporter) import,
+) async {
+  final result = await import(ref.read(textImporterProvider));
+  if (context.mounted) showImportResult(context, result);
+}
+
 /// Imports everything that is shared to Qirsh or opened as a `qirsh://`
 /// link, for as long as it is on screen, one at a time and in order.
 ///
@@ -59,9 +70,7 @@ class _ImportListenerState extends ConsumerState<ImportListener> {
 
   void _run(Future<ImportResult> Function(TextImporter) import) {
     _queue = _queue.then((_) async {
-      if (!mounted) return;
-      final result = await import(ref.read(textImporterProvider));
-      if (mounted) showImportResult(context, result);
+      if (mounted) await importAndReport(context, ref, import);
     });
   }
 
