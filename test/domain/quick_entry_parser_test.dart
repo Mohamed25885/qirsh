@@ -573,7 +573,11 @@ void main() {
   }
 
   test('an amount in another currency than its Account says which', () {
-    for (final line in ['20 usd taxi 4521', '20 usd taxi visa', 'usd 20 visa']) {
+    for (final line in [
+      '20 usd taxi 4521',
+      '20 usd taxi visa',
+      'usd 20 visa',
+    ]) {
       expect(
         () => parser.parse(line, context()),
         throwsA(
