@@ -5,6 +5,7 @@ import 'package:uuid/uuid.dart';
 import '../domain/account.dart';
 import '../domain/calendar_day.dart';
 import '../domain/entry.dart';
+import '../domain/entry_item.dart';
 import '../domain/hlc.dart';
 import '../domain/ledger.dart';
 import '../domain/money.dart';
@@ -41,12 +42,14 @@ class EntriesRepository {
     required String categoryId,
     required CalendarDay paidDate,
     DayRate? dayRate,
+    Set<String> tagIds = const {},
   }) => _record(
     EntryType.expense,
     expenseLegs(from: accountId, amount: amount),
     paidDate,
     categoryId: categoryId,
     dayRate: dayRate,
+    tagIds: tagIds,
   );
 
   /// Records Income of [amount] into [accountId].
@@ -55,11 +58,13 @@ class EntriesRepository {
     required Money amount,
     required CalendarDay paidDate,
     DayRate? dayRate,
+    Set<String> tagIds = const {},
   }) => _record(
     EntryType.income,
     incomeLegs(into: accountId, amount: amount),
     paidDate,
     dayRate: dayRate,
+    tagIds: tagIds,
   );
 
   /// Records a Refund into [accountId], either linked to the Expense
@@ -74,6 +79,7 @@ class EntriesRepository {
     String? refundOfEntryId,
     String? categoryId,
     DayRate? dayRate,
+    Set<String> tagIds = const {},
   }) async {
     if ((refundOfEntryId == null) == (categoryId == null)) {
       throw ArgumentError('A Refund needs an Expense or a Category, not both');
@@ -100,6 +106,7 @@ class EntriesRepository {
       categoryId: category,
       refundOfEntryId: refundOfEntryId,
       dayRate: dayRate,
+      tagIds: tagIds,
     );
   }
 
@@ -112,6 +119,7 @@ class EntriesRepository {
     required Money amount,
     required CalendarDay paidDate,
     DayRate? dayRate,
+    Set<String> tagIds = const {},
   }) async {
     final legs = transferLegs(
       from: fromAccountId,
@@ -126,6 +134,7 @@ class EntriesRepository {
       legs,
       paidDate,
       dayRate: dayRate,
+      tagIds: tagIds,
     );
   }
 
@@ -136,6 +145,7 @@ class EntriesRepository {
     required Money amount,
     required CalendarDay paidDate,
     DayRate? dayRate,
+    Set<String> tagIds = const {},
   }) async {
     final card = await _live(cardId);
     if (card.type != AccountType.creditCard) {
@@ -147,6 +157,7 @@ class EntriesRepository {
       amount: amount,
       paidDate: paidDate,
       dayRate: dayRate,
+      tagIds: tagIds,
     );
   }
 
@@ -165,6 +176,7 @@ class EntriesRepository {
     required CalendarDay paidDate,
     Money? fee,
     DayRate? feeRate,
+    Set<String> tagIds = const {},
   }) async {
     final exchange = await _draft(
       EntryType.exchange,
@@ -180,6 +192,7 @@ class EntriesRepository {
         received.currency,
         RateKind.implied,
       ),
+      tagIds: tagIds,
     );
     final feeEntry = fee == null
         ? null
@@ -222,6 +235,7 @@ class EntriesRepository {
     String? categoryId,
     String? refundOfEntryId,
     DayRate? dayRate,
+    Set<String> tagIds = const {},
   }) async {
     final draft = await _draft(
       type,
@@ -230,6 +244,7 @@ class EntriesRepository {
       categoryId: categoryId,
       refundOfEntryId: refundOfEntryId,
       dayRate: dayRate,
+      tagIds: tagIds,
     );
     await _db.transaction(() => _insert(draft));
     return draft.id;
@@ -248,6 +263,7 @@ class EntriesRepository {
     String? categoryId,
     String? refundOfEntryId,
     DayRate? dayRate,
+    Set<String> tagIds = const {},
   }) async {
     for (final leg in legs) {
       final account = await _liveOrNewWallet(leg);
@@ -287,6 +303,7 @@ class EntriesRepository {
       categoryId,
       refundOfEntryId,
       rate,
+      tagIds,
     );
   }
 
@@ -307,6 +324,11 @@ class EntriesRepository {
             dayRateKind: Value(d.dayRate?.kind),
           ),
         );
+    for (final tag in d.tagIds) {
+      await _db
+          .into(_db.entryTags)
+          .insert(EntryTagsCompanion.insert(entryId: d.id, tagId: tag));
+    }
     for (final leg in d.legs) {
       // Insert-or-ignore: a wallet made for the first Entry in a currency.
       if (leg.accountId ==
@@ -330,12 +352,227 @@ class EntriesRepository {
     }
   }
 
+  /// How long a deleted Entry can be restored (ADR 0019).
+  static const undeleteWindow = Duration(days: 30);
+
+  /// The stamp every Entry deleted before now less [undeleteWindow] sorts
+  /// below. Stamps start with their time, so text order is time order
+  /// (ADR 0009).
+  String get _purgeCutoff => Hlc(
+    _hlc.now.subtract(undeleteWindow).millisecondsSinceEpoch,
+    0,
+    '',
+  ).toString();
+
   /// Deletes an Entry by marking it, so Merge can pass the delete on and it
-  /// can be undone (ADR 0003). Its legs stop counting toward balances.
+  /// can be undone (ADR 0003). Its legs stop counting toward balances. It
+  /// can be restored for 30 days (ADR 0019).
   Future<void> delete(String id) =>
       (_db.update(_db.entries)..where((e) => e.id.equals(id))).write(
         EntriesCompanion(deleted: const Value(true), hlc: Value(_hlc.stamp())),
       );
+
+  /// Brings back an Entry deleted less than 30 days ago. False when it
+  /// isn't deleted, doesn't exist, or its time has passed.
+  Future<bool> restore(String id) async =>
+      await (_db.update(_db.entries)..where(
+            (e) =>
+                e.id.equals(id) &
+                e.deleted &
+                e.hlc.isBiggerOrEqualValue(_purgeCutoff),
+          ))
+          .write(
+            EntriesCompanion(
+              deleted: const Value(false),
+              hlc: Value(_hlc.stamp()),
+            ),
+          ) >
+      0;
+
+  /// Removes, for good, every Entry deleted over 30 days ago, with its Legs
+  /// and Tag links, and returns how many (ADR 0019). A Refund of a purged
+  /// Expense keeps its Category and loses only the link.
+  Future<int> purgeExpired() => _db.transaction(() async {
+    final old =
+        await (_db.select(
+              _db.entries,
+            )..where((e) => e.deleted & e.hlc.isSmallerThanValue(_purgeCutoff)))
+            .map((e) => e.id)
+            .get();
+    if (old.isEmpty) return 0;
+    await (_db.update(_db.entries)..where((e) => e.refundOfEntryId.isIn(old)))
+        .write(const EntriesCompanion(refundOfEntryId: Value(null)));
+    await (_db.delete(_db.legs)..where((l) => l.entryId.isIn(old))).go();
+    await (_db.delete(_db.entryTags)..where((t) => t.entryId.isIn(old))).go();
+    await (_db.delete(_db.entries)..where((e) => e.id.isIn(old))).go();
+    return old.length;
+  });
+
+  /// Changes an Entry and gives it a new HLC stamp, leaving what isn't given
+  /// as it was (ADR 0019). It keeps its stored Day's Rate unless [dayRate] is
+  /// given (ADR 0004). Refuses what the Entry's type can't change: [amount]
+  /// on an Exchange, [categoryId] on anything but an Expense or an unlinked
+  /// Refund, [accountId] on anything but a one-Leg Expense, Income or Refund
+  /// (and then only to an Account in the same currency), and [dayRate] on an
+  /// Entry that has none.
+  Future<void> update(
+    String id, {
+    Money? amount,
+    String? accountId,
+    String? categoryId,
+    CalendarDay? paidDate,
+    Set<String>? tagIds,
+    DayRate? dayRate,
+  }) => _db.transaction(() async {
+    final entry = await (_db.select(
+      _db.entries,
+    )..where((e) => e.id.equals(id) & e.deleted.not())).getSingleOrNull();
+    if (entry == null) throw ArgumentError.value(id, 'id');
+    final legs = await (_db.select(
+      _db.legs,
+    )..where((l) => l.entryId.equals(id))).get();
+    final currency = legs.first.currency;
+    final single =
+        legs.length == 1 &&
+        const [
+          EntryType.expense,
+          EntryType.income,
+          EntryType.refund,
+        ].contains(entry.type);
+    if (amount != null) {
+      if (entry.type == EntryType.exchange) {
+        throw ArgumentError('An Exchange keeps its amounts');
+      }
+      if (amount.minorUnits <= 0 || amount.currency != currency) {
+        throw ArgumentError.value(
+          amount,
+          'amount',
+          'Must be above zero, in $currency',
+        );
+      }
+    }
+    if (accountId != null) {
+      if (!single) throw ArgumentError('This Entry keeps its Account');
+      if ((await _live(accountId)).currency != currency) {
+        throw ArgumentError.value(accountId, 'accountId', 'Not in $currency');
+      }
+    }
+    if (categoryId != null &&
+        !(entry.type == EntryType.expense ||
+            (entry.type == EntryType.refund &&
+                entry.refundOfEntryId == null))) {
+      throw ArgumentError('This Entry has no Category of its own');
+    }
+    if (dayRate != null &&
+        (entry.dayRate == null || dayRate.to != entry.dayRateTo)) {
+      throw ArgumentError.value(dayRate, 'dayRate', 'This Entry has no rate');
+    }
+    await (_db.update(_db.entries)..where((e) => e.id.equals(id))).write(
+      EntriesCompanion(
+        hlc: Value(_hlc.stamp()),
+        categoryId: categoryId == null
+            ? const Value.absent()
+            : Value(categoryId),
+        paidDate: paidDate == null
+            ? const Value.absent()
+            : Value(paidDate.toString()),
+        dayRate: dayRate == null
+            ? const Value.absent()
+            : Value(dayRate.rate.toString()),
+        dayRateKind: dayRate == null
+            ? const Value.absent()
+            : Value(dayRate.kind),
+      ),
+    );
+    for (final leg in legs) {
+      if (amount == null && accountId == null) break;
+      await (_db.update(_db.legs)..where((l) => l.id.equals(leg.id))).write(
+        LegsCompanion(
+          amount: amount == null
+              ? const Value.absent()
+              : Value(leg.amount < 0 ? -amount.minorUnits : amount.minorUnits),
+          accountId: accountId == null
+              ? const Value.absent()
+              : Value(accountId),
+        ),
+      );
+    }
+    if (tagIds != null) {
+      await (_db.delete(
+        _db.entryTags,
+      )..where((t) => t.entryId.equals(id))).go();
+      for (final tag in tagIds) {
+        await _db
+            .into(_db.entryTags)
+            .insert(EntryTagsCompanion.insert(entryId: id, tagId: tag));
+      }
+    }
+  });
+
+  /// Every live Entry, newest Paid Date first.
+  // shortcut: loads every Entry into memory and filters there; page it (and
+  // filter in SQL) when a list gets long enough to be slow.
+  Stream<List<EntryItem>> watchEntries() => _watchItems(deleted: false);
+
+  /// Entries deleted in the last 30 days, the latest first (ADR 0019).
+  Stream<List<EntryItem>> watchDeleted() => _watchItems(deleted: true);
+
+  Stream<List<EntryItem>> _watchItems({required bool deleted}) => _db
+      .customSelect(
+        'SELECT 1',
+        readsFrom: {_db.entries, _db.legs, _db.entryTags},
+      )
+      .watch()
+      .asyncMap((_) async {
+        final rows =
+            await (_db.select(_db.entries)
+                  ..where(
+                    (e) => deleted
+                        ? e.deleted & e.hlc.isBiggerOrEqualValue(_purgeCutoff)
+                        : e.deleted.not(),
+                  )
+                  ..orderBy([
+                    (e) => OrderingTerm.desc(e.paidDate),
+                    (e) => OrderingTerm.desc(e.hlc),
+                  ]))
+                .get();
+        final ids = [for (final e in rows) e.id];
+        final legs = <String, List<LegDraft>>{};
+        for (final l in await (_db.select(
+          _db.legs,
+        )..where((l) => l.entryId.isIn(ids))).get()) {
+          (legs[l.entryId] ??= []).add(
+            LegDraft(l.accountId, Money(l.amount, l.currency)),
+          );
+        }
+        final tags = <String, Set<String>>{};
+        for (final t in await (_db.select(
+          _db.entryTags,
+        )..where((t) => t.entryId.isIn(ids))).get()) {
+          (tags[t.entryId] ??= {}).add(t.tagId);
+        }
+        return [
+          for (final e in rows)
+            EntryItem(
+              id: e.id,
+              type: e.type,
+              paidDate: CalendarDay.parse(e.paidDate),
+              legs: legs[e.id] ?? const [],
+              categoryId: e.categoryId,
+              refundOfEntryId: e.refundOfEntryId,
+              tagIds: tags[e.id] ?? const {},
+              dayRate: _storedRate(e),
+            ),
+        ];
+      });
+
+  static DayRate? _storedRate(Entry e) {
+    final rate = Rate.tryParse(e.dayRate ?? '');
+    final to = e.dayRateTo, kind = e.dayRateKind;
+    return rate == null || to == null || kind == null
+        ? null
+        : DayRate(rate, to, kind);
+  }
 
   /// The latest live Expenses in [currency], newest first, to pick one to
   /// link a Refund to.
@@ -422,6 +659,7 @@ class _Draft {
     this.categoryId,
     this.refundOfEntryId,
     this.dayRate,
+    this.tagIds,
   );
 
   final String id;
@@ -431,4 +669,5 @@ class _Draft {
   final String? categoryId;
   final String? refundOfEntryId;
   final DayRate? dayRate;
+  final Set<String> tagIds;
 }

@@ -5,6 +5,7 @@ import '../../data/entries_repository.dart';
 import '../../data/providers.dart';
 import '../../data/rates_repository.dart';
 import '../../domain/calendar_day.dart';
+import '../../domain/entry_item.dart';
 import '../../domain/ledger.dart';
 import '../../domain/rate.dart';
 
@@ -16,6 +17,16 @@ final categoriesProvider = StreamProvider<List<Category>>(
 /// Every Tag, live, for the Entry forms and the Entries filters.
 final tagsProvider = StreamProvider<List<Tag>>(
   (ref) => ref.watch(tagsRepositoryProvider).watchAll(),
+);
+
+/// Every live Entry, live, newest Paid Date first.
+final entryItemsProvider = StreamProvider<List<EntryItem>>(
+  (ref) => ref.watch(entriesRepositoryProvider).watchEntries(),
+);
+
+/// Entries deleted within the last 30 days, which can be restored.
+final deletedEntriesProvider = StreamProvider<List<EntryItem>>(
+  (ref) => ref.watch(entriesRepositoryProvider).watchDeleted(),
 );
 
 /// Home's money in, money out and External inflows for the current calendar

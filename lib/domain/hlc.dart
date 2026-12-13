@@ -28,6 +28,9 @@ class HlcClock {
   final DateTime Function() _now;
   Hlc? _last;
 
+  /// The wall clock this one runs on.
+  DateTime get now => _now();
+
   /// A new stamp in its stored text form.
   String stamp() => tick().toString();
 
