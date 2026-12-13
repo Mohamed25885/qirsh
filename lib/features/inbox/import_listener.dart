@@ -4,6 +4,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/widgets/snackbars.dart';
 import '../../data/providers.dart';
 import '../../domain/default_title.dart';
 import 'incoming.dart';
@@ -17,8 +18,7 @@ void showImportResult(BuildContext context, ImportResult result) {
     ImportResult.failed => 'saveFailed',
     ImportResult.notReady => 'saveFailed',
   };
-  ScaffoldMessenger.of(context)
-      .showSnackBar(SnackBar(content: Text(context.tr(key))));
+  showInfoSnackbar(ScaffoldMessenger.of(context), context.tr(key));
 }
 
 /// Runs [import] and says what came of it: the one path for text that is

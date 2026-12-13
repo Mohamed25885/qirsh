@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/digits.dart';
 import '../../core/format_money.dart';
-import '../../core/motion/motion.dart';
+import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/money_text.dart';
 import '../../core/widgets/rows.dart';
 import '../../domain/money.dart';
@@ -15,9 +15,15 @@ Future<Rate?> showRateDialog(
   BuildContext context, {
   required String currency,
   required String home,
-}) => showMotionDialog<Rate>(
-  context: context,
-  builder: (_) => RateDialog(currency: currency, home: home),
+}) => showInputDialog<Rate>(
+  context,
+  title: context.tr('typeRate'),
+  parse: Rate.tryParse,
+  invalidText: context.tr('rateInvalid'),
+  prefix: '1 $currency = ',
+  suffix: ' $home',
+  numeric: true,
+  fieldKey: const Key('rateField'),
 );
 
 /// The Day's Rate row: the rate, whether it is old or typed, and what
@@ -81,60 +87,4 @@ class DayRateTile extends ConsumerWidget {
       onTap: onTap,
     );
   }
-}
-
-/// Asks for a rate: how many of [home] one [currency] buys.
-class RateDialog extends StatefulWidget {
-  const RateDialog({super.key, required this.currency, required this.home});
-
-  final String currency;
-  final String home;
-
-  @override
-  State<RateDialog> createState() => RateDialogState();
-}
-
-class RateDialogState extends State<RateDialog> {
-  final _text = TextEditingController();
-  bool _invalid = false;
-
-  @override
-  void dispose() {
-    _text.dispose();
-    super.dispose();
-  }
-
-  void _ok() {
-    final rate = Rate.tryParse(_text.text);
-    if (rate == null) {
-      setState(() => _invalid = true);
-    } else {
-      Navigator.of(context).pop(rate);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: Text(context.tr('typeRate')),
-    content: TextField(
-      key: const Key('rateField'),
-      controller: _text,
-      autofocus: true,
-      keyboardType: const TextInputType.numberWithOptions(decimal: true),
-      textDirection: TextDirection.ltr,
-      decoration: InputDecoration(
-        prefixText: '1 ${widget.currency} = ',
-        suffixText: ' ${widget.home}',
-        errorText: _invalid ? context.tr('rateInvalid') : null,
-      ),
-      onSubmitted: (_) => _ok(),
-    ),
-    actions: [
-      TextButton(
-        onPressed: () => Navigator.of(context).pop(),
-        child: Text(context.tr('cancel')),
-      ),
-      TextButton(onPressed: _ok, child: Text(context.tr('ok'))),
-    ],
-  );
 }

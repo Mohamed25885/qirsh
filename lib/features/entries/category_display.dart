@@ -2,8 +2,8 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/motion/motion.dart';
 import '../../core/theme.dart';
+import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/database.dart';
 import '../../data/providers.dart';
@@ -72,9 +72,13 @@ CategoryChoice categoryChoice(BuildContext context, Category c) =>
 /// Asks for one name in a dialog, and returns it (trimmed), or null when
 /// cancelled or left empty.
 Future<String?> askName(BuildContext context, String title) =>
-    showMotionDialog<String>(
-      context: context,
-      builder: (_) => _NameDialog(title: title),
+    showInputDialog<String>(
+      context,
+      title: title,
+      parse: (t) => t.trim().isEmpty ? null : t.trim(),
+      invalidText: context.tr('nameRequired'),
+      label: context.tr('name'),
+      fieldKey: const Key('nameField'),
     );
 
 /// Asks for a name and adds a Category with it. Returns its id, or null.
@@ -82,56 +86,4 @@ Future<String?> addCategoryDialog(BuildContext context, WidgetRef ref) async {
   final name = await askName(context, context.tr('newCategory'));
   if (name == null) return null;
   return ref.read(categoriesRepositoryProvider).add(name);
-}
-
-class _NameDialog extends StatefulWidget {
-  const _NameDialog({required this.title});
-
-  final String title;
-
-  @override
-  State<_NameDialog> createState() => _NameDialogState();
-}
-
-class _NameDialogState extends State<_NameDialog> {
-  final _text = TextEditingController();
-  bool _empty = false;
-
-  @override
-  void dispose() {
-    _text.dispose();
-    super.dispose();
-  }
-
-  void _ok() {
-    final name = _text.text.trim();
-    if (name.isEmpty) {
-      setState(() => _empty = true);
-    } else {
-      Navigator.of(context).pop(name);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: Text(widget.title),
-    content: TextField(
-      key: const Key('nameField'),
-      controller: _text,
-      autofocus: true,
-      textCapitalization: TextCapitalization.sentences,
-      decoration: InputDecoration(
-        labelText: context.tr('name'),
-        errorText: _empty ? context.tr('nameRequired') : null,
-      ),
-      onSubmitted: (_) => _ok(),
-    ),
-    actions: [
-      TextButton(
-        onPressed: () => Navigator.of(context).pop(),
-        child: Text(context.tr('cancel')),
-      ),
-      TextButton(onPressed: _ok, child: Text(context.tr('ok'))),
-    ],
-  );
 }

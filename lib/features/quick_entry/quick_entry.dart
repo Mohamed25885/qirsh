@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/motion/page_route.dart';
 import '../../core/format_money.dart';
+import '../../core/widgets/snackbars.dart';
 import '../../data/providers.dart';
 import '../../domain/account.dart';
 import '../../domain/calendar_day.dart';
@@ -93,18 +94,15 @@ Future<bool> runQuickEntry(
     // The line is clear, so say what is wrong with it.
     if (!context.mounted) return false;
     final name = e.account.names.firstOrNull ?? e.account.last4s.firstOrNull;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          context.tr(
-            'quickEntryAccountCurrency',
-            namedArgs: {
-              'account': isolate(name ?? ''),
-              'accountCurrency': e.account.currency,
-              'amountCurrency': e.amountCurrency,
-            },
-          ),
-        ),
+    showInfoSnackbar(
+      ScaffoldMessenger.of(context),
+      context.tr(
+        'quickEntryAccountCurrency',
+        namedArgs: {
+          'account': isolate(name ?? ''),
+          'accountCurrency': e.account.currency,
+          'amountCurrency': e.amountCurrency,
+        },
       ),
     );
     return false;
@@ -112,9 +110,10 @@ Future<bool> runQuickEntry(
   if (!context.mounted) return false;
   final parsed = read;
   if (parsed == null) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(context.tr('quickEntryUnreadable'))));
+    showInfoSnackbar(
+      ScaffoldMessenger.of(context),
+      context.tr('quickEntryUnreadable'),
+    );
     return false;
   }
   return await Navigator.of(context).push<bool>(

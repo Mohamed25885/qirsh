@@ -6,6 +6,7 @@ import '../../core/digits.dart';
 import '../../core/format_day.dart';
 import '../../core/motion/entry_row_motion.dart';
 import '../../core/motion/motion.dart';
+import '../../core/widgets/delete_button.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/providers.dart';
 import '../../domain/calendar_day.dart';
@@ -27,11 +28,16 @@ class SliverEntriesFeed extends ConsumerStatefulWidget {
     required this.items,
     this.onTap,
     this.action,
+    this.onSwipeDelete,
   });
 
   final List<EntryItem> items;
   final ValueChanged<EntryItem>? onTap;
   final Widget Function(EntryItem)? action;
+
+  /// Swiping a row toward the start deletes its Entry (the caller offers
+  /// Undo). Null: rows don't swipe.
+  final Future<void> Function(EntryItem)? onSwipeDelete;
 
   @override
   ConsumerState<SliverEntriesFeed> createState() => _SliverEntriesFeedState();
@@ -104,22 +110,24 @@ class _SliverEntriesFeedState extends ConsumerState<SliverEntriesFeed> {
     Widget rowOf(EntryItem e) {
       final shown = e.shownIn(home);
       final category = categoryById(categories, e.categoryId);
+      final swipe = widget.onSwipeDelete;
+      Widget row = InkWell(
+        onTap: widget.onTap == null ? null : () => widget.onTap!(e),
+        child: EntryRow(
+          category: category?.builtIn,
+          style: category?.look,
+          title: e.title,
+          subtitle: entrySubtitle(context, e, categories, tags),
+          amount: shown.amount,
+          original: shown.original,
+          income: e.raisesBalance,
+        ),
+      );
+      if (swipe != null) {
+        row = SwipeToDelete(id: e.id, onDelete: () => swipe(e), child: row);
+      }
       return Column(
-        children: [
-          InkWell(
-            onTap: widget.onTap == null ? null : () => widget.onTap!(e),
-            child: EntryRow(
-              category: category?.builtIn,
-              style: category?.look,
-              title: e.title,
-              subtitle: entrySubtitle(context, e, categories, tags),
-              amount: shown.amount,
-              original: shown.original,
-              income: e.raisesBalance,
-            ),
-          ),
-          if (widget.action != null) widget.action!(e),
-        ],
+        children: [row, if (widget.action != null) widget.action!(e)],
       );
     }
 

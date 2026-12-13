@@ -16,6 +16,7 @@ import 'category_display.dart';
 import 'edit_entry_screen.dart';
 import 'entries_feed.dart';
 import 'entries_providers.dart';
+import 'entry_undo.dart';
 import 'recently_deleted_screen.dart';
 
 /// The Entries tab: In, Out and Net, the view switch, search and filters, and
@@ -204,10 +205,9 @@ class EntriesScreen extends ConsumerWidget {
           ),
           SliverEntriesFeed(
             items: shown,
+            onSwipeDelete: (e) => deleteEntryWithUndo(context, ref, e.id),
             onTap: (e) => Navigator.of(context).push(
-              MotionPageRoute<void>(
-                builder: (_) => EditEntryScreen(entry: e),
-              ),
+              MotionPageRoute<void>(builder: (_) => EditEntryScreen(entry: e)),
             ),
           ),
           if (shown.isEmpty)

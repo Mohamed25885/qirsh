@@ -7,6 +7,7 @@ import '../../core/format_day.dart';
 import '../../core/format_money.dart';
 import '../../core/motion/motion.dart';
 import '../../core/save_or_show_error.dart';
+import '../../core/widgets/delete_button.dart';
 import '../../core/widgets/hero_amount_field.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/rows.dart';
@@ -23,6 +24,7 @@ import '../accounts/account_display.dart';
 import 'category_display.dart';
 import 'coverage_tile.dart';
 import 'entries_providers.dart';
+import 'entry_undo.dart';
 import 'rate_dialog.dart';
 import 'tag_picker.dart';
 import 'title_fields.dart';
@@ -134,20 +136,14 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
     // it (docs/design/theme.md): Undo comes once both are done.
     await route?.completed;
     if (wait > Duration.zero) await Future<void>.delayed(wait);
-    messenger
-      ..clearSnackBars()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(done),
-          action: SnackBarAction(
-            label: undo,
-            onPressed: () => repo.restore(id).catchError((Object _) {
-              messenger.showSnackBar(SnackBar(content: Text(blocked)));
-              return false;
-            }),
-          ),
-        ),
-      );
+    showEntryDeleted(
+      messenger,
+      repo,
+      id,
+      done: done,
+      undo: undo,
+      blocked: blocked,
+    );
   }
 
   Future<void> _pickDate() async {
@@ -175,12 +171,10 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
   }
 
   Future<void> _typeRate() async {
-    final rate = await showMotionDialog<Rate>(
-      context: context,
-      builder: (_) => RateDialog(
-        currency: _entry.amount.currency,
-        home: _entry.dayRate!.to,
-      ),
+    final rate = await showRateDialog(
+      context,
+      currency: _entry.amount.currency,
+      home: _entry.dayRate!.to,
     );
     if (rate != null) setState(() => _typedRate = rate);
   }
@@ -198,13 +192,7 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(context.tr('editEntry')),
-        actions: [
-          IconButton(
-            tooltip: context.tr('delete'),
-            icon: const Icon(Icons.delete_outline),
-            onPressed: _delete,
-          ),
-        ],
+        actions: [DeleteBinButton(onPressed: _delete)],
       ),
       body: Form(
         key: _form,

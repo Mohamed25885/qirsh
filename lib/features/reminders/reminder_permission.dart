@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../core/widgets/snackbars.dart';
 import 'reminders_providers.dart';
 
 const _askedKey = 'notificationPermissionAsked';
@@ -48,6 +49,6 @@ Future<void> askToRemindOnce(BuildContext context, WidgetRef ref) async {
   final messenger = ScaffoldMessenger.of(context);
   final off = context.tr('remindersOff');
   if (await ref.read(reminderPermissionProvider).askOnce()) {
-    messenger.showSnackBar(SnackBar(content: Text(off)));
+    showInfoSnackbar(messenger, off);
   }
 }

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/entries_repository.dart';
 import '../data/rate_source.dart';
+import 'widgets/snackbars.dart';
 
 /// Runs [save]. If it fails, logs why and tells the user, in their language,
 /// that it couldn't be saved. Returns whether it worked.
@@ -26,7 +27,7 @@ Future<bool> saveOrShowError(
         ConfirmBlockedException() => context.tr('confirmBlocked'),
         _ => context.tr('saveFailed'),
       };
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+      showInfoSnackbar(ScaffoldMessenger.of(context), text);
     }
     return false;
   }

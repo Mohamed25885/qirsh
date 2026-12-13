@@ -37,8 +37,6 @@ void main() {
         ),
       );
 
-      Finder action(String label) => find.widgetWithText(TextButton, label);
-
       testWidgets('ConfirmDialog: Cancel then an amber Delete', (tester) async {
         bool? result;
         await pumpOpener<bool>(
