@@ -157,4 +157,27 @@ void main() {
     expect(await db.select(db.tags).get(), isEmpty);
     expect(await db.select(db.entryTags).get(), isEmpty);
   });
+
+  test('a version 5 database upgrades to 6 and gets Delete Markers', () async {
+    final db = AppDatabase(
+      NativeDatabase.memory(
+        setup: (raw) {
+          raw.execute(
+            'CREATE TABLE categories (id TEXT NOT NULL PRIMARY KEY, '
+            'hlc TEXT NOT NULL, deleted INTEGER NOT NULL DEFAULT 0 '
+            'CHECK ("deleted" IN (0, 1)), built_in TEXT NULL, name TEXT NULL)',
+          );
+          raw.execute(
+            "INSERT INTO categories (id, hlc, built_in) "
+            "VALUES ('c', 'h', 'food')",
+          );
+          raw.execute('PRAGMA user_version = 5');
+        },
+      ),
+    );
+    addTearDown(db.close);
+    expect((await db.select(db.categories).getSingle()).builtIn, 'food');
+    // The new table exists and can be used.
+    expect(await db.select(db.deleteMarkers).get(), isEmpty);
+  });
 }

@@ -3313,6 +3313,266 @@ class LegsCompanion extends UpdateCompanion<Leg> {
   }
 }
 
+class $DeleteMarkersTable extends DeleteMarkers
+    with TableInfo<$DeleteMarkersTable, DeleteMarker> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $DeleteMarkersTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _hlcMeta = const VerificationMeta('hlc');
+  @override
+  late final GeneratedColumn<String> hlc = GeneratedColumn<String>(
+    'hlc',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedMeta = const VerificationMeta(
+    'deleted',
+  );
+  @override
+  late final GeneratedColumn<bool> deleted = GeneratedColumn<bool>(
+    'deleted',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("deleted" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, hlc, deleted];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'delete_markers';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<DeleteMarker> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('hlc')) {
+      context.handle(
+        _hlcMeta,
+        hlc.isAcceptableOrUnknown(data['hlc']!, _hlcMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_hlcMeta);
+    }
+    if (data.containsKey('deleted')) {
+      context.handle(
+        _deletedMeta,
+        deleted.isAcceptableOrUnknown(data['deleted']!, _deletedMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  DeleteMarker map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return DeleteMarker(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      hlc: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}hlc'],
+      )!,
+      deleted: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}deleted'],
+      )!,
+    );
+  }
+
+  @override
+  $DeleteMarkersTable createAlias(String alias) {
+    return $DeleteMarkersTable(attachedDatabase, alias);
+  }
+}
+
+class DeleteMarker extends DataClass implements Insertable<DeleteMarker> {
+  final String id;
+  final String hlc;
+  final bool deleted;
+  const DeleteMarker({
+    required this.id,
+    required this.hlc,
+    required this.deleted,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['hlc'] = Variable<String>(hlc);
+    map['deleted'] = Variable<bool>(deleted);
+    return map;
+  }
+
+  DeleteMarkersCompanion toCompanion(bool nullToAbsent) {
+    return DeleteMarkersCompanion(
+      id: Value(id),
+      hlc: Value(hlc),
+      deleted: Value(deleted),
+    );
+  }
+
+  factory DeleteMarker.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return DeleteMarker(
+      id: serializer.fromJson<String>(json['id']),
+      hlc: serializer.fromJson<String>(json['hlc']),
+      deleted: serializer.fromJson<bool>(json['deleted']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'hlc': serializer.toJson<String>(hlc),
+      'deleted': serializer.toJson<bool>(deleted),
+    };
+  }
+
+  DeleteMarker copyWith({String? id, String? hlc, bool? deleted}) =>
+      DeleteMarker(
+        id: id ?? this.id,
+        hlc: hlc ?? this.hlc,
+        deleted: deleted ?? this.deleted,
+      );
+  DeleteMarker copyWithCompanion(DeleteMarkersCompanion data) {
+    return DeleteMarker(
+      id: data.id.present ? data.id.value : this.id,
+      hlc: data.hlc.present ? data.hlc.value : this.hlc,
+      deleted: data.deleted.present ? data.deleted.value : this.deleted,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DeleteMarker(')
+          ..write('id: $id, ')
+          ..write('hlc: $hlc, ')
+          ..write('deleted: $deleted')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, hlc, deleted);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is DeleteMarker &&
+          other.id == this.id &&
+          other.hlc == this.hlc &&
+          other.deleted == this.deleted);
+}
+
+class DeleteMarkersCompanion extends UpdateCompanion<DeleteMarker> {
+  final Value<String> id;
+  final Value<String> hlc;
+  final Value<bool> deleted;
+  final Value<int> rowid;
+  const DeleteMarkersCompanion({
+    this.id = const Value.absent(),
+    this.hlc = const Value.absent(),
+    this.deleted = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  DeleteMarkersCompanion.insert({
+    required String id,
+    required String hlc,
+    this.deleted = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       hlc = Value(hlc);
+  static Insertable<DeleteMarker> custom({
+    Expression<String>? id,
+    Expression<String>? hlc,
+    Expression<bool>? deleted,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (hlc != null) 'hlc': hlc,
+      if (deleted != null) 'deleted': deleted,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  DeleteMarkersCompanion copyWith({
+    Value<String>? id,
+    Value<String>? hlc,
+    Value<bool>? deleted,
+    Value<int>? rowid,
+  }) {
+    return DeleteMarkersCompanion(
+      id: id ?? this.id,
+      hlc: hlc ?? this.hlc,
+      deleted: deleted ?? this.deleted,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (hlc.present) {
+      map['hlc'] = Variable<String>(hlc.value);
+    }
+    if (deleted.present) {
+      map['deleted'] = Variable<bool>(deleted.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DeleteMarkersCompanion(')
+          ..write('id: $id, ')
+          ..write('hlc: $hlc, ')
+          ..write('deleted: $deleted, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $CachedRatesTable extends CachedRates
     with TableInfo<$CachedRatesTable, CachedRate> {
   @override
@@ -3636,6 +3896,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $EntriesTable entries = $EntriesTable(this);
   late final $EntryTagsTable entryTags = $EntryTagsTable(this);
   late final $LegsTable legs = $LegsTable(this);
+  late final $DeleteMarkersTable deleteMarkers = $DeleteMarkersTable(this);
   late final $CachedRatesTable cachedRates = $CachedRatesTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
@@ -3650,6 +3911,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     entries,
     entryTags,
     legs,
+    deleteMarkers,
     cachedRates,
   ];
 }
@@ -6693,6 +6955,177 @@ typedef $$LegsTableProcessedTableManager =
       Leg,
       PrefetchHooks Function({bool entryId, bool accountId})
     >;
+typedef $$DeleteMarkersTableCreateCompanionBuilder =
+    DeleteMarkersCompanion Function({
+      required String id,
+      required String hlc,
+      Value<bool> deleted,
+      Value<int> rowid,
+    });
+typedef $$DeleteMarkersTableUpdateCompanionBuilder =
+    DeleteMarkersCompanion Function({
+      Value<String> id,
+      Value<String> hlc,
+      Value<bool> deleted,
+      Value<int> rowid,
+    });
+
+class $$DeleteMarkersTableFilterComposer
+    extends Composer<_$AppDatabase, $DeleteMarkersTable> {
+  $$DeleteMarkersTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get hlc => $composableBuilder(
+    column: $table.hlc,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$DeleteMarkersTableOrderingComposer
+    extends Composer<_$AppDatabase, $DeleteMarkersTable> {
+  $$DeleteMarkersTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get hlc => $composableBuilder(
+    column: $table.hlc,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$DeleteMarkersTableAnnotationComposer
+    extends Composer<_$AppDatabase, $DeleteMarkersTable> {
+  $$DeleteMarkersTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get hlc =>
+      $composableBuilder(column: $table.hlc, builder: (column) => column);
+
+  GeneratedColumn<bool> get deleted =>
+      $composableBuilder(column: $table.deleted, builder: (column) => column);
+}
+
+class $$DeleteMarkersTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $DeleteMarkersTable,
+          DeleteMarker,
+          $$DeleteMarkersTableFilterComposer,
+          $$DeleteMarkersTableOrderingComposer,
+          $$DeleteMarkersTableAnnotationComposer,
+          $$DeleteMarkersTableCreateCompanionBuilder,
+          $$DeleteMarkersTableUpdateCompanionBuilder,
+          (
+            DeleteMarker,
+            BaseReferences<_$AppDatabase, $DeleteMarkersTable, DeleteMarker>,
+          ),
+          DeleteMarker,
+          PrefetchHooks Function()
+        > {
+  $$DeleteMarkersTableTableManager(_$AppDatabase db, $DeleteMarkersTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$DeleteMarkersTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$DeleteMarkersTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$DeleteMarkersTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> hlc = const Value.absent(),
+                Value<bool> deleted = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => DeleteMarkersCompanion(
+                id: id,
+                hlc: hlc,
+                deleted: deleted,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String hlc,
+                Value<bool> deleted = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => DeleteMarkersCompanion.insert(
+                id: id,
+                hlc: hlc,
+                deleted: deleted,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$DeleteMarkersTable, DeleteMarker>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $DeleteMarkersTable,
+                    DeleteMarker
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$DeleteMarkersTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $DeleteMarkersTable,
+      DeleteMarker,
+      $$DeleteMarkersTableFilterComposer,
+      $$DeleteMarkersTableOrderingComposer,
+      $$DeleteMarkersTableAnnotationComposer,
+      $$DeleteMarkersTableCreateCompanionBuilder,
+      $$DeleteMarkersTableUpdateCompanionBuilder,
+      (
+        DeleteMarker,
+        BaseReferences<_$AppDatabase, $DeleteMarkersTable, DeleteMarker>,
+      ),
+      DeleteMarker,
+      PrefetchHooks Function()
+    >;
 typedef $$CachedRatesTableCreateCompanionBuilder =
     CachedRatesCompanion Function({
       required String base,
@@ -6901,6 +7334,8 @@ class $AppDatabaseManager {
   $$EntryTagsTableTableManager get entryTags =>
       $$EntryTagsTableTableManager(_db, _db.entryTags);
   $$LegsTableTableManager get legs => $$LegsTableTableManager(_db, _db.legs);
+  $$DeleteMarkersTableTableManager get deleteMarkers =>
+      $$DeleteMarkersTableTableManager(_db, _db.deleteMarkers);
   $$CachedRatesTableTableManager get cachedRates =>
       $$CachedRatesTableTableManager(_db, _db.cachedRates);
 }

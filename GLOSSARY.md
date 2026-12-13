@@ -133,7 +133,7 @@ What an Expense was for. Each Expense has exactly one. The built-in ones are nam
 A free label for context that cuts across Categories, such as `work` or `reimbursable`. An Entry can have any number. The same name is always the same Tag, whichever phone added it (ADR 0018).
 
 **Recently deleted**:
-Where an Entry waits for 30 days after being deleted, and can be restored. After that it is purged and gone for good (ADR 0019).
+Where an Entry waits for 30 days after being deleted, and can be restored. After that it is purged: only a bare Delete Marker is left (ADR 0019).
 _Avoid_: Trash, bin, archive
 
 ## Currency
@@ -236,7 +236,7 @@ A record that was changed on two devices since they last merged. It is resolved 
 _Avoid_: Collision, clash
 
 **Delete Marker**:
-What deleting a record leaves behind: the row stays, flagged as deleted, with a new HLC stamp, so a Merge passes the delete on and the user can undo it.
+What deleting a record leaves behind: the row stays, flagged as deleted, with a new HLC stamp, so a Merge passes the delete on and the user can undo it. When an Entry is purged after 30 days, its content goes and a bare Delete Marker (id, stamp, deleted) stays for good (ADR 0019).
 _Avoid_: Tombstone, soft delete
 
 **HLC stamp**:

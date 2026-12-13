@@ -4,9 +4,10 @@
 
 **Deleting** writes the delete marker and a new stamp, as ADR 0009 says: its Legs stop counting at once, and **Undo or Restore** clears the marker with a newer stamp. The stamp's time is when it was deleted, so no extra column is needed.
 
-An Entry deleted more than **30 days** ago is **purged**: the Entry, its Legs and its Tag links are removed from the database. Purging runs each time the app starts. Until then, the "recently deleted" list shows only Entries deleted within the last 30 days, so an expired one is never offered even if the purge hasn't run.
+An Entry deleted more than **30 days** ago is **purged**: its Legs, Tag links and values are removed from the database, but a bare **Delete Marker** stays in its own table (`delete_markers`, schema v6): the id, the last HLC stamp and `deleted`, nothing else. This keeps ADR 0003 and ADR 0009 true: a delete is never forgotten, so Merge (ADR 0007) can still pass it on, and a phone that was offline for over 30 days and still has the live Entry can't bring it back. Purging runs each time the app starts. Until then, the "recently deleted" list shows only Entries deleted within the last 30 days, so an expired one is never offered even if the purge hasn't run.
 
 ## Consequences
 
-- A purge removes the delete marker too. A phone that was offline for over 30 days and still has the live Entry would bring it back on a Merge. This is accepted for now and is revisited when Merge Import (ADR 0007) lands: the fix is to keep a bare marker (id and stamp) after the purge.
+- Delete Markers are tiny and are kept for good. Dropping old ones is a later decision, and needs every phone to have merged first.
 - Restoring an Entry whose Account was deleted in the meantime brings its Legs back into that Account. Nothing checks it yet.
+- The Trip filter on the Entries tab arrives with Trips (#12).

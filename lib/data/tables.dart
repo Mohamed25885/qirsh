@@ -126,6 +126,11 @@ class Entries extends Table with SyncRecord {
   TextColumn get dayRateKind => textEnum<RateKind>().nullable()();
 }
 
+/// What is left of an Entry after it is purged (ADR 0019): its id, its last
+/// HLC stamp and `deleted`, nothing else. Merge can still pass the delete on,
+/// so an old copy of the Entry on another phone can't bring it back.
+class DeleteMarkers extends Table with SyncRecord {}
+
 /// Rates fetched from a rate source, kept on this phone only (ADR 0017). Not a
 /// synced record: it is a cache, and each Entry keeps the rate it used.
 class CachedRates extends Table {

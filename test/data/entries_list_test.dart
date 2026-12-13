@@ -295,6 +295,23 @@ void main() {
       expect(await repo().purgeExpired(), 0);
     });
 
+    test('a purge keeps a bare Delete Marker: id, stamp, deleted', () async {
+      final id = await expense();
+      await repo().delete(id);
+      final stamp = (await row(id)).hlc;
+      later(const Duration(days: 31));
+      await repo().purgeExpired();
+      final db = c.read(databaseProvider);
+      final marker = await db.select(db.deleteMarkers).getSingle();
+      expect(marker.id, id);
+      expect(marker.hlc, stamp);
+      expect(marker.deleted, isTrue);
+      // It is not an Entry, so nothing lists, counts or restores it.
+      expect(await items(), isEmpty);
+      expect(await deleted(), isEmpty);
+      expect(await repo().restore(id), isFalse);
+    });
+
     test('a recent delete is not purged', () async {
       final id = await expense();
       await repo().delete(id);

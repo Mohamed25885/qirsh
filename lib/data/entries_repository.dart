@@ -389,22 +389,34 @@ class EntriesRepository {
           ) >
       0;
 
-  /// Removes, for good, every Entry deleted over 30 days ago, with its Legs
-  /// and Tag links, and returns how many (ADR 0019). A Refund of a purged
-  /// Expense keeps its Category and loses only the link.
+  /// Removes the content of every Entry deleted over 30 days ago, its Legs
+  /// and Tag links, and returns how many (ADR 0019). A bare Delete Marker (id
+  /// and stamp) stays, so Merge still passes the delete on. A Refund of a
+  /// purged Expense keeps its Category and loses only the link.
   Future<int> purgeExpired() => _db.transaction(() async {
     final old =
         await (_db.select(
               _db.entries,
             )..where((e) => e.deleted & e.hlc.isSmallerThanValue(_purgeCutoff)))
-            .map((e) => e.id)
             .get();
     if (old.isEmpty) return 0;
-    await (_db.update(_db.entries)..where((e) => e.refundOfEntryId.isIn(old)))
+    final ids = [for (final e in old) e.id];
+    await (_db.update(_db.entries)..where((e) => e.refundOfEntryId.isIn(ids)))
         .write(const EntriesCompanion(refundOfEntryId: Value(null)));
-    await (_db.delete(_db.legs)..where((l) => l.entryId.isIn(old))).go();
-    await (_db.delete(_db.entryTags)..where((t) => t.entryId.isIn(old))).go();
-    await (_db.delete(_db.entries)..where((e) => e.id.isIn(old))).go();
+    await (_db.delete(_db.legs)..where((l) => l.entryId.isIn(ids))).go();
+    await (_db.delete(_db.entryTags)..where((t) => t.entryId.isIn(ids))).go();
+    await (_db.delete(_db.entries)..where((e) => e.id.isIn(ids))).go();
+    for (final e in old) {
+      await _db
+          .into(_db.deleteMarkers)
+          .insertOnConflictUpdate(
+            DeleteMarkersCompanion.insert(
+              id: e.id,
+              hlc: e.hlc,
+              deleted: const Value(true),
+            ),
+          );
+    }
     return old.length;
   });
 

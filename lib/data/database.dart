@@ -22,6 +22,7 @@ part 'database.g.dart';
     EntryTags,
     Entries,
     Legs,
+    DeleteMarkers,
     CachedRates,
   ],
 )
@@ -54,7 +55,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -85,6 +86,8 @@ class AppDatabase extends _$AppDatabase {
         await m.createTable(tags);
         await m.createTable(entryTags);
       }
+      // v6 (ADR 0019): a purged Entry leaves a bare Delete Marker.
+      if (from < 6) await m.createTable(deleteMarkers);
     },
     onCreate: (m) async {
       await m.createAll();
