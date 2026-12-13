@@ -6,9 +6,12 @@ The Account balance never reads these columns: it takes the full amount on the P
 
 The spread is pure Dart in `domain/coverage.dart`, in integer minor units (ADR 0005). Each covered day gets the amount divided by the count, rounded down, and **the remainder goes one minor unit at a time to the first days**, so the shares always add up to the total and differ by at most one minor unit. A Night counts as the day it starts on, so 2 to 6 December spreads over the 2nd, 3rd, 4th and 5th. We chose first days over a rounded share on every day because rounding loses or invents money.
 
+**Coverage and the Paid Date are independent.** Changing one never moves the other, because a pre-paid stay can start on any day, before or after it was paid. The form shows the Coverage dates on their own row so this is visible.
+
 Lodging defaults to Nights and every other Category to Days. The default only picks the unit the form starts on, and the user can switch; the stored unit is what counts afterwards.
 
 ## Consequences
 
+- Nothing uses the spread yet. It waits for Trip daily figures (#12, #13) and Reports (#16), which are the first readers of it.
 - Schema version 7 adds the three columns, with a migration.
 - Day arithmetic uses `CalendarDay.plusDays` and `daysUntil`, which work on UTC dates, never on local `DateTime` differences across time zones or clock changes.
