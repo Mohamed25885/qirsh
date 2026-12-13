@@ -437,10 +437,12 @@ class EntriesRepository {
         ),
       );
     }
-    await (_db.delete(_db.legs)..where((l) => l.entryId.isInQuery(oldIds)))
-        .go();
-    await (_db.delete(_db.entryTags)..where((t) => t.entryId.isInQuery(oldIds)))
-        .go();
+    await (_db.delete(
+      _db.legs,
+    )..where((l) => l.entryId.isInQuery(oldIds))).go();
+    await (_db.delete(
+      _db.entryTags,
+    )..where((t) => t.entryId.isInQuery(oldIds))).go();
     await _db.customStatement(
       'INSERT OR REPLACE INTO delete_markers (id, hlc, deleted) '
       'SELECT id, hlc, 1 FROM entries WHERE deleted = 1 AND hlc < ?',
@@ -501,10 +503,9 @@ class EntriesRepository {
       }
     }
     if (categoryId != null &&
-        await (_db.select(_db.categories)..where(
-              (c) => c.id.equals(categoryId) & c.deleted.not(),
-            ))
-            .getSingleOrNull() ==
+        await (_db.select(_db.categories)
+                  ..where((c) => c.id.equals(categoryId) & c.deleted.not()))
+                .getSingleOrNull() ==
             null) {
       throw ArgumentError.value(categoryId, 'categoryId', 'Unknown Category');
     }

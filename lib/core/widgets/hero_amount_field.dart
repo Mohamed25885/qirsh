@@ -30,9 +30,8 @@ class HeroAmountField extends StatelessWidget {
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
       textDirection: TextDirection.ltr,
       onChanged: onChanged,
-      style: Theme.of(
-        context,
-      ).textTheme.displaySmall!.copyWith(fontWeight: FontWeight.w300),
+      style: Theme.of(context).textTheme.displaySmall!
+          .copyWith(fontWeight: FontWeight.w300),
       decoration: InputDecoration(
         hintText: hintText,
         hintStyle: TextStyle(

@@ -296,7 +296,9 @@ void main() {
       final accounts = await latest(c, balancesProvider.future);
       await c
           .read(accountsRepositoryProvider)
-          .delete(accounts.firstWhere((b) => b.account.name == 'Old').account.id);
+          .delete(
+            accounts.firstWhere((b) => b.account.name == 'Old').account.id,
+          );
     });
     await open(tester);
     await tester.tap(find.byTooltip('Recently deleted'));
@@ -334,8 +336,8 @@ void main() {
       await c
           .read(entriesRepositoryProvider)
           .logExpense(
-            accountId: (await c.read(accountsRepositoryProvider).cashWallet('USD'))
-                .id,
+            accountId:
+                (await c.read(accountsRepositoryProvider).cashWallet('USD')).id,
             amount: Money(500, 'USD'),
             categoryId: categories.first.id,
             paidDate: CalendarDay(2026, 12, 12),
