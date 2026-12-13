@@ -260,7 +260,22 @@ void main() {
     await tester.tap(find.byTooltip('Delete'));
     await settle(tester);
     expect(find.text('Lunch'), findsNothing);
-    expect(find.text('Entry deleted'), findsWidgets);
+    expect(find.textContaining('Entry deleted'), findsWidgets);
+    await tester.tap(find.text('Undo').first);
+    await settle(tester);
+    expect(find.text('Lunch'), findsOneWidget);
+  });
+
+  testWidgets('swiping a row toward the start deletes it, and Undo restores', (
+    tester,
+  ) async {
+    await seed(tester);
+    await open(tester);
+    await tester.drag(find.text('Lunch'), const Offset(-300, 0));
+    await tester.pump(const Duration(seconds: 1));
+    await settle(tester);
+    expect(find.text('Lunch'), findsNothing);
+    expect(find.textContaining('Entry deleted'), findsWidgets);
     await tester.tap(find.text('Undo').first);
     await settle(tester);
     expect(find.text('Lunch'), findsOneWidget);

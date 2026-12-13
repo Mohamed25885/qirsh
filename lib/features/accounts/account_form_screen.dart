@@ -5,10 +5,12 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/digits.dart';
 import '../../core/format_money.dart';
 import '../../core/motion/motion.dart';
+import '../../core/motion/page_route.dart';
 import '../../core/save_or_show_error.dart';
 import '../../core/widgets/captioned_field.dart';
-import '../../core/widgets/confirm_sheet.dart';
 import '../../core/widgets/currency_sheet.dart';
+import '../../core/widgets/delete_button.dart';
+import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/hero_amount_field.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/rows.dart';
@@ -18,6 +20,7 @@ import '../../data/database.dart';
 import '../../data/providers.dart';
 import '../../domain/account.dart';
 import '../../domain/money.dart';
+import '../entries/add_entry_screen.dart';
 import '../reminders/reminder_permission.dart';
 import 'accounts_providers.dart';
 
@@ -132,26 +135,38 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
         ?.firstWhere((b) => b.account.id == account.id)
         .balance;
     if (balance == null || balance.minorUnits != 0) {
-      await showMotionDialog<void>(
-        context: context,
-        builder: (context) => AlertDialog(
-          scrollable: true,
-          content: Text(context.tr('settleFirst')),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: Text(context.tr('ok')),
-            ),
+      final name = isolate(account.name ?? '');
+      final parts = moneyParts(
+        balance ?? Money(0, account.currency),
+        Localizations.localeOf(context).toLanguageTag(),
+      );
+      final move = await showBlockedDialog(
+        context,
+        title: context.tr('settleTitle', args: [name]),
+        message: context.tr(
+          'settleBody',
+          args: [
+            name,
+            '$ltrIsolateStart${parts.sign}${parts.currency} '
+                '${parts.whole}${parts.fraction}$ltrIsolateEnd',
           ],
         ),
+        actionLabel: context.tr('moveMoney'),
       );
+      if (move && mounted) {
+        await Navigator.of(context).push(
+          MotionPageRoute<void>(
+            builder: (_) =>
+                AddEntryScreen(account: account, startAsTransfer: true),
+          ),
+        );
+      }
       return;
     }
-    final ok = await showConfirmSheet(
+    final ok = await showConfirmDialog(
       context,
-      title: context.tr('deleteConfirm', args: [account.name ?? '']),
-      confirmLabel: context.tr('delete'),
-      cancelLabel: context.tr('cancel'),
+      title: context.tr('deleteConfirm', args: [isolate(account.name ?? '')]),
+      message: context.tr('deleteAccountBody'),
     );
     if (!ok || !mounted) return;
     final deleted = await saveOrShowError(
@@ -301,9 +316,9 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
                     ],
                     if (_editing) ...[
                       const SizedBox(height: 16),
-                      TextButton(
+                      DeletePillButton(
+                        label: context.tr('deleteAccount'),
                         onPressed: _delete,
-                        child: Text(context.tr('delete')),
                       ),
                     ],
                     const SizedBox(height: 24),
@@ -386,11 +401,8 @@ class _DebitCardDialogState extends ConsumerState<_DebitCardDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    scrollable: true,
-    title: Text(
-      context.tr(widget.card == null ? 'addDebitCard' : 'editDebitCard'),
-    ),
+  Widget build(BuildContext context) => QirshDialog(
+    title: context.tr(widget.card == null ? 'addDebitCard' : 'editDebitCard'),
     content: Form(
       key: _form,
       child: Column(
@@ -424,12 +436,16 @@ class _DebitCardDialogState extends ConsumerState<_DebitCardDialog> {
     ),
     actions: [
       if (widget.card != null)
-        TextButton(onPressed: _delete, child: Text(context.tr('delete'))),
-      TextButton(
+        DialogAction(
+          label: context.tr('delete'),
+          amber: true,
+          onPressed: _delete,
+        ),
+      DialogAction(
+        label: context.tr('cancel'),
         onPressed: () => Navigator.of(context).pop(),
-        child: Text(context.tr('cancel')),
       ),
-      TextButton(onPressed: _save, child: Text(context.tr('save'))),
+      DialogAction(label: context.tr('save'), onPressed: _save),
     ],
   );
 }

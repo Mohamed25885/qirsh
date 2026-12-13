@@ -7,7 +7,8 @@ import '../../core/format_day.dart';
 import '../../core/format_money.dart';
 import '../../core/motion/page_route.dart';
 import '../../core/save_or_show_error.dart';
-import '../../core/widgets/confirm_sheet.dart';
+import '../../core/widgets/delete_button.dart';
+import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/providers.dart';
@@ -91,66 +92,65 @@ class _RuleRow extends ConsumerWidget {
     );
     // As an Upcoming row: icon, semi-bold name, muted schedule, then the
     // amount on the trailing side, and the bin.
-    return Padding(
-      padding: const EdgeInsetsDirectional.fromSTEB(16, 16, 4, 16),
-      child: Row(
-        children: [
-          Icon(
-            Icons.event_repeat_outlined,
-            size: 20,
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  isolate(rule.name),
-                  style: theme.textTheme.bodyLarge!.copyWith(
-                    fontWeight: FontWeight.w600,
+    return SwipeToDelete(
+      id: rule.id,
+      onDelete: () => _delete(context, ref),
+      child: Padding(
+        padding: const EdgeInsetsDirectional.fromSTEB(16, 16, 4, 16),
+        child: Row(
+          children: [
+            Icon(
+              Icons.event_repeat_outlined,
+              size: 20,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    isolate(rule.name),
+                    style: theme.textTheme.bodyLarge!.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
+                  const SizedBox(height: 2),
+                  Text(
+                    repeatSummary(context, rule.recurrence, ref),
+                    style: muted,
+                  ),
+                  Text(context.tr('nextOn', args: [nextText]), style: muted),
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                OneLineMoney(
+                  rule.amount,
+                  income: rule.kind == EntryType.income,
+                  style: theme.textTheme.bodyLarge,
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  repeatSummary(context, rule.recurrence, ref),
-                  style: muted,
-                ),
-                Text(context.tr('nextOn', args: [nextText]), style: muted),
+                if (rule.estimated) Text(context.tr('about'), style: muted),
               ],
             ),
-          ),
-          const SizedBox(width: 12),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              OneLineMoney(
-                rule.amount,
-                income: rule.kind == EntryType.income,
-                style: theme.textTheme.bodyLarge,
-              ),
-              if (rule.estimated) Text(context.tr('about'), style: muted),
-            ],
-          ),
-          IconButton(
-            key: const Key('deleteRule'),
-            tooltip: context.tr('delete'),
-            color: theme.colorScheme.onSurfaceVariant,
-            icon: const Icon(Icons.delete_outline),
-            onPressed: () => _delete(context, ref),
-          ),
-        ],
+            DeleteBinButton(
+              key: const Key('deleteRule'),
+              onPressed: () => _delete(context, ref),
+            ),
+          ],
+        ),
       ),
     );
   }
 
   Future<void> _delete(BuildContext context, WidgetRef ref) async {
-    final sure = await showConfirmSheet(
+    final sure = await showConfirmDialog(
       context,
       title: context.tr('deleteRule'),
       message: context.tr('deleteRuleBody'),
-      confirmLabel: context.tr('delete'),
-      cancelLabel: context.tr('cancel'),
     );
     if (!sure || !context.mounted) return;
     await saveOrShowError(

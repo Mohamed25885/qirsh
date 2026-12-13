@@ -322,7 +322,10 @@ void main() {
       await openFromSettings(tester, 'openCategories');
       await tap(tester, find.text('Other'));
       final bin = tester.widget<IconButton>(
-        find.byKey(const Key('deleteCategory')),
+        find.descendant(
+          of: find.byKey(const Key('deleteCategory')),
+          matching: find.byType(IconButton),
+        ),
       );
       expect(bin.onPressed, isNull);
       expect(bin.tooltip, 'Qirsh needs at least one Category');

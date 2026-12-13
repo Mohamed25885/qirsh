@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/save_or_show_error.dart';
 import '../../core/theme.dart';
+import '../../core/widgets/delete_button.dart';
 import '../../core/widgets/captioned_field.dart';
 import '../../core/widgets/colour_swatch_picker.dart';
 import '../../core/widgets/icon_picker.dart';
@@ -117,12 +118,11 @@ class _EditCategoryScreenState extends ConsumerState<EditCategoryScreen> {
         actions: [
           // The last Category can't go: Entries need somewhere to move to.
           if (_existing != null)
-            IconButton(
+            DeleteBinButton(
               key: const Key('deleteCategory'),
               tooltip: context.tr(
                 categories.length > 1 ? 'deleteCategory' : 'lastCategoryNote',
               ),
-              icon: const Icon(Icons.delete_outline),
               onPressed: categories.length > 1 ? _delete : null,
             ),
         ],

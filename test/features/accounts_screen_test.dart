@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:qirsh/core/widgets/dialogs.dart';
 import 'package:qirsh/core/widgets/rows.dart';
 import 'package:qirsh/core/widgets/widgets.dart';
 import 'package:qirsh/data/providers.dart';
@@ -70,7 +71,7 @@ void main() {
     await tester.enterText(find.byType(TextFormField).at(0), 'Visa');
     await tester.enterText(find.byType(TextFormField).at(1), '12');
     final save = find.descendant(
-      of: find.byType(AlertDialog),
+      of: find.byType(QirshDialog),
       matching: find.text('Save'),
     );
     await tester.tap(save);
@@ -108,10 +109,11 @@ void main() {
 
     await tester.tap(find.text('Platinum'));
     await settle(tester);
-    await tester.ensureVisible(find.text('Delete'));
-    await tester.tap(find.text('Delete'));
+    await tester.ensureVisible(find.text('Delete Account'));
+    await tester.tap(find.text('Delete Account'));
     await settle(tester);
-    await tester.tap(find.text('Delete').last);
+    expect(find.textContaining('Delete \u2068Platinum'), findsOneWidget);
+    await tester.tap(find.text('Delete'));
     await settle(tester);
     expect(find.text('Platinum'), findsNothing);
   });
@@ -136,10 +138,9 @@ void main() {
     await add('Overdrawn', '250', below: true);
     // The switch with an empty amount still means 0.
     await add('Empty', '', below: true);
-    Future<Money> balance(String name) async =>
-        (await tester.runAsync(() => latest(c, balancesProvider.future)))!
-            .firstWhere((b) => b.account.name == name)
-            .balance;
+    Future<Money> balance(String name) async => (await tester.runAsync(
+      () => latest(c, balancesProvider.future),
+    ))!.firstWhere((b) => b.account.name == name).balance;
     expect(await balance('Overdrawn'), Money(-25000, 'EGP'));
     expect(await balance('Empty'), Money(0, 'EGP'));
     expect(find.textContaining('below zero', findRichText: true), findsWidgets);
@@ -149,10 +150,7 @@ void main() {
     await tester.tap(find.text('Overdrawn'));
     await settle(tester);
     expect(find.text('250.00'), findsOneWidget);
-    expect(
-      tester.widget<ToggleRow>(find.byType(ToggleRow)).value,
-      isTrue,
-    );
+    expect(tester.widget<ToggleRow>(find.byType(ToggleRow)).value, isTrue);
   });
 
   testWidgets('an Account with a balance cannot be deleted, and says why', (
@@ -172,17 +170,31 @@ void main() {
     await _openAccounts(tester);
     await tester.tap(find.text('CIB'));
     await settle(tester);
-    await tester.ensureVisible(find.text('Delete'));
-    await tester.tap(find.text('Delete'));
+    await tester.ensureVisible(find.text('Delete Account'));
+    await tester.tap(find.text('Delete Account'));
     await settle(tester);
-    expect(find.textContaining('Settle it or move it first'), findsOneWidget);
-    expect(find.text('Delete CIB?'), findsNothing);
+    expect(find.textContaining('first'), findsOneWidget);
+    expect(find.textContaining('still holds'), findsOneWidget);
+    expect(find.textContaining('Delete \u2068CIB'), findsNothing);
+    // The way out is there, and no Delete.
+    expect(find.text('Move money'), findsOneWidget);
+    expect(find.text('Delete'), findsNothing);
     await tester.tap(find.text('OK'));
     await settle(tester);
     expect(find.byType(AccountFormScreen), findsOneWidget);
     Navigator.of(tester.element(find.byType(AccountFormScreen))).pop();
     await settle(tester);
     expect(find.text('CIB'), findsOneWidget);
+
+    // Move money opens a Transfer from that Account.
+    await tester.tap(find.text('CIB'));
+    await settle(tester);
+    await tester.ensureVisible(find.text('Delete Account'));
+    await tester.tap(find.text('Delete Account'));
+    await settle(tester);
+    await tester.tap(find.text('Move money'));
+    await settle(tester);
+    expect(find.text('Add Transfer'), findsWidgets);
   });
 
   testWidgets('Home shows every Account balance, warns below zero, and an '
@@ -240,9 +252,9 @@ void main() {
       );
     }
     expect(
-      (await tester.runAsync(() => latest(c, balancesProvider.future)))!
-          .firstWhere((b) => b.account.id == card)
-          .balance,
+      (await tester.runAsync(
+        () => latest(c, balancesProvider.future),
+      ))!.firstWhere((b) => b.account.id == card).balance,
       Money(-3000, 'EGP'),
     );
   });
@@ -328,7 +340,7 @@ void main() {
       await _reveal(tester, find.text('إضافة بطاقة خصم'));
       await tester.tap(find.text('إضافة بطاقة خصم'));
       await settle(tester);
-      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(find.byType(QirshDialog), findsOneWidget);
     });
   }
 }

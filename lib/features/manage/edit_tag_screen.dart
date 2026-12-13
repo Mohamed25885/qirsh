@@ -6,6 +6,7 @@ import '../../core/digits.dart';
 import '../../core/motion/page_route.dart';
 import '../../core/save_or_show_error.dart';
 import '../../core/theme.dart';
+import '../../core/widgets/delete_button.dart';
 import '../../core/widgets/captioned_field.dart';
 import '../../core/widgets/colour_swatch_picker.dart';
 import '../../core/widgets/confirm_sheet.dart';
@@ -98,10 +99,9 @@ class _EditTagScreenState extends ConsumerState<EditTagScreen> {
         title: Text(context.tr(tag == null ? 'addTag' : 'editTag')),
         actions: [
           if (tag != null)
-            IconButton(
+            DeleteBinButton(
               key: const Key('deleteTag'),
               tooltip: context.tr('deleteTag'),
-              icon: const Icon(Icons.delete_outline),
               onPressed: () => _delete(entries),
             ),
         ],

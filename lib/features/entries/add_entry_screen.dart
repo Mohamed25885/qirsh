@@ -45,7 +45,16 @@ enum _Side { from, to }
 /// titles the screen, the Category grid, the Account and the Paid Date. An
 /// amount in a foreign currency also shows its Day's Rate (ADR 0017).
 class AddEntryScreen extends ConsumerStatefulWidget {
-  const AddEntryScreen({super.key, required this.account, this.payCard});
+  const AddEntryScreen({
+    super.key,
+    required this.account,
+    this.payCard,
+    this.startAsTransfer = false,
+  });
+
+  /// Opens on Transfer, from [account] ("Move money" on an Account that
+  /// can't be deleted yet).
+  final bool startAsTransfer;
 
   /// The Account the Expense is paid from at first; the user can pick any
   /// other. The amount is in the chosen Account's currency.
@@ -95,6 +104,7 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
   @override
   void initState() {
     super.initState();
+    if (widget.startAsTransfer) _kind = _Kind.transfer;
     final card = widget.payCard;
     if (card == null) return;
     _kind = _Kind.transfer;

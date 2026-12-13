@@ -271,6 +271,30 @@ void main() {
     expect(rules, isEmpty);
   });
 
+  testWidgets('swiping a Rule toward the start asks first', (tester) async {
+    final (c, _) = await start(
+      tester,
+      seed: (c) async {
+        await c.read(accountsRepositoryProvider).ensureCashWallet('EGP');
+        await seedRule(c);
+      },
+    );
+    await tap(tester, find.byKey(const Key('openRecurring')));
+    await tester.drag(find.textContaining('Rent'), const Offset(-300, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('Delete this Recurring Rule?'), findsOneWidget);
+    await tap(tester, find.text('Cancel'));
+    expect(find.textContaining('Rent'), findsOneWidget);
+    await tester.drag(find.textContaining('Rent'), const Offset(-300, 0));
+    await tester.pumpAndSettle();
+    await tap(tester, find.widgetWithText(TextButton, 'Delete'));
+    expect(find.textContaining('Rent'), findsNothing);
+    final rules = await tester.runAsync(
+      () => latest(c, recurringRulesProvider.future),
+    );
+    expect(rules, isEmpty);
+  });
+
   testWidgets('confirming an estimated occurrence asks for the real amount', (
     tester,
   ) async {
