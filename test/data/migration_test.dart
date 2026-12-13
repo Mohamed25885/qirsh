@@ -11,6 +11,12 @@ String entriesTable(String columns) =>
     'hlc TEXT NOT NULL, deleted INTEGER NOT NULL DEFAULT 0 '
     'CHECK ("deleted" IN (0, 1)), type TEXT NOT NULL, $columns)';
 
+/// The `tags` table as versions 5 to 11 created it.
+const tagsTableV5 =
+    'CREATE TABLE tags (id TEXT NOT NULL PRIMARY KEY, '
+    'hlc TEXT NOT NULL, deleted INTEGER NOT NULL DEFAULT 0 '
+    'CHECK ("deleted" IN (0, 1)), name TEXT NOT NULL)';
+
 void main() {
   test('a version 1 database upgrades and keeps its Cash Wallet', () async {
     // The accounts table as version 1 created it.
@@ -176,6 +182,7 @@ void main() {
           raw.execute(
             entriesTable('category_id TEXT NULL, paid_date TEXT NOT NULL'),
           );
+          raw.execute(tagsTableV5);
           raw.execute('PRAGMA user_version = 5');
         },
       ),
@@ -204,6 +211,7 @@ void main() {
             'hlc TEXT NOT NULL, deleted INTEGER NOT NULL DEFAULT 0 '
             'CHECK ("deleted" IN (0, 1)), built_in TEXT NULL, name TEXT NULL)',
           );
+          raw.execute(tagsTableV5);
           raw.execute('PRAGMA user_version = 6');
         },
       ),
@@ -241,6 +249,7 @@ void main() {
             "'2026-12-12', '54.2', 'EGP', 'fetched', '2026-12-01', "
             "'2026-12-31', 'days')",
           );
+          raw.execute(tagsTableV5);
           raw.execute('PRAGMA user_version = 7');
         },
       ),
@@ -289,6 +298,7 @@ void main() {
             'hlc TEXT NOT NULL, deleted INTEGER NOT NULL DEFAULT 0 '
             'CHECK ("deleted" IN (0, 1)), built_in TEXT NULL, name TEXT NULL)',
           );
+          raw.execute(tagsTableV5);
           raw.execute('PRAGMA user_version = 8');
         },
       ),
@@ -318,6 +328,7 @@ void main() {
             'hlc TEXT NOT NULL, deleted INTEGER NOT NULL DEFAULT 0 '
             'CHECK ("deleted" IN (0, 1)), built_in TEXT NULL, name TEXT NULL)',
           );
+          raw.execute(tagsTableV5);
           raw.execute('PRAGMA user_version = 9');
         },
       ),
@@ -328,5 +339,60 @@ void main() {
     expect(entry.estimated, isFalse);
     expect(entry.recurringRuleId, isNull);
     expect(await db.select(db.recurringRules).get(), isEmpty);
+  });
+
+  test('a version 11 database upgrades to 12: Categories and Tags get an order, '
+      'no colour or icon, and the rows whose order differs per phone a new '
+      'stamp', () async {
+    final db = AppDatabase(
+      NativeDatabase.memory(
+        setup: (raw) {
+          raw.execute(
+            'CREATE TABLE categories (id TEXT NOT NULL PRIMARY KEY, '
+            'hlc TEXT NOT NULL, deleted INTEGER NOT NULL DEFAULT 0 '
+            'CHECK ("deleted" IN (0, 1)), built_in TEXT NULL, name TEXT NULL)',
+          );
+          raw.execute(
+            "INSERT INTO categories (id, hlc, built_in, name) VALUES "
+            "('o', 'h', 'other', NULL), ('f', 'h', 'food', NULL), "
+            "('z', 'h', NULL, 'Zoo'), ('b', 'h', NULL, 'books')",
+          );
+          raw.execute(tagsTableV5);
+          raw.execute(
+            "INSERT INTO tags (id, hlc, name) VALUES "
+            "('tag/work', 'h', 'work'), ('u', 'h', 'Family')",
+          );
+          raw.execute('PRAGMA user_version = 11');
+        },
+      ),
+      hlcNode: 'phone',
+      clock: () => DateTime.utc(2026, 12, 13, 9),
+    );
+    addTearDown(db.close);
+    final cats = {
+      for (final c in await db.select(db.categories).get()) c.id: c,
+    };
+    // Built-in Categories take their seeded place, with their old stamp.
+    expect(cats['f']!.sortOrder, 0);
+    expect(cats['o']!.sortOrder, 11);
+    expect(cats['f']!.hlc, 'h');
+    expect(cats['o']!.hlc, 'h');
+    // User Categories follow, by name; their order is this phone's, so it is
+    // stamped anew and wins a Merge.
+    expect(cats['b']!.sortOrder, 12);
+    expect(cats['z']!.sortOrder, 13);
+    expect(cats['z']!.hlc, startsWith('2026-12-13T09:00:00.000Z'));
+    expect(cats['z']!.hlc, endsWith('-phone'));
+    for (final c in cats.values) {
+      expect(c.colour, isNull);
+      expect(c.icon, isNull);
+    }
+    final tags = {for (final t in await db.select(db.tags).get()) t.id: t};
+    expect(tags['u']!.sortOrder, 0);
+    expect(tags['tag/work']!.sortOrder, 1);
+    expect(tags['u']!.hlc, endsWith('-phone'));
+    expect(tags['u']!.colour, isNull);
+    // Existing `tag/<name>` ids stay valid.
+    expect(tags['tag/work']!.name, 'work');
   });
 }

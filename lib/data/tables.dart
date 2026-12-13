@@ -115,9 +115,21 @@ class Categories extends Table with SyncRecord {
   /// from the translations.
   TextColumn get builtIn => text().nullable()();
 
-  /// The name of a Category the user added (ADR 0018). Null for a built-in
-  /// one.
+  /// What the user called it (ADR 0018): the name of a Category they added,
+  /// or the new name of a built-in one. Null for a built-in one that still
+  /// shows its translated name.
   TextColumn get name => text().nullable()();
+
+  /// One of `categoryColours` as an ARGB value; null shows the default look
+  /// of a built-in Category, or the one colour of a Category the user added.
+  /// Synced with the record's stamp.
+  IntColumn get colour => integer().nullable()();
+
+  /// A key of `categoryIcons`; null shows the default icon. Synced.
+  TextColumn get icon => text().nullable()();
+
+  /// The place in the user's order (the Add Expense grid). Synced.
+  IntColumn get sortOrder => integer().withDefault(const Constant(0))();
 }
 
 /// What the user taught quick entry: a keyword and the Category they chose
@@ -129,10 +141,17 @@ class CategoryRules extends Table with SyncRecord {
   TextColumn get categoryId => text().references(Categories, #id)();
 }
 
-/// A free label an Entry can carry, such as `work`. Its id comes from its
-/// lower-cased name, so a Tag added on two phones is one Tag (ADR 0018).
+/// A free label an Entry can carry, such as `work`. A new Tag has a random
+/// UUID; older ones keep their `tag/<name>` ids (ADR 0018). A Tag has no icon.
 class Tags extends Table with SyncRecord {
   TextColumn get name => text()();
+
+  /// One of `categoryColours` as an ARGB value; null shows the default blue.
+  /// Synced.
+  IntColumn get colour => integer().nullable()();
+
+  /// The place in the user's order. Synced.
+  IntColumn get sortOrder => integer().withDefault(const Constant(0))();
 }
 
 /// Which Tags an Entry has. Part of the Entry's record, like its Legs: no

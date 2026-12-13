@@ -72,7 +72,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 11;
+  int get schemaVersion => 12;
 
   /// Gives each Entry saved before Titles existed its Category's name, else
   /// its type's. A built-in Category's or a type's name is fixed English text,
@@ -113,6 +113,40 @@ class AppDatabase extends _$AppDatabase {
       await customStatement(
         "UPDATE entries SET title = ? WHERE title = '' AND type = ?",
         [legacyTypeTitles[t], t.name],
+      );
+    }
+  }
+
+  /// Gives the Categories and Tags saved before the manage screens an order:
+  /// the built-in Categories their seeded place (the same on every phone, so
+  /// the old stamp stays), then the user's Categories and the Tags by name.
+  /// That order is this phone's own, so those rows get a fresh stamp and the
+  /// newest migration wins a Merge (ADR 0018).
+  Future<void> _orderCategoriesAndTags() async {
+    final clock = HlcClock(node: _hlcNode, now: _clock);
+    for (var i = 0; i < builtInCategories.length; i++) {
+      await customStatement(
+        'UPDATE categories SET sort_order = ? WHERE built_in = ?',
+        [i, builtInCategories[i]],
+      );
+    }
+    final users = await customSelect(
+      'SELECT id FROM categories WHERE built_in IS NULL '
+      'ORDER BY lower(name), id',
+    ).get();
+    for (final (i, r) in users.indexed) {
+      await customStatement(
+        'UPDATE categories SET sort_order = ?, hlc = ? WHERE id = ?',
+        [builtInCategories.length + i, clock.stamp(), r.read<String>('id')],
+      );
+    }
+    final tagRows = await customSelect(
+      'SELECT id FROM tags ORDER BY lower(name), id',
+    ).get();
+    for (final (i, r) in tagRows.indexed) {
+      await customStatement(
+        'UPDATE tags SET sort_order = ?, hlc = ? WHERE id = ?',
+        [i, clock.stamp(), r.read<String>('id')],
       );
     }
   }
@@ -172,6 +206,19 @@ class AppDatabase extends _$AppDatabase {
         await m.addColumn(entries, entries.description);
         await _titleOldEntries();
       }
+      // v12 (ADR 0018): Categories and Tags have an order and a colour, and
+      // Categories an icon.
+      if (from < 12) {
+        await m.addColumn(categories, categories.colour);
+        await m.addColumn(categories, categories.icon);
+        await m.addColumn(categories, categories.sortOrder);
+        // A table created above (from < 5) already has them.
+        if (from >= 5) {
+          await m.addColumn(tags, tags.colour);
+          await m.addColumn(tags, tags.sortOrder);
+        }
+        await _orderCategoriesAndTags();
+      }
     },
     onCreate: (m) async {
       await m.createAll();
@@ -180,11 +227,12 @@ class AppDatabase extends _$AppDatabase {
       final seed = const Hlc(0, 0, 'seed').toString();
       await batch(
         (b) => b.insertAll(categories, [
-          for (final key in builtInCategories)
+          for (final (i, key) in builtInCategories.indexed)
             CategoriesCompanion.insert(
               id: stableId('category/$key'),
               hlc: seed,
               builtIn: Value(key),
+              sortOrder: Value(i),
             ),
         ]),
       );
