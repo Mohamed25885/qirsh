@@ -22,6 +22,7 @@ Future<void> main() async {
   final db = AppDatabase.encrypted(
     key: secrets.databaseKey,
     file: File('${dir.path}/qirsh.db'),
+    hlcNode: secrets.hlcNode,
   );
   runApp(
     ProviderScope(

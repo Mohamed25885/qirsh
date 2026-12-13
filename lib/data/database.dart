@@ -31,11 +31,24 @@ part 'database.g.dart';
   ],
 )
 class AppDatabase extends _$AppDatabase {
-  AppDatabase(super.e);
+  /// [hlcNode] and [clock] stamp the rows a migration rewrites (ADR 0027).
+  AppDatabase(
+    super.e, {
+    String hlcNode = 'migration',
+    DateTime Function()? clock,
+  }) : _hlcNode = hlcNode,
+       _clock = clock ?? DateTime.now;
+
+  final String _hlcNode;
+  final DateTime Function() _clock;
 
   /// Opens the SQLCipher database in [file], or in memory when [file] is null
   /// (tests). [key] is 32 bytes as 64 hex characters (ADR 0008).
-  factory AppDatabase.encrypted({required String key, File? file}) {
+  factory AppDatabase.encrypted({
+    required String key,
+    File? file,
+    String hlcNode = 'migration',
+  }) {
     if (!RegExp(r'^[0-9a-f]{64}$').hasMatch(key)) {
       throw ArgumentError.value('<redacted>', 'key', 'Expected 64 hex chars');
     }
@@ -55,6 +68,7 @@ class AppDatabase extends _$AppDatabase {
       file == null
           ? NativeDatabase.memory(setup: setup)
           : NativeDatabase.createInBackground(file, setup: setup),
+      hlcNode: hlcNode,
     );
   }
 
@@ -62,24 +76,39 @@ class AppDatabase extends _$AppDatabase {
   int get schemaVersion => 11;
 
   /// Gives each Entry saved before Titles existed its Category's name, else
-  /// its type's. The stamp is left alone: every phone derives the same text,
-  /// so this is not an edit (ADR 0027).
-  // shortcut: the names are English, as the Database layer has no
-  // translations; the user can edit any Title.
+  /// its type's. A built-in Category's or a type's name is fixed English text,
+  /// so every phone derives the same one and the old stamp stays. A user
+  /// Category's name can differ between phones, so those Entries get a fresh
+  /// stamp and the newest migration wins a Merge (ADR 0027).
   Future<void> _titleOldEntries() async {
+    final clock = HlcClock(node: _hlcNode, now: _clock);
     final named = await customSelect(
       'SELECT id, built_in, name FROM categories',
     ).get();
     for (final r in named) {
       final builtIn = r.read<String?>('built_in');
-      final title = builtIn == null
-          ? r.read<String?>('name')
-          : legacyCategoryTitles[builtIn];
-      if (title == null || title.trim().isEmpty) continue;
-      await customStatement(
-        "UPDATE entries SET title = ? WHERE title = '' AND category_id = ?",
-        [title, r.read<String>('id')],
-      );
+      final id = r.read<String>('id');
+      if (builtIn != null) {
+        final title = legacyCategoryTitles[builtIn];
+        if (title == null) continue;
+        await customStatement(
+          "UPDATE entries SET title = ? WHERE title = '' AND category_id = ?",
+          [title, id],
+        );
+        continue;
+      }
+      final name = r.read<String?>('name')?.trim();
+      if (name == null || name.isEmpty) continue;
+      final ids = await customSelect(
+        "SELECT id FROM entries WHERE title = '' AND category_id = ?",
+        variables: [Variable<String>(id)],
+      ).get();
+      for (final e in ids) {
+        await customStatement(
+          'UPDATE entries SET title = ?, hlc = ? WHERE id = ?',
+          [name, clock.stamp(), e.read<String>('id')],
+        );
+      }
     }
     for (final t in EntryType.values) {
       await customStatement(

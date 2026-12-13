@@ -229,4 +229,100 @@ void main() {
     );
     expect(rows['a']!.description, isNull);
   });
+
+  group('the v10 to v11 migration and sync (ADR 0027)', () {
+    const old = '2026-12-01T00:00:00.000Z-0000-phone';
+    final now = DateTime.utc(2026, 12, 13, 8);
+    final fresh = '${now.toIso8601String()}-0000-nodeA';
+
+    // Entries 1-9 per [entries]: id, type, category id; all stamped [old].
+    Future<Map<String, Entry>> migrate(
+      List<String> categories,
+      List<(String, String, String?)> entries,
+    ) async {
+      final db = AppDatabase(
+        NativeDatabase.memory(
+          setup: (raw) {
+            raw.execute(
+              'CREATE TABLE categories (id TEXT NOT NULL PRIMARY KEY, '
+              'hlc TEXT NOT NULL, deleted INTEGER NOT NULL DEFAULT 0 '
+              'CHECK ("deleted" IN (0, 1)), built_in TEXT NULL, name TEXT NULL)',
+            );
+            for (final row in categories) {
+              raw.execute(
+                'INSERT INTO categories (id, hlc, built_in, name) '
+                "VALUES ($row)",
+              );
+            }
+            raw.execute(
+              entriesTable(
+                "category_id TEXT NULL, refund_of_entry_id TEXT NULL, paid_date TEXT NOT NULL, day_rate TEXT NULL, day_rate_to TEXT NULL, day_rate_kind TEXT NULL, coverage_start TEXT NULL, coverage_end TEXT NULL, coverage_unit TEXT NULL, status TEXT NOT NULL DEFAULT 'confirmed', recurring_rule_id TEXT NULL, estimated INTEGER NOT NULL DEFAULT 0",
+              ),
+            );
+            for (final (id, type, cat) in entries) {
+              raw.execute(
+                'INSERT INTO entries (id, hlc, type, category_id, paid_date) '
+                "VALUES ('$id', '$old', '$type', "
+                "${cat == null ? 'NULL' : "'$cat'"}, '2026-12-12')",
+              );
+            }
+            raw.execute('PRAGMA user_version = 10');
+          },
+        ),
+        hlcNode: 'nodeA',
+        clock: () => now,
+      );
+      addTearDown(db.close);
+      return {for (final e in await db.select(db.entries).get()) e.id: e};
+    }
+
+    test('a user Category name gets a fresh stamp; fixed English text keeps '
+        'the old one', () async {
+      final rows = await migrate(
+        ["'food', 'h', 'food', NULL", "'mine', 'h', NULL, 'Pets'"],
+        [
+          ('a', 'expense', 'food'),
+          ('b', 'expense', 'mine'),
+          ('c', 'income', null),
+        ],
+      );
+      expect(rows['a']!.title, 'Food');
+      expect(rows['a']!.hlc, old);
+      expect(rows['c']!.title, 'Income');
+      expect(rows['c']!.hlc, old);
+      expect(rows['b']!.title, 'Pets');
+      expect(rows['b']!.hlc, fresh);
+      expect(rows['b']!.hlc.compareTo(old), greaterThan(0));
+    });
+
+    test('each rewritten Entry gets its own stamp', () async {
+      final rows = await migrate(
+        ["'mine', 'h', NULL, 'Pets'"],
+        [('a', 'expense', 'mine'), ('b', 'expense', 'mine')],
+      );
+      expect({rows['a']!.hlc, rows['b']!.hlc}, hasLength(2));
+    });
+
+    test('a missing, unnamed or blank-named Category falls back to the type '
+        'and keeps the old stamp', () async {
+      final rows = await migrate(
+        ["'blank', 'h', NULL, '   '", "'unnamed', 'h', NULL, NULL"],
+        [
+          ('a', 'expense', 'gone'),
+          ('b', 'expense', 'blank'),
+          ('c', 'expense', 'unnamed'),
+          ('d', 'cardPayment', null),
+        ],
+      );
+      expect(
+        {for (final e in rows.values) e.id: (e.title, e.hlc)},
+        {
+          'a': ('Expense', old),
+          'b': ('Expense', old),
+          'c': ('Expense', old),
+          'd': ('Card Payment', old),
+        },
+      );
+    });
+  });
 }
