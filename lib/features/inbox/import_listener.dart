@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/providers.dart';
+import '../../domain/default_title.dart';
 import 'incoming.dart';
 import 'inbox_providers.dart';
 
@@ -25,9 +26,9 @@ void showImportResult(BuildContext context, ImportResult result) {
 Future<void> importAndReport(
   BuildContext context,
   WidgetRef ref,
-  Future<ImportResult> Function(TextImporter) import,
+  Future<ImportResult> Function(TextImporter, Translate) import,
 ) async {
-  final result = await import(ref.read(textImporterProvider));
+  final result = await import(ref.read(textImporterProvider), context.tr);
   if (context.mounted) showImportResult(context, result);
 }
 
@@ -65,13 +66,13 @@ class _ImportListenerState extends ConsumerState<ImportListener> {
     final source = ref.read(incomingSourceProvider);
     _subs.add(
       source.sharedText.listen(
-        (text) => _receive('t$text', (i) => i.importText(text)),
+        (text) => _receive('t$text', (i, tr) => i.importText(text, tr)),
         onError: (Object _) {},
       ),
     );
     _subs.add(
       source.links.listen(
-        (link) => _receive('l$link', (i) => i.importLink(link)),
+        (link) => _receive('l$link', (i, tr) => i.importLink(link, tr)),
         onError: (Object _) {},
       ),
     );
@@ -79,7 +80,7 @@ class _ImportListenerState extends ConsumerState<ImportListener> {
 
   void _receive(
     String key,
-    Future<ImportResult> Function(TextImporter) import,
+    Future<ImportResult> Function(TextImporter, Translate) import,
   ) {
     final now = ref.read(clockProvider)();
     _seen.removeWhere((_, at) => now.difference(at) > _window);

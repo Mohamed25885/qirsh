@@ -69,7 +69,7 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
               await importAndReport(
                 context,
                 ref,
-                (i) => i.importText(clip?.text ?? ''),
+                (i, tr) => i.importText(clip?.text ?? '', tr),
               );
             },
           ),

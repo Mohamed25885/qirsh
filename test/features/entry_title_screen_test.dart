@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -251,17 +252,45 @@ void main() {
     await latest(c, quickEntryContextProvider.future);
     final importer = c.read(textImporterProvider);
     expect(
-      await importer.importText('85 coffee at Cafe Riche cash'),
+      await importer.importText('85 coffee at Cafe Riche cash', (k) => 'T:$k'),
       ImportResult.added,
     );
-    expect(await importer.importText('40 cash'), ImportResult.added);
+    expect(
+      await importer.importText('40 cash', (k) => 'T:$k'),
+      ImportResult.added,
+    );
     final pending = await latest(c, pendingEntriesProvider.future);
     final titles = pending.map((e) => e.title).toSet();
     expect(titles, contains('coffee at Cafe Riche'));
-    // The Category's name (the key itself where translations aren't loaded).
+    // The Category's label, resolved through the caller's translator.
     expect(
       titles.difference({'coffee at Cafe Riche'}).single,
-      matches('Other|categoryName.other'),
+      'T:categoryName.other',
     );
+  });
+
+  testWidgets('an import titled by its Category is not a raw key in ar', (
+    tester,
+  ) async {
+    final c = await start(tester, locale: 'ar', scale: 1.3);
+    // Home keeps the parser's context alive; let its reads finish.
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 300)),
+    );
+    final context = tester.element(find.byType(Scaffold).first);
+    final done = c.read(textImporterProvider).importText('40 cash', context.tr);
+    // The importer reads the database (real I/O): let it, and the screen, run.
+    for (var i = 0; i < 6; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await tester.pump();
+    }
+    expect(await tester.runAsync(() => done), ImportResult.added);
+    final pending = (await tester.runAsync(
+      () => latest(c, pendingEntriesProvider.future),
+    ))!;
+    expect(pending.single.title, '\u0623\u062e\u0631\u0649');
+    expect(pending.single.title, isNot(contains('categoryName')));
   });
 }

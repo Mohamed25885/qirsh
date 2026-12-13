@@ -1,13 +1,15 @@
-import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/accounts_repository.dart';
 import '../../data/providers.dart';
 import '../../domain/calendar_day.dart';
+import '../../domain/default_title.dart';
+import '../../domain/entry.dart';
 import '../../domain/entry_item.dart';
 import '../../domain/import_link.dart';
 import '../../domain/quick_entry_parser.dart';
+import '../entries/category_display.dart';
 import '../entries/entries_providers.dart';
 import '../quick_entry/quick_entry.dart';
 
@@ -36,14 +38,15 @@ class TextImporter {
 
   final Ref _ref;
 
-  Future<ImportResult> importLink(Uri link) {
+  /// [tr] names a default Title in the user's language.
+  Future<ImportResult> importLink(Uri link, Translate tr) {
     final text = importTextFromLink(link);
     return text == null
         ? Future.value(ImportResult.unreadable)
-        : importText(text);
+        : importText(text, tr);
   }
 
-  Future<ImportResult> importText(String raw) async {
+  Future<ImportResult> importText(String raw, Translate tr) async {
     final text = cleanImportText(raw);
     if (text == null) return ImportResult.unreadable;
     try {
@@ -63,12 +66,16 @@ class TextImporter {
       var title = parsed.title;
       if (title.isEmpty) {
         final categories = await _ref.read(categoriesProvider.future);
-        final category = categories.where((c) => c.id == parsed!.categoryId);
-        title = category.isEmpty
-            ? 'kind.expense'.tr()
-            : category.first.builtIn != null
-            ? 'categoryName.${category.first.builtIn}'.tr()
-            : category.first.name ?? 'kind.expense'.tr();
+        final category = categories
+            .where((c) => c.id == parsed!.categoryId)
+            .firstOrNull;
+        title = defaultTitle(
+          type: EntryType.expense,
+          categoryLabel: category == null
+              ? null
+              : categoryLabelWith(tr, category),
+          tr: tr,
+        );
       }
       await _ref
           .read(entriesRepositoryProvider)
