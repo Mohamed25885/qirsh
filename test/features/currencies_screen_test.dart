@@ -355,7 +355,9 @@ void main() {
     await settle(tester);
 
     // 1,000.00 EGP at 0.0185 is 18.50 USD, shown in whole units.
-    expect(find.textContaining('USD 19'), findsOneWidget);
+    // Under Money in only: the hero (nothing spent) says USD 0.
+    expect(find.text('≈ \u2066USD 19\u2069'), findsOneWidget);
+    expect(find.text('≈ \u2066USD 0\u2069'), findsWidgets);
     expect(find.text('Older rate, no network'), findsNothing);
   });
 
