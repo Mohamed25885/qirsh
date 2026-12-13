@@ -90,6 +90,15 @@ class Categories extends Table with SyncRecord {
   TextColumn get name => text().nullable()();
 }
 
+/// What the user taught quick entry: a keyword and the Category they chose
+/// for it. Its id comes from the keyword, so the same word taught on two
+/// phones is one record (ADR 0021).
+class CategoryRules extends Table with SyncRecord {
+  /// The normalised keyword the parser reports.
+  TextColumn get keyword => text()();
+  TextColumn get categoryId => text().references(Categories, #id)();
+}
+
 /// A free label an Entry can carry, such as `work`. Its id comes from its
 /// lower-cased name, so a Tag added on two phones is one Tag (ADR 0018).
 class Tags extends Table with SyncRecord {

@@ -215,4 +215,27 @@ void main() {
     expect(entry.coverageEnd, isNull);
     expect(entry.coverageUnit, isNull);
   });
+
+  test('a version 7 database upgrades to 8 and gets Category rules', () async {
+    final db = AppDatabase(
+      NativeDatabase.memory(
+        setup: (raw) {
+          raw.execute(
+            'CREATE TABLE categories (id TEXT NOT NULL PRIMARY KEY, '
+            'hlc TEXT NOT NULL, deleted INTEGER NOT NULL DEFAULT 0 '
+            'CHECK ("deleted" IN (0, 1)), built_in TEXT NULL, name TEXT NULL)',
+          );
+          raw.execute(
+            "INSERT INTO categories (id, hlc, built_in) "
+            "VALUES ('c', 'h', 'food')",
+          );
+          raw.execute('PRAGMA user_version = 7');
+        },
+      ),
+    );
+    addTearDown(db.close);
+    expect((await db.select(db.categories).getSingle()).builtIn, 'food');
+    // The new table exists and can be used.
+    expect(await db.select(db.categoryRules).get(), isEmpty);
+  });
 }

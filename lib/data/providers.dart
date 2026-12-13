@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 import '../domain/hlc.dart';
 import 'accounts_repository.dart';
 import 'categories_repository.dart';
+import 'category_rules_repository.dart';
 import 'database.dart';
 import 'entries_repository.dart';
 import 'rate_source.dart';
@@ -71,6 +72,13 @@ final settingsRepositoryProvider = Provider(
 
 final categoriesRepositoryProvider = Provider(
   (ref) => CategoriesRepository(
+    ref.watch(databaseProvider),
+    ref.watch(hlcClockProvider),
+  ),
+);
+
+final categoryRulesRepositoryProvider = Provider(
+  (ref) => CategoryRulesRepository(
     ref.watch(databaseProvider),
     ref.watch(hlcClockProvider),
   ),
