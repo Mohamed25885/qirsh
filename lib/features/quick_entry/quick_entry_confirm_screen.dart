@@ -15,6 +15,7 @@ import '../../domain/rate.dart';
 import '../entries/category_display.dart';
 import '../entries/entries_providers.dart';
 import '../entries/rate_dialog.dart';
+import '../entries/title_fields.dart';
 
 /// The quick confirm step of quick entry: what the parser read, with the
 /// Category changeable. Save records a Confirmed Expense and cancelling
@@ -37,6 +38,8 @@ class QuickEntryConfirmScreen extends ConsumerStatefulWidget {
 
 class _ConfirmState extends ConsumerState<QuickEntryConfirmScreen> {
   late String _categoryId = widget.parsed.categoryId;
+  late final _title = TextEditingController(text: widget.parsed.title);
+  final _description = TextEditingController();
   bool _saving = false;
 
   /// A rate the user typed. It is for this Expense's currency and Paid Date,
@@ -64,6 +67,24 @@ class _ConfirmState extends ConsumerState<QuickEntryConfirmScreen> {
     }
   }
 
+  @override
+  void dispose() {
+    _title.dispose();
+    _description.dispose();
+    super.dispose();
+  }
+
+  /// What an empty Title falls back to: the chosen Category's name.
+  String _fallbackTitle() {
+    final category = categoryById(
+      ref.read(categoriesProvider).value ?? [],
+      _categoryId,
+    );
+    return category == null
+        ? context.tr('kind.expense')
+        : categoryLabel(context, category);
+  }
+
   Future<void> _save() async {
     if (_saving) return;
     final p = widget.parsed;
@@ -80,12 +101,15 @@ class _ConfirmState extends ConsumerState<QuickEntryConfirmScreen> {
       setState(() => _rateError = true);
       return;
     }
+    final fallback = _fallbackTitle();
     setState(() => _saving = true);
     final saved = await saveOrShowError(
       context,
       () => ref
           .read(entriesRepositoryProvider)
           .logExpense(
+            title: _title.text.trim().isEmpty ? fallback : _title.text,
+            description: _description.text,
             accountId:
                 p.accountId ??
                 AccountsRepository.cashWalletId(p.amount.currency),
@@ -146,6 +170,13 @@ class _ConfirmState extends ConsumerState<QuickEntryConfirmScreen> {
             children: [
               const SizedBox(height: 16),
               MoneyText(p.amount, hero: true),
+              // Typed words are the Title; with none, the Category names it.
+              TitleFields(
+                title: _title,
+                description: _description,
+                titleRequired: false,
+                titleHint: _fallbackTitle(),
+              ),
               SectionCaption(context.tr('category')),
               CategoryGrid(
                 categories: [

@@ -35,12 +35,14 @@ void main() {
       final repo = c.read(entriesRepositoryProvider);
       final wallet = AccountsRepository.cashWalletId('EGP');
       await repo.logExpense(
+        title: 'Food',
         accountId: wallet,
         amount: egp(8500),
         categoryId: categories.first.id,
         paidDate: CalendarDay(2026, 12, 12),
       );
       await repo.logExpense(
+        title: 'Pets · work',
         accountId: bank,
         amount: egp(25000),
         categoryId: petsId,
@@ -48,11 +50,13 @@ void main() {
         tagIds: {work},
       );
       await repo.logIncome(
+        title: 'Income',
         accountId: bank,
         amount: egp(1000000),
         paidDate: CalendarDay(2026, 12, 11),
       );
       await repo.logExpense(
+        title: 'Transport',
         accountId: wallet,
         amount: egp(4000),
         categoryId: categories.firstWhere((x) => x.builtIn == 'transport').id,
@@ -238,8 +242,12 @@ void main() {
     await settle(tester);
     await tester.tap(find.text('Save'));
     await settle(tester);
-    expect(find.text('Pets · work'), findsNWidgets(2));
-    expect(find.text('Food'), findsNothing);
+    // The Title is what the row shows; the Category and Tag changed under it.
+    final food = (await tester.runAsync(
+      () => latest(c, entryItemsProvider.future),
+    ))!.firstWhere((e) => e.title == 'Food');
+    expect(food.categoryId, petsId);
+    expect(food.tagIds, {work});
   });
 
   testWidgets('deleting offers Undo, and Undo brings the Entry back', (
@@ -285,6 +293,7 @@ void main() {
     await tester.runAsync(() async {
       final repo = c.read(entriesRepositoryProvider);
       final id = await repo.logExpense(
+        title: 'Test',
         accountId: await c
             .read(accountsRepositoryProvider)
             .createBankAccount(name: 'Old', currency: 'EGP'),
@@ -336,6 +345,7 @@ void main() {
       await c
           .read(entriesRepositoryProvider)
           .logExpense(
+            title: 'Test',
             accountId:
                 (await c.read(accountsRepositoryProvider).cashWallet('USD')).id,
             amount: Money(500, 'USD'),
@@ -357,6 +367,8 @@ void main() {
       await c
           .read(entriesRepositoryProvider)
           .logExchange(
+            title: 'Exchange',
+            feeTitle: 'Fee',
             fromAccountId: bank,
             toAccountId: (await accounts.cashWallet('USD')).id,
             sent: egp(5000),
@@ -417,6 +429,7 @@ void main() {
           id = await c
               .read(entriesRepositoryProvider)
               .logExpense(
+                title: 'Test',
                 accountId: usd,
                 amount: Money(1000, 'USD'),
                 categoryId: food,

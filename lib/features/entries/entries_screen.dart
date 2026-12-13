@@ -32,12 +32,18 @@ class EntriesScreen extends ConsumerWidget {
     final accounts = ref.watch(balancesProvider).value ?? [];
     final text = query.text.trim().toLowerCase();
 
-    // The search matches what a row shows, and the Accounts it touches.
+    // The search matches the Title and Description, and also the Category,
+    // Tags and Accounts, which a row no longer spells out.
     bool matches(EntryItem e) {
       if (!query.filter.matches(e)) return false;
       if (text.isEmpty) return true;
       final haystack = [
-        entryTitle(context, e, ref),
+        e.title,
+        e.description ?? '',
+        if (categoryById(categories, e.categoryId) case final c?)
+          categoryLabel(context, c),
+        for (final t in tags)
+          if (e.tagIds.contains(t.id)) t.name,
         for (final l in e.legs)
           for (final b in accounts)
             if (b.account.id == l.accountId) accountName(context, b.account),

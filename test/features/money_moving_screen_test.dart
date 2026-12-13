@@ -49,6 +49,7 @@ void main() {
         final expense = await c
             .read(entriesRepositoryProvider)
             .logExpense(
+              title: 'Test',
               accountId: wallet,
               amount: egp(8500),
               categoryId: food,
@@ -106,7 +107,8 @@ void main() {
     await tapKind(tester, 'income');
     // No Category grid on Income.
     expect(find.byType(CategoryGrid), findsNothing);
-    await tester.enterText(find.byType(TextFormField), '25000');
+    await tester.enterText(find.byKey(const Key('amount')), '25000');
+    await tester.enterText(find.byKey(const Key('title')), 'Test');
     await tapChip(tester, find.widgetWithText(ChoiceChip, 'CIB'));
     await tester.tap(find.text('Save'));
     await settle(tester);
@@ -126,7 +128,8 @@ void main() {
     await tapChip(tester, from);
     expect(find.widgetWithText(ChoiceChip, 'External'), findsOneWidget);
     await tapChip(tester, find.widgetWithText(ChoiceChip, 'Visa').last);
-    await tester.enterText(find.byType(TextFormField), '500');
+    await tester.enterText(find.byKey(const Key('amount')), '500');
+    await tester.enterText(find.byKey(const Key('title')), 'Test');
     await tester.tap(find.text('Save'));
     await settle(tester);
     expect(await balanceOf(c, tester, ids.card), egp(50000));
@@ -143,7 +146,8 @@ void main() {
     await openForm(tester, 'Log Expense');
     await tapKind(tester, 'transfer');
     await tapChip(tester, find.widgetWithText(ChoiceChip, 'Visa').last);
-    await tester.enterText(find.byType(TextFormField), '20');
+    await tester.enterText(find.byKey(const Key('amount')), '20');
+    await tester.enterText(find.byKey(const Key('title')), 'Test');
     await tester.tap(find.text('Save'));
     await settle(tester);
     expect(
@@ -164,7 +168,8 @@ void main() {
     await pumpQirsh(tester, c, phoneStorage: {'locale': 'en'});
     await openForm(tester, 'Log Expense');
     await tapKind(tester, 'refund');
-    await tester.enterText(find.byType(TextFormField), '30');
+    await tester.enterText(find.byKey(const Key('amount')), '30');
+    await tester.enterText(find.byKey(const Key('title')), 'Test');
     await tester.tap(find.text('Save'));
     await settle(tester);
     expect(find.text('Choose a Category'), findsOneWidget);
@@ -196,7 +201,8 @@ void main() {
     await openForm(tester, 'Log Expense');
     await tapKind(tester, 'transfer');
     await tapChip(tester, find.widgetWithText(ChoiceChip, 'CIB').last);
-    await tester.enterText(find.byType(TextFormField), '20');
+    await tester.enterText(find.byKey(const Key('amount')), '20');
+    await tester.enterText(find.byKey(const Key('title')), 'Test');
     await tester.tap(find.text('Save'));
     await settle(tester);
     expect(await balanceOf(c, tester, wallet), egp(-10500));
@@ -222,7 +228,8 @@ void main() {
     await settle(tester);
     // Linked: the Category comes from the Expense.
     expect(find.byType(CategoryGrid), findsNothing);
-    await tester.enterText(find.byType(TextFormField), '30');
+    await tester.enterText(find.byKey(const Key('amount')), '30');
+    await tester.enterText(find.byKey(const Key('title')), 'Test');
     await tester.tap(find.text('Save'));
     await settle(tester);
     expect(await balanceOf(c, tester, wallet), egp(-5500));

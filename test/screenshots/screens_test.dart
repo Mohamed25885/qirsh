@@ -81,23 +81,34 @@ Future<void> _seed(ProviderContainer c) async {
     for (final x in await latest(c, categoriesProvider.future)) x.builtIn: x.id,
   };
   CalendarDay d(int day) => CalendarDay(2026, 12, day);
-  await entries.logIncome(accountId: cib, amount: egp(25000), paidDate: d(1));
+  await entries.logIncome(
+    title: 'Salary',
+    description: 'December, paid early',
+    accountId: cib,
+    amount: egp(25000),
+    paidDate: d(1),
+  );
   await entries.logTransfer(
+    title: 'Cash for the week',
     fromAccountId: cib,
     toAccountId: wallet,
     amount: egp(2000),
     paidDate: d(2),
   );
-  for (final (acc, pounds, cat, day) in [
-    (visa, 3200, 'shopping', 3),
-    (cib, 1460, 'health', 8),
-    (visa, 1105, 'entertainment', 10),
-    (cib, 640, 'bills_utilities', 11),
-    (wallet, 1240, 'groceries', 12),
-    (wallet, 120, 'transport', 13),
-    (wallet, 85, 'food', 13),
+  for (final (acc, pounds, cat, day, title) in [
+    (visa, 3200, 'shopping', 3, 'New running shoes'),
+    (cib, 1460, 'health', 8, 'Dentist check-up'),
+    (visa, 1105, 'entertainment', 10, 'Cinema with friends'),
+    (cib, 640, 'bills_utilities', 11, 'Internet bill'),
+    (wallet, 1240, 'groceries', 12, 'Weekly groceries'),
+    (wallet, 120, 'transport', 13, 'Taxi to the airport'),
+    (wallet, 85, 'food', 13, 'Coffee and a croissant'),
   ]) {
     await entries.logExpense(
+      title: title,
+      description: title == 'Weekly groceries'
+          ? 'Bought at the market on the corner'
+          : null,
       accountId: acc,
       amount: egp(pounds),
       categoryId: cats[cat]!,
@@ -106,6 +117,7 @@ Future<void> _seed(ProviderContainer c) async {
   }
   await c.read(settingsRepositoryProvider).setDisplayCurrency('USD');
   await entries.logPendingExpense(
+    title: 'Electricity',
     accountId: cib,
     amount: egp(240),
     categoryId: cats['bills_utilities']!,
@@ -267,7 +279,7 @@ void main() {
         await open(
           tester,
           EditEntryScreen(
-            entry: items!.firstWhere((e) => e.type == EntryType.expense),
+            entry: items!.firstWhere((e) => e.title == 'Weekly groceries'),
           ),
         );
         await shoot(tester, '06_edit_entry');

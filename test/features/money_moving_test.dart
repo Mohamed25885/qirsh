@@ -52,6 +52,7 @@ void main() {
 
   test('Income raises an Account and is money in', () async {
     await repo().logIncome(
+      title: 'Test',
       accountId: bank,
       amount: egp(2500000),
       paidDate: day,
@@ -61,8 +62,14 @@ void main() {
   });
 
   test('a Transfer moves money and is neither spending nor Income', () async {
-    await repo().logIncome(accountId: bank, amount: egp(100000), paidDate: day);
+    await repo().logIncome(
+      title: 'Test',
+      accountId: bank,
+      amount: egp(100000),
+      paidDate: day,
+    );
     await repo().logTransfer(
+      title: 'Test',
       fromAccountId: bank,
       toAccountId: wallet,
       amount: egp(40000),
@@ -78,6 +85,7 @@ void main() {
 
   test('a Transfer from External is an External inflow, not Income', () async {
     await repo().logTransfer(
+      title: 'Test',
       fromAccountId: null,
       toAccountId: wallet,
       amount: egp(5000),
@@ -91,6 +99,7 @@ void main() {
 
   test('a Transfer to External lowers the Account, not money out', () async {
     await repo().logTransfer(
+      title: 'Test',
       fromAccountId: wallet,
       toAccountId: null,
       amount: egp(5000),
@@ -102,12 +111,14 @@ void main() {
 
   test('a Refund linked to an Expense reduces money out, not Income', () async {
     final expense = await repo().logExpense(
+      title: 'Test',
       accountId: wallet,
       amount: egp(3000),
       categoryId: shoppingId,
       paidDate: day,
     );
     await repo().logRefund(
+      title: 'Test',
       accountId: wallet,
       amount: egp(1000),
       paidDate: day,
@@ -128,6 +139,7 @@ void main() {
 
   test('a Refund without an Expense takes the chosen Category', () async {
     await repo().logRefund(
+      title: 'Test',
       accountId: wallet,
       amount: egp(700),
       paidDate: day,
@@ -142,16 +154,23 @@ void main() {
 
   test('a Refund needs an Expense or a Category, and an Expense', () async {
     await expectLater(
-      repo().logRefund(accountId: wallet, amount: egp(1), paidDate: day),
+      repo().logRefund(
+        title: 'Test',
+        accountId: wallet,
+        amount: egp(1),
+        paidDate: day,
+      ),
       throwsArgumentError,
     );
     final income = await repo().logIncome(
+      title: 'Test',
       accountId: wallet,
       amount: egp(1),
       paidDate: day,
     );
     await expectLater(
       repo().logRefund(
+        title: 'Test',
         accountId: wallet,
         amount: egp(1),
         paidDate: day,
@@ -165,6 +184,7 @@ void main() {
     'a partial Card Payment from a Bank Account lowers what is owed',
     () async {
       await repo().logExpense(
+        title: 'Test',
         accountId: card,
         amount: egp(300000),
         categoryId: foodId,
@@ -172,6 +192,7 @@ void main() {
       );
       expect(await balanceOf(card), egp(-300000));
       await repo().logCardPayment(
+        title: 'Test',
         cardId: card,
         fromAccountId: bank,
         amount: egp(100000),
@@ -185,12 +206,14 @@ void main() {
   test('an early Card Payment from External reduces what the card owes and '
       'is not Income', () async {
     await repo().logExpense(
+      title: 'Test',
       accountId: card,
       amount: egp(300000),
       categoryId: foodId,
       paidDate: day,
     );
     await repo().logCardPayment(
+      title: 'Test',
       cardId: card,
       fromAccountId: null,
       amount: egp(50000),
@@ -206,6 +229,7 @@ void main() {
   test('a Card Payment must go to a Credit Card', () async {
     await expectLater(
       repo().logCardPayment(
+        title: 'Test',
         cardId: bank,
         fromAccountId: wallet,
         amount: egp(1),
@@ -220,6 +244,7 @@ void main() {
     final usd = AccountsRepository.cashWalletId('USD');
     await expectLater(
       repo().logTransfer(
+        title: 'Test',
         fromAccountId: wallet,
         toAccountId: usd,
         amount: egp(100),
@@ -232,6 +257,7 @@ void main() {
 
   test('a Transfer to a Credit Card is stored as a Card Payment', () async {
     await repo().logTransfer(
+      title: 'Test',
       fromAccountId: wallet,
       toAccountId: card,
       amount: egp(100),
@@ -246,6 +272,7 @@ void main() {
 
   test('deleting a Transfer restores both balances', () async {
     final id = await repo().logTransfer(
+      title: 'Test',
       fromAccountId: bank,
       toAccountId: wallet,
       amount: egp(100),
@@ -258,36 +285,46 @@ void main() {
 
   test('recent Expenses list only live Expenses, newest first', () async {
     final a = await repo().logExpense(
+      title: 'Test',
       accountId: wallet,
       amount: egp(100),
       categoryId: foodId,
       paidDate: CalendarDay(2026, 12, 10),
     );
     final b = await repo().logExpense(
+      title: 'Test',
       accountId: wallet,
       amount: egp(200),
       categoryId: foodId,
       paidDate: CalendarDay(2026, 12, 11),
     );
     final gone = await repo().logExpense(
+      title: 'Test',
       accountId: wallet,
       amount: egp(300),
       categoryId: foodId,
       paidDate: day,
     );
     await repo().delete(gone);
-    await repo().logIncome(accountId: wallet, amount: egp(1), paidDate: day);
+    await repo().logIncome(
+      title: 'Test',
+      accountId: wallet,
+      amount: egp(1),
+      paidDate: day,
+    );
     final recent = await latest(c, recentExpensesProvider('EGP').future);
     expect([for (final r in recent) r.id], [b, a]);
   });
 
   test('Home figures cover this month only, Paid Date deciding', () async {
     await repo().logIncome(
+      title: 'Test',
       accountId: bank,
       amount: egp(900),
       paidDate: CalendarDay(2026, 11, 30),
     );
     await repo().logIncome(
+      title: 'Test',
       accountId: bank,
       amount: egp(100),
       paidDate: CalendarDay(2026, 12, 1),

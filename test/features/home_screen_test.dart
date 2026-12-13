@@ -167,17 +167,20 @@ void main() {
           .first
           .id;
       await repo.logIncome(
+        title: 'Test',
         accountId: wallet,
         amount: Money(2500000, 'EGP'),
         paidDate: day,
       );
       await repo.logExpense(
+        title: 'Test',
         accountId: wallet,
         amount: Money(30000, 'EGP'),
         categoryId: food,
         paidDate: day,
       );
       await repo.logTransfer(
+        title: 'Test',
         fromAccountId: null,
         toAccountId: wallet,
         amount: Money(70000, 'EGP'),
@@ -218,17 +221,20 @@ void main() {
           .id;
       // So the Cash Wallet's balance is not also EGP 20.00.
       await repo.logIncome(
+        title: 'Test',
         accountId: wallet,
         amount: Money(100000, 'EGP'),
         paidDate: day,
       );
       await repo.logExpense(
+        title: 'Test',
         accountId: wallet,
         amount: Money(1000, 'EGP'),
         categoryId: food,
         paidDate: day,
       );
       await repo.logRefund(
+        title: 'Test',
         accountId: wallet,
         amount: Money(3000, 'EGP'),
         paidDate: day,

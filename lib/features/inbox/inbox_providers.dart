@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -7,6 +8,7 @@ import '../../domain/calendar_day.dart';
 import '../../domain/entry_item.dart';
 import '../../domain/import_link.dart';
 import '../../domain/quick_entry_parser.dart';
+import '../entries/entries_providers.dart';
 import '../quick_entry/quick_entry.dart';
 
 /// The Inbox: Pending Entries, live (ADR 0022).
@@ -57,9 +59,21 @@ class TextImporter {
         return ImportResult.unreadable;
       }
       if (parsed == null) return ImportResult.unreadable;
+      // The typed words name it; with none, its Category does (ADR 0026).
+      var title = parsed.title;
+      if (title.isEmpty) {
+        final categories = await _ref.read(categoriesProvider.future);
+        final category = categories.where((c) => c.id == parsed!.categoryId);
+        title = category.isEmpty
+            ? 'kind.expense'.tr()
+            : category.first.builtIn != null
+            ? 'categoryName.${category.first.builtIn}'.tr()
+            : category.first.name ?? 'kind.expense'.tr();
+      }
       await _ref
           .read(entriesRepositoryProvider)
           .logPendingExpense(
+            title: title,
             accountId:
                 parsed.accountId ??
                 AccountsRepository.cashWalletId(parsed.amount.currency),

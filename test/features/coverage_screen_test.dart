@@ -50,7 +50,8 @@ void main() {
     final c = await start(tester, 'en');
     await tester.tap(find.byTooltip('Log Expense'));
     await settle(tester);
-    await tester.enterText(find.byType(TextFormField).first, '400');
+    await tester.enterText(find.byKey(const Key('amount')), '400');
+    await tester.enterText(find.byKey(const Key('title')), 'Test');
     await pickCategory(tester, 'Lodging');
     await show(tester, find.byKey(const Key('coverage')));
     expect(find.text('Just the Paid Date'), findsOneWidget);
@@ -125,7 +126,8 @@ void main() {
     await settle(tester);
     await tester.tap(find.text('Done'));
     await settle(tester);
-    await tester.enterText(find.byType(TextFormField).first, '400');
+    await tester.enterText(find.byKey(const Key('amount')), '400');
+    await tester.enterText(find.byKey(const Key('title')), 'Test');
     String coverageText() => tester
         .widget<ListTile>(find.byKey(const Key('coverage')))
         .subtitle!
@@ -165,6 +167,7 @@ void main() {
       await c
           .read(entriesRepositoryProvider)
           .logExpense(
+            title: 'Food',
             accountId: AccountsRepository.cashWalletId('EGP'),
             amount: Money(40000, 'EGP'),
             categoryId: food,

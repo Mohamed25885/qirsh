@@ -56,6 +56,7 @@ void main() {
     'a foreign Expense converts with the Day\'s Rate, kept on the Entry',
     () async {
       await repo().logExpense(
+        title: 'Test',
         accountId: usdWallet,
         amount: usd(1000),
         categoryId: foodId,
@@ -72,6 +73,7 @@ void main() {
 
   test('the converted value does not change when rates move later', () async {
     await repo().logExpense(
+      title: 'Test',
       accountId: usdWallet,
       amount: usd(1000),
       categoryId: foodId,
@@ -79,6 +81,7 @@ void main() {
     );
     source.rates['USD>EGP'] = '99';
     await repo().logExpense(
+      title: 'Test',
       accountId: usdWallet,
       amount: usd(1000),
       categoryId: foodId,
@@ -90,6 +93,7 @@ void main() {
 
   test('an Entry in the Default Currency has no rate', () async {
     await repo().logExpense(
+      title: 'Test',
       accountId: egpWallet,
       amount: egp(500),
       categoryId: foodId,
@@ -102,6 +106,7 @@ void main() {
 
   test('overriding the rate changes the Entry\'s converted value', () async {
     await repo().logExpense(
+      title: 'Test',
       accountId: usdWallet,
       amount: usd(1000),
       categoryId: foodId,
@@ -117,6 +122,7 @@ void main() {
     'offline, the cached rate of another day is kept and marked stale',
     () async {
       await repo().logExpense(
+        title: 'Test',
         accountId: usdWallet,
         amount: usd(100),
         categoryId: foodId,
@@ -124,6 +130,7 @@ void main() {
       );
       source.offline = true;
       await repo().logExpense(
+        title: 'Test',
         accountId: usdWallet,
         amount: usd(1000),
         categoryId: foodId,
@@ -142,6 +149,7 @@ void main() {
       source.offline = true;
       await expectLater(
         repo().logExpense(
+          title: 'Test',
           accountId: usdWallet,
           amount: usd(1000),
           categoryId: foodId,
@@ -151,6 +159,7 @@ void main() {
       );
       expect(await entries(), isEmpty);
       await repo().logExpense(
+        title: 'Test',
         accountId: usdWallet,
         amount: usd(1000),
         categoryId: foodId,
@@ -164,8 +173,14 @@ void main() {
   test(
     'Income, a Refund and External money in a foreign currency convert',
     () async {
-      await repo().logIncome(accountId: bank, amount: usd(200), paidDate: day);
+      await repo().logIncome(
+        title: 'Test',
+        accountId: bank,
+        amount: usd(200),
+        paidDate: day,
+      );
       await repo().logTransfer(
+        title: 'Test',
         fromAccountId: null,
         toAccountId: usdWallet,
         amount: usd(100),
@@ -195,6 +210,7 @@ void main() {
       final id = AccountsRepository.cashWalletId('VND');
       expect(await exists(id), isFalse);
       await repo().logExpense(
+        title: 'Test',
         accountId: id,
         amount: Money(5000, 'VND'),
         categoryId: foodId,
@@ -210,6 +226,7 @@ void main() {
       source.offline = true;
       await expectLater(
         repo().logExpense(
+          title: 'Test',
           accountId: id,
           amount: Money(5000, 'VND'),
           categoryId: foodId,
@@ -223,6 +240,7 @@ void main() {
     test('is not made up for another account id', () async {
       await expectLater(
         repo().logExpense(
+          title: 'Test',
           accountId: 'nope',
           amount: Money(5000, 'VND'),
           categoryId: foodId,
@@ -236,6 +254,7 @@ void main() {
   group('an Entry whose rate targets another currency', () {
     Future<void> retarget() async {
       await repo().logExpense(
+        title: 'Test',
         accountId: usdWallet,
         amount: usd(1000),
         categoryId: foodId,
@@ -270,6 +289,7 @@ void main() {
   test('a Transfer between two foreign Accounts needs no rate', () async {
     source.offline = true;
     await repo().logTransfer(
+      title: 'Test',
       fromAccountId: usdWallet,
       toAccountId: bank,
       amount: usd(100),
@@ -291,6 +311,7 @@ void main() {
   group('Exchange', () {
     setUp(() async {
       await repo().logIncome(
+        title: 'Test',
         accountId: bank,
         amount: usd(50000),
         paidDate: day,
@@ -299,6 +320,8 @@ void main() {
 
     test('moves money between currencies and keeps the implied rate', () async {
       final id = await repo().logExchange(
+        title: 'Test',
+        feeTitle: 'Fee',
         fromAccountId: bank,
         toAccountId: egpWallet,
         sent: usd(10000),
@@ -320,6 +343,8 @@ void main() {
 
     test('its Fee is saved as its own Expense in the Fees Category', () async {
       await repo().logExchange(
+        title: 'Test',
+        feeTitle: 'Fee',
         fromAccountId: bank,
         toAccountId: egpWallet,
         sent: usd(10000),
@@ -339,6 +364,8 @@ void main() {
       final db = c.read(databaseProvider);
       await db.delete(db.cachedRates).go();
       await repo().logExchange(
+        title: 'Test',
+        feeTitle: 'Fee',
         fromAccountId: bank,
         toAccountId: egpWallet,
         sent: usd(10000),
@@ -360,6 +387,8 @@ void main() {
       await db.delete(db.cachedRates).go();
       await expectLater(
         repo().logExchange(
+          title: 'Test',
+          feeTitle: 'Fee',
           fromAccountId: bank,
           toAccountId: egpWallet,
           sent: usd(10000),
@@ -381,6 +410,8 @@ void main() {
         final vnd = (await c.read(accountsRepositoryProvider).cashWallet('VND'))
             .id;
         await repo().logExchange(
+          title: 'Test',
+          feeTitle: 'Fee',
           fromAccountId: bank,
           toAccountId: vnd,
           sent: usd(10000),
@@ -405,6 +436,8 @@ void main() {
             .createBankAccount(name: 'Other', currency: 'USD');
         await expectLater(
           repo().logExchange(
+            title: 'Test',
+            feeTitle: 'Fee',
             fromAccountId: bank,
             toAccountId: other,
             sent: usd(100),
@@ -418,6 +451,8 @@ void main() {
         await db.delete(db.cachedRates).go();
         await expectLater(
           repo().logExchange(
+            title: 'Test',
+            feeTitle: 'Fee',
             fromAccountId: bank,
             toAccountId: egpWallet,
             sent: usd(100),

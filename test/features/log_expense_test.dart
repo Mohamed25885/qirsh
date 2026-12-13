@@ -27,6 +27,7 @@ void main() {
   Future<String> logExpense(int minorUnits) => c
       .read(entriesRepositoryProvider)
       .logExpense(
+        title: 'Test',
         accountId: walletId,
         amount: Money(minorUnits, 'EGP'),
         categoryId: foodId,
@@ -51,6 +52,7 @@ void main() {
         c
             .read(entriesRepositoryProvider)
             .logExpense(
+              title: 'Test',
               accountId: walletId,
               amount: Money(500, 'USD'),
               categoryId: foodId,

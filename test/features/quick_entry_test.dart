@@ -245,7 +245,11 @@ void main() {
     await type(tester, '٢٠ قهوة 4521');
     expectRtl(tester, QuickEntryConfirmScreen);
     final label = find.text('\u2068$name\u2069');
-    await tester.scrollUntilVisible(label, 100);
+    await tester.scrollUntilVisible(
+      label,
+      100,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(label, findsOneWidget);
   });
 

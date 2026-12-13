@@ -77,6 +77,7 @@ Future<String> seedCard(ProviderContainer c, {int owed = 320000}) async {
   await c
       .read(entriesRepositoryProvider)
       .logExpense(
+        title: 'Test',
         accountId: card,
         amount: egp(owed),
         categoryId: food,

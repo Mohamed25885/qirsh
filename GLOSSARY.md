@@ -48,6 +48,14 @@ Home's big figure: the confirmed money that went out this calendar month, in the
 Anything recorded that moves money or describes a movement of money: an Expense, Income, Refund, Transfer or Installment.
 _Avoid_: Transaction, record
 
+**Title**:
+What an Entry is called: required, and what its row shows in every list. Qirsh gives an Entry it creates itself a default Title so nothing is blocked: quick entry and imports use the typed words without the amount, currency, Account and date (else the Category's name), a Recurring occurrence uses its rule's name, and an Exchange and its Fee use their kind. A Title is a synced field of the Entry (ADR 0026).
+_Avoid_: Name, label, note
+
+**Description**:
+An Entry's optional longer note, several lines, shown on its edit screen and matched by search. Synced with the Entry (ADR 0026).
+_Avoid_: Memo, comment
+
 **Expense**:
 Money spent on something. It has a Paid Date, which is when money left the Account, and a Coverage, which is the days the spending is for.
 _Avoid_: Purchase, spending item

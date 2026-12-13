@@ -91,7 +91,8 @@ void main() {
     await pickCurrency(tester, const Key('currencyPill'), 'USD');
 
     expect(find.textContaining('1 USD = 54.2 EGP'), findsOneWidget);
-    await tester.enterText(find.byType(TextFormField).first, '10');
+    await tester.enterText(find.byKey(const Key('amount')), '10');
+    await tester.enterText(find.byKey(const Key('title')), 'Test');
     await settle(tester);
     // What 10.00 USD comes to.
     expect(find.textContaining('542.00'), findsOneWidget);
@@ -118,7 +119,8 @@ void main() {
     await pumpQirsh(tester, c, phoneStorage: {'locale': 'en'});
     await openAdd(tester);
     await pickCurrency(tester, const Key('currencyPill'), 'USD');
-    await tester.enterText(find.byType(TextFormField).first, '10');
+    await tester.enterText(find.byKey(const Key('amount')), '10');
+    await tester.enterText(find.byKey(const Key('title')), 'Test');
     await tester.pageBack();
     await settle(tester);
     expect(find.byType(AddEntryScreen), findsNothing);
@@ -134,7 +136,8 @@ void main() {
     await pumpQirsh(tester, c, phoneStorage: {'locale': 'en'});
     await openAdd(tester);
     await pickCurrency(tester, const Key('currencyPill'), 'USD');
-    await tester.enterText(find.byType(TextFormField).first, '10');
+    await tester.enterText(find.byKey(const Key('amount')), '10');
+    await tester.enterText(find.byKey(const Key('title')), 'Test');
 
     await tapVisible(tester, find.byKey(const Key('dayRate')));
     await tester.enterText(find.byKey(const Key('rateField')), '50');
@@ -165,7 +168,8 @@ void main() {
     await pickCurrency(tester, const Key('currencyPill'), 'USD');
     expect(find.textContaining('1 USD = 54.2 EGP'), findsOneWidget);
     expect(find.text('Older rate, no network'), findsOneWidget);
-    await tester.enterText(find.byType(TextFormField).first, '10');
+    await tester.enterText(find.byKey(const Key('amount')), '10');
+    await tester.enterText(find.byKey(const Key('title')), 'Test');
     await tester.tap(find.text('Save'));
     await settle(tester);
     expect((await entries(tester)).single.dayRateKind, RateKind.stale);
@@ -180,7 +184,8 @@ void main() {
     await openAdd(tester);
     await pickCurrency(tester, const Key('currencyPill'), 'USD');
     expect(find.text('No rate yet. Tap to type one.'), findsOneWidget);
-    await tester.enterText(find.byType(TextFormField).first, '10');
+    await tester.enterText(find.byKey(const Key('amount')), '10');
+    await tester.enterText(find.byKey(const Key('title')), 'Test');
     await tester.tap(find.text('Save'));
     await settle(tester);
     expect(find.text('Type a rate to save'), findsOneWidget);
@@ -206,6 +211,7 @@ void main() {
       await c
           .read(entriesRepositoryProvider)
           .logIncome(
+            title: 'Test',
             accountId: id,
             amount: usd(50000),
             paidDate: CalendarDay.of(DateTime.now()),
@@ -221,7 +227,8 @@ void main() {
     await settle(tester);
     expect(find.text('Add Exchange'), findsOneWidget);
     await tapVisible(tester, find.text('Travel').first);
-    await tester.enterText(find.byType(TextFormField).first, '100');
+    await tester.enterText(find.byKey(const Key('amount')), '100');
+    await tester.enterText(find.byKey(const Key('title')), 'Test');
     await tester.enterText(find.byKey(const Key('received')), '5400');
     await tester.enterText(find.byKey(const Key('fee')), '3');
     await settle(tester);
@@ -252,6 +259,7 @@ void main() {
       await c
           .read(entriesRepositoryProvider)
           .logIncome(
+            title: 'Test',
             accountId: id,
             amount: usd(50000),
             paidDate: CalendarDay.of(DateTime.now()),
@@ -266,7 +274,8 @@ void main() {
     await tester.tap(find.byKey(const Key('kind.exchange')));
     await settle(tester);
     await tapVisible(tester, find.text('Travel').first);
-    await tester.enterText(find.byType(TextFormField).first, '100');
+    await tester.enterText(find.byKey(const Key('amount')), '100');
+    await tester.enterText(find.byKey(const Key('title')), 'Test');
     await tester.enterText(find.byKey(const Key('received')), '5400');
   }
 
@@ -317,6 +326,7 @@ void main() {
       await c
           .read(entriesRepositoryProvider)
           .logExpense(
+            title: 'Test',
             accountId:
                 (await c.read(accountsRepositoryProvider).cashWallet('USD')).id,
             amount: usd(1000),
@@ -340,6 +350,7 @@ void main() {
       await c
           .read(entriesRepositoryProvider)
           .logIncome(
+            title: 'Test',
             accountId: AccountsRepository.cashWalletId('EGP'),
             amount: egp(100000),
             paidDate: CalendarDay.of(DateTime.now()),
@@ -378,7 +389,8 @@ void main() {
     await tester.tap(find.byTooltip('تسجيل مصروف'));
     await settle(tester);
     await pickCurrency(tester, const Key('currencyPill'), 'USD');
-    await tester.enterText(find.byType(TextFormField).first, '10');
+    await tester.enterText(find.byKey(const Key('amount')), '10');
+    await tester.enterText(find.byKey(const Key('title')), 'Test');
     await settle(tester);
     expectRtl(tester, AddEntryScreen);
     expect(tester.takeException(), isNull);

@@ -45,6 +45,10 @@
   },
   "account": "الحساب",
   "details": "التفاصيل",
+  "title": "العنوان",
+  "titleRequired": "اكتب عنوانًا",
+  "description": "الوصف",
+  "descriptionHint": "اختياري",
   "digits": "الأرقام",
   "owed": "مستحق",
   "belowZeroWarning": "الرصيد تحت الصفر",
@@ -92,7 +96,8 @@
     "refund": "استرداد",
     "transfer": "تحويل",
     "exchange": "صرف",
-    "cardPayment": "سداد بطاقة"
+    "cardPayment": "سداد بطاقة",
+    "fee": "رسوم"
   },
   "from": "من",
   "to": "إلى",

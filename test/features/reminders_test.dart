@@ -59,6 +59,7 @@ void main() {
   test('a Due Day reminder is scheduled while the card owes, and goes when it is paid', () async {
     final entries = c.read(entriesRepositoryProvider);
     await entries.logExpense(
+      title: 'Test',
       accountId: card,
       amount: egp(320000),
       categoryId: food,
@@ -71,6 +72,7 @@ void main() {
 
     // A partial Card Payment: still owed, still reminded.
     await entries.logCardPayment(
+      title: 'Test',
       cardId: card,
       fromAccountId: null,
       amount: egp(100000),
@@ -81,6 +83,7 @@ void main() {
 
     // "I paid": the rest goes in, and the reminder is cancelled.
     await entries.logCardPayment(
+      title: 'Test',
       cardId: card,
       fromAccountId: wallet,
       amount: egp(220000),
@@ -117,6 +120,7 @@ void main() {
   test('Pending Entries get a reminder until the Inbox is empty', () async {
     final entries = c.read(entriesRepositoryProvider);
     final id = await entries.logPendingExpense(
+      title: 'Test',
       accountId: wallet,
       amount: egp(100),
       categoryId: food,

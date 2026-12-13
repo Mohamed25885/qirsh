@@ -112,7 +112,9 @@ void main() {
       Navigator.of(tester.element(find.byType(DatePickerDialog))).pop();
       await settle(tester);
 
-      await tester.enterText(find.byType(TextFormField), '12.5');
+      await tester.enterText(find.byKey(const Key('amount')), '12.5');
+
+      await tester.enterText(find.byKey(const Key('title')), 'Test');
       await tester.tap(find.text('حفظ'));
       await settle(tester);
 

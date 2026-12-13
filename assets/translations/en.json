@@ -45,6 +45,10 @@
   },
   "account": "Account",
   "details": "Details",
+  "title": "Title",
+  "titleRequired": "Enter a title",
+  "description": "Description",
+  "descriptionHint": "Optional",
   "digits": "Digits",
   "owed": "owed",
   "belowZeroWarning": "Balance is below zero",
@@ -92,7 +96,8 @@
     "refund": "Refund",
     "transfer": "Transfer",
     "exchange": "Exchange",
-    "cardPayment": "Card Payment"
+    "cardPayment": "Card Payment",
+    "fee": "Fee"
   },
   "from": "From",
   "to": "To",

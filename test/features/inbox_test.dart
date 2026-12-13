@@ -200,6 +200,7 @@ void main() {
           await c
               .read(entriesRepositoryProvider)
               .logPendingExpense(
+                title: 'Test',
                 accountId: AccountsRepository.cashWalletId('USD'),
                 amount: Money(2000, 'USD'),
                 categoryId: (await latest(

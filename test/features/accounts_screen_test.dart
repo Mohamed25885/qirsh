@@ -212,7 +212,8 @@ void main() {
     await _reveal(tester, find.text('Platinum'));
     await tester.tap(find.text('Platinum'));
     await settle(tester);
-    await tester.enterText(find.byType(TextFormField), '30');
+    await tester.enterText(find.byKey(const Key('amount')), '30');
+    await tester.enterText(find.byKey(const Key('title')), 'Test');
     await tester.tap(find.text('Save'));
     await settle(tester);
     expect(find.byType(HomeScreen), findsOneWidget);
@@ -263,7 +264,8 @@ void main() {
     await settle(tester);
     await tester.tap(find.text('CIB'));
     await settle(tester);
-    await tester.enterText(find.byType(TextFormField), '50');
+    await tester.enterText(find.byKey(const Key('amount')), '50');
+    await tester.enterText(find.byKey(const Key('title')), 'Test');
     await tester.tap(find.text('Save'));
     await settle(tester);
     expect(find.byIcon(Icons.warning_amber_rounded), findsOneWidget);

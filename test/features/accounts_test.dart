@@ -32,6 +32,7 @@ void main() {
   Future<void> spend(String accountId, int minor) => c
       .read(entriesRepositoryProvider)
       .logExpense(
+        title: 'Test',
         accountId: accountId,
         amount: Money(minor, 'EGP'),
         categoryId: foodId,

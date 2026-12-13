@@ -22,6 +22,7 @@ import 'coverage_tile.dart';
 import 'entries_providers.dart';
 import 'rate_dialog.dart';
 import 'tag_picker.dart';
+import 'title_fields.dart';
 
 /// Edits one Entry: its amount, Category, Account, Paid Date and Tags, and,
 /// for an Entry in a foreign currency, its Day's Rate, which stays as it was
@@ -40,6 +41,10 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
   final _form = GlobalKey<FormState>();
   late final _amount = HeroAmountController(
     text: plainAmount(widget.entry.amount),
+  );
+  late final _title = TextEditingController(text: widget.entry.title);
+  late final _description = TextEditingController(
+    text: widget.entry.description ?? '',
   );
   late String? _categoryId = widget.entry.categoryId;
   late String? _accountId = widget.entry.legs.first.accountId;
@@ -69,6 +74,8 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
   @override
   void dispose() {
     _amount.dispose();
+    _title.dispose();
+    _description.dispose();
     super.dispose();
   }
 
@@ -83,6 +90,9 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
           .read(entriesRepositoryProvider)
           .update(
             _entry.id,
+            title: _title.text,
+            // An empty text removes the Description.
+            description: _description.text,
             amount: _exchange ? null : Money.tryParse(_amount.text, currency),
             accountId: _singleLeg ? _accountId : null,
             categoryId: _hasCategory ? _categoryId : null,
@@ -226,6 +236,7 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
                           controller: _amount,
                           currency: currency,
                         ),
+                      TitleFields(title: _title, description: _description),
                       if (_hasCategory) ...[
                         SectionCaption(context.tr('category')),
                         CategoryGrid(

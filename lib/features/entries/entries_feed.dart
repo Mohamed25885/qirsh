@@ -7,32 +7,10 @@ import '../../core/format_day.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/providers.dart';
 import '../../domain/calendar_day.dart';
-import '../../domain/entry.dart';
 import '../../domain/entry_item.dart';
 import '../../domain/ledger.dart';
 import 'category_display.dart';
 import 'entries_providers.dart';
-
-/// What a row is called: a Category's name for an Expense or Refund (a
-/// Refund says so first), the kind of Entry otherwise, then its Tags.
-String entryTitle(BuildContext context, EntryItem e, WidgetRef ref) {
-  final categories = ref.watch(categoriesProvider).value ?? [];
-  final tags = ref.watch(tagsProvider).value ?? [];
-  final category = categoryById(categories, e.categoryId);
-  final kind = context.tr('kind.${e.type.name}');
-  final base = switch (e.type) {
-    EntryType.expense =>
-      category == null ? kind : categoryLabel(context, category),
-    EntryType.refund =>
-      category == null ? kind : '$kind · ${categoryLabel(context, category)}',
-    _ => kind,
-  };
-  final names = [
-    for (final t in tags)
-      if (e.tagIds.contains(t.id)) t.name,
-  ];
-  return names.isEmpty ? base : '$base · ${names.join(', ')}';
-}
 
 /// Entries grouped by day, newest first: a [DayGroupHeader] with what was
 /// spent that day, then a row for each Entry. [action] adds a widget under a
@@ -97,7 +75,7 @@ class SliverEntriesFeed extends ConsumerWidget {
               onTap: onTap == null ? null : () => onTap!(e),
               child: EntryRow(
                 category: category?.builtIn,
-                title: entryTitle(context, e, ref),
+                title: e.title,
                 amount: shown.amount,
                 original: shown.original,
                 income: e.raisesBalance,

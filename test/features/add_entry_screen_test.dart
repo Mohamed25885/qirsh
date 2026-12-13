@@ -21,7 +21,8 @@ void main() {
 
     await tester.tap(find.byTooltip('Log Expense'));
     await settle(tester);
-    await tester.enterText(find.byType(TextFormField), '10');
+    await tester.enterText(find.byKey(const Key('amount')), '10');
+    await tester.enterText(find.byKey(const Key('title')), 'Test');
     // Two taps before the screen can redraw.
     await tester.tap(find.text('Save'));
     await tester.tap(find.text('Save'), warnIfMissed: false);
@@ -98,7 +99,8 @@ void main() {
     await pumpQirsh(tester, c, phoneStorage: {'locale': 'en'});
     await tester.tap(find.byTooltip('Log Expense'));
     await settle(tester);
-    await tester.enterText(find.byType(TextFormField), '10');
+    await tester.enterText(find.byKey(const Key('amount')), '10');
+    await tester.enterText(find.byKey(const Key('title')), 'Test');
 
     await tester.ensureVisible(find.text('New Category'));
     await tester.tap(find.text('New Category'));

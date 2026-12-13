@@ -25,6 +25,7 @@ import 'coverage_tile.dart';
 import 'entries_providers.dart';
 import 'rate_dialog.dart';
 import 'tag_picker.dart';
+import 'title_fields.dart';
 
 /// What the form is adding. A Card Payment is a Transfer whose destination is
 /// a Credit Card, so it has no kind of its own (ADR 0016).
@@ -57,6 +58,8 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
   final _amount = HeroAmountController();
   final _received = TextEditingController();
   final _fee = TextEditingController();
+  final _title = TextEditingController();
+  final _description = TextEditingController();
   _Kind _kind = _Kind.expense;
 
   /// Where the money is paid from, or arrives (Income, Refund), or leaves a
@@ -107,11 +110,25 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
     }
   }
 
+  bool _titled = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Paying a card from Upcoming is one tap away: it is already titled.
+    if (!_titled && widget.payCard != null) {
+      _title.text = context.tr('kind.cardPayment');
+    }
+    _titled = true;
+  }
+
   @override
   void dispose() {
     _amount.dispose();
     _received.dispose();
     _fee.dispose();
+    _title.dispose();
+    _description.dispose();
     super.dispose();
   }
 
@@ -138,10 +155,18 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
     final typed = _typedFor == _rateKey(currency, day) && home != null
         ? DayRate(_typedRate!, home, RateKind.manual)
         : null;
+    // An Exchange may leave its Title empty: it is then named by its kind.
+    final title = _title.text.trim().isEmpty && _kind == _Kind.exchange
+        ? context.tr('kind.exchange')
+        : _title.text;
+    final feeTitle = context.tr('kind.fee');
+    final description = _description.text;
     final saved = await saveOrShowError(
       context,
       () => switch (_kind) {
         _Kind.expense => repo.logExpense(
+          title: title,
+          description: description,
           accountId: _account.id,
           amount: amount,
           categoryId: _categoryId!,
@@ -151,6 +176,8 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
           coverage: _coverage,
         ),
         _Kind.income => repo.logIncome(
+          title: title,
+          description: description,
           accountId: _account.id,
           amount: amount,
           paidDate: day,
@@ -158,6 +185,8 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
           tagIds: _tagIds,
         ),
         _Kind.refund => repo.logRefund(
+          title: title,
+          description: description,
           accountId: _account.id,
           amount: amount,
           paidDate: day,
@@ -167,6 +196,9 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
           tagIds: _tagIds,
         ),
         _Kind.exchange => repo.logExchange(
+          title: title,
+          description: description,
+          feeTitle: feeTitle,
           fromAccountId: _account.id,
           toAccountId: to!.id,
           sent: amount,
@@ -180,6 +212,8 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
         // Into a Credit Card it is a Card Payment (ADR 0016).
         _Kind.transfer when to?.type == AccountType.creditCard =>
           repo.logCardPayment(
+            title: title,
+            description: description,
             cardId: to!.id,
             fromAccountId: from?.id,
             amount: amount,
@@ -188,6 +222,8 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
             tagIds: _tagIds,
           ),
         _Kind.transfer => repo.logTransfer(
+          title: title,
+          description: description,
           fromAccountId: from?.id,
           toAccountId: to?.id,
           amount: amount,
@@ -485,6 +521,14 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
                               }),
                             ),
                         ],
+                      ),
+                      TitleFields(
+                        title: _title,
+                        description: _description,
+                        titleRequired: !exchange,
+                        titleHint: exchange
+                            ? context.tr('kind.exchange')
+                            : null,
                       ),
                       if (showCategories) ...[
                         SectionCaption(context.tr('category')),

@@ -34,6 +34,7 @@ Future<void> pending(ProviderContainer c) async {
   await c
       .read(entriesRepositoryProvider)
       .logPendingExpense(
+        title: 'Test',
         accountId: AccountsRepository.cashWalletId('EGP'),
         amount: Money(100, 'EGP'),
         categoryId: food,
