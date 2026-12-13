@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+
+import 'device_preferences.dart';
 
 const _key = 'arabicIndicDigits';
 const _western = '0123456789.,';
@@ -24,19 +25,7 @@ int? parseWholeNumber(String text) => int.tryParse(westernDigits(text));
 /// Whether numbers show Arabic-Indic digits instead of Western ones (the
 /// default, even in Arabic). A Device preference, kept on this phone next to
 /// the language (ADR 0011).
-final arabicIndicDigitsProvider =
-    AsyncNotifierProvider<ArabicIndicDigits, bool>(ArabicIndicDigits.new);
-
-class ArabicIndicDigits extends AsyncNotifier<bool> {
-  @override
-  Future<bool> build() async =>
-      (await SharedPreferences.getInstance()).getBool(_key) ?? false;
-
-  Future<void> set(bool on) async {
-    await (await SharedPreferences.getInstance()).setBool(_key, on);
-    state = AsyncData(on);
-  }
-}
+final arabicIndicDigitsProvider = boolPreference(_key, false);
 
 extension DigitsRef on WidgetRef {
   /// Whether the phone is set to Arabic-Indic digits.
