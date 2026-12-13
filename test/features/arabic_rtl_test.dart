@@ -56,7 +56,7 @@ void main() {
       expect(
         tester
             .widget<FilledButton>(
-              find.widgetWithText(FilledButton, 'تعيين رمز'),
+              find.widgetWithText(FilledButton, 'تعيين رمز · قريبًا'),
             )
             .onPressed,
         isNull,
