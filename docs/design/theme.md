@@ -24,6 +24,7 @@ Palette: a navy ramp, with green for good news only, and amber instead of red.
 | navy-11 | #010717 | dark: deepest background |
 | light-blue | #86A0FA | charts, progress bars, the Daily Budget ring, primary text accents on dark |
 | green | #1E9E1E (light tint #D2ECD2) | **only** Income, Refunds, "saved", "under budget", "on track" |
+| green-dark | #177A17 | green **text** on light surfaces (#1E9E1E is only about 3.3:1 there, this is 5.4:1); fills keep green |
 | amber | #E0A23B | over a Category Limit or over the Daily Budget; form errors on dark |
 | amber-dark | #8F5F00 | form errors on light (the `error` role): amber is only 2:1 on light surfaces, this is 5.4:1, above the WCAG AA 4.5:1 |
 | neutral text | #F5F5F5 / #0A0A0A on dark / light; muted #7B8085 (dark) and #666666 (light) | |
@@ -52,23 +53,28 @@ Rules:
 ## Typography
 - **IBM Plex Sans** (Latin) and **IBM Plex Sans Arabic** (Arabic), bundled as plain font assets in the app, never fetched at run time (ADR 0014).
 - **Western digits** by default, even in Arabic. A setting switches to Arabic-Indic (a Device preference). The date picker always shows Western digits: Material keeps its date formats once loaded, so it cannot follow the setting.
-- **Hero money**: a big light-weight (w300) number, a smaller currency code before it, and **muted, smaller cents** (EGP **7,850**.00).
-- **Section captions**: small UPPERCASE, muted, with letter-spacing (THIS MONTH, UPCOMING, CATEGORY, ACCOUNT).
+- **Hero money**: a big light-weight (w300) number, 52, a smaller currency code before it, and **muted, smaller cents** at 22 (EGP **7,850**.00). On a form the amount is 56, after a filled currency pill (40 high, a ▾ when it can be changed); the pill is on the leading side, so on the right in Arabic, and the digits stay left to right.
+- **Section captions**: 11, w500, UPPERCASE, muted, with letter-spacing (THIS MONTH, UPCOMING, CATEGORY, ACCOUNT). In Arabic: no letter-spacing (it breaks the joins) and w600 instead.
+- **Theme text styles name the family.** A button, chip, segment or app-bar style in lib/core/theme.dart replaces the inherited style, so each one names IBM Plex Sans, or it falls back to the platform font.
+- **App bar titles**: 20, w500.
 - **Summary rows and segmented controls** (In · Out · Net, Daily / Calendar / Monthly, Today / Week / Month): **semi-bold (w600)**, never regular.
 
 ## Shape and spacing
-- Cards and banners: radius 28. Chips and fields: radius 8–16 (12 in the app), inset grouped rows 16. Buttons are full-width pills.
+- Cards and banners: radius 28. Chips and fields: radius 8–16 (12 in the app), inset grouped rows 16. Buttons are full-width pills, 52 high.
+- **Chips**: outlined in navy-02, 14, text in the plain text colour. A selected chip is filled with secondaryContainer, no border, semi-bold.
+- **Ghost pill**: a full-width outlined pill (navy-02 border, primary text) for a second action, such as Add Bank Account. A screen has at most one filled pill.
 - Page padding 16–20. Generous vertical rhythm between sections.
 
 ## Components
 - **Money text**: always wrapped in a left-to-right isolate, so signs never flip in Arabic. Prefer words over signs ("EGP 3,200 owed", not "−3,200"). Income shows as "+EGP 25,000" in green. A negative amount with no better word reads "EGP 12.50 below zero"; screens that have a better word ("owed", "over") add it when they are built.
 - **Entry row**: a round coloured Category icon on the leading side, the name, then the converted amount on the trailing side, with the original amount and currency underneath, small and muted, when they differ (EGP 394.70 above USD 7.99).
 - **Day group header**: the date (Today, Yesterday, Wed 9 Dec) on the leading side and the day total on the trailing side, muted.
-- **Quick-entry bar**: always visible at the bottom of Home and Trip. A text field with a placeholder example ("85 coffee cash"), a mic icon, and a round + button that opens Add Expense. It is live: the keyboard's send key reads the line and opens a quick confirm screen (ADR 0021); the mic icon focuses the field so the keyboard's own microphone dictates.
-- **Floating navigation**: a pill-shaped bottom bar over the content. Home, Entries, Reports, Accounts.
-- **Inbox banner**: "3 Pending · Review" as a full-width navy card.
+- **Quick-entry bar**: always visible at the bottom of Home and Trip. A 48-high, fully rounded field on surfaceContainer, a muted mic, and a 48 round primary +. A text field with a placeholder example ("85 coffee cash"), a mic icon, and a round + button that opens Add Expense. It is live: the keyboard's send key reads the line and opens a quick confirm screen (ADR 0021); the mic icon focuses the field so the keyboard's own microphone dictates.
+- **Floating navigation**: a pill-shaped bottom bar over the content, 16 from the edges, on surfaceContainer with a hairline outlineVariant border and no shadow. Each item is an icon over an 11 label; the selected one sits in a secondaryContainer pill, semi-bold. Home, Entries, Reports, Accounts.
+- **Inbox banner**: "3 Pending · Review" as a full-width navy-06 card, radius 28, both semi-bold; Review is light-blue on dark and white on light. No chevron.
+- **Inbox**: one inset card per Pending Entry: the Entry row, "Projected", then Discard (text) and a compact tonal Confirm on the trailing side.
 - **Upcoming**: an UPCOMING caption, then one inset grouped card of rows, each with a leading icon, a semi-bold title and the date muted underneath, and the money on the trailing side. A Recurring Rule row shows the amount (a plus and green for Income) and a muted "about" when it is an estimate. A Credit Card row reads "<name> payment due" with what is owed in words, and an **I paid** text button underneath that opens the Add form as a Card Payment of that amount (ADR 0016); once the card owes nothing the row is gone. The section is hidden when nothing is coming.
-- **Recurring Rules**: reached from the repeat icon in Home's app bar. A list (name, "Every month", "Next: Fri, Dec 25", amount) with a bin per row that asks first, and a full-width "Add Recurring Rule" pill at the bottom. The form is the Add Expense layout: amount first, Expense / Income chips, Name, an "estimate" switch, the Category grid (Expense only), Account chips, "Every N" with Days / Weeks / Months / Years chips, "Remind me" chips (Off, On the day, 1, 3, 7 days before) and a First date row. An estimated Pending Entry says "Projected � estimate" in the Inbox, and Confirm opens a small dialog asking for the real amount.
+- **Recurring Rules**: reached from the repeat icon in Home's app bar. A list (name, "Every month", "Next: Fri, Dec 25", amount) with a bin per row that asks first, and a full-width "Add Recurring Rule" pill at the bottom. The form is the Add Expense layout: amount first, Expense / Income chips, Name, an "estimate" switch, the Category grid (Expense only), Account chips, "Every N" with Days / Weeks / Months / Years chips, "Remind me" chips (Off, On the day, 1, 3, 7 days before) and a First date row. An estimated Pending Entry says "Projected · estimate" in the Inbox, and Confirm opens a small dialog asking for the real amount.
 - **Account chips**: horizontal, outlined, icon plus name plus balance. A Cash Wallet chip opens the wallet card.
   - A Credit Card's balance reads "EGP 3,200 **owed**". Any other Account below zero is allowed and shows an amber warning (a warning icon on its chip, and "Balance is below zero" on the Accounts tab), never red.
 - **Add Expense**: the **amount comes first** (huge, with a currency pill), then the Expense / Income / Refund / Transfer chips (a wrapping row, so all four show on a small phone), the **Category icon grid** (4 columns, each showing this month's spend above it), Account chips, then **inset grouped rows** (Paid Date and Local Time, Coverage, Trip, One-off, Tags, Note), with Save pinned at the bottom.
@@ -78,7 +84,7 @@ Rules:
 - **Forms**: an UPPERCASE caption above rounded outlined fields, and one full-width primary button.
 
 ## Screens (layout of record: D · Mix)
-- **Home**: the month header with Today / Week / Month chips, then the hero figure, "of EGP 12,000 · ≈ USD 159", a thin progress bar, and the **remaining line** ("EGP 4,150 left · about EGP 218/day for 19 days"). Then the Inbox banner, Upcoming (the next Recurring Rules and the card due date), Account chips, a 7-day mini bar strip, and the day-grouped Entries feed. Until those arrive, Home shows the hero, the Account chips and a THIS MONTH group of three semi-bold rows: Money in (green, with a plus), Money out and From External.
+- **Home**: the month header with Today / Week / Month chips, then the hero figure, "of EGP 12,000 · ≈ USD 159", a thin progress bar, and the **remaining line** ("EGP 4,150 left · Try not to spend over EGP 218 a day to stay within budget": a cap, see Words). Then the Inbox banner, Upcoming (the next Recurring Rules and the card due date), Account chips, a 7-day mini bar strip, and the day-grouped Entries feed. Until those arrive, Home shows the hero, the Account chips and a THIS MONTH group of three semi-bold rows: Money in (green, with a plus), Money out and From External.
 - **Trip**: the flag, title and switcher, a compact Daily Budget ring with the Catch-up or saved line, the day bars against a dashed Daily Budget line, today's Entries with the local currency underneath, the overview rows, and a Cash Wallet chip.
 - **Trip controls**: "✈ New Trip" or an Upcoming-trip card on Home. A "✈ Vietnam · Day 4" pill on Home while a Trip is active. Trip mode has a Home button and a menu with "Pause Trip mode" and "End trip now".
 - **Entries**: In · Out · Net (semi-bold), then Daily / Calendar / Monthly.
@@ -89,8 +95,11 @@ Rules:
 
 ## Words (copy rules)
 - **Never encourage spending.** Under budget shows "USD 18 saved so far · on track", never "you can spend more". Catch-up only ever suggests spending **less**.
+- **Home's per-day line is a cap.** It stays, worded as a limit and never as permission to spend: "Try not to spend over EGP 218 a day to stay within budget", not "about EGP 218/day". It ships with Monthly Budgets (#15). (User decision, 2026-12-13.)
+- **Approved Arabic terms** (user decision, 2026-12-13), also in GLOSSARY.md, and in ar.json once a screen uses them: رصيد الأيام (Daily Pool), شطب (Write-off), التكلفة الحقيقية (True Cost), رمز الاسترداد (Recovery Code), استيراد مع دمج / استيراد مع استبدال (Merge Import / Replace Import).
 - Use GLOSSARY.md terms in the UI (Pending, Inbox, Cash Wallet, Daily Budget, and so on), translated consistently in en.json and ar.json.
 
 ## Right-to-left
 - Every screen is checked in Arabic RTL and at text scale 1.3, with no overflow.
 - Directional icons mirror. Charts keep time running in reading direction (day 1 on the right in Arabic).
+- **The Daily Budget ring does not mirror**: it fills clockwise in both languages (#13). (User decision, 2026-12-13.)

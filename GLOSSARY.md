@@ -160,6 +160,7 @@ One scheduled repayment of an Installment Plan. Each one becomes Pending on its 
 
 **True Cost**:
 The real annual cost of an Installment Plan, shown alongside a flat-rate quote.
+_Arabic_: التكلفة الحقيقية
 
 **Category**:
 What an Expense was for. Each Expense has exactly one. The built-in ones are named by the translations; the user can add their own, which have a name of their own (ADR 0018).
@@ -224,20 +225,22 @@ A large Expense during a Trip that counts toward the Trip total but not toward t
 
 **Daily Pool**:
 The Trip Budget minus Pre-trip Expenses and One-offs. It is the part spread across the Trip's days.
+_Arabic_: رصيد الأيام
 
 **Daily Budget**:
-The Daily Pool divided evenly across the Trip's days. It is fixed for the whole Trip.
+The Daily Pool divided evenly across the Trip's days. It is fixed for the whole Trip. Its ring fills clockwise in every language; it does not mirror in Arabic (decided 2026-12-13).
 
 **Catch-up**:
 A suggested lower daily spend that brings an over-budget Trip back on track within a chosen number of days. When a Trip is under budget there is no Catch-up: the difference is shown as saved, never as permission to spend more.
 
 **Write-off**:
 A One-off Expense that zeroes a Cash Wallet's leftover at the end of a Trip, so the Trip total reflects money that won't come back.
+_Arabic_: شطب
 
 ## Budgets
 
 **Monthly Budget**:
-An optional limit on all spending in Home Mode for one calendar month.
+An optional limit on all spending in Home Mode for one calendar month. Home's per-day line is worded as a cap, never as permission to spend: "Try not to spend over EGP 218 a day to stay within budget" (decided 2026-12-13).
 
 **Category Limit**:
 An optional monthly limit on one Category.
@@ -253,6 +256,7 @@ _Avoid_: Password, PIN
 
 **Recovery Code**:
 A generated code that restores access if the Passphrase is forgotten.
+_Arabic_: رمز الاسترداد
 
 **Backup**:
 An encrypted file holding all data, restorable on another device with the Passphrase.
@@ -260,10 +264,12 @@ _Avoid_: Export (unless you mean a non-encrypted report)
 
 **Replace Import**:
 Importing a Backup so that it wipes and replaces all of this device's data.
+_Arabic_: استيراد مع استبدال
 _Avoid_: Restore
 
 **Merge Import**:
 Importing a Backup by combining it with this device's data. For each record, the newer change wins.
+_Arabic_: استيراد مع دمج
 _Avoid_: Sync (that's the automatic v3 version of the same merge)
 
 **Conflict**:
