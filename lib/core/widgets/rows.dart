@@ -35,10 +35,7 @@ class NavRow extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         child: Row(
           children: [
-            if (icon != null) ...[
-              Icon(icon, size: 22, color: theme.colorScheme.onSurfaceVariant),
-              const SizedBox(width: 12),
-            ],
+            ..._leading(theme, icon),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -94,10 +91,7 @@ class ToggleRow extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           child: Row(
             children: [
-              if (icon != null) ...[
-                Icon(icon, size: 22, color: theme.colorScheme.onSurfaceVariant),
-                const SizedBox(width: 12),
-              ],
+              ..._leading(theme, icon),
               Expanded(child: Text(title, style: theme.textTheme.bodyLarge)),
               const SizedBox(width: 12),
               Switch(value: value, onChanged: onChanged),
@@ -108,3 +102,11 @@ class ToggleRow extends StatelessWidget {
     );
   }
 }
+
+/// The optional icon and the gap after it, shared by the rows.
+List<Widget> _leading(ThemeData theme, IconData? icon) => [
+  if (icon != null) ...[
+    Icon(icon, size: 22, color: theme.colorScheme.onSurfaceVariant),
+    const SizedBox(width: 12),
+  ],
+];
