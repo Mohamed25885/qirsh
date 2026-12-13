@@ -171,4 +171,41 @@ void main() {
       findsOneWidget,
     );
   });
+
+  for (final (language, tooltip) in [
+    ('en', 'Log Expense'),
+    ('ar', 'تسجيل مصروف'),
+  ]) {
+    testWidgets('the Category grid folds away for Income ($language)', (
+      tester,
+    ) async {
+      final c = makeContainer();
+      await tester.runAsync(
+        () => c
+            .read(settingsRepositoryProvider)
+            .completeOnboarding(defaultCurrency: 'EGP'),
+      );
+      await pumpQirsh(
+        tester,
+        c,
+        textScale: 1.3,
+        phoneStorage: {'locale': language},
+      );
+      await tester.tap(find.byTooltip(tooltip));
+      await settle(tester);
+      final grid = find.byType(CategoryGrid);
+      final account = find.byType(InsetGroupedRows).first;
+      expect(grid, findsOneWidget);
+      final before = tester.getTopLeft(account).dy;
+      await tester.tap(find.byKey(const Key('kind.income')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      // Part way: the section is folding, not gone and not jumped.
+      final mid = tester.getTopLeft(account).dy;
+      expect(mid, lessThan(before));
+      await tester.pumpAndSettle();
+      expect(grid, findsNothing);
+      expect(tester.getTopLeft(account).dy, lessThan(mid));
+    });
+  }
 }

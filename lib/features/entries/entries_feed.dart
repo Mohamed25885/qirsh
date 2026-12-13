@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/digits.dart';
 import '../../core/format_day.dart';
+import '../../core/motion/entry_row_motion.dart';
+import '../../core/motion/motion.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/providers.dart';
 import '../../domain/calendar_day.dart';
@@ -15,7 +17,11 @@ import 'entries_providers.dart';
 /// Entries grouped by day, newest first: a [DayGroupHeader] with what was
 /// spent that day, then a row for each Entry. [action] adds a widget under a
 /// row (Restore).
-class SliverEntriesFeed extends ConsumerWidget {
+///
+/// A new Entry's row drops in and glows; a deleted one slides toward the end
+/// and its space closes (docs/design/theme.md, "Motion"). Both are off under
+/// Reduce motion.
+class SliverEntriesFeed extends ConsumerStatefulWidget {
   const SliverEntriesFeed({
     super.key,
     required this.items,
@@ -28,12 +34,27 @@ class SliverEntriesFeed extends ConsumerWidget {
   final Widget Function(EntryItem)? action;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<SliverEntriesFeed> createState() => _SliverEntriesFeedState();
+}
+
+class _SliverEntriesFeedState extends ConsumerState<SliverEntriesFeed> {
+  /// The rows (days and Entries) of the last build, to find what has gone.
+  List<Object> _before = const [];
+
+  /// Rows sliding out, by Entry id, with the place they held.
+  final _leaving = <String, ({EntryItem item, int at})>{};
+
+  @override
+  Widget build(BuildContext context) {
+    final items = widget.items;
     final home = ref.watch(settingsProvider).value?.defaultCurrency;
     if (home == null) return const SliverToBoxAdapter();
     final categories = ref.watch(categoriesProvider).value ?? [];
     final tags = ref.watch(tagsProvider).value ?? [];
-    final today = CalendarDay.of(ref.watch(clockProvider)());
+    final changes = ref.watch(entryChangesProvider);
+    final clock = ref.watch(clockProvider);
+    final now = clock();
+    final today = CalendarDay.of(now);
     final locale = Localizations.localeOf(context).toLanguageTag();
     final byDay = <CalendarDay, List<EntryItem>>{};
     for (final e in items) {
@@ -43,6 +64,29 @@ class SliverEntriesFeed extends ConsumerWidget {
     final rows = <Object>[
       for (final MapEntry(:key, :value) in byDay.entries) ...[key, ...value],
     ];
+
+    // An Entry that was deleted (not just filtered out) slides away from the
+    // place it held.
+    final ids = {for (final e in items) e.id};
+    if (!Motion.off(context)) {
+      for (final (i, e) in _before.indexed) {
+        if (e is EntryItem &&
+            !ids.contains(e.id) &&
+            EntryChanges.recent(changes.removed, e.id, now)) {
+          _leaving.putIfAbsent(e.id, () => (item: e, at: i));
+        }
+      }
+    } else {
+      _leaving.clear();
+    }
+    _before = [...rows];
+    for (final l in _leaving.values.toList()..sort((a, b) => a.at - b.at)) {
+      if (ids.contains(l.item.id)) {
+        _leaving.remove(l.item.id);
+        continue;
+      }
+      rows.insert(l.at.clamp(0, rows.length), l);
+    }
 
     String label(CalendarDay day) {
       if (day == today) return context.tr('today');
@@ -57,6 +101,28 @@ class SliverEntriesFeed extends ConsumerWidget {
       );
     }
 
+    Widget rowOf(EntryItem e) {
+      final shown = e.shownIn(home);
+      final category = categoryById(categories, e.categoryId);
+      return Column(
+        children: [
+          InkWell(
+            onTap: widget.onTap == null ? null : () => widget.onTap!(e),
+            child: EntryRow(
+              category: category?.builtIn,
+              style: category?.look,
+              title: e.title,
+              subtitle: entrySubtitle(context, e, categories, tags),
+              amount: shown.amount,
+              original: shown.original,
+              income: e.raisesBalance,
+            ),
+          ),
+          if (widget.action != null) widget.action!(e),
+        ],
+      );
+    }
+
     return SliverList.builder(
       itemCount: rows.length,
       itemBuilder: (context, i) {
@@ -67,25 +133,21 @@ class SliverEntriesFeed extends ConsumerWidget {
           ], home).moneyOut;
           return DayGroupHeader(label: label(row), total: total);
         }
+        if (row is ({EntryItem item, int at})) {
+          return LeavingRow(
+            key: ValueKey('leaving:${row.item.id}'),
+            onGone: () {
+              if (mounted) setState(() => _leaving.remove(row.item.id));
+            },
+            child: rowOf(row.item),
+          );
+        }
         final e = row as EntryItem;
-        final shown = e.shownIn(home);
-        final category = categoryById(categories, e.categoryId);
-        return Column(
-          children: [
-            InkWell(
-              onTap: onTap == null ? null : () => onTap!(e),
-              child: EntryRow(
-                category: category?.builtIn,
-                style: category?.look,
-                title: e.title,
-                subtitle: entrySubtitle(context, e, categories, tags),
-                amount: shown.amount,
-                original: shown.original,
-                income: e.raisesBalance,
-              ),
-            ),
-            if (action != null) action!(e),
-          ],
+        return NewEntryRow(
+          key: ValueKey('entry:${e.id}'),
+          id: e.id,
+          isNew: EntryChanges.recent(changes.added, e.id, now),
+          child: rowOf(e),
         );
       },
     );

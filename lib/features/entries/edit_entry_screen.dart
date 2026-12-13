@@ -126,8 +126,11 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
     final done = context.tr('entryDeleted');
     final undo = context.tr('undo');
     final blocked = context.tr('restoreBlocked');
+    final wait = Motion.duration(context, Motion.medium);
     if (!await saveOrShowError(context, () => repo.delete(id))) return;
     navigator.pop();
+    // The row slides out and its space closes first (docs/design/theme.md).
+    if (wait > Duration.zero) await Future<void>.delayed(wait);
     messenger
       ..clearSnackBars()
       ..showSnackBar(

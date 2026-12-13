@@ -7,6 +7,7 @@ import '../../data/providers.dart';
 import '../../domain/calendar_day.dart';
 import '../reminders/reminders_providers.dart';
 import '../accounts/accounts_screen.dart';
+import '../entries/entries_providers.dart';
 import '../entries/entries_screen.dart';
 import '../home/home_screen.dart';
 
@@ -68,6 +69,8 @@ class _MainShellState extends ConsumerState<MainShell>
   Widget build(BuildContext context) {
     // Keeps the phone's Reminders equal to what is due (ADR 0024).
     ref.watch(reminderSyncProvider);
+    // Kept alive, so an Entry made on Home is still new when Entries opens.
+    ref.listen(entryChangesProvider, (_, _) {});
     return _scaffold(context);
   }
 

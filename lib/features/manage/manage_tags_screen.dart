@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/motion/motion.dart';
 import '../../core/motion/page_route.dart';
 import '../../core/save_or_show_error.dart';
 import '../../core/widgets/pill_button.dart';
@@ -40,6 +41,8 @@ class ManageTagsScreen extends ConsumerWidget {
             child: ReorderableListView.builder(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
               buildDefaultDragHandles: false,
+              proxyDecorator: (child, index, animation) =>
+                  liftRow(context, child, index, animation),
               header: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -105,9 +108,7 @@ class ManageTagsScreen extends ConsumerWidget {
                 icon: Icons.add,
                 label: context.tr('addTag'),
                 onPressed: () => Navigator.of(context).push(
-                  MotionPageRoute<void>(
-                    builder: (_) => const EditTagScreen(),
-                  ),
+                  MotionPageRoute<void>(builder: (_) => const EditTagScreen()),
                 ),
               ),
             ),

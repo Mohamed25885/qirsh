@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/motion/motion.dart';
 import '../../core/motion/page_route.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../data/providers.dart';
@@ -33,6 +34,8 @@ class ManageCategoriesScreen extends ConsumerWidget {
             child: ReorderableListView.builder(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
               buildDefaultDragHandles: false,
+              proxyDecorator: (child, index, animation) =>
+                  liftRow(context, child, index, animation),
               header: Padding(
                 padding: const EdgeInsets.fromLTRB(4, 4, 4, 12),
                 child: Text(

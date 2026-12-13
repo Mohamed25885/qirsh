@@ -144,6 +144,52 @@ void main() {
       expect(after.first.hlc.compareTo(before.first.hlc), greaterThan(0));
     });
 
+    testWidgets(
+      'a lifted row scales to 1.02 with a primary outline, no shadow',
+      (tester) async {
+        await start(tester);
+        await openFromSettings(tester, 'openCategories');
+        final gesture = await tester.startGesture(
+          tester.getCenter(find.byIcon(Icons.drag_handle).first),
+        );
+        await tester.pump(const Duration(milliseconds: 600));
+        await gesture.moveBy(const Offset(0, 20));
+        // The first frame starts the lift's clock; the next one runs it.
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+        final lifted = find.byWidgetPredicate(
+          (w) =>
+              w is DecoratedBox &&
+              w.position == DecorationPosition.foreground &&
+              (w.decoration as BoxDecoration).border != null,
+        );
+        expect(lifted, findsOneWidget);
+        final border =
+            (tester.widget<DecoratedBox>(lifted).decoration as BoxDecoration)
+                .border!;
+        expect(
+          (border as Border).top.color,
+          Theme.of(tester.element(lifted)).colorScheme.primary,
+        );
+        // Some ScaleTransition above the row (the sheet's own, say) may sit at
+        // 1; the lifted row's is at 1.02.
+        final scales = tester
+            .widgetList<ScaleTransition>(
+              find.ancestor(of: lifted, matching: find.byType(ScaleTransition)),
+            )
+            .map((t) => t.scale.value);
+        expect(scales, contains(closeTo(1.02, 0.001)));
+        // No elevation: the lifted row casts no shadow.
+        expect(
+          find.ancestor(of: lifted, matching: find.byType(PhysicalModel)),
+          findsNothing,
+        );
+        await gesture.up();
+        await drain(tester);
+        expect(lifted, findsNothing);
+      },
+    );
+
     testWidgets('Edit Category renames a built-in one, which keeps its id', (
       tester,
     ) async {
@@ -169,8 +215,9 @@ void main() {
       await tap(tester, find.byIcon(categoryIcons['dumbbell']!));
       await tap(tester, find.byType(GestureDetector).at(2));
       await tap(tester, find.byKey(const Key('saveCategory')));
-      final food = (await categories(tester))
-          .firstWhere((x) => x.builtIn == 'food');
+      final food = (await categories(
+        tester,
+      )).firstWhere((x) => x.builtIn == 'food');
       expect(food.name, 'Eating out');
       expect(food.icon, 'dumbbell');
       expect(food.colour, swatchColourValues[2]);
@@ -320,8 +367,9 @@ void main() {
       await tap(tester, find.byKey(const Key('chooseTarget')));
       await tap(tester, find.text('Transport'));
       await tap(tester, find.text('Delete and move 1 Entry'));
-      final transport = (await categories(tester))
-          .firstWhere((x) => x.builtIn == 'transport');
+      final transport = (await categories(
+        tester,
+      )).firstWhere((x) => x.builtIn == 'transport');
       final entries = await db(
         tester,
         () => c.read(entriesRepositoryProvider).watchEntries().first,

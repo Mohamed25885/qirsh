@@ -119,6 +119,19 @@ Rules:
   - Tapping a row edits it; the edit screen's bin deletes it and offers Undo. Deleted Entries are under the history icon, "Recently deleted", for 30 days, each with Restore (ADR 0019).
 - **Reports**: a category donut with the icons around the ring and the total in the centre, Category rows with limit bars and %, and money in vs out over 6 months.
 
+## Motion
+Calm and quick: things move to show where they came from, never to entertain. Layout of record: the canvas board CompMotion. The code is `lib/core/motion/`.
+- **Reduce motion wins.** When the system's `disableAnimations` is on, every animation is off: zero durations and no transforms (a screen opens, a sheet appears, a number changes at once). One helper, `Motion.off` / `Motion.duration`, decides this, and every motion asks it.
+- **Durations**: 200 ms (a choice, tab content, a dialog, a sheet closing), 250 ms (the nav pill, a new Entry dropping in, a deleted row leaving), 300 ms (a screen or sheet opening), 600 ms (bars filling). A new Entry's glow takes 1.2 s.
+- **Curves**: standard (moving between places), emphasized decelerate (things arriving), standard accelerate (things leaving). No bounce, no overshoot, no shadows.
+- **Screens** use the Shared axis X transition (`MotionPageRoute`): the new screen slides 24 from the end and fades in over 300 ms, mirrored in Arabic, and Back reverses it. Every app route is a `MotionPageRoute`; never a bare `MaterialPageRoute`. (The `animations` package's own SharedAxisTransition fixes 30 px and doesn't mirror, so the route draws it; the package's FadeThrough is used for tabs.)
+- **Tabs**: the floating nav pill slides to the tab (250 ms) and the content fades through, out then in (200 ms), so totals never blend.
+- **Choices**: a SegmentedControl's selected fill slides (200 ms). Sections that come and go (the Category grid for Income) fold their height with `Fold` (AnimatedSize, 200 ms).
+- **A new Entry** drops into its day from above (250 ms) and its row glows primary at 15%, fading over 1.2 s. **A deleted Entry**'s row slides toward the end and its space closes (250 ms); the Undo snackbar comes after (ADR 0019).
+- **Reorder** (Categories, Tags): the lifted row scales to 1.02 with a primary outline and no shadow.
+- **Sheets** slide up over 300 ms and leave over 200 ms as the scrim fades. **Dialogs** fade in from 94% scale over 200 ms. Open them with `showMotionSheet` and `showMotionDialog`, not `showModalBottomSheet` and `showDialog`.
+- **Numbers and bars**: bars (and the Daily Budget ring) fill once, over 600 ms, when a screen opens. Hero numbers cross-fade when they change (`CrossFade`, built into `BigMoney`) and never count up.
+
 ## Words (copy rules)
 - **Never encourage spending.** Under budget shows "USD 18 saved so far · on track", never "you can spend more". Catch-up only ever suggests spending **less**.
 - **Home's per-day line is a cap.** It stays, worded as a limit and never as permission to spend: "Try not to spend over EGP 218 a day to stay within budget", not "about EGP 218/day". It ships with Monthly Budgets (#15). (User decision, 2026-12-13.)

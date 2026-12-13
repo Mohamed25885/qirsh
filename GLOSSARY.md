@@ -349,6 +349,10 @@ The five currencies Onboarding offers beside the full currency list: EGP, USD, E
 **Step dots**:
 The row of dots at the foot of Onboarding, one per step, the current one wider.
 
+**Reduce motion**:
+The phone's own accessibility setting to cut animation. When it is on, Qirsh's motion is off: screens, sheets, dialogs, pills and numbers change at once, with no sliding or fading (docs/design/theme.md, "Motion").
+_Avoid_: Animations off, low-motion mode
+
 ## Relationships
 
 - An **Expense** has exactly one **Category**, any number of **Tags**, and is paid from one **Account**.

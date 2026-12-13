@@ -538,33 +538,41 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
                             ? context.tr('kind.exchange')
                             : null,
                       ),
-                      if (showCategories) ...[
-                        SectionCaption(context.tr('category')),
-                        // Blocks Save with a plain message when there is no
-                        // Category to give the Expense or Refund.
-                        FormField<String>(
-                          validator: (_) => _categoryId == null
-                              ? context.tr('categoryRequired')
-                              : null,
-                          builder: (field) => field.hasError
-                              ? Text(
-                                  field.errorText!,
-                                  style: TextStyle(
-                                    color: theme.colorScheme.error,
-                                  ),
-                                )
-                              : const SizedBox.shrink(),
-                        ),
-                        CategoryGrid(
-                          categories: [
-                            for (final c in categories)
-                              categoryChoice(context, c),
+                      // The Category grid folds away for an Income.
+                      Fold(
+                        show: showCategories,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            SectionCaption(context.tr('category')),
+                            // Blocks Save with a plain message when there is no
+                            // Category to give the Expense or Refund.
+                            FormField<String>(
+                              validator: (_) => _categoryId == null
+                                  ? context.tr('categoryRequired')
+                                  : null,
+                              builder: (field) => field.hasError
+                                  ? Text(
+                                      field.errorText!,
+                                      style: TextStyle(
+                                        color: theme.colorScheme.error,
+                                      ),
+                                    )
+                                  : const SizedBox.shrink(),
+                            ),
+                            CategoryGrid(
+                              categories: [
+                                for (final c in categories)
+                                  categoryChoice(context, c),
+                              ],
+                              selected: _categoryId,
+                              onSelected: (id) =>
+                                  setState(() => _categoryId = id),
+                              onAdd: _addCategory,
+                            ),
                           ],
-                          selected: _categoryId,
-                          onSelected: (id) => setState(() => _categoryId = id),
-                          onAdd: _addCategory,
                         ),
-                      ],
+                      ),
                       if (!transfer && !exchange) ...[
                         SectionCaption(context.tr('account')),
                         accountRow(

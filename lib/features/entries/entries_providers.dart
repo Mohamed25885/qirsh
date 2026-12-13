@@ -24,6 +24,57 @@ final entryItemsProvider = StreamProvider<List<EntryItem>>(
   (ref) => ref.watch(entriesRepositoryProvider).watchEntries(),
 );
 
+/// The Entries that just came or went, and when, for the feed's motion: a new
+/// one drops in and glows, a deleted one slides out. The first load is not a
+/// change, and a change is forgotten after a few seconds.
+class EntryChanges {
+  const EntryChanges({this.added = const {}, this.removed = const {}});
+
+  final Map<String, DateTime> added;
+  final Map<String, DateTime> removed;
+
+  static const _memory = Duration(seconds: 5);
+
+  /// Whether [id] is in [at] from the last two seconds: still news.
+  static bool recent(Map<String, DateTime> at, String id, DateTime now) {
+    final t = at[id];
+    return t != null && now.difference(t) < const Duration(seconds: 2);
+  }
+}
+
+class EntryChangesNotifier extends Notifier<EntryChanges> {
+  Set<String>? _seen;
+  EntryChanges _last = const EntryChanges();
+
+  @override
+  EntryChanges build() {
+    final items = ref.watch(entryItemsProvider).value;
+    if (items == null) return _last;
+    final ids = {for (final e in items) e.id};
+    final seen = _seen;
+    _seen = ids;
+    if (seen == null) return _last;
+    final came = ids.difference(seen);
+    final went = seen.difference(ids);
+    if (came.isEmpty && went.isEmpty) return _last;
+    final now = ref.read(clockProvider)();
+    Map<String, DateTime> keep(Map<String, DateTime> at, Set<String> ids) => {
+      for (final MapEntry(:key, :value) in at.entries)
+        if (now.difference(value) < EntryChanges._memory) key: value,
+      for (final id in ids) id: now,
+    };
+    return _last = EntryChanges(
+      added: keep(_last.added, came),
+      removed: keep(_last.removed, went),
+    );
+  }
+}
+
+final entryChangesProvider =
+    NotifierProvider<EntryChangesNotifier, EntryChanges>(
+      EntryChangesNotifier.new,
+    );
+
 /// Entries deleted within the last 30 days, which can be restored.
 final deletedEntriesProvider = StreamProvider<List<EntryItem>>(
   (ref) => ref.watch(entriesRepositoryProvider).watchDeleted(),
