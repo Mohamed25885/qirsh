@@ -68,21 +68,19 @@ class SettingsRepository {
     }
     await _db.transaction(() async {
       await _accounts.ensureCashWallet(currency);
+      final settings = await (_db.select(
+        _db.appSettings,
+      )..where((s) => s.id.equals(_id))).getSingle();
+      // One write, one stamp: the Display Currency goes with the change.
       await (_db.update(_db.appSettings)..where((s) => s.id.equals(_id))).write(
         AppSettingsCompanion(
           defaultCurrency: Value(currency),
+          displayCurrency: settings.displayCurrency == currency
+              ? const Value(null)
+              : const Value.absent(),
           hlc: Value(_hlc.stamp()),
         ),
       );
-      await (_db.update(_db.appSettings)..where(
-            (s) => s.id.equals(_id) & s.displayCurrency.equals(currency),
-          ))
-          .write(
-            AppSettingsCompanion(
-              displayCurrency: const Value(null),
-              hlc: Value(_hlc.stamp()),
-            ),
-          );
     });
   }
 

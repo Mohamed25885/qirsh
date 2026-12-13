@@ -57,6 +57,25 @@ void main() {
     expect(settings.setDefaultCurrency('XYZ'), throwsArgumentError);
   });
 
+  test('changing the Default Currency stamps the settings record anew, and '
+      'clearing the Display Currency is part of that same write', () async {
+    final c = await start();
+    final settings = c.read(settingsRepositoryProvider);
+    await settings.setDisplayCurrency('USD');
+    final before = (await latest(c, settingsProvider.future))!;
+    final first = c.read(hlcClockProvider).tick().counter;
+    await settings.setDefaultCurrency('USD');
+    final last = c.read(hlcClockProvider).tick().counter;
+
+    final after = (await latest(c, settingsProvider.future))!;
+    expect(after.defaultCurrency, 'USD');
+    expect(after.displayCurrency, isNull);
+    expect(after.hlc.compareTo(before.hlc), greaterThan(0));
+    // Two stamps between the probes: the Cash Wallet's and the one settings
+    // write that also cleared the Display Currency.
+    expect(last - first, 3);
+  });
+
   test('AppSettings has no column for a Device preference (ADR 0011)', () {
     final names = AppDatabase(NativeDatabase.memory()).appSettings.$columns
         .map((c) => c.name);
