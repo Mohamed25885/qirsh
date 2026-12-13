@@ -163,4 +163,11 @@ void main() {
       expect(theme.switchTheme.thumbColor!.resolve({}), s.outline);
     }
   });
+
+  test('badges are primary, never amber: amber only means over', () {
+    for (final theme in [dark, light]) {
+      expect(theme.badgeTheme.backgroundColor, theme.colorScheme.primary);
+      expect(theme.badgeTheme.textColor, theme.colorScheme.onPrimary);
+    }
+  });
 }

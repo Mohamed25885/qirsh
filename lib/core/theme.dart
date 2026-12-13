@@ -154,6 +154,11 @@ ThemeData qirshTheme(Brightness brightness) {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
     ),
     dividerTheme: DividerThemeData(color: scheme.outlineVariant, space: 1),
+    // Counts (the Inbox badge) are primary: amber only ever means over.
+    badgeTheme: BadgeThemeData(
+      backgroundColor: scheme.primary,
+      textColor: scheme.onPrimary,
+    ),
     // Outlined in navy-02; a selected chip is filled, with no border.
     chipTheme: ChipThemeData(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
