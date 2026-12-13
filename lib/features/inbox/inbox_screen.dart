@@ -125,14 +125,18 @@ class _PendingRow extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final shown = entry.shownIn(home);
-    final category = categoryById(
-      ref.watch(categoriesProvider).value ?? [],
-      entry.categoryId,
-    );
+    final categories = ref.watch(categoriesProvider).value ?? [];
+    final category = categoryById(categories, entry.categoryId);
     // "Projected" sits under the amount, where it belongs.
     return EntryRow(
       category: category?.builtIn,
       title: entry.title,
+      subtitle: entrySubtitle(
+        context,
+        entry,
+        categories,
+        ref.watch(tagsProvider).value ?? [],
+      ),
       amount: shown.amount,
       original: shown.original,
       note: context.tr(entry.estimated ? 'projectedEstimated' : 'projected'),

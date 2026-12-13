@@ -167,7 +167,7 @@ void main() {
       await c
           .read(entriesRepositoryProvider)
           .logExpense(
-            title: 'Food',
+            title: 'Lunch',
             accountId: AccountsRepository.cashWalletId('EGP'),
             amount: Money(40000, 'EGP'),
             categoryId: food,
@@ -185,7 +185,7 @@ void main() {
     Future<void> edit() async {
       await tester.tap(find.byTooltip('Entries'));
       await settle(tester);
-      await tester.tap(find.text('Food'));
+      await tester.tap(find.text('Lunch'));
       await settle(tester);
       await show(tester, find.byKey(const Key('coverage')));
     }

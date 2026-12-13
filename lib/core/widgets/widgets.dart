@@ -71,6 +71,7 @@ class EntryRow extends StatelessWidget {
     this.original,
     this.income = false,
     this.note,
+    this.subtitle,
   });
 
   /// The built-in Category's key, or null for a Category the user added.
@@ -84,6 +85,10 @@ class EntryRow extends StatelessWidget {
 
   /// A small caption under the amount, such as "Projected".
   final String? note;
+
+  /// A small muted line under the Title, such as "Food · Birthday": the
+  /// Category and Tags. Kept to one line.
+  final String? subtitle;
 
   @override
   Widget build(BuildContext context) {
@@ -100,11 +105,23 @@ class EntryRow extends StatelessWidget {
           const SizedBox(width: 16),
           Expanded(
             flex: 3,
-            child: Text(
-              title,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: text.bodyLarge,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: text.bodyLarge,
+                ),
+                if (subtitle != null)
+                  Text(
+                    subtitle!,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: muted,
+                  ),
+              ],
             ),
           ),
           const SizedBox(width: 12),
@@ -138,9 +155,8 @@ class DayGroupHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = Theme.of(context).textTheme.labelLarge!.copyWith(
-      color: Theme.of(context).colorScheme.onSurfaceVariant,
-    );
+    final style = Theme.of(context).textTheme.labelLarge!
+        .copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
     return Padding(
       padding: const EdgeInsetsDirectional.fromSTEB(20, 20, 20, 4),
       child: Row(
@@ -373,11 +389,8 @@ class InboxBanner extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final onNavy = dark ? QirshColours.textOnDark : Colors.white;
-    final strong = Theme.of(context).textTheme.bodyLarge!.copyWith(
-      fontSize: 15,
-      fontWeight: FontWeight.w600,
-      color: onNavy,
-    );
+    final strong = Theme.of(context).textTheme.bodyLarge!
+        .copyWith(fontSize: 15, fontWeight: FontWeight.w600, color: onNavy);
     return Material(
       color: QirshColours.navy06,
       borderRadius: BorderRadius.circular(28),
@@ -607,9 +620,9 @@ class _CategoryCell extends StatelessWidget {
               child: icon != null
                   ? CircleAvatar(
                       radius: 22,
-                      backgroundColor: Theme.of(
-                        context,
-                      ).colorScheme.surfaceContainerHigh,
+                      backgroundColor: Theme.of(context)
+                          .colorScheme
+                          .surfaceContainerHigh,
                       child: Icon(icon, size: 22),
                     )
                   : _CategoryIcon(category, radius: 22),

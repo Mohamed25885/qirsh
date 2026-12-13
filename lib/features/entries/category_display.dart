@@ -6,11 +6,32 @@ import '../../core/widgets/widgets.dart';
 import '../../data/database.dart';
 import '../../data/providers.dart';
 import '../../domain/coverage.dart';
+import '../../domain/entry_item.dart';
 
 /// A Category's name: the translation of a built-in one, or the name the
 /// user gave (ADR 0018). Never assumes a built-in key.
 String categoryLabel(BuildContext context, Category c) =>
     c.builtIn != null ? context.tr('categoryName.${c.builtIn}') : c.name ?? '';
+
+/// The small line under an Entry's Title: its Category, then its Tags, as
+/// "Food · Birthday, Trip". Null when it has neither.
+String? entrySubtitle(
+  BuildContext context,
+  EntryItem e,
+  List<Category> categories,
+  List<Tag> tags,
+) {
+  final category = categoryById(categories, e.categoryId);
+  final names = [
+    for (final t in tags)
+      if (e.tagIds.contains(t.id)) t.name,
+  ];
+  final parts = [
+    if (category != null) categoryLabel(context, category),
+    if (names.isNotEmpty) names.join(', '),
+  ];
+  return parts.isEmpty ? null : parts.join(' \u00b7 ');
+}
 
 /// The Category with [id] among [categories], or null.
 Category? categoryById(List<Category> categories, String? id) =>

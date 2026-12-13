@@ -32,6 +32,7 @@ class SliverEntriesFeed extends ConsumerWidget {
     final home = ref.watch(settingsProvider).value?.defaultCurrency;
     if (home == null) return const SliverToBoxAdapter();
     final categories = ref.watch(categoriesProvider).value ?? [];
+    final tags = ref.watch(tagsProvider).value ?? [];
     final today = CalendarDay.of(ref.watch(clockProvider)());
     final locale = Localizations.localeOf(context).toLanguageTag();
     final byDay = <CalendarDay, List<EntryItem>>{};
@@ -76,6 +77,7 @@ class SliverEntriesFeed extends ConsumerWidget {
               child: EntryRow(
                 category: category?.builtIn,
                 title: e.title,
+                subtitle: entrySubtitle(context, e, categories, tags),
                 amount: shown.amount,
                 original: shown.original,
                 income: e.raisesBalance,

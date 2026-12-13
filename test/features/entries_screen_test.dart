@@ -35,14 +35,14 @@ void main() {
       final repo = c.read(entriesRepositoryProvider);
       final wallet = AccountsRepository.cashWalletId('EGP');
       await repo.logExpense(
-        title: 'Food',
+        title: 'Lunch',
         accountId: wallet,
         amount: egp(8500),
         categoryId: categories.first.id,
         paidDate: CalendarDay(2026, 12, 12),
       );
       await repo.logExpense(
-        title: 'Pets · work',
+        title: 'Dog walk',
         accountId: bank,
         amount: egp(25000),
         categoryId: petsId,
@@ -56,7 +56,7 @@ void main() {
         paidDate: CalendarDay(2026, 12, 11),
       );
       await repo.logExpense(
-        title: 'Transport',
+        title: 'Bus',
         accountId: wallet,
         amount: egp(4000),
         categoryId: categories.firstWhere((x) => x.builtIn == 'transport').id,
@@ -119,21 +119,21 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.text('Food'), findsOneWidget);
+    expect(find.text('Lunch'), findsOneWidget);
     // An older day is headed by its date.
     await tester.dragUntilVisible(
       find.text('Thu, Dec 3'),
       find.byType(CustomScrollView),
       const Offset(0, -200),
     );
-    expect(find.text('Transport'), findsOneWidget);
+    expect(find.text('Bus'), findsOneWidget);
     await tester.dragUntilVisible(
       find.text('Today'),
       find.byType(CustomScrollView),
       const Offset(0, 200),
     );
     // A Category the user added shows by name, and Tags show beside it.
-    expect(find.text('Pets · work'), findsOneWidget);
+    expect(find.text('Dog walk'), findsOneWidget);
     // Income is shown with a plus, not a sign on money out.
     expect(
       find.textContaining('+EGP 10,000.00', findRichText: true),
@@ -165,15 +165,15 @@ void main() {
     await open(tester);
     await tester.enterText(find.byKey(const Key('search')), 'pets');
     await settle(tester);
-    expect(find.text('Pets · work'), findsOneWidget);
-    expect(find.text('Food'), findsNothing);
+    expect(find.text('Dog walk'), findsOneWidget);
+    expect(find.text('Lunch'), findsNothing);
     await tester.enterText(find.byKey(const Key('search')), 'WORK');
     await settle(tester);
-    expect(find.text('Pets · work'), findsOneWidget);
+    expect(find.text('Dog walk'), findsOneWidget);
     await tester.enterText(find.byKey(const Key('search')), 'transport');
     await settle(tester);
-    expect(find.text('Transport'), findsOneWidget);
-    expect(find.text('Pets · work'), findsNothing);
+    expect(find.text('Bus'), findsOneWidget);
+    expect(find.text('Dog walk'), findsNothing);
     await tester.enterText(find.byKey(const Key('search')), 'zzz');
     await settle(tester);
     expect(find.text('No Entries match'), findsOneWidget);
@@ -185,25 +185,25 @@ void main() {
     await seed(tester);
     await open(tester);
     await pick(tester, 'category', 'Pets');
-    expect(find.text('Pets · work'), findsOneWidget);
-    expect(find.text('Food'), findsNothing);
+    expect(find.text('Dog walk'), findsOneWidget);
+    expect(find.text('Lunch'), findsNothing);
     await pick(tester, 'category', 'All categories');
-    expect(find.text('Food'), findsOneWidget);
+    expect(find.text('Lunch'), findsOneWidget);
 
     await pick(tester, 'tag', 'work');
-    expect(find.text('Pets · work'), findsOneWidget);
-    expect(find.text('Food'), findsNothing);
+    expect(find.text('Dog walk'), findsOneWidget);
+    expect(find.text('Lunch'), findsNothing);
     await pick(tester, 'tag', 'All tags');
 
     await pick(tester, 'account', 'CIB');
-    expect(find.text('Pets · work'), findsOneWidget);
+    expect(find.text('Dog walk'), findsOneWidget);
     expect(find.text('Income'), findsOneWidget);
-    expect(find.text('Food'), findsNothing);
+    expect(find.text('Lunch'), findsNothing);
     await pick(tester, 'account', 'All accounts');
 
     await pick(tester, 'type', 'Income');
     expect(find.text('Income'), findsNWidgets(2)); // the chip and the row
-    expect(find.text('Food'), findsNothing);
+    expect(find.text('Lunch'), findsNothing);
   });
 
   testWidgets('editing an Entry changes the list and keeps its day', (
@@ -211,7 +211,7 @@ void main() {
   ) async {
     await seed(tester);
     await open(tester);
-    await tester.tap(find.text('Food'));
+    await tester.tap(find.text('Lunch'));
     await settle(tester);
     expect(find.text('Edit Entry'), findsOneWidget);
     await tester.enterText(find.byKey(const Key('amount')), '99.50');
@@ -230,7 +230,7 @@ void main() {
   ) async {
     await seed(tester);
     await open(tester);
-    await tester.tap(find.text('Food'));
+    await tester.tap(find.text('Lunch'));
     await settle(tester);
     await tester.ensureVisible(find.text('Pets'));
     await tester.tap(find.text('Pets'));
@@ -245,7 +245,7 @@ void main() {
     // The Title is what the row shows; the Category and Tag changed under it.
     final food = (await tester.runAsync(
       () => latest(c, entryItemsProvider.future),
-    ))!.firstWhere((e) => e.title == 'Food');
+    ))!.firstWhere((e) => e.title == 'Lunch');
     expect(food.categoryId, petsId);
     expect(food.tagIds, {work});
   });
@@ -255,15 +255,15 @@ void main() {
   ) async {
     await seed(tester);
     await open(tester);
-    await tester.tap(find.text('Food'));
+    await tester.tap(find.text('Lunch'));
     await settle(tester);
     await tester.tap(find.byTooltip('Delete'));
     await settle(tester);
-    expect(find.text('Food'), findsNothing);
+    expect(find.text('Lunch'), findsNothing);
     expect(find.text('Entry deleted'), findsWidgets);
     await tester.tap(find.text('Undo').first);
     await settle(tester);
-    expect(find.text('Food'), findsOneWidget);
+    expect(find.text('Lunch'), findsOneWidget);
   });
 
   testWidgets('a deleted Entry is under Recently deleted until restored', (
@@ -271,19 +271,19 @@ void main() {
   ) async {
     await seed(tester);
     await open(tester);
-    await tester.tap(find.text('Food'));
+    await tester.tap(find.text('Lunch'));
     await settle(tester);
     await tester.tap(find.byTooltip('Delete'));
     await settle(tester);
     await tester.tap(find.byTooltip('Recently deleted'));
     await settle(tester);
-    expect(find.text('Food'), findsOneWidget);
+    expect(find.text('Lunch'), findsOneWidget);
     await tester.tap(find.text('Restore'));
     await settle(tester);
     expect(find.text('Nothing deleted in the last 30 days'), findsOneWidget);
     await tester.pageBack();
     await settle(tester);
-    expect(find.text('Food'), findsOneWidget);
+    expect(find.text('Lunch'), findsOneWidget);
   });
 
   testWidgets('Restore explains why an Entry of a deleted Account stays', (
@@ -401,7 +401,7 @@ void main() {
       await open(tester, locale: 'ar', scale: scale);
       expectRtl(tester, EntriesScreen);
       expect(find.text('اليوم'), findsOneWidget);
-      await tester.tap(find.text('Pets · work'));
+      await tester.tap(find.text('Dog walk'));
       await settle(tester);
       expect(find.text('تعديل القيد'), findsOneWidget);
       await tester.tap(find.byTooltip('حذف'));
@@ -464,4 +464,34 @@ void main() {
       },
     );
   }
+
+  testWidgets('a row shows its Category and Tags under the Title', (
+    tester,
+  ) async {
+    await seed(tester);
+    await tester.runAsync(
+      () => c
+          .read(entriesRepositoryProvider)
+          .logExpense(
+            title: 'Birthday cake',
+            accountId: bank,
+            amount: egp(30000),
+            categoryId: petsId,
+            paidDate: CalendarDay(2026, 12, 12),
+            tagIds: {work},
+          ),
+    );
+    await open(tester, scale: 1.3);
+    final row = find.widgetWithText(EntryRow, 'Birthday cake');
+    final line = find.descendant(
+      of: row,
+      matching: find.text('Pets \u00b7 work'),
+    );
+    expect(line, findsOneWidget);
+    // One muted line, cut short with an ellipsis rather than growing.
+    final text = tester.widget<Text>(line);
+    expect(text.maxLines, 1);
+    expect(text.overflow, TextOverflow.ellipsis);
+    expect(tester.takeException(), isNull);
+  });
 }

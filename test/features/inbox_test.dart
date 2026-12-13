@@ -293,4 +293,31 @@ void main() {
     expectRtl(tester, InboxScreen);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('an Inbox row shows its Category under the Title', (
+    tester,
+  ) async {
+    await start(
+      tester,
+      seed: (c) async {
+        final food = (await latest(c, categoriesProvider.future)).first.id;
+        await c
+            .read(entriesRepositoryProvider)
+            .logPendingExpense(
+              title: 'Birthday cake',
+              accountId: AccountsRepository.cashWalletId('EGP'),
+              amount: Money(8500, 'EGP'),
+              categoryId: food,
+              paidDate: CalendarDay(2026, 12, 12),
+            );
+      },
+    );
+    await tester.tap(find.byType(InboxBanner));
+    await settle(tester);
+    final row = find.widgetWithText(EntryRow, 'Birthday cake');
+    expect(
+      find.descendant(of: row, matching: find.text('Food')),
+      findsOneWidget,
+    );
+  });
 }
