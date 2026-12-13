@@ -72,7 +72,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 12;
+  int get schemaVersion => 13;
 
   /// Gives each Entry saved before Titles existed its Category's name, else
   /// its type's. A built-in Category's or a type's name is fixed English text,
@@ -218,6 +218,10 @@ class AppDatabase extends _$AppDatabase {
           await m.addColumn(tags, tags.sortOrder);
         }
         await _orderCategoriesAndTags();
+      }
+      // v13 (ADR 0011): Location-Based Currency is a synced Money setting.
+      if (from < 13) {
+        await m.addColumn(appSettings, appSettings.locationBasedCurrency);
       }
     },
     onCreate: (m) async {

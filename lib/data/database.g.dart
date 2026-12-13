@@ -64,6 +64,21 @@ class $AppSettingsTable extends AppSettings
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _locationBasedCurrencyMeta =
+      const VerificationMeta('locationBasedCurrency');
+  @override
+  late final GeneratedColumn<bool> locationBasedCurrency =
+      GeneratedColumn<bool>(
+        'location_based_currency',
+        aliasedName,
+        false,
+        type: DriftSqlType.bool,
+        requiredDuringInsert: false,
+        defaultConstraints: GeneratedColumn.constraintIsAlways(
+          'CHECK ("location_based_currency" IN (0, 1))',
+        ),
+        defaultValue: const Constant(false),
+      );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -71,6 +86,7 @@ class $AppSettingsTable extends AppSettings
     deleted,
     defaultCurrency,
     displayCurrency,
+    locationBasedCurrency,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -123,6 +139,15 @@ class $AppSettingsTable extends AppSettings
         ),
       );
     }
+    if (data.containsKey('location_based_currency')) {
+      context.handle(
+        _locationBasedCurrencyMeta,
+        locationBasedCurrency.isAcceptableOrUnknown(
+          data['location_based_currency']!,
+          _locationBasedCurrencyMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -152,6 +177,10 @@ class $AppSettingsTable extends AppSettings
         DriftSqlType.string,
         data['${effectivePrefix}display_currency'],
       ),
+      locationBasedCurrency: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}location_based_currency'],
+      )!,
     );
   }
 
@@ -169,12 +198,17 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
 
   /// The optional second currency shown next to totals at the latest rate.
   final String? displayCurrency;
+
+  /// Whether to suggest the currency of the country the phone's network is
+  /// in (ADR 0012). A Money setting, so it syncs (ADR 0011); #21 uses it.
+  final bool locationBasedCurrency;
   const AppSetting({
     required this.id,
     required this.hlc,
     required this.deleted,
     required this.defaultCurrency,
     this.displayCurrency,
+    required this.locationBasedCurrency,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -186,6 +220,7 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
     if (!nullToAbsent || displayCurrency != null) {
       map['display_currency'] = Variable<String>(displayCurrency);
     }
+    map['location_based_currency'] = Variable<bool>(locationBasedCurrency);
     return map;
   }
 
@@ -198,6 +233,7 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
       displayCurrency: displayCurrency == null && nullToAbsent
           ? const Value.absent()
           : Value(displayCurrency),
+      locationBasedCurrency: Value(locationBasedCurrency),
     );
   }
 
@@ -212,6 +248,9 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
       deleted: serializer.fromJson<bool>(json['deleted']),
       defaultCurrency: serializer.fromJson<String>(json['defaultCurrency']),
       displayCurrency: serializer.fromJson<String?>(json['displayCurrency']),
+      locationBasedCurrency: serializer.fromJson<bool>(
+        json['locationBasedCurrency'],
+      ),
     );
   }
   @override
@@ -223,6 +262,7 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
       'deleted': serializer.toJson<bool>(deleted),
       'defaultCurrency': serializer.toJson<String>(defaultCurrency),
       'displayCurrency': serializer.toJson<String?>(displayCurrency),
+      'locationBasedCurrency': serializer.toJson<bool>(locationBasedCurrency),
     };
   }
 
@@ -232,6 +272,7 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
     bool? deleted,
     String? defaultCurrency,
     Value<String?> displayCurrency = const Value.absent(),
+    bool? locationBasedCurrency,
   }) => AppSetting(
     id: id ?? this.id,
     hlc: hlc ?? this.hlc,
@@ -240,6 +281,7 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
     displayCurrency: displayCurrency.present
         ? displayCurrency.value
         : this.displayCurrency,
+    locationBasedCurrency: locationBasedCurrency ?? this.locationBasedCurrency,
   );
   AppSetting copyWithCompanion(AppSettingsCompanion data) {
     return AppSetting(
@@ -252,6 +294,9 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
       displayCurrency: data.displayCurrency.present
           ? data.displayCurrency.value
           : this.displayCurrency,
+      locationBasedCurrency: data.locationBasedCurrency.present
+          ? data.locationBasedCurrency.value
+          : this.locationBasedCurrency,
     );
   }
 
@@ -262,14 +307,21 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
           ..write('hlc: $hlc, ')
           ..write('deleted: $deleted, ')
           ..write('defaultCurrency: $defaultCurrency, ')
-          ..write('displayCurrency: $displayCurrency')
+          ..write('displayCurrency: $displayCurrency, ')
+          ..write('locationBasedCurrency: $locationBasedCurrency')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, hlc, deleted, defaultCurrency, displayCurrency);
+  int get hashCode => Object.hash(
+    id,
+    hlc,
+    deleted,
+    defaultCurrency,
+    displayCurrency,
+    locationBasedCurrency,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -278,7 +330,8 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
           other.hlc == this.hlc &&
           other.deleted == this.deleted &&
           other.defaultCurrency == this.defaultCurrency &&
-          other.displayCurrency == this.displayCurrency);
+          other.displayCurrency == this.displayCurrency &&
+          other.locationBasedCurrency == this.locationBasedCurrency);
 }
 
 class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
@@ -287,6 +340,7 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
   final Value<bool> deleted;
   final Value<String> defaultCurrency;
   final Value<String?> displayCurrency;
+  final Value<bool> locationBasedCurrency;
   final Value<int> rowid;
   const AppSettingsCompanion({
     this.id = const Value.absent(),
@@ -294,6 +348,7 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
     this.deleted = const Value.absent(),
     this.defaultCurrency = const Value.absent(),
     this.displayCurrency = const Value.absent(),
+    this.locationBasedCurrency = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   AppSettingsCompanion.insert({
@@ -302,6 +357,7 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
     this.deleted = const Value.absent(),
     required String defaultCurrency,
     this.displayCurrency = const Value.absent(),
+    this.locationBasedCurrency = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        hlc = Value(hlc),
@@ -312,6 +368,7 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
     Expression<bool>? deleted,
     Expression<String>? defaultCurrency,
     Expression<String>? displayCurrency,
+    Expression<bool>? locationBasedCurrency,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -320,6 +377,8 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
       if (deleted != null) 'deleted': deleted,
       if (defaultCurrency != null) 'default_currency': defaultCurrency,
       if (displayCurrency != null) 'display_currency': displayCurrency,
+      if (locationBasedCurrency != null)
+        'location_based_currency': locationBasedCurrency,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -330,6 +389,7 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
     Value<bool>? deleted,
     Value<String>? defaultCurrency,
     Value<String?>? displayCurrency,
+    Value<bool>? locationBasedCurrency,
     Value<int>? rowid,
   }) {
     return AppSettingsCompanion(
@@ -338,6 +398,8 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
       deleted: deleted ?? this.deleted,
       defaultCurrency: defaultCurrency ?? this.defaultCurrency,
       displayCurrency: displayCurrency ?? this.displayCurrency,
+      locationBasedCurrency:
+          locationBasedCurrency ?? this.locationBasedCurrency,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -360,6 +422,11 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
     if (displayCurrency.present) {
       map['display_currency'] = Variable<String>(displayCurrency.value);
     }
+    if (locationBasedCurrency.present) {
+      map['location_based_currency'] = Variable<bool>(
+        locationBasedCurrency.value,
+      );
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -374,6 +441,7 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
           ..write('deleted: $deleted, ')
           ..write('defaultCurrency: $defaultCurrency, ')
           ..write('displayCurrency: $displayCurrency, ')
+          ..write('locationBasedCurrency: $locationBasedCurrency, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -5817,6 +5885,7 @@ typedef $$AppSettingsTableCreateCompanionBuilder =
       Value<bool> deleted,
       required String defaultCurrency,
       Value<String?> displayCurrency,
+      Value<bool> locationBasedCurrency,
       Value<int> rowid,
     });
 typedef $$AppSettingsTableUpdateCompanionBuilder =
@@ -5826,6 +5895,7 @@ typedef $$AppSettingsTableUpdateCompanionBuilder =
       Value<bool> deleted,
       Value<String> defaultCurrency,
       Value<String?> displayCurrency,
+      Value<bool> locationBasedCurrency,
       Value<int> rowid,
     });
 
@@ -5860,6 +5930,11 @@ class $$AppSettingsTableFilterComposer
 
   ColumnFilters<String> get displayCurrency => $composableBuilder(
     column: $table.displayCurrency,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get locationBasedCurrency => $composableBuilder(
+    column: $table.locationBasedCurrency,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -5897,6 +5972,11 @@ class $$AppSettingsTableOrderingComposer
     column: $table.displayCurrency,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<bool> get locationBasedCurrency => $composableBuilder(
+    column: $table.locationBasedCurrency,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$AppSettingsTableAnnotationComposer
@@ -5924,6 +6004,11 @@ class $$AppSettingsTableAnnotationComposer
 
   GeneratedColumn<String> get displayCurrency => $composableBuilder(
     column: $table.displayCurrency,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get locationBasedCurrency => $composableBuilder(
+    column: $table.locationBasedCurrency,
     builder: (column) => column,
   );
 }
@@ -5964,6 +6049,7 @@ class $$AppSettingsTableTableManager
                 Value<bool> deleted = const Value.absent(),
                 Value<String> defaultCurrency = const Value.absent(),
                 Value<String?> displayCurrency = const Value.absent(),
+                Value<bool> locationBasedCurrency = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => AppSettingsCompanion(
                 id: id,
@@ -5971,6 +6057,7 @@ class $$AppSettingsTableTableManager
                 deleted: deleted,
                 defaultCurrency: defaultCurrency,
                 displayCurrency: displayCurrency,
+                locationBasedCurrency: locationBasedCurrency,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -5980,6 +6067,7 @@ class $$AppSettingsTableTableManager
                 Value<bool> deleted = const Value.absent(),
                 required String defaultCurrency,
                 Value<String?> displayCurrency = const Value.absent(),
+                Value<bool> locationBasedCurrency = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => AppSettingsCompanion.insert(
                 id: id,
@@ -5987,6 +6075,7 @@ class $$AppSettingsTableTableManager
                 deleted: deleted,
                 defaultCurrency: defaultCurrency,
                 displayCurrency: displayCurrency,
+                locationBasedCurrency: locationBasedCurrency,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

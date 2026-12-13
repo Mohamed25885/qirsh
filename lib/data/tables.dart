@@ -35,6 +35,11 @@ class AppSettings extends Table with SyncRecord {
 
   /// The optional second currency shown next to totals at the latest rate.
   TextColumn get displayCurrency => text().nullable()();
+
+  /// Whether to suggest the currency of the country the phone's network is
+  /// in (ADR 0012). A Money setting, so it syncs (ADR 0011); #21 uses it.
+  BoolColumn get locationBasedCurrency =>
+      boolean().withDefault(const Constant(false))();
 }
 
 class Accounts extends Table with SyncRecord {

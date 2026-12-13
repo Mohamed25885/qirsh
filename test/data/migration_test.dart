@@ -17,6 +17,13 @@ const tagsTableV5 =
     'hlc TEXT NOT NULL, deleted INTEGER NOT NULL DEFAULT 0 '
     'CHECK ("deleted" IN (0, 1)), name TEXT NOT NULL)';
 
+/// The `app_settings` table as versions 4 to 12 created it.
+const appSettingsTableV4 =
+    'CREATE TABLE app_settings (id TEXT NOT NULL PRIMARY KEY, '
+    'hlc TEXT NOT NULL, deleted INTEGER NOT NULL DEFAULT 0 '
+    'CHECK ("deleted" IN (0, 1)), default_currency TEXT NOT NULL, '
+    'display_currency TEXT NULL)';
+
 void main() {
   test('a version 1 database upgrades and keeps its Cash Wallet', () async {
     // The accounts table as version 1 created it.
@@ -153,6 +160,7 @@ void main() {
           raw.execute(
             entriesTable('category_id TEXT NULL, paid_date TEXT NOT NULL'),
           );
+          raw.execute(appSettingsTableV4);
           raw.execute('PRAGMA user_version = 4');
         },
       ),
@@ -183,6 +191,7 @@ void main() {
             entriesTable('category_id TEXT NULL, paid_date TEXT NOT NULL'),
           );
           raw.execute(tagsTableV5);
+          raw.execute(appSettingsTableV4);
           raw.execute('PRAGMA user_version = 5');
         },
       ),
@@ -212,6 +221,7 @@ void main() {
             'CHECK ("deleted" IN (0, 1)), built_in TEXT NULL, name TEXT NULL)',
           );
           raw.execute(tagsTableV5);
+          raw.execute(appSettingsTableV4);
           raw.execute('PRAGMA user_version = 6');
         },
       ),
@@ -250,6 +260,7 @@ void main() {
             "'2026-12-31', 'days')",
           );
           raw.execute(tagsTableV5);
+          raw.execute(appSettingsTableV4);
           raw.execute('PRAGMA user_version = 7');
         },
       ),
@@ -299,6 +310,7 @@ void main() {
             'CHECK ("deleted" IN (0, 1)), built_in TEXT NULL, name TEXT NULL)',
           );
           raw.execute(tagsTableV5);
+          raw.execute(appSettingsTableV4);
           raw.execute('PRAGMA user_version = 8');
         },
       ),
@@ -329,6 +341,7 @@ void main() {
             'CHECK ("deleted" IN (0, 1)), built_in TEXT NULL, name TEXT NULL)',
           );
           raw.execute(tagsTableV5);
+          raw.execute(appSettingsTableV4);
           raw.execute('PRAGMA user_version = 9');
         },
       ),
@@ -362,6 +375,7 @@ void main() {
             "INSERT INTO tags (id, hlc, name) VALUES "
             "('tag/work', 'h', 'work'), ('u', 'h', 'Family')",
           );
+          raw.execute(appSettingsTableV4);
           raw.execute('PRAGMA user_version = 11');
         },
       ),
@@ -416,6 +430,7 @@ void main() {
             "INSERT INTO tags (id, hlc, name) VALUES "
             "('t1', '$old', 'work'), ('t2', '$old', 'Home')",
           );
+          raw.execute(appSettingsTableV4);
           raw.execute('PRAGMA user_version = 11');
         },
       ),
@@ -443,5 +458,25 @@ void main() {
       expect(t.hlc.compareTo(old), greaterThan(0));
     }
     expect(tags['t2']!.hlc.compareTo(tags['t1']!.hlc), lessThan(0));
+  });
+
+  test('a version 12 database upgrades to 13: Location-Based Currency is off '
+      'and the settings keep their stamp', () async {
+    final db = AppDatabase(
+      NativeDatabase.memory(
+        setup: (raw) {
+          raw.execute(appSettingsTableV4);
+          raw.execute(
+            "INSERT INTO app_settings (id, hlc, default_currency) "
+            "VALUES ('s', 'h', 'EGP')",
+          );
+          raw.execute('PRAGMA user_version = 12');
+        },
+      ),
+    );
+    addTearDown(db.close);
+    final s = await db.select(db.appSettings).getSingle();
+    expect(s.locationBasedCurrency, isFalse);
+    expect(s.hlc, 'h');
   });
 }

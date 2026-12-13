@@ -58,4 +58,40 @@ class SettingsRepository {
       ),
     );
   }
+
+  /// Changes the Default Currency and makes its Cash Wallet. Entries keep the
+  /// rate they were saved with (ADR 0004). A Display Currency equal to the new
+  /// one is cleared, as the two must differ.
+  Future<void> setDefaultCurrency(String currency) async {
+    if (!Money.currencies.contains(currency)) {
+      throw ArgumentError.value(currency, 'currency');
+    }
+    await _db.transaction(() async {
+      await _accounts.ensureCashWallet(currency);
+      await (_db.update(_db.appSettings)..where((s) => s.id.equals(_id))).write(
+        AppSettingsCompanion(
+          defaultCurrency: Value(currency),
+          hlc: Value(_hlc.stamp()),
+        ),
+      );
+      await (_db.update(_db.appSettings)..where(
+            (s) => s.id.equals(_id) & s.displayCurrency.equals(currency),
+          ))
+          .write(
+            AppSettingsCompanion(
+              displayCurrency: const Value(null),
+              hlc: Value(_hlc.stamp()),
+            ),
+          );
+    });
+  }
+
+  /// Turns Location-Based Currency on or off. Synced; #21 acts on it.
+  Future<void> setLocationBasedCurrency(bool on) =>
+      (_db.update(_db.appSettings)..where((s) => s.id.equals(_id))).write(
+        AppSettingsCompanion(
+          locationBasedCurrency: Value(on),
+          hlc: Value(_hlc.stamp()),
+        ),
+      );
 }
