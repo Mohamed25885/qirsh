@@ -52,6 +52,7 @@ class SliverEntriesFeed extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final home = ref.watch(settingsProvider).value?.defaultCurrency;
+    if (home == null) return const SliverToBoxAdapter();
     final categories = ref.watch(categoriesProvider).value ?? [];
     final today = CalendarDay.of(ref.watch(clockProvider)());
     final locale = Localizations.localeOf(context).toLanguageTag();
@@ -82,14 +83,13 @@ class SliverEntriesFeed extends ConsumerWidget {
       itemBuilder: (context, i) {
         final row = rows[i];
         if (row is CalendarDay) {
-          final currency = home ?? 'EGP';
           final total = CashFlow.of([
-            for (final e in byDay[row]!) e.flowIn(currency),
-          ], currency).moneyOut;
+            for (final e in byDay[row]!) e.flowIn(home),
+          ], home).moneyOut;
           return DayGroupHeader(label: label(row), total: total);
         }
         final e = row as EntryItem;
-        final shown = e.shownIn(home ?? e.amount.currency);
+        final shown = e.shownIn(home);
         final category = categories
             .where((c) => c.id == e.categoryId)
             .firstOrNull;

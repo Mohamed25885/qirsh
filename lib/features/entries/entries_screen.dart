@@ -23,7 +23,9 @@ class EntriesScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final all = ref.watch(entryItemsProvider).value ?? [];
     final query = ref.watch(entriesQueryProvider);
-    final home = ref.watch(settingsProvider).value?.defaultCurrency ?? 'EGP';
+    // Empty until onboarding is done, as on Home.
+    final home = ref.watch(settingsProvider).value?.defaultCurrency;
+    if (home == null) return Scaffold(appBar: AppBar());
     final categories = ref.watch(categoriesProvider).value ?? [];
     final tags = ref.watch(tagsProvider).value ?? [];
     final accounts = ref.watch(balancesProvider).value ?? [];

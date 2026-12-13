@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -302,6 +304,46 @@ void main() {
     await tester.tap(find.text('Restore'));
     await settle(tester);
     expect(find.textContaining("Can't restore"), findsOneWidget);
+  });
+
+  testWidgets('with no Default Currency yet nothing assumes one', (
+    tester,
+  ) async {
+    c = makeContainer();
+    await pumpQirsh(tester, c);
+    final navigator = Navigator.of(tester.element(find.byType(Scaffold).first));
+    unawaited(
+      navigator.push(
+        MaterialPageRoute<void>(builder: (_) => const EntriesScreen()),
+      ),
+    );
+    await settle(tester);
+    expect(find.byType(EntriesScreen), findsOneWidget);
+    expect(find.textContaining('EGP'), findsNothing);
+  });
+
+  testWidgets('totals use the Default Currency from the settings', (
+    tester,
+  ) async {
+    c = makeContainer(rates: FakeRateSource()..rates['EGP>USD'] = '0.02');
+    await tester.runAsync(() async {
+      await c
+          .read(settingsRepositoryProvider)
+          .completeOnboarding(defaultCurrency: 'USD');
+      final categories = await latest(c, categoriesProvider.future);
+      await c
+          .read(entriesRepositoryProvider)
+          .logExpense(
+            accountId: (await c.read(accountsRepositoryProvider).cashWallet('USD'))
+                .id,
+            amount: Money(500, 'USD'),
+            categoryId: categories.first.id,
+            paidDate: CalendarDay(2026, 12, 12),
+          );
+    });
+    await open(tester);
+    expect(find.textContaining('USD'), findsWidgets);
+    expect(find.textContaining('EGP'), findsNothing);
   });
 
   testWidgets('an empty list says so', (tester) async {
