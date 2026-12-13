@@ -15,8 +15,11 @@ final pendingEntriesProvider = StreamProvider<List<EntryItem>>(
 );
 
 /// How many Entries are Pending: the Inbox badge.
-final pendingCountProvider = FutureProvider<int>(
-  (ref) async => (await ref.watch(pendingEntriesProvider.future)).length,
+final pendingCountProvider = StreamProvider<int>(
+  (ref) => ref
+      .watch(entriesRepositoryProvider)
+      .watchPending()
+      .map((items) => items.length),
 );
 
 /// What came of an import. Only [added] changes anything.

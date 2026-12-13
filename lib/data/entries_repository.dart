@@ -85,7 +85,7 @@ class EntriesRepository {
   /// [RateUnavailableException] and it stays Pending. Throws
   /// [RestoreBlockedException] when one of its Accounts has been deleted.
   Future<void> confirm(String id, {DayRate? dayRate}) async {
-    final entry = await _pending(id);
+    final entry = await requirePending(id);
     final legs = await (_db.select(
       _db.legs,
     )..where((l) => l.entryId.equals(id))).get();
@@ -124,11 +124,11 @@ class EntriesRepository {
   /// Removes a Pending Entry. It never counted, and like any delete it can
   /// be brought back from Recently deleted (ADR 0019).
   Future<void> discard(String id) async {
-    await _pending(id);
+    await requirePending(id);
     await delete(id);
   }
 
-  Future<Entry> _pending(String id) async {
+  Future<Entry> requirePending(String id) async {
     final entry =
         await (_db.select(_db.entries)..where(
               (e) =>
