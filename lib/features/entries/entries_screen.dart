@@ -76,11 +76,7 @@ class EntriesScreen extends ConsumerWidget {
               children: [
                 Row(
                   children: [
-                    _Figure(
-                      context.tr('summaryIn'),
-                      flow.moneyIn,
-                      income: true,
-                    ),
+                    _Figure(context.tr('summaryIn'), flow.moneyIn),
                     _Figure(context.tr('summaryOut'), flow.moneyOut),
                     _Figure(context.tr('summaryNet'), net),
                   ],
@@ -90,25 +86,25 @@ class EntriesScreen extends ConsumerWidget {
                 // shortcut: only Daily is built, upgrade when Reports lands.
                 SizedBox(
                   width: double.infinity,
-                  child: SegmentedButton<String>(
+                  child: SegmentedButton<_EntriesView>(
                     showSelectedIcon: false,
                     segments: [
                       ButtonSegment(
-                        value: 'daily',
+                        value: _EntriesView.daily,
                         label: Text(context.tr('entriesView.daily')),
                       ),
                       ButtonSegment(
-                        value: 'calendar',
+                        value: _EntriesView.calendar,
                         enabled: false,
                         label: Text(context.tr('entriesView.calendar')),
                       ),
                       ButtonSegment(
-                        value: 'monthly',
+                        value: _EntriesView.monthly,
                         enabled: false,
                         label: Text(context.tr('entriesView.monthly')),
                       ),
                     ],
-                    selected: const {'daily'},
+                    selected: const {_EntriesView.daily},
                     onSelectionChanged: (_) {},
                   ),
                 ),
@@ -197,13 +193,15 @@ class EntriesScreen extends ConsumerWidget {
   }
 }
 
+/// The Entries tab's views. Only [daily] is built.
+enum _EntriesView { daily, calendar, monthly }
+
 /// One of In, Out or Net: a small caption over a semi-bold amount.
 class _Figure extends StatelessWidget {
-  const _Figure(this.label, this.money, {this.income = false});
+  const _Figure(this.label, this.money);
 
   final String label;
   final Money money;
-  final bool income;
 
   @override
   Widget build(BuildContext context) {
