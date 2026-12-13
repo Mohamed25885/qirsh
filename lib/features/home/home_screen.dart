@@ -130,12 +130,10 @@ class _CashFlowRows extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final label = Theme.of(
-      context,
-    ).textTheme.bodyLarge!.copyWith(fontWeight: FontWeight.w600);
-    final muted = Theme.of(context).textTheme.bodyMedium!.copyWith(
-      color: Theme.of(context).colorScheme.onSurfaceVariant,
-    );
+    final label = Theme.of(context).textTheme.bodyLarge!
+        .copyWith(fontWeight: FontWeight.w600);
+    final muted = Theme.of(context).textTheme.bodyMedium!
+        .copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
     Widget row(String key, Money money, {bool income = false}) {
       // Refunds above spending make a negative total, which is not shown as
       // "below zero": it is money back, in words.

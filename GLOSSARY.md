@@ -127,10 +127,14 @@ One scheduled repayment of an Installment Plan. Each one becomes Pending on its 
 The real annual cost of an Installment Plan, shown alongside a flat-rate quote.
 
 **Category**:
-What an Expense was for. Each Expense has exactly one.
+What an Expense was for. Each Expense has exactly one. The built-in ones are named by the translations; the user can add their own, which have a name of their own (ADR 0018).
 
 **Tag**:
-A free label for context that cuts across Categories, such as `work` or `reimbursable`. An Entry can have any number.
+A free label for context that cuts across Categories, such as `work` or `reimbursable`. An Entry can have any number. The same name is always the same Tag, whichever phone added it (ADR 0018).
+
+**Recently deleted**:
+Where an Entry waits for 30 days after being deleted, and can be restored. After that it is purged and gone for good (ADR 0019).
+_Avoid_: Trash, bin, archive
 
 ## Currency
 

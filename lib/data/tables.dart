@@ -83,6 +83,26 @@ class Categories extends Table with SyncRecord {
   /// The key of a built-in Category, from [builtInCategories]; its name comes
   /// from the translations.
   TextColumn get builtIn => text().nullable()();
+
+  /// The name of a Category the user added (ADR 0018). Null for a built-in
+  /// one.
+  TextColumn get name => text().nullable()();
+}
+
+/// A free label an Entry can carry, such as `work`. Its id comes from its
+/// lower-cased name, so a Tag added on two phones is one Tag (ADR 0018).
+class Tags extends Table with SyncRecord {
+  TextColumn get name => text()();
+}
+
+/// Which Tags an Entry has. Part of the Entry's record, like its Legs: no
+/// stamp or delete marker of its own (ADR 0018).
+class EntryTags extends Table {
+  TextColumn get entryId => text().references(Entries, #id)();
+  TextColumn get tagId => text().references(Tags, #id)();
+
+  @override
+  Set<Column> get primaryKey => {entryId, tagId};
 }
 
 class Entries extends Table with SyncRecord {

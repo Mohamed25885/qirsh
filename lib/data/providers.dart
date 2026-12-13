@@ -9,6 +9,7 @@ import 'entries_repository.dart';
 import 'rate_source.dart';
 import 'rates_repository.dart';
 import 'settings_repository.dart';
+import 'tags_repository.dart';
 
 // The pattern every feature follows (ADR 0006):
 // - Reading: a feature's StreamProvider watches a repository's live query, and
@@ -69,7 +70,15 @@ final settingsRepositoryProvider = Provider(
 );
 
 final categoriesRepositoryProvider = Provider(
-  (ref) => CategoriesRepository(ref.watch(databaseProvider)),
+  (ref) => CategoriesRepository(
+    ref.watch(databaseProvider),
+    ref.watch(hlcClockProvider),
+  ),
+);
+
+final tagsRepositoryProvider = Provider(
+  (ref) =>
+      TagsRepository(ref.watch(databaseProvider), ref.watch(hlcClockProvider)),
 );
 
 final entriesRepositoryProvider = Provider(

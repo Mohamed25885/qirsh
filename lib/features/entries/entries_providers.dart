@@ -13,6 +13,11 @@ final categoriesProvider = StreamProvider<List<Category>>(
   (ref) => ref.watch(categoriesRepositoryProvider).watchAll(),
 );
 
+/// Every Tag, live, for the Entry forms and the Entries filters.
+final tagsProvider = StreamProvider<List<Tag>>(
+  (ref) => ref.watch(tagsRepositoryProvider).watchAll(),
+);
+
 /// Home's money in, money out and External inflows for the current calendar
 /// month, in the Default Currency. Empty until onboarding is done.
 // shortcut: this calendar month only; Home's Today / Week / Month chips and

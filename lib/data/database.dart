@@ -18,6 +18,8 @@ part 'database.g.dart';
     Accounts,
     DebitCards,
     Categories,
+    Tags,
+    EntryTags,
     Entries,
     Legs,
     CachedRates,
@@ -52,7 +54,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -76,6 +78,12 @@ class AppDatabase extends _$AppDatabase {
         await m.addColumn(entries, entries.dayRateKind);
         await m.addColumn(appSettings, appSettings.displayCurrency);
         await m.createTable(cachedRates);
+      }
+      // v5 (ADR 0018): user Categories have a name; Tags and their links.
+      if (from < 5) {
+        await m.addColumn(categories, categories.name);
+        await m.createTable(tags);
+        await m.createTable(entryTags);
       }
     },
     onCreate: (m) async {

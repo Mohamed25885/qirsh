@@ -32,6 +32,11 @@ void main() {
             'hlc TEXT NOT NULL, deleted INTEGER NOT NULL DEFAULT 0 '
             'CHECK ("deleted" IN (0, 1)), default_currency TEXT NOT NULL)',
           );
+          raw.execute(
+            'CREATE TABLE categories (id TEXT NOT NULL PRIMARY KEY, '
+            'hlc TEXT NOT NULL, deleted INTEGER NOT NULL DEFAULT 0 '
+            'CHECK ("deleted" IN (0, 1)), built_in TEXT NULL)',
+          );
           raw.execute('PRAGMA user_version = 1');
         },
       ),
@@ -65,6 +70,11 @@ void main() {
             'CREATE TABLE app_settings (id TEXT NOT NULL PRIMARY KEY, '
             'hlc TEXT NOT NULL, deleted INTEGER NOT NULL DEFAULT 0 '
             'CHECK ("deleted" IN (0, 1)), default_currency TEXT NOT NULL)',
+          );
+          raw.execute(
+            'CREATE TABLE categories (id TEXT NOT NULL PRIMARY KEY, '
+            'hlc TEXT NOT NULL, deleted INTEGER NOT NULL DEFAULT 0 '
+            'CHECK ("deleted" IN (0, 1)), built_in TEXT NULL)',
           );
           raw.execute('PRAGMA user_version = 2');
         },
@@ -100,6 +110,11 @@ void main() {
             "INSERT INTO app_settings (id, hlc, default_currency) "
             "VALUES ('s', 'h', 'EGP')",
           );
+          raw.execute(
+            'CREATE TABLE categories (id TEXT NOT NULL PRIMARY KEY, '
+            'hlc TEXT NOT NULL, deleted INTEGER NOT NULL DEFAULT 0 '
+            'CHECK ("deleted" IN (0, 1)), built_in TEXT NULL)',
+          );
           raw.execute('PRAGMA user_version = 3');
         },
       ),
@@ -115,5 +130,31 @@ void main() {
     expect(settings.displayCurrency, isNull);
     // The rate cache exists and can be used.
     expect(await db.select(db.cachedRates).get(), isEmpty);
+  });
+
+  test('a version 4 database upgrades to 5 and keeps its Categories', () async {
+    final db = AppDatabase(
+      NativeDatabase.memory(
+        setup: (raw) {
+          raw.execute(
+            'CREATE TABLE categories (id TEXT NOT NULL PRIMARY KEY, '
+            'hlc TEXT NOT NULL, deleted INTEGER NOT NULL DEFAULT 0 '
+            'CHECK ("deleted" IN (0, 1)), built_in TEXT NULL)',
+          );
+          raw.execute(
+            "INSERT INTO categories (id, hlc, built_in) "
+            "VALUES ('c', 'h', 'food')",
+          );
+          raw.execute('PRAGMA user_version = 4');
+        },
+      ),
+    );
+    addTearDown(db.close);
+    final food = await db.select(db.categories).getSingle();
+    expect(food.builtIn, 'food');
+    expect(food.name, isNull);
+    // The new tables exist and can be used.
+    expect(await db.select(db.tags).get(), isEmpty);
+    expect(await db.select(db.entryTags).get(), isEmpty);
   });
 }
