@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/format_money.dart';
 import '../../data/providers.dart';
 import '../../domain/account.dart';
 import '../../domain/calendar_day.dart';
@@ -76,10 +77,36 @@ Future<bool> runQuickEntry(
 ) async {
   if (text.trim().isEmpty) return false;
   final known = await ref.read(quickEntryContextProvider.future);
-  final parsed = ref
-      .read(quickEntryParserProvider)
-      .parse(text, known.copyWith(today: CalendarDay.of(ref.read(clockProvider)())));
+  final ParsedExpense? read;
+  try {
+    read = ref
+        .read(quickEntryParserProvider)
+        .parse(
+          text,
+          known.copyWith(today: CalendarDay.of(ref.read(clockProvider)())),
+        );
+  } on AccountCurrencyMismatch catch (e) {
+    // The line is clear, so say what is wrong with it.
+    if (!context.mounted) return false;
+    final name = e.account.names.firstOrNull ?? e.account.last4s.firstOrNull;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          context.tr(
+            'quickEntryAccountCurrency',
+            namedArgs: {
+              'account': isolate(name ?? ''),
+              'accountCurrency': e.account.currency,
+              'amountCurrency': e.amountCurrency,
+            },
+          ),
+        ),
+      ),
+    );
+    return false;
+  }
   if (!context.mounted) return false;
+  final parsed = read;
   if (parsed == null) {
     ScaffoldMessenger.of(
       context,

@@ -18,13 +18,15 @@ Future<ProviderContainer> start(
   String currency, {
   bool arabic = false,
   double textScale = 1,
+  Future<void> Function(ProviderContainer c)? seed,
 }) async {
   final c = makeContainer();
-  await tester.runAsync(
-    () => c
+  await tester.runAsync(() async {
+    await c
         .read(settingsRepositoryProvider)
-        .completeOnboarding(defaultCurrency: currency),
-  );
+        .completeOnboarding(defaultCurrency: currency);
+    await seed?.call(c);
+  });
   await pumpQirsh(
     tester,
     c,
@@ -106,6 +108,28 @@ void main() {
     expect(find.textContaining("Couldn't read that"), findsOneWidget);
     expect(await expenses(tester, c), isEmpty);
     expect(find.text('coffee'), findsOneWidget);
+  });
+
+  testWidgets('an amount in another currency than its card says why', (
+    tester,
+  ) async {
+    final c = await start(
+      tester,
+      'EGP',
+      seed: (c) async {
+        final repo = c.read(accountsRepositoryProvider);
+        final id = await repo.createBankAccount(name: 'NBE', currency: 'EGP');
+        await repo.addDebitCard(id, name: 'Platinum', last4: '4521');
+      },
+    );
+    await type(tester, '20 usd taxi 4521');
+    expect(find.byType(QuickEntryConfirmScreen), findsNothing);
+    expect(
+      find.textContaining('is in EGP; the amount is in USD'),
+      findsOneWidget,
+    );
+    expect(find.textContaining("Couldn't read that"), findsNothing);
+    expect(await expenses(tester, c), isEmpty);
   });
 
   testWidgets('with Thousands Shorthand on, 150 pho in VND is 150,000', (

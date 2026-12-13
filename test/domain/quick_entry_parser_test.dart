@@ -528,11 +528,9 @@ void main() {
     ('\$20 eur coffee', context(), null),
     ('20 coffee yesterday today', context(), null),
     ('20 coffee 4521 9999', context(), null),
-    ('20 usd taxi 4521', context(), null),
     ('20 taxi 1234', context(), null),
     ('20 coffee visa wise', context(), null),
     ('20 coffee visa cash', context(), null),
-    ('20 eur coffee visa', context(), null),
     (
       '20 coffee',
       context(
@@ -573,6 +571,22 @@ void main() {
       },
     );
   }
+
+  test('an amount in another currency than its Account says which', () {
+    for (final line in ['20 usd taxi 4521', '20 usd taxi visa', 'usd 20 visa']) {
+      expect(
+        () => parser.parse(line, context()),
+        throwsA(
+          isA<AccountCurrencyMismatch>()
+              .having((e) => e.account, 'account', visa)
+              .having((e) => e.amountCurrency, 'amountCurrency', 'USD'),
+        ),
+        reason: line,
+      );
+    }
+    // The same currency as the Account is fine.
+    expect(parser.parse('20 egp taxi 4521', context())!.accountId, 'visa');
+  });
 
   test('copyWith changes only the fields it is given', () {
     final base = context(learned: const {'pho': 'groceries'});

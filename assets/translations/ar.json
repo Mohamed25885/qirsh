@@ -32,6 +32,7 @@
   "belowZero": "تحت الصفر",
   "quickEntryHint": "85 قهوة كاش",
   "quickEntryUnreadable": "ما فهمت السطر. جرّب مثل 85 قهوة كاش.",
+  "quickEntryAccountCurrency": "{account} بعملة {accountCurrency}، لكن المبلغ بعملة {amountCurrency}.",
   "dictate": "إملاء",
   "confirmExpense": "تأكيد المصروف",
   "pendingCount": "{} معلّقة",

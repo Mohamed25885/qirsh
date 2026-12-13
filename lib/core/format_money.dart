@@ -33,6 +33,11 @@ import '../domain/rate.dart';
 /// Starts and ends a left-to-right isolate inside text of either direction.
 const ltrIsolateStart = '\u2066', ltrIsolateEnd = '\u2069';
 
+/// [text] in a first-strong isolate, so a name the user typed (in either
+/// script, or both) keeps its own direction and can't reorder the words
+/// around it.
+String isolate(String text) => '\u2068$text\u2069';
+
 /// `1 USD = 54.2 EGP`, left to right in every language. [digits] turns the
 /// numbers into the phone's digits (`ref.digits`).
 String rateLine(
