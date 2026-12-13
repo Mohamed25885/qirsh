@@ -26,10 +26,10 @@ How a Credit Card's balance is shown when it is below zero: the amount, then "ow
 _Avoid_: Debt, outstanding
 
 **Statement Day**:
-The day of the month a Credit Card's billing cycle closes.
+The day of the month a Credit Card's billing cycle closes. Day 29 to 31 means the last day of a shorter month (ADR 0023).
 
 **Due Day**:
-The day of the month by which a Credit Card's owed amount should be paid.
+The day of the month by which a Credit Card's owed amount should be paid. Day 29 to 31 means the last day of a shorter month (ADR 0023).
 
 **Cash Wallet**:
 An Account holding physical cash in exactly one currency. One is created automatically the first time a currency is used.
@@ -131,8 +131,25 @@ Turning text from outside Qirsh into a Pending Expense with the parser. There ar
 _Avoid_: Share import (that is one way in), sync
 
 **Recurring Rule**:
-A schedule that creates a Pending Expense or Income on each occurrence, with a reminder before it. Its amount is either fixed or estimated.
+A schedule that creates a Pending Expense or Income on each occurrence, with a reminder before it. It repeats every N days, weeks, months or years, counted from its start day, and clamps to a short month's last day. Its amount is either fixed or estimated. Salary is a Recurring Rule for Income. It is never tagged to a Trip (ADR 0023).
 _Avoid_: Subscription (that is one use of a Recurring Rule), repeating transaction
+
+**Occurrence**:
+One date on which a Recurring Rule is due. Each one that has come round becomes one Pending Entry, with an id fixed by the rule and the date, so it is made once (ADR 0023).
+
+**Estimated amount**:
+An amount that is a guess, such as an electricity bill. A Pending Entry made from it can't be confirmed until the user enters the real amount (ADR 0023).
+_Avoid_: Variable amount
+
+**Upcoming**:
+The section of Home listing the next Occurrences and the next Due Day of a Credit Card that still owes something.
+
+**Reminder**:
+A local notification scheduled on the phone, never sent from a server. There are three kinds: before a Recurring Rule's Occurrence, before a Credit Card's Due Day while it owes anything, and about Pending Entries waiting in the Inbox (ADR 0024).
+_Avoid_: Alert, push notification
+
+**Reminder scheduler**:
+The one interface through which Qirsh asks the phone to show Reminders. Tests use a fake one (ADR 0024).
 
 **Installment Plan**:
 A purchase repaid in scheduled Installments. It has a principal, a rate, a rate type (flat or reducing balance) and a period.
@@ -279,7 +296,8 @@ _Avoid_: Local settings
 - A **Debit Card** belongs to exactly one **Bank Account**.
 - A **Card Payment** moves money from an **Account** or **External** to a **Credit Card**.
 - An **Installment Plan** produces one or more **Installments**.
-- A **Recurring Rule** produces **Pending** **Entries**.
+- A **Recurring Rule** produces one **Pending** **Entry** per **Occurrence**.
+- A **Card Payment** that clears what a **Credit Card** owes ends its Due Day **Reminder**.
 - A **Trip** contains **Expenses**, of which some are **Pre-trip Expenses** or **One-offs**. Its **Daily Pool** excludes both.
 - Every **Entry** has a **Day's Rate** for converting to the **Default Currency** and to the **Trip Budget** currency.
 

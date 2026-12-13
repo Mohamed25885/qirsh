@@ -42,6 +42,14 @@ class ConfirmBlockedException implements Exception {
   String toString() => 'ConfirmBlockedException';
 }
 
+/// An estimated Pending Entry can't be confirmed without the real amount.
+class AmountRequiredException implements Exception {
+  const AmountRequiredException();
+
+  @override
+  String toString() => 'AmountRequiredException';
+}
+
 class EntriesRepository {
   EntriesRepository(this._db, this._hlc, this._rates);
 
@@ -88,16 +96,71 @@ class EntriesRepository {
     status: EntryStatus.pending,
   );
 
+  /// Records the Pending Expense or Income a Recurring Rule makes for [paidDate]
+  /// under the fixed [id] (ADR 0023). False, and nothing written, when that Entry
+  /// already exists or ever did: confirmed, discarded or purged. This is what
+  /// makes a rule safe to run twice.
+  Future<bool> logPendingOccurrence({
+    required String id,
+    required String ruleId,
+    required EntryType type,
+    required String accountId,
+    required Money amount,
+    required CalendarDay paidDate,
+    String? categoryId,
+    bool estimated = false,
+  }) async {
+    if (await _occurrenceExists(id)) return false;
+    final draft = await _draft(
+      type,
+      type == EntryType.income
+          ? incomeLegs(into: accountId, amount: amount)
+          : expenseLegs(from: accountId, amount: amount),
+      paidDate,
+      categoryId: categoryId,
+      status: EntryStatus.pending,
+      id: id,
+      recurringRuleId: ruleId,
+      estimated: estimated,
+    );
+    return _db.transaction(() async {
+      // Checked again inside the transaction, so two runs can't both insert.
+      if (await _occurrenceExists(id)) return false;
+      await _insert(draft);
+      return true;
+    });
+  }
+
+  Future<bool> _occurrenceExists(String id) async =>
+      (await _db
+              .customSelect(
+                'SELECT 1 FROM entries WHERE id = ?1 '
+                'UNION ALL SELECT 1 FROM delete_markers WHERE id = ?1',
+                variables: [Variable.withString(id)],
+                readsFrom: {_db.entries, _db.deleteMarkers},
+              )
+              .get())
+          .isNotEmpty;
+
   /// Makes a Pending Entry count. A foreign one that has no Day's Rate takes
   /// [dayRate], else the fetched or cached one, else this throws
-  /// [RateUnavailableException] and it stays Pending. Throws
+  /// [RateUnavailableException] and it stays Pending. An estimated one needs
+  /// the real [amount], else this throws [AmountRequiredException]. Throws
   /// [ConfirmBlockedException] when one of its Accounts has been deleted.
-  Future<void> confirm(String id, {DayRate? dayRate}) async {
+  Future<void> confirm(String id, {DayRate? dayRate, Money? amount}) async {
     final entry = await requirePending(id);
     final legs = await (_db.select(
       _db.legs,
     )..where((l) => l.entryId.equals(id))).get();
     if (await _usesDeletedAccount(id)) throw const ConfirmBlockedException();
+    if (entry.estimated && amount == null)
+      throw const AmountRequiredException();
+    if (amount != null &&
+        (amount.minorUnits <= 0 ||
+            legs.length != 1 ||
+            amount.currency != legs.first.currency)) {
+      throw ArgumentError.value(amount, 'amount');
+    }
     // The same rate rules as saving a Confirmed Entry.
     final rate = entry.dayRate != null || legs.isEmpty
         ? null
@@ -109,17 +172,30 @@ class EntriesRepository {
             dayRate,
             EntryStatus.confirmed,
           );
-    await (_db.update(_db.entries)..where((e) => e.id.equals(id))).write(
-      EntriesCompanion(
-        status: const Value(EntryStatus.confirmed),
-        hlc: Value(_hlc.stamp()),
-        dayRate: rate == null
-            ? const Value.absent()
-            : Value(rate.rate.toString()),
-        dayRateTo: rate == null ? const Value.absent() : Value(rate.to),
-        dayRateKind: rate == null ? const Value.absent() : Value(rate.kind),
-      ),
-    );
+    await _db.transaction(() async {
+      await (_db.update(_db.entries)..where((e) => e.id.equals(id))).write(
+        EntriesCompanion(
+          status: const Value(EntryStatus.confirmed),
+          estimated: const Value(false),
+          hlc: Value(_hlc.stamp()),
+          dayRate: rate == null
+              ? const Value.absent()
+              : Value(rate.rate.toString()),
+          dayRateTo: rate == null ? const Value.absent() : Value(rate.to),
+          dayRateKind: rate == null ? const Value.absent() : Value(rate.kind),
+        ),
+      );
+      if (amount != null) {
+        final leg = legs.single;
+        await (_db.update(_db.legs)..where((l) => l.id.equals(leg.id))).write(
+          LegsCompanion(
+            amount: Value(
+              leg.amount < 0 ? -amount.minorUnits : amount.minorUnits,
+            ),
+          ),
+        );
+      }
+    });
   }
 
   /// Removes a Pending Entry. It never counted, and like any delete it can
@@ -387,6 +463,9 @@ class EntriesRepository {
     Set<String> tagIds = const {},
     Coverage? coverage,
     EntryStatus status = EntryStatus.confirmed,
+    String? id,
+    String? recurringRuleId,
+    bool estimated = false,
   }) async {
     for (final leg in legs) {
       final account = await _liveOrNewWallet(leg);
@@ -407,7 +486,7 @@ class EntriesRepository {
       status,
     );
     return _Draft(
-      _uuid.v4(),
+      id ?? _uuid.v4(),
       type,
       legs,
       paidDate,
@@ -417,6 +496,8 @@ class EntriesRepository {
       tagIds,
       coverage,
       status,
+      recurringRuleId,
+      estimated,
     );
   }
 
@@ -430,6 +511,8 @@ class EntriesRepository {
             hlc: _hlc.stamp(),
             type: d.type,
             status: Value(d.status),
+            recurringRuleId: Value(d.recurringRuleId),
+            estimated: Value(d.estimated),
             categoryId: Value(d.categoryId),
             refundOfEntryId: Value(d.refundOfEntryId),
             paidDate: d.paidDate.toString(),
@@ -774,6 +857,7 @@ class EntriesRepository {
               tagIds: tags[e.id] ?? const {},
               dayRate: _storedRate(e),
               coverage: _storedCoverage(e),
+              estimated: e.estimated,
             ),
         ];
       });
@@ -889,6 +973,8 @@ class _Draft {
     this.tagIds,
     this.coverage,
     this.status,
+    this.recurringRuleId,
+    this.estimated,
   );
 
   final String id;
@@ -901,4 +987,6 @@ class _Draft {
   final Set<String> tagIds;
   final Coverage? coverage;
   final EntryStatus status;
+  final String? recurringRuleId;
+  final bool estimated;
 }

@@ -296,4 +296,30 @@ void main() {
       expect(entry.status, EntryStatus.confirmed);
     },
   );
+
+  test('a version 9 database upgrades to 10; its Entries are not estimated and '
+      'Recurring Rules can be stored', () async {
+    final db = AppDatabase(
+      NativeDatabase.memory(
+        setup: (raw) {
+          raw.execute(
+            entriesTable(
+              "category_id TEXT NULL, refund_of_entry_id TEXT NULL, paid_date TEXT NOT NULL, day_rate TEXT NULL, day_rate_to TEXT NULL, day_rate_kind TEXT NULL, coverage_start TEXT NULL, coverage_end TEXT NULL, coverage_unit TEXT NULL, status TEXT NOT NULL DEFAULT 'confirmed'",
+            ),
+          );
+          raw.execute(
+            "INSERT INTO entries (id, hlc, type, paid_date) "
+            "VALUES ('e', 'h', 'expense', '2026-12-12')",
+          );
+          raw.execute('PRAGMA user_version = 9');
+        },
+      ),
+    );
+    addTearDown(db.close);
+    final entry = await db.select(db.entries).getSingle();
+    expect(entry.id, 'e');
+    expect(entry.estimated, isFalse);
+    expect(entry.recurringRuleId, isNull);
+    expect(await db.select(db.recurringRules).get(), isEmpty);
+  });
 }

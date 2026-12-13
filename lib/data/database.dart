@@ -9,6 +9,7 @@ import '../domain/coverage.dart';
 import '../domain/entry.dart';
 import '../domain/hlc.dart';
 import '../domain/rate.dart';
+import '../domain/recurrence.dart';
 import 'tables.dart';
 
 part 'database.g.dart';
@@ -23,6 +24,7 @@ part 'database.g.dart';
     Tags,
     EntryTags,
     Entries,
+    RecurringRules,
     Legs,
     DeleteMarkers,
     CachedRates,
@@ -57,7 +59,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 9;
+  int get schemaVersion => 10;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -101,6 +103,13 @@ class AppDatabase extends _$AppDatabase {
       // v9 (ADR 0022): Entries are Confirmed or Pending; every old one is
       // Confirmed.
       if (from < 9) await m.addColumn(entries, entries.status);
+      // v10 (ADR 0023): Recurring Rules, and which rule made an Entry and
+      // whether its amount is an estimate.
+      if (from < 10) {
+        await m.addColumn(entries, entries.recurringRuleId);
+        await m.addColumn(entries, entries.estimated);
+        await m.createTable(recurringRules);
+      }
     },
     onCreate: (m) async {
       await m.createAll();

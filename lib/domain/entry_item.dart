@@ -18,6 +18,7 @@ final class EntryItem {
     this.tagIds = const {},
     this.dayRate,
     this.coverage,
+    this.estimated = false,
   });
 
   final String id;
@@ -33,6 +34,10 @@ final class EntryItem {
 
   /// The days an Expense is for, if more than its Paid Date.
   final Coverage? coverage;
+
+  /// A Pending Entry whose amount is a guess: Confirm asks for the real one
+  /// (ADR 0023).
+  final bool estimated;
 
   /// [amount] spread over the Coverage, or null with none (ADR 0020).
   List<DaySpread>? get spread => coverage?.spread(amount);

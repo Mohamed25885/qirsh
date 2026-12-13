@@ -2603,6 +2603,32 @@ class $EntriesTable extends Entries with TableInfo<$EntriesTable, Entry> {
         type: DriftSqlType.string,
         requiredDuringInsert: false,
       ).withConverter<RateKind?>($EntriesTable.$converterdayRateKindn);
+  static const VerificationMeta _recurringRuleIdMeta = const VerificationMeta(
+    'recurringRuleId',
+  );
+  @override
+  late final GeneratedColumn<String> recurringRuleId = GeneratedColumn<String>(
+    'recurring_rule_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _estimatedMeta = const VerificationMeta(
+    'estimated',
+  );
+  @override
+  late final GeneratedColumn<bool> estimated = GeneratedColumn<bool>(
+    'estimated',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("estimated" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -2619,6 +2645,8 @@ class $EntriesTable extends Entries with TableInfo<$EntriesTable, Entry> {
     dayRate,
     dayRateTo,
     dayRateKind,
+    recurringRuleId,
+    estimated,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -2704,6 +2732,21 @@ class $EntriesTable extends Entries with TableInfo<$EntriesTable, Entry> {
         dayRateTo.isAcceptableOrUnknown(data['day_rate_to']!, _dayRateToMeta),
       );
     }
+    if (data.containsKey('recurring_rule_id')) {
+      context.handle(
+        _recurringRuleIdMeta,
+        recurringRuleId.isAcceptableOrUnknown(
+          data['recurring_rule_id']!,
+          _recurringRuleIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('estimated')) {
+      context.handle(
+        _estimatedMeta,
+        estimated.isAcceptableOrUnknown(data['estimated']!, _estimatedMeta),
+      );
+    }
     return context;
   }
 
@@ -2777,6 +2820,14 @@ class $EntriesTable extends Entries with TableInfo<$EntriesTable, Entry> {
           data['${effectivePrefix}day_rate_kind'],
         ),
       ),
+      recurringRuleId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}recurring_rule_id'],
+      ),
+      estimated: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}estimated'],
+      )!,
     );
   }
 
@@ -2833,6 +2884,14 @@ class Entry extends DataClass implements Insertable<Entry> {
   final String? dayRate;
   final String? dayRateTo;
   final RateKind? dayRateKind;
+
+  /// The Recurring Rule that made this Entry, if one did (ADR 0023). Never a
+  /// foreign key: the Entry outlives its rule.
+  final String? recurringRuleId;
+
+  /// A Pending Entry whose amount is a guess: Confirm asks for the real one
+  /// (ADR 0023).
+  final bool estimated;
   const Entry({
     required this.id,
     required this.hlc,
@@ -2848,6 +2907,8 @@ class Entry extends DataClass implements Insertable<Entry> {
     this.dayRate,
     this.dayRateTo,
     this.dayRateKind,
+    this.recurringRuleId,
+    required this.estimated,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -2892,6 +2953,10 @@ class Entry extends DataClass implements Insertable<Entry> {
         $EntriesTable.$converterdayRateKindn.toSql(dayRateKind),
       );
     }
+    if (!nullToAbsent || recurringRuleId != null) {
+      map['recurring_rule_id'] = Variable<String>(recurringRuleId);
+    }
+    map['estimated'] = Variable<bool>(estimated);
     return map;
   }
 
@@ -2927,6 +2992,10 @@ class Entry extends DataClass implements Insertable<Entry> {
       dayRateKind: dayRateKind == null && nullToAbsent
           ? const Value.absent()
           : Value(dayRateKind),
+      recurringRuleId: recurringRuleId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(recurringRuleId),
+      estimated: Value(estimated),
     );
   }
 
@@ -2958,6 +3027,8 @@ class Entry extends DataClass implements Insertable<Entry> {
       dayRateKind: $EntriesTable.$converterdayRateKindn.fromJson(
         serializer.fromJson<String?>(json['dayRateKind']),
       ),
+      recurringRuleId: serializer.fromJson<String?>(json['recurringRuleId']),
+      estimated: serializer.fromJson<bool>(json['estimated']),
     );
   }
   @override
@@ -2986,6 +3057,8 @@ class Entry extends DataClass implements Insertable<Entry> {
       'dayRateKind': serializer.toJson<String?>(
         $EntriesTable.$converterdayRateKindn.toJson(dayRateKind),
       ),
+      'recurringRuleId': serializer.toJson<String?>(recurringRuleId),
+      'estimated': serializer.toJson<bool>(estimated),
     };
   }
 
@@ -3004,6 +3077,8 @@ class Entry extends DataClass implements Insertable<Entry> {
     Value<String?> dayRate = const Value.absent(),
     Value<String?> dayRateTo = const Value.absent(),
     Value<RateKind?> dayRateKind = const Value.absent(),
+    Value<String?> recurringRuleId = const Value.absent(),
+    bool? estimated,
   }) => Entry(
     id: id ?? this.id,
     hlc: hlc ?? this.hlc,
@@ -3023,6 +3098,10 @@ class Entry extends DataClass implements Insertable<Entry> {
     dayRate: dayRate.present ? dayRate.value : this.dayRate,
     dayRateTo: dayRateTo.present ? dayRateTo.value : this.dayRateTo,
     dayRateKind: dayRateKind.present ? dayRateKind.value : this.dayRateKind,
+    recurringRuleId: recurringRuleId.present
+        ? recurringRuleId.value
+        : this.recurringRuleId,
+    estimated: estimated ?? this.estimated,
   );
   Entry copyWithCompanion(EntriesCompanion data) {
     return Entry(
@@ -3052,6 +3131,10 @@ class Entry extends DataClass implements Insertable<Entry> {
       dayRateKind: data.dayRateKind.present
           ? data.dayRateKind.value
           : this.dayRateKind,
+      recurringRuleId: data.recurringRuleId.present
+          ? data.recurringRuleId.value
+          : this.recurringRuleId,
+      estimated: data.estimated.present ? data.estimated.value : this.estimated,
     );
   }
 
@@ -3071,7 +3154,9 @@ class Entry extends DataClass implements Insertable<Entry> {
           ..write('coverageUnit: $coverageUnit, ')
           ..write('dayRate: $dayRate, ')
           ..write('dayRateTo: $dayRateTo, ')
-          ..write('dayRateKind: $dayRateKind')
+          ..write('dayRateKind: $dayRateKind, ')
+          ..write('recurringRuleId: $recurringRuleId, ')
+          ..write('estimated: $estimated')
           ..write(')'))
         .toString();
   }
@@ -3092,6 +3177,8 @@ class Entry extends DataClass implements Insertable<Entry> {
     dayRate,
     dayRateTo,
     dayRateKind,
+    recurringRuleId,
+    estimated,
   );
   @override
   bool operator ==(Object other) =>
@@ -3110,7 +3197,9 @@ class Entry extends DataClass implements Insertable<Entry> {
           other.coverageUnit == this.coverageUnit &&
           other.dayRate == this.dayRate &&
           other.dayRateTo == this.dayRateTo &&
-          other.dayRateKind == this.dayRateKind);
+          other.dayRateKind == this.dayRateKind &&
+          other.recurringRuleId == this.recurringRuleId &&
+          other.estimated == this.estimated);
 }
 
 class EntriesCompanion extends UpdateCompanion<Entry> {
@@ -3128,6 +3217,8 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
   final Value<String?> dayRate;
   final Value<String?> dayRateTo;
   final Value<RateKind?> dayRateKind;
+  final Value<String?> recurringRuleId;
+  final Value<bool> estimated;
   final Value<int> rowid;
   const EntriesCompanion({
     this.id = const Value.absent(),
@@ -3144,6 +3235,8 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
     this.dayRate = const Value.absent(),
     this.dayRateTo = const Value.absent(),
     this.dayRateKind = const Value.absent(),
+    this.recurringRuleId = const Value.absent(),
+    this.estimated = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   EntriesCompanion.insert({
@@ -3161,6 +3254,8 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
     this.dayRate = const Value.absent(),
     this.dayRateTo = const Value.absent(),
     this.dayRateKind = const Value.absent(),
+    this.recurringRuleId = const Value.absent(),
+    this.estimated = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        hlc = Value(hlc),
@@ -3181,6 +3276,8 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
     Expression<String>? dayRate,
     Expression<String>? dayRateTo,
     Expression<String>? dayRateKind,
+    Expression<String>? recurringRuleId,
+    Expression<bool>? estimated,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -3198,6 +3295,8 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
       if (dayRate != null) 'day_rate': dayRate,
       if (dayRateTo != null) 'day_rate_to': dayRateTo,
       if (dayRateKind != null) 'day_rate_kind': dayRateKind,
+      if (recurringRuleId != null) 'recurring_rule_id': recurringRuleId,
+      if (estimated != null) 'estimated': estimated,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -3217,6 +3316,8 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
     Value<String?>? dayRate,
     Value<String?>? dayRateTo,
     Value<RateKind?>? dayRateKind,
+    Value<String?>? recurringRuleId,
+    Value<bool>? estimated,
     Value<int>? rowid,
   }) {
     return EntriesCompanion(
@@ -3234,6 +3335,8 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
       dayRate: dayRate ?? this.dayRate,
       dayRateTo: dayRateTo ?? this.dayRateTo,
       dayRateKind: dayRateKind ?? this.dayRateKind,
+      recurringRuleId: recurringRuleId ?? this.recurringRuleId,
+      estimated: estimated ?? this.estimated,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -3291,6 +3394,12 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
         $EntriesTable.$converterdayRateKindn.toSql(dayRateKind.value),
       );
     }
+    if (recurringRuleId.present) {
+      map['recurring_rule_id'] = Variable<String>(recurringRuleId.value);
+    }
+    if (estimated.present) {
+      map['estimated'] = Variable<bool>(estimated.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -3314,6 +3423,8 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
           ..write('dayRate: $dayRate, ')
           ..write('dayRateTo: $dayRateTo, ')
           ..write('dayRateKind: $dayRateKind, ')
+          ..write('recurringRuleId: $recurringRuleId, ')
+          ..write('estimated: $estimated, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -3530,6 +3641,835 @@ class EntryTagsCompanion extends UpdateCompanion<EntryTag> {
     return (StringBuffer('EntryTagsCompanion(')
           ..write('entryId: $entryId, ')
           ..write('tagId: $tagId, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $RecurringRulesTable extends RecurringRules
+    with TableInfo<$RecurringRulesTable, RuleRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $RecurringRulesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _hlcMeta = const VerificationMeta('hlc');
+  @override
+  late final GeneratedColumn<String> hlc = GeneratedColumn<String>(
+    'hlc',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedMeta = const VerificationMeta(
+    'deleted',
+  );
+  @override
+  late final GeneratedColumn<bool> deleted = GeneratedColumn<bool>(
+    'deleted',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("deleted" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<EntryType, String> kind =
+      GeneratedColumn<String>(
+        'kind',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<EntryType>($RecurringRulesTable.$converterkind);
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _accountIdMeta = const VerificationMeta(
+    'accountId',
+  );
+  @override
+  late final GeneratedColumn<String> accountId = GeneratedColumn<String>(
+    'account_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES accounts (id)',
+    ),
+  );
+  static const VerificationMeta _amountMeta = const VerificationMeta('amount');
+  @override
+  late final GeneratedColumn<int> amount = GeneratedColumn<int>(
+    'amount',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _currencyMeta = const VerificationMeta(
+    'currency',
+  );
+  @override
+  late final GeneratedColumn<String> currency = GeneratedColumn<String>(
+    'currency',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _categoryIdMeta = const VerificationMeta(
+    'categoryId',
+  );
+  @override
+  late final GeneratedColumn<String> categoryId = GeneratedColumn<String>(
+    'category_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES categories (id)',
+    ),
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<RecurrenceUnit, String> unit =
+      GeneratedColumn<String>(
+        'unit',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<RecurrenceUnit>($RecurringRulesTable.$converterunit);
+  static const VerificationMeta _everyMeta = const VerificationMeta('every');
+  @override
+  late final GeneratedColumn<int> every = GeneratedColumn<int>(
+    'every',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
+  static const VerificationMeta _startDateMeta = const VerificationMeta(
+    'startDate',
+  );
+  @override
+  late final GeneratedColumn<String> startDate = GeneratedColumn<String>(
+    'start_date',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _estimatedMeta = const VerificationMeta(
+    'estimated',
+  );
+  @override
+  late final GeneratedColumn<bool> estimated = GeneratedColumn<bool>(
+    'estimated',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("estimated" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _remindDaysBeforeMeta = const VerificationMeta(
+    'remindDaysBefore',
+  );
+  @override
+  late final GeneratedColumn<int> remindDaysBefore = GeneratedColumn<int>(
+    'remind_days_before',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    hlc,
+    deleted,
+    kind,
+    name,
+    accountId,
+    amount,
+    currency,
+    categoryId,
+    unit,
+    every,
+    startDate,
+    estimated,
+    remindDaysBefore,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'recurring_rules';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<RuleRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('hlc')) {
+      context.handle(
+        _hlcMeta,
+        hlc.isAcceptableOrUnknown(data['hlc']!, _hlcMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_hlcMeta);
+    }
+    if (data.containsKey('deleted')) {
+      context.handle(
+        _deletedMeta,
+        deleted.isAcceptableOrUnknown(data['deleted']!, _deletedMeta),
+      );
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('account_id')) {
+      context.handle(
+        _accountIdMeta,
+        accountId.isAcceptableOrUnknown(data['account_id']!, _accountIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_accountIdMeta);
+    }
+    if (data.containsKey('amount')) {
+      context.handle(
+        _amountMeta,
+        amount.isAcceptableOrUnknown(data['amount']!, _amountMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_amountMeta);
+    }
+    if (data.containsKey('currency')) {
+      context.handle(
+        _currencyMeta,
+        currency.isAcceptableOrUnknown(data['currency']!, _currencyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_currencyMeta);
+    }
+    if (data.containsKey('category_id')) {
+      context.handle(
+        _categoryIdMeta,
+        categoryId.isAcceptableOrUnknown(data['category_id']!, _categoryIdMeta),
+      );
+    }
+    if (data.containsKey('every')) {
+      context.handle(
+        _everyMeta,
+        every.isAcceptableOrUnknown(data['every']!, _everyMeta),
+      );
+    }
+    if (data.containsKey('start_date')) {
+      context.handle(
+        _startDateMeta,
+        startDate.isAcceptableOrUnknown(data['start_date']!, _startDateMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_startDateMeta);
+    }
+    if (data.containsKey('estimated')) {
+      context.handle(
+        _estimatedMeta,
+        estimated.isAcceptableOrUnknown(data['estimated']!, _estimatedMeta),
+      );
+    }
+    if (data.containsKey('remind_days_before')) {
+      context.handle(
+        _remindDaysBeforeMeta,
+        remindDaysBefore.isAcceptableOrUnknown(
+          data['remind_days_before']!,
+          _remindDaysBeforeMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  RuleRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return RuleRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      hlc: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}hlc'],
+      )!,
+      deleted: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}deleted'],
+      )!,
+      kind: $RecurringRulesTable.$converterkind.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}kind'],
+        )!,
+      ),
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      accountId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}account_id'],
+      )!,
+      amount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}amount'],
+      )!,
+      currency: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}currency'],
+      )!,
+      categoryId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}category_id'],
+      ),
+      unit: $RecurringRulesTable.$converterunit.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}unit'],
+        )!,
+      ),
+      every: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}every'],
+      )!,
+      startDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}start_date'],
+      )!,
+      estimated: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}estimated'],
+      )!,
+      remindDaysBefore: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}remind_days_before'],
+      ),
+    );
+  }
+
+  @override
+  $RecurringRulesTable createAlias(String alias) {
+    return $RecurringRulesTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<EntryType, String, String> $converterkind =
+      const EnumNameConverter<EntryType>(EntryType.values);
+  static JsonTypeConverter2<RecurrenceUnit, String, String> $converterunit =
+      const EnumNameConverter<RecurrenceUnit>(RecurrenceUnit.values);
+}
+
+class RuleRow extends DataClass implements Insertable<RuleRow> {
+  final String id;
+  final String hlc;
+  final bool deleted;
+
+  /// [EntryType.expense] or [EntryType.income].
+  final EntryType kind;
+  final String name;
+  final String accountId;
+
+  /// Always above zero, in the currency's smallest unit; an estimate when
+  /// [estimated].
+  final int amount;
+  final String currency;
+
+  /// An Expense's Category; null for Income.
+  final String? categoryId;
+  final RecurrenceUnit unit;
+  final int every;
+
+  /// The first occurrence, as `yyyy-mm-dd`. Every date is worked out from it.
+  final String startDate;
+  final bool estimated;
+
+  /// How many days before an occurrence the reminder fires; null for none.
+  final int? remindDaysBefore;
+  const RuleRow({
+    required this.id,
+    required this.hlc,
+    required this.deleted,
+    required this.kind,
+    required this.name,
+    required this.accountId,
+    required this.amount,
+    required this.currency,
+    this.categoryId,
+    required this.unit,
+    required this.every,
+    required this.startDate,
+    required this.estimated,
+    this.remindDaysBefore,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['hlc'] = Variable<String>(hlc);
+    map['deleted'] = Variable<bool>(deleted);
+    {
+      map['kind'] = Variable<String>(
+        $RecurringRulesTable.$converterkind.toSql(kind),
+      );
+    }
+    map['name'] = Variable<String>(name);
+    map['account_id'] = Variable<String>(accountId);
+    map['amount'] = Variable<int>(amount);
+    map['currency'] = Variable<String>(currency);
+    if (!nullToAbsent || categoryId != null) {
+      map['category_id'] = Variable<String>(categoryId);
+    }
+    {
+      map['unit'] = Variable<String>(
+        $RecurringRulesTable.$converterunit.toSql(unit),
+      );
+    }
+    map['every'] = Variable<int>(every);
+    map['start_date'] = Variable<String>(startDate);
+    map['estimated'] = Variable<bool>(estimated);
+    if (!nullToAbsent || remindDaysBefore != null) {
+      map['remind_days_before'] = Variable<int>(remindDaysBefore);
+    }
+    return map;
+  }
+
+  RecurringRulesCompanion toCompanion(bool nullToAbsent) {
+    return RecurringRulesCompanion(
+      id: Value(id),
+      hlc: Value(hlc),
+      deleted: Value(deleted),
+      kind: Value(kind),
+      name: Value(name),
+      accountId: Value(accountId),
+      amount: Value(amount),
+      currency: Value(currency),
+      categoryId: categoryId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(categoryId),
+      unit: Value(unit),
+      every: Value(every),
+      startDate: Value(startDate),
+      estimated: Value(estimated),
+      remindDaysBefore: remindDaysBefore == null && nullToAbsent
+          ? const Value.absent()
+          : Value(remindDaysBefore),
+    );
+  }
+
+  factory RuleRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return RuleRow(
+      id: serializer.fromJson<String>(json['id']),
+      hlc: serializer.fromJson<String>(json['hlc']),
+      deleted: serializer.fromJson<bool>(json['deleted']),
+      kind: $RecurringRulesTable.$converterkind.fromJson(
+        serializer.fromJson<String>(json['kind']),
+      ),
+      name: serializer.fromJson<String>(json['name']),
+      accountId: serializer.fromJson<String>(json['accountId']),
+      amount: serializer.fromJson<int>(json['amount']),
+      currency: serializer.fromJson<String>(json['currency']),
+      categoryId: serializer.fromJson<String?>(json['categoryId']),
+      unit: $RecurringRulesTable.$converterunit.fromJson(
+        serializer.fromJson<String>(json['unit']),
+      ),
+      every: serializer.fromJson<int>(json['every']),
+      startDate: serializer.fromJson<String>(json['startDate']),
+      estimated: serializer.fromJson<bool>(json['estimated']),
+      remindDaysBefore: serializer.fromJson<int?>(json['remindDaysBefore']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'hlc': serializer.toJson<String>(hlc),
+      'deleted': serializer.toJson<bool>(deleted),
+      'kind': serializer.toJson<String>(
+        $RecurringRulesTable.$converterkind.toJson(kind),
+      ),
+      'name': serializer.toJson<String>(name),
+      'accountId': serializer.toJson<String>(accountId),
+      'amount': serializer.toJson<int>(amount),
+      'currency': serializer.toJson<String>(currency),
+      'categoryId': serializer.toJson<String?>(categoryId),
+      'unit': serializer.toJson<String>(
+        $RecurringRulesTable.$converterunit.toJson(unit),
+      ),
+      'every': serializer.toJson<int>(every),
+      'startDate': serializer.toJson<String>(startDate),
+      'estimated': serializer.toJson<bool>(estimated),
+      'remindDaysBefore': serializer.toJson<int?>(remindDaysBefore),
+    };
+  }
+
+  RuleRow copyWith({
+    String? id,
+    String? hlc,
+    bool? deleted,
+    EntryType? kind,
+    String? name,
+    String? accountId,
+    int? amount,
+    String? currency,
+    Value<String?> categoryId = const Value.absent(),
+    RecurrenceUnit? unit,
+    int? every,
+    String? startDate,
+    bool? estimated,
+    Value<int?> remindDaysBefore = const Value.absent(),
+  }) => RuleRow(
+    id: id ?? this.id,
+    hlc: hlc ?? this.hlc,
+    deleted: deleted ?? this.deleted,
+    kind: kind ?? this.kind,
+    name: name ?? this.name,
+    accountId: accountId ?? this.accountId,
+    amount: amount ?? this.amount,
+    currency: currency ?? this.currency,
+    categoryId: categoryId.present ? categoryId.value : this.categoryId,
+    unit: unit ?? this.unit,
+    every: every ?? this.every,
+    startDate: startDate ?? this.startDate,
+    estimated: estimated ?? this.estimated,
+    remindDaysBefore: remindDaysBefore.present
+        ? remindDaysBefore.value
+        : this.remindDaysBefore,
+  );
+  RuleRow copyWithCompanion(RecurringRulesCompanion data) {
+    return RuleRow(
+      id: data.id.present ? data.id.value : this.id,
+      hlc: data.hlc.present ? data.hlc.value : this.hlc,
+      deleted: data.deleted.present ? data.deleted.value : this.deleted,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      name: data.name.present ? data.name.value : this.name,
+      accountId: data.accountId.present ? data.accountId.value : this.accountId,
+      amount: data.amount.present ? data.amount.value : this.amount,
+      currency: data.currency.present ? data.currency.value : this.currency,
+      categoryId: data.categoryId.present
+          ? data.categoryId.value
+          : this.categoryId,
+      unit: data.unit.present ? data.unit.value : this.unit,
+      every: data.every.present ? data.every.value : this.every,
+      startDate: data.startDate.present ? data.startDate.value : this.startDate,
+      estimated: data.estimated.present ? data.estimated.value : this.estimated,
+      remindDaysBefore: data.remindDaysBefore.present
+          ? data.remindDaysBefore.value
+          : this.remindDaysBefore,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RuleRow(')
+          ..write('id: $id, ')
+          ..write('hlc: $hlc, ')
+          ..write('deleted: $deleted, ')
+          ..write('kind: $kind, ')
+          ..write('name: $name, ')
+          ..write('accountId: $accountId, ')
+          ..write('amount: $amount, ')
+          ..write('currency: $currency, ')
+          ..write('categoryId: $categoryId, ')
+          ..write('unit: $unit, ')
+          ..write('every: $every, ')
+          ..write('startDate: $startDate, ')
+          ..write('estimated: $estimated, ')
+          ..write('remindDaysBefore: $remindDaysBefore')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    hlc,
+    deleted,
+    kind,
+    name,
+    accountId,
+    amount,
+    currency,
+    categoryId,
+    unit,
+    every,
+    startDate,
+    estimated,
+    remindDaysBefore,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is RuleRow &&
+          other.id == this.id &&
+          other.hlc == this.hlc &&
+          other.deleted == this.deleted &&
+          other.kind == this.kind &&
+          other.name == this.name &&
+          other.accountId == this.accountId &&
+          other.amount == this.amount &&
+          other.currency == this.currency &&
+          other.categoryId == this.categoryId &&
+          other.unit == this.unit &&
+          other.every == this.every &&
+          other.startDate == this.startDate &&
+          other.estimated == this.estimated &&
+          other.remindDaysBefore == this.remindDaysBefore);
+}
+
+class RecurringRulesCompanion extends UpdateCompanion<RuleRow> {
+  final Value<String> id;
+  final Value<String> hlc;
+  final Value<bool> deleted;
+  final Value<EntryType> kind;
+  final Value<String> name;
+  final Value<String> accountId;
+  final Value<int> amount;
+  final Value<String> currency;
+  final Value<String?> categoryId;
+  final Value<RecurrenceUnit> unit;
+  final Value<int> every;
+  final Value<String> startDate;
+  final Value<bool> estimated;
+  final Value<int?> remindDaysBefore;
+  final Value<int> rowid;
+  const RecurringRulesCompanion({
+    this.id = const Value.absent(),
+    this.hlc = const Value.absent(),
+    this.deleted = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.name = const Value.absent(),
+    this.accountId = const Value.absent(),
+    this.amount = const Value.absent(),
+    this.currency = const Value.absent(),
+    this.categoryId = const Value.absent(),
+    this.unit = const Value.absent(),
+    this.every = const Value.absent(),
+    this.startDate = const Value.absent(),
+    this.estimated = const Value.absent(),
+    this.remindDaysBefore = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  RecurringRulesCompanion.insert({
+    required String id,
+    required String hlc,
+    this.deleted = const Value.absent(),
+    required EntryType kind,
+    required String name,
+    required String accountId,
+    required int amount,
+    required String currency,
+    this.categoryId = const Value.absent(),
+    required RecurrenceUnit unit,
+    this.every = const Value.absent(),
+    required String startDate,
+    this.estimated = const Value.absent(),
+    this.remindDaysBefore = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       hlc = Value(hlc),
+       kind = Value(kind),
+       name = Value(name),
+       accountId = Value(accountId),
+       amount = Value(amount),
+       currency = Value(currency),
+       unit = Value(unit),
+       startDate = Value(startDate);
+  static Insertable<RuleRow> custom({
+    Expression<String>? id,
+    Expression<String>? hlc,
+    Expression<bool>? deleted,
+    Expression<String>? kind,
+    Expression<String>? name,
+    Expression<String>? accountId,
+    Expression<int>? amount,
+    Expression<String>? currency,
+    Expression<String>? categoryId,
+    Expression<String>? unit,
+    Expression<int>? every,
+    Expression<String>? startDate,
+    Expression<bool>? estimated,
+    Expression<int>? remindDaysBefore,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (hlc != null) 'hlc': hlc,
+      if (deleted != null) 'deleted': deleted,
+      if (kind != null) 'kind': kind,
+      if (name != null) 'name': name,
+      if (accountId != null) 'account_id': accountId,
+      if (amount != null) 'amount': amount,
+      if (currency != null) 'currency': currency,
+      if (categoryId != null) 'category_id': categoryId,
+      if (unit != null) 'unit': unit,
+      if (every != null) 'every': every,
+      if (startDate != null) 'start_date': startDate,
+      if (estimated != null) 'estimated': estimated,
+      if (remindDaysBefore != null) 'remind_days_before': remindDaysBefore,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  RecurringRulesCompanion copyWith({
+    Value<String>? id,
+    Value<String>? hlc,
+    Value<bool>? deleted,
+    Value<EntryType>? kind,
+    Value<String>? name,
+    Value<String>? accountId,
+    Value<int>? amount,
+    Value<String>? currency,
+    Value<String?>? categoryId,
+    Value<RecurrenceUnit>? unit,
+    Value<int>? every,
+    Value<String>? startDate,
+    Value<bool>? estimated,
+    Value<int?>? remindDaysBefore,
+    Value<int>? rowid,
+  }) {
+    return RecurringRulesCompanion(
+      id: id ?? this.id,
+      hlc: hlc ?? this.hlc,
+      deleted: deleted ?? this.deleted,
+      kind: kind ?? this.kind,
+      name: name ?? this.name,
+      accountId: accountId ?? this.accountId,
+      amount: amount ?? this.amount,
+      currency: currency ?? this.currency,
+      categoryId: categoryId ?? this.categoryId,
+      unit: unit ?? this.unit,
+      every: every ?? this.every,
+      startDate: startDate ?? this.startDate,
+      estimated: estimated ?? this.estimated,
+      remindDaysBefore: remindDaysBefore ?? this.remindDaysBefore,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (hlc.present) {
+      map['hlc'] = Variable<String>(hlc.value);
+    }
+    if (deleted.present) {
+      map['deleted'] = Variable<bool>(deleted.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(
+        $RecurringRulesTable.$converterkind.toSql(kind.value),
+      );
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (accountId.present) {
+      map['account_id'] = Variable<String>(accountId.value);
+    }
+    if (amount.present) {
+      map['amount'] = Variable<int>(amount.value);
+    }
+    if (currency.present) {
+      map['currency'] = Variable<String>(currency.value);
+    }
+    if (categoryId.present) {
+      map['category_id'] = Variable<String>(categoryId.value);
+    }
+    if (unit.present) {
+      map['unit'] = Variable<String>(
+        $RecurringRulesTable.$converterunit.toSql(unit.value),
+      );
+    }
+    if (every.present) {
+      map['every'] = Variable<int>(every.value);
+    }
+    if (startDate.present) {
+      map['start_date'] = Variable<String>(startDate.value);
+    }
+    if (estimated.present) {
+      map['estimated'] = Variable<bool>(estimated.value);
+    }
+    if (remindDaysBefore.present) {
+      map['remind_days_before'] = Variable<int>(remindDaysBefore.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RecurringRulesCompanion(')
+          ..write('id: $id, ')
+          ..write('hlc: $hlc, ')
+          ..write('deleted: $deleted, ')
+          ..write('kind: $kind, ')
+          ..write('name: $name, ')
+          ..write('accountId: $accountId, ')
+          ..write('amount: $amount, ')
+          ..write('currency: $currency, ')
+          ..write('categoryId: $categoryId, ')
+          ..write('unit: $unit, ')
+          ..write('every: $every, ')
+          ..write('startDate: $startDate, ')
+          ..write('estimated: $estimated, ')
+          ..write('remindDaysBefore: $remindDaysBefore, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -4486,6 +5426,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $TagsTable tags = $TagsTable(this);
   late final $EntriesTable entries = $EntriesTable(this);
   late final $EntryTagsTable entryTags = $EntryTagsTable(this);
+  late final $RecurringRulesTable recurringRules = $RecurringRulesTable(this);
   late final $LegsTable legs = $LegsTable(this);
   late final $DeleteMarkersTable deleteMarkers = $DeleteMarkersTable(this);
   late final $CachedRatesTable cachedRates = $CachedRatesTable(this);
@@ -4502,6 +5443,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     tags,
     entries,
     entryTags,
+    recurringRules,
     legs,
     deleteMarkers,
     cachedRates,
@@ -4770,6 +5712,24 @@ final class $$AccountsTableReferences
     );
   }
 
+  static MultiTypedResultKey<$RecurringRulesTable, List<RuleRow>>
+  _recurringRulesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.recurringRules,
+    aliasName: 'accounts__id__recurring_rules__account_id',
+  );
+
+  $$RecurringRulesTableProcessedTableManager get recurringRulesRefs {
+    final manager = $$RecurringRulesTableTableManager(
+      $_db,
+      $_db.recurringRules,
+    ).filter((f) => f.accountId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_recurringRulesRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
   static MultiTypedResultKey<$LegsTable, List<Leg>> _legsRefsTable(
     _$AppDatabase db,
   ) => MultiTypedResultKey.fromTable(
@@ -4866,6 +5826,31 @@ class $$AccountsTableFilterComposer
           }) => $$DebitCardsTableFilterComposer(
             $db: $db,
             $table: $db.debitCards,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> recurringRulesRefs(
+    Expression<bool> Function($$RecurringRulesTableFilterComposer f) f,
+  ) {
+    final $$RecurringRulesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.recurringRules,
+      getReferencedColumn: (t) => t.accountId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RecurringRulesTableFilterComposer(
+            $db: $db,
+            $table: $db.recurringRules,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -5031,6 +6016,31 @@ class $$AccountsTableAnnotationComposer
     return f(composer);
   }
 
+  Expression<T> recurringRulesRefs<T extends Object>(
+    Expression<T> Function($$RecurringRulesTableAnnotationComposer a) f,
+  ) {
+    final $$RecurringRulesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.recurringRules,
+      getReferencedColumn: (t) => t.accountId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RecurringRulesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.recurringRules,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
   Expression<T> legsRefs<T extends Object>(
     Expression<T> Function($$LegsTableAnnotationComposer a) f,
   ) {
@@ -5070,7 +6080,11 @@ class $$AccountsTableTableManager
           $$AccountsTableUpdateCompanionBuilder,
           (Account, $$AccountsTableReferences),
           Account,
-          PrefetchHooks Function({bool debitCardsRefs, bool legsRefs})
+          PrefetchHooks Function({
+            bool debitCardsRefs,
+            bool recurringRulesRefs,
+            bool legsRefs,
+          })
         > {
   $$AccountsTableTableManager(_$AppDatabase db, $AccountsTable table)
     : super(
@@ -5143,56 +6157,82 @@ class $$AccountsTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({debitCardsRefs = false, legsRefs = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [
-                if (debitCardsRefs) db.debitCards,
-                if (legsRefs) db.legs,
-              ],
-              addJoins: null,
-              getPrefetchedDataCallback: (items) async {
-                return [
-                  if (debitCardsRefs)
-                    await $_getPrefetchedDataByColumns<
-                      Account,
-                      $AccountsTable,
-                      DebitCard,
-                      $DebitCardsTable
-                    >(
-                      currentTable: table,
-                      referencedTable: $$AccountsTableReferences
-                          ._debitCardsRefsTable(db),
-                      managerFromTypedResult: (p0) => $$AccountsTableReferences(
-                        db,
-                        table,
-                        p0,
-                      ).debitCardsRefs,
-                      currentColumn: 'id',
-                      referencedColumn: 'bank_account_id',
-                      typedResults: items,
-                    ),
-                  if (legsRefs)
-                    await $_getPrefetchedDataByColumns<
-                      Account,
-                      $AccountsTable,
-                      Leg,
-                      $LegsTable
-                    >(
-                      currentTable: table,
-                      referencedTable: $$AccountsTableReferences._legsRefsTable(
-                        db,
-                      ),
-                      managerFromTypedResult: (p0) =>
-                          $$AccountsTableReferences(db, table, p0).legsRefs,
-                      currentColumn: 'id',
-                      referencedColumn: 'account_id',
-                      typedResults: items,
-                    ),
-                ];
+          prefetchHooksCallback:
+              ({
+                debitCardsRefs = false,
+                recurringRulesRefs = false,
+                legsRefs = false,
+              }) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (debitCardsRefs) db.debitCards,
+                    if (recurringRulesRefs) db.recurringRules,
+                    if (legsRefs) db.legs,
+                  ],
+                  addJoins: null,
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (debitCardsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Account,
+                          $AccountsTable,
+                          DebitCard,
+                          $DebitCardsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$AccountsTableReferences
+                              ._debitCardsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$AccountsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).debitCardsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'bank_account_id',
+                          typedResults: items,
+                        ),
+                      if (recurringRulesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Account,
+                          $AccountsTable,
+                          RuleRow,
+                          $RecurringRulesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$AccountsTableReferences
+                              ._recurringRulesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$AccountsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).recurringRulesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'account_id',
+                          typedResults: items,
+                        ),
+                      if (legsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Account,
+                          $AccountsTable,
+                          Leg,
+                          $LegsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$AccountsTableReferences
+                              ._legsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$AccountsTableReferences(db, table, p0).legsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'account_id',
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
               },
-            );
-          },
         ),
       );
 }
@@ -5209,7 +6249,11 @@ typedef $$AccountsTableProcessedTableManager =
       $$AccountsTableUpdateCompanionBuilder,
       (Account, $$AccountsTableReferences),
       Account,
-      PrefetchHooks Function({bool debitCardsRefs, bool legsRefs})
+      PrefetchHooks Function({
+        bool debitCardsRefs,
+        bool recurringRulesRefs,
+        bool legsRefs,
+      })
     >;
 typedef $$DebitCardsTableCreateCompanionBuilder = DebitCardsCompanion Function({
   required String id,
@@ -5600,6 +6644,24 @@ final class $$CategoriesTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<$RecurringRulesTable, List<RuleRow>>
+  _recurringRulesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.recurringRules,
+    aliasName: 'categories__id__recurring_rules__category_id',
+  );
+
+  $$RecurringRulesTableProcessedTableManager get recurringRulesRefs {
+    final manager = $$RecurringRulesTableTableManager(
+      $_db,
+      $_db.recurringRules,
+    ).filter((f) => f.categoryId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_recurringRulesRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$CategoriesTableFilterComposer
@@ -5677,6 +6739,31 @@ class $$CategoriesTableFilterComposer
           }) => $$EntriesTableFilterComposer(
             $db: $db,
             $table: $db.entries,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> recurringRulesRefs(
+    Expression<bool> Function($$RecurringRulesTableFilterComposer f) f,
+  ) {
+    final $$RecurringRulesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.recurringRules,
+      getReferencedColumn: (t) => t.categoryId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RecurringRulesTableFilterComposer(
+            $db: $db,
+            $table: $db.recurringRules,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -5795,6 +6882,31 @@ class $$CategoriesTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> recurringRulesRefs<T extends Object>(
+    Expression<T> Function($$RecurringRulesTableAnnotationComposer a) f,
+  ) {
+    final $$RecurringRulesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.recurringRules,
+      getReferencedColumn: (t) => t.categoryId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RecurringRulesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.recurringRules,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$CategoriesTableTableManager
@@ -5810,7 +6922,11 @@ class $$CategoriesTableTableManager
           $$CategoriesTableUpdateCompanionBuilder,
           (Category, $$CategoriesTableReferences),
           Category,
-          PrefetchHooks Function({bool categoryRulesRefs, bool entriesRefs})
+          PrefetchHooks Function({
+            bool categoryRulesRefs,
+            bool entriesRefs,
+            bool recurringRulesRefs,
+          })
         > {
   $$CategoriesTableTableManager(_$AppDatabase db, $CategoriesTable table)
     : super(
@@ -5864,12 +6980,17 @@ class $$CategoriesTableTableManager
               )
               .toList(),
           prefetchHooksCallback:
-              ({categoryRulesRefs = false, entriesRefs = false}) {
+              ({
+                categoryRulesRefs = false,
+                entriesRefs = false,
+                recurringRulesRefs = false,
+              }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
                     if (categoryRulesRefs) db.categoryRules,
                     if (entriesRefs) db.entries,
+                    if (recurringRulesRefs) db.recurringRules,
                   ],
                   addJoins: null,
                   getPrefetchedDataCallback: (items) async {
@@ -5914,6 +7035,26 @@ class $$CategoriesTableTableManager
                           referencedColumn: 'category_id',
                           typedResults: items,
                         ),
+                      if (recurringRulesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Category,
+                          $CategoriesTable,
+                          RuleRow,
+                          $RecurringRulesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$CategoriesTableReferences
+                              ._recurringRulesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$CategoriesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).recurringRulesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'category_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -5934,7 +7075,11 @@ typedef $$CategoriesTableProcessedTableManager =
       $$CategoriesTableUpdateCompanionBuilder,
       (Category, $$CategoriesTableReferences),
       Category,
-      PrefetchHooks Function({bool categoryRulesRefs, bool entriesRefs})
+      PrefetchHooks Function({
+        bool categoryRulesRefs,
+        bool entriesRefs,
+        bool recurringRulesRefs,
+      })
     >;
 typedef $$CategoryRulesTableCreateCompanionBuilder =
     CategoryRulesCompanion Function({
@@ -6545,6 +7690,8 @@ typedef $$EntriesTableCreateCompanionBuilder = EntriesCompanion Function({
   Value<String?> dayRate,
   Value<String?> dayRateTo,
   Value<RateKind?> dayRateKind,
+  Value<String?> recurringRuleId,
+  Value<bool> estimated,
   Value<int> rowid,
 });
 typedef $$EntriesTableUpdateCompanionBuilder = EntriesCompanion Function({
@@ -6562,6 +7709,8 @@ typedef $$EntriesTableUpdateCompanionBuilder = EntriesCompanion Function({
   Value<String?> dayRate,
   Value<String?> dayRateTo,
   Value<RateKind?> dayRateKind,
+  Value<String?> recurringRuleId,
+  Value<bool> estimated,
   Value<int> rowid,
 });
 
@@ -6713,6 +7862,16 @@ class $$EntriesTableFilterComposer
         column: $table.dayRateKind,
         builder: (column) => ColumnWithTypeConverterFilters(column),
       );
+
+  ColumnFilters<String> get recurringRuleId => $composableBuilder(
+    column: $table.recurringRuleId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get estimated => $composableBuilder(
+    column: $table.estimated,
+    builder: (column) => ColumnFilters(column),
+  );
 
   $$CategoriesTableFilterComposer get categoryId {
     final $$CategoriesTableFilterComposer composer = $composerBuilder(
@@ -6880,6 +8039,16 @@ class $$EntriesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get recurringRuleId => $composableBuilder(
+    column: $table.recurringRuleId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get estimated => $composableBuilder(
+    column: $table.estimated,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$CategoriesTableOrderingComposer get categoryId {
     final $$CategoriesTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -6981,6 +8150,14 @@ class $$EntriesTableAnnotationComposer
         column: $table.dayRateKind,
         builder: (column) => column,
       );
+
+  GeneratedColumn<String> get recurringRuleId => $composableBuilder(
+    column: $table.recurringRuleId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get estimated =>
+      $composableBuilder(column: $table.estimated, builder: (column) => column);
 
   $$CategoriesTableAnnotationComposer get categoryId {
     final $$CategoriesTableAnnotationComposer composer = $composerBuilder(
@@ -7126,6 +8303,8 @@ class $$EntriesTableTableManager
                 Value<String?> dayRate = const Value.absent(),
                 Value<String?> dayRateTo = const Value.absent(),
                 Value<RateKind?> dayRateKind = const Value.absent(),
+                Value<String?> recurringRuleId = const Value.absent(),
+                Value<bool> estimated = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => EntriesCompanion(
                 id: id,
@@ -7142,6 +8321,8 @@ class $$EntriesTableTableManager
                 dayRate: dayRate,
                 dayRateTo: dayRateTo,
                 dayRateKind: dayRateKind,
+                recurringRuleId: recurringRuleId,
+                estimated: estimated,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -7160,6 +8341,8 @@ class $$EntriesTableTableManager
                 Value<String?> dayRate = const Value.absent(),
                 Value<String?> dayRateTo = const Value.absent(),
                 Value<RateKind?> dayRateKind = const Value.absent(),
+                Value<String?> recurringRuleId = const Value.absent(),
+                Value<bool> estimated = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => EntriesCompanion.insert(
                 id: id,
@@ -7176,6 +8359,8 @@ class $$EntriesTableTableManager
                 dayRate: dayRate,
                 dayRateTo: dayRateTo,
                 dayRateKind: dayRateKind,
+                recurringRuleId: recurringRuleId,
+                estimated: estimated,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -7645,6 +8830,586 @@ typedef $$EntryTagsTableProcessedTableManager =
       (EntryTag, $$EntryTagsTableReferences),
       EntryTag,
       PrefetchHooks Function({bool entryId, bool tagId})
+    >;
+typedef $$RecurringRulesTableCreateCompanionBuilder =
+    RecurringRulesCompanion Function({
+      required String id,
+      required String hlc,
+      Value<bool> deleted,
+      required EntryType kind,
+      required String name,
+      required String accountId,
+      required int amount,
+      required String currency,
+      Value<String?> categoryId,
+      required RecurrenceUnit unit,
+      Value<int> every,
+      required String startDate,
+      Value<bool> estimated,
+      Value<int?> remindDaysBefore,
+      Value<int> rowid,
+    });
+typedef $$RecurringRulesTableUpdateCompanionBuilder =
+    RecurringRulesCompanion Function({
+      Value<String> id,
+      Value<String> hlc,
+      Value<bool> deleted,
+      Value<EntryType> kind,
+      Value<String> name,
+      Value<String> accountId,
+      Value<int> amount,
+      Value<String> currency,
+      Value<String?> categoryId,
+      Value<RecurrenceUnit> unit,
+      Value<int> every,
+      Value<String> startDate,
+      Value<bool> estimated,
+      Value<int?> remindDaysBefore,
+      Value<int> rowid,
+    });
+
+final class $$RecurringRulesTableReferences
+    extends BaseReferences<_$AppDatabase, $RecurringRulesTable, RuleRow> {
+  $$RecurringRulesTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $AccountsTable _accountIdTable(_$AppDatabase db) =>
+      db.accounts.createAlias('recurring_rules__account_id__accounts__id');
+
+  $$AccountsTableProcessedTableManager get accountId {
+    final $_column = $_itemColumn<String>('account_id')!;
+
+    final manager = $$AccountsTableTableManager(
+      $_db,
+      $_db.accounts,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_accountIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $CategoriesTable _categoryIdTable(_$AppDatabase db) =>
+      db.categories.createAlias('recurring_rules__category_id__categories__id');
+
+  $$CategoriesTableProcessedTableManager? get categoryId {
+    final $_column = $_itemColumn<String>('category_id');
+    if ($_column == null) return null;
+    final manager = $$CategoriesTableTableManager(
+      $_db,
+      $_db.categories,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_categoryIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$RecurringRulesTableFilterComposer
+    extends Composer<_$AppDatabase, $RecurringRulesTable> {
+  $$RecurringRulesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get hlc => $composableBuilder(
+    column: $table.hlc,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<EntryType, EntryType, String> get kind =>
+      $composableBuilder(
+        column: $table.kind,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get currency => $composableBuilder(
+    column: $table.currency,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<RecurrenceUnit, RecurrenceUnit, String>
+  get unit => $composableBuilder(
+    column: $table.unit,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnFilters<int> get every => $composableBuilder(
+    column: $table.every,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get startDate => $composableBuilder(
+    column: $table.startDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get estimated => $composableBuilder(
+    column: $table.estimated,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get remindDaysBefore => $composableBuilder(
+    column: $table.remindDaysBefore,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$AccountsTableFilterComposer get accountId {
+    final $$AccountsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.accountId,
+      referencedTable: $db.accounts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AccountsTableFilterComposer(
+            $db: $db,
+            $table: $db.accounts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$CategoriesTableFilterComposer get categoryId {
+    final $$CategoriesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.categoryId,
+      referencedTable: $db.categories,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CategoriesTableFilterComposer(
+            $db: $db,
+            $table: $db.categories,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$RecurringRulesTableOrderingComposer
+    extends Composer<_$AppDatabase, $RecurringRulesTable> {
+  $$RecurringRulesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get hlc => $composableBuilder(
+    column: $table.hlc,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get currency => $composableBuilder(
+    column: $table.currency,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get unit => $composableBuilder(
+    column: $table.unit,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get every => $composableBuilder(
+    column: $table.every,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get startDate => $composableBuilder(
+    column: $table.startDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get estimated => $composableBuilder(
+    column: $table.estimated,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get remindDaysBefore => $composableBuilder(
+    column: $table.remindDaysBefore,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$AccountsTableOrderingComposer get accountId {
+    final $$AccountsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.accountId,
+      referencedTable: $db.accounts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AccountsTableOrderingComposer(
+            $db: $db,
+            $table: $db.accounts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$CategoriesTableOrderingComposer get categoryId {
+    final $$CategoriesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.categoryId,
+      referencedTable: $db.categories,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CategoriesTableOrderingComposer(
+            $db: $db,
+            $table: $db.categories,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$RecurringRulesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $RecurringRulesTable> {
+  $$RecurringRulesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get hlc =>
+      $composableBuilder(column: $table.hlc, builder: (column) => column);
+
+  GeneratedColumn<bool> get deleted =>
+      $composableBuilder(column: $table.deleted, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<EntryType, String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<int> get amount =>
+      $composableBuilder(column: $table.amount, builder: (column) => column);
+
+  GeneratedColumn<String> get currency =>
+      $composableBuilder(column: $table.currency, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<RecurrenceUnit, String> get unit =>
+      $composableBuilder(column: $table.unit, builder: (column) => column);
+
+  GeneratedColumn<int> get every =>
+      $composableBuilder(column: $table.every, builder: (column) => column);
+
+  GeneratedColumn<String> get startDate =>
+      $composableBuilder(column: $table.startDate, builder: (column) => column);
+
+  GeneratedColumn<bool> get estimated =>
+      $composableBuilder(column: $table.estimated, builder: (column) => column);
+
+  GeneratedColumn<int> get remindDaysBefore => $composableBuilder(
+    column: $table.remindDaysBefore,
+    builder: (column) => column,
+  );
+
+  $$AccountsTableAnnotationComposer get accountId {
+    final $$AccountsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.accountId,
+      referencedTable: $db.accounts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AccountsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.accounts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$CategoriesTableAnnotationComposer get categoryId {
+    final $$CategoriesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.categoryId,
+      referencedTable: $db.categories,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CategoriesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.categories,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$RecurringRulesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $RecurringRulesTable,
+          RuleRow,
+          $$RecurringRulesTableFilterComposer,
+          $$RecurringRulesTableOrderingComposer,
+          $$RecurringRulesTableAnnotationComposer,
+          $$RecurringRulesTableCreateCompanionBuilder,
+          $$RecurringRulesTableUpdateCompanionBuilder,
+          (RuleRow, $$RecurringRulesTableReferences),
+          RuleRow,
+          PrefetchHooks Function({bool accountId, bool categoryId})
+        > {
+  $$RecurringRulesTableTableManager(
+    _$AppDatabase db,
+    $RecurringRulesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$RecurringRulesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$RecurringRulesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$RecurringRulesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> hlc = const Value.absent(),
+                Value<bool> deleted = const Value.absent(),
+                Value<EntryType> kind = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String> accountId = const Value.absent(),
+                Value<int> amount = const Value.absent(),
+                Value<String> currency = const Value.absent(),
+                Value<String?> categoryId = const Value.absent(),
+                Value<RecurrenceUnit> unit = const Value.absent(),
+                Value<int> every = const Value.absent(),
+                Value<String> startDate = const Value.absent(),
+                Value<bool> estimated = const Value.absent(),
+                Value<int?> remindDaysBefore = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => RecurringRulesCompanion(
+                id: id,
+                hlc: hlc,
+                deleted: deleted,
+                kind: kind,
+                name: name,
+                accountId: accountId,
+                amount: amount,
+                currency: currency,
+                categoryId: categoryId,
+                unit: unit,
+                every: every,
+                startDate: startDate,
+                estimated: estimated,
+                remindDaysBefore: remindDaysBefore,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String hlc,
+                Value<bool> deleted = const Value.absent(),
+                required EntryType kind,
+                required String name,
+                required String accountId,
+                required int amount,
+                required String currency,
+                Value<String?> categoryId = const Value.absent(),
+                required RecurrenceUnit unit,
+                Value<int> every = const Value.absent(),
+                required String startDate,
+                Value<bool> estimated = const Value.absent(),
+                Value<int?> remindDaysBefore = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => RecurringRulesCompanion.insert(
+                id: id,
+                hlc: hlc,
+                deleted: deleted,
+                kind: kind,
+                name: name,
+                accountId: accountId,
+                amount: amount,
+                currency: currency,
+                categoryId: categoryId,
+                unit: unit,
+                every: every,
+                startDate: startDate,
+                estimated: estimated,
+                remindDaysBefore: remindDaysBefore,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$RecurringRulesTable, RuleRow>(table),
+                  $$RecurringRulesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({accountId = false, categoryId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (accountId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.accountId,
+                        referencedTable: $$RecurringRulesTableReferences
+                            ._accountIdTable(db),
+                        referencedColumn: $$RecurringRulesTableReferences
+                            ._accountIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+                    if (categoryId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.categoryId,
+                        referencedTable: $$RecurringRulesTableReferences
+                            ._categoryIdTable(db),
+                        referencedColumn: $$RecurringRulesTableReferences
+                            ._categoryIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$RecurringRulesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $RecurringRulesTable,
+      RuleRow,
+      $$RecurringRulesTableFilterComposer,
+      $$RecurringRulesTableOrderingComposer,
+      $$RecurringRulesTableAnnotationComposer,
+      $$RecurringRulesTableCreateCompanionBuilder,
+      $$RecurringRulesTableUpdateCompanionBuilder,
+      (RuleRow, $$RecurringRulesTableReferences),
+      RuleRow,
+      PrefetchHooks Function({bool accountId, bool categoryId})
     >;
 typedef $$LegsTableCreateCompanionBuilder = LegsCompanion Function({
   required String id,
@@ -8423,6 +10188,8 @@ class $AppDatabaseManager {
       $$EntriesTableTableManager(_db, _db.entries);
   $$EntryTagsTableTableManager get entryTags =>
       $$EntryTagsTableTableManager(_db, _db.entryTags);
+  $$RecurringRulesTableTableManager get recurringRules =>
+      $$RecurringRulesTableTableManager(_db, _db.recurringRules);
   $$LegsTableTableManager get legs => $$LegsTableTableManager(_db, _db.legs);
   $$DeleteMarkersTableTableManager get deleteMarkers =>
       $$DeleteMarkersTableTableManager(_db, _db.deleteMarkers);

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 
 import '../domain/hlc.dart';
+import '../domain/recurring_rule.dart';
 import 'accounts_repository.dart';
 import 'categories_repository.dart';
 import 'category_rules_repository.dart';
@@ -9,6 +10,7 @@ import 'database.dart';
 import 'entries_repository.dart';
 import 'rate_source.dart';
 import 'rates_repository.dart';
+import 'recurring_repository.dart';
 import 'settings_repository.dart';
 import 'tags_repository.dart';
 
@@ -107,4 +109,17 @@ final settingsProvider = StreamProvider<AppSetting?>(
 /// the Expense form, so it lives here (ADR 0006).
 final balancesProvider = StreamProvider<List<AccountBalance>>(
   (ref) => ref.watch(accountsRepositoryProvider).watchBalances(),
+);
+
+final recurringRepositoryProvider = Provider(
+  (ref) => RecurringRepository(
+    ref.watch(databaseProvider),
+    ref.watch(hlcClockProvider),
+    ref.watch(entriesRepositoryProvider),
+  ),
+);
+
+/// Every live Recurring Rule, updating live (ADR 0023).
+final recurringRulesProvider = StreamProvider<List<RecurringRule>>(
+  (ref) => ref.watch(recurringRepositoryProvider).watch(),
 );

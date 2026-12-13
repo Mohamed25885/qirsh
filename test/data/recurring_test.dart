@@ -1,0 +1,231 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:qirsh/data/accounts_repository.dart';
+import 'package:qirsh/data/entries_repository.dart';
+import 'package:qirsh/data/providers.dart';
+import 'package:qirsh/data/recurring_repository.dart';
+import 'package:qirsh/domain/calendar_day.dart';
+import 'package:qirsh/domain/entry.dart';
+import 'package:qirsh/domain/entry_item.dart';
+import 'package:qirsh/domain/money.dart';
+import 'package:qirsh/domain/recurrence.dart';
+import 'package:qirsh/features/entries/entries_providers.dart';
+import 'package:qirsh/features/inbox/inbox_providers.dart';
+
+import '../helpers.dart';
+
+Money egp(int minor) => Money(minor, 'EGP');
+CalendarDay d(int y, int m, int day) => CalendarDay(y, m, day);
+
+void main() {
+  late ProviderContainer c;
+  late FakeClock clock;
+  late String wallet, bills;
+
+  setUp(() async {
+    clock = FakeClock();
+    c = makeContainer(clock: clock);
+    await c
+        .read(settingsRepositoryProvider)
+        .completeOnboarding(defaultCurrency: 'EGP');
+    wallet = AccountsRepository.cashWalletId('EGP');
+    await c.read(accountsRepositoryProvider).ensureCashWallet('EGP');
+    bills = (await latest(
+      c,
+      categoriesProvider.future,
+    )).firstWhere((x) => x.builtIn == 'bills_utilities').id;
+  });
+
+  RecurringRepository rules() => c.read(recurringRepositoryProvider);
+  Future<List<EntryItem>> pending() => latest(c, pendingEntriesProvider.future);
+  Future<Money> balance() async => (await latest(
+    c,
+    balancesProvider.future,
+  )).firstWhere((b) => b.account.id == wallet).balance;
+
+  Future<String> monthly(
+    CalendarDay start, {
+    bool estimated = false,
+    EntryType kind = EntryType.expense,
+    int amount = 5000,
+  }) => rules().add(
+    kind: kind,
+    name: 'Rent',
+    accountId: wallet,
+    amount: egp(amount),
+    categoryId: kind == EntryType.expense ? bills : null,
+    recurrence: const Recurrence(RecurrenceUnit.months),
+    start: start,
+    estimated: estimated,
+  );
+
+  test(
+    'an occurrence becomes a Pending Expense that counts for nothing',
+    () async {
+      await monthly(d(2026, 12, 1));
+      expect(await rules().generateDue(d(2026, 12, 12)), 1);
+      final p = (await pending()).single;
+      expect(p.type, EntryType.expense);
+      expect(p.paidDate, d(2026, 12, 1));
+      expect(p.amount, egp(5000));
+      expect(p.estimated, isFalse);
+      expect(await balance(), egp(0));
+    },
+  );
+
+  test('salary is a recurring Income that waits as Pending', () async {
+    await monthly(d(2026, 11, 25), kind: EntryType.income, amount: 2500000);
+    await rules().generateDue(d(2026, 12, 26));
+    final p = await pending();
+    expect(p.map((e) => e.type), everyElement(EntryType.income));
+    expect(p.map((e) => e.paidDate), [d(2026, 12, 25), d(2026, 11, 25)]);
+  });
+
+  test(
+    'running twice, or after a restart, creates each occurrence once',
+    () async {
+      await monthly(d(2026, 10, 15));
+      final today = d(2026, 12, 20);
+      expect(await rules().generateDue(today), 3);
+      expect(await rules().generateDue(today), 0);
+      // A fresh repository, as after the app restarts.
+      c.invalidate(recurringRepositoryProvider);
+      expect(await rules().generateDue(today), 0);
+      expect(await pending(), hasLength(3));
+    },
+  );
+
+  test('after weeks closed, every missed occurrence appears once', () async {
+    await rules().add(
+      kind: EntryType.expense,
+      name: 'Gym',
+      accountId: wallet,
+      amount: egp(300),
+      categoryId: bills,
+      recurrence: const Recurrence(RecurrenceUnit.weeks),
+      start: d(2026, 11, 2),
+    );
+    await rules().generateDue(d(2026, 11, 3));
+    expect(await pending(), hasLength(1));
+    // Nothing runs for five weeks.
+    await rules().generateDue(d(2026, 12, 8));
+    final days = (await pending()).map((e) => e.paidDate.toString()).toSet();
+    expect(days, {
+      '2026-11-02',
+      '2026-11-09',
+      '2026-11-16',
+      '2026-11-23',
+      '2026-11-30',
+      '2026-12-07',
+    });
+    expect(await pending(), hasLength(6));
+  });
+
+  test('nothing is made for a day that has not come yet', () async {
+    await monthly(d(2026, 12, 25));
+    expect(await rules().generateDue(d(2026, 12, 24)), 0);
+    expect(await rules().generateDue(d(2026, 12, 25)), 1);
+  });
+
+  test('monthly on the 31st: February gets the 28th, March the 31st', () async {
+    await monthly(d(2027, 1, 31));
+    await rules().generateDue(d(2027, 3, 31));
+    expect((await pending()).map((e) => e.paidDate.toString()).toList(), [
+      '2027-03-31',
+      '2027-02-28',
+      '2027-01-31',
+    ]);
+  });
+
+  test('a discarded occurrence is not made again, even once purged', () async {
+    await monthly(d(2026, 12, 1));
+    await rules().generateDue(d(2026, 12, 12));
+    final entries = c.read(entriesRepositoryProvider);
+    await entries.discard((await pending()).single.id);
+    expect(await rules().generateDue(d(2026, 12, 12)), 0);
+    // 31 days later it is purged down to a Delete Marker.
+    clock.now = DateTime.utc(2027, 1, 20);
+    expect(await entries.purgeExpired(), 1);
+    expect(await rules().generateDue(d(2026, 12, 12)), 0);
+    expect(await pending(), isEmpty);
+  });
+
+  test('an estimated occurrence asks for the real amount to confirm', () async {
+    await monthly(d(2026, 12, 1), estimated: true, amount: 40000);
+    await rules().generateDue(d(2026, 12, 12));
+    final p = (await pending()).single;
+    expect(p.estimated, isTrue);
+    final entries = c.read(entriesRepositoryProvider);
+    await expectLater(
+      entries.confirm(p.id),
+      throwsA(isA<AmountRequiredException>()),
+    );
+    expect(await pending(), hasLength(1));
+    await entries.confirm(p.id, amount: egp(43210));
+    expect(await pending(), isEmpty);
+    expect(await balance(), egp(-43210));
+  });
+
+  test('a fixed occurrence confirms at once', () async {
+    await monthly(d(2026, 12, 1));
+    await rules().generateDue(d(2026, 12, 12));
+    await c
+        .read(entriesRepositoryProvider)
+        .confirm((await pending()).single.id);
+    expect(await balance(), egp(-5000));
+  });
+
+  test('a deleted rule makes no more, and keeps what it made', () async {
+    final id = await monthly(d(2026, 11, 1));
+    await rules().generateDue(d(2026, 11, 2));
+    await rules().delete(id);
+    expect(await rules().generateDue(d(2026, 12, 12)), 0);
+    expect(await pending(), hasLength(1));
+    expect(await latest(c, recurringRulesProvider.future), isEmpty);
+  });
+
+  test(
+    'a rule whose Account is gone is skipped, the others still run',
+    () async {
+      final bank = await c
+          .read(accountsRepositoryProvider)
+          .createBankAccount(name: 'Bank', currency: 'EGP');
+      await rules().add(
+        kind: EntryType.expense,
+        name: 'Phone',
+        accountId: bank,
+        amount: egp(900),
+        categoryId: bills,
+        recurrence: const Recurrence(RecurrenceUnit.months),
+        start: d(2026, 12, 1),
+      );
+      await monthly(d(2026, 12, 1));
+      await c.read(accountsRepositoryProvider).delete(bank);
+      expect(await rules().generateDue(d(2026, 12, 12)), 1);
+    },
+  );
+
+  test('a rule is checked before it is saved', () async {
+    Future<String> add({int amount = 100}) => rules().add(
+      kind: EntryType.expense,
+      name: 'x',
+      accountId: wallet,
+      amount: egp(amount),
+      categoryId: bills,
+      recurrence: Recurrence(RecurrenceUnit.days),
+      start: d(2026, 12, 1),
+    );
+    await expectLater(add(amount: 0), throwsArgumentError);
+    await expectLater(
+      rules().add(
+        kind: EntryType.expense,
+        name: 'x',
+        accountId: wallet,
+        amount: egp(100),
+        recurrence: const Recurrence(RecurrenceUnit.days),
+        start: d(2026, 12, 1),
+      ),
+      throwsArgumentError,
+    );
+  });
+}

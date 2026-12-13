@@ -5,6 +5,7 @@ import '../domain/account.dart';
 import '../domain/coverage.dart';
 import '../domain/entry.dart';
 import '../domain/rate.dart';
+import '../domain/recurrence.dart';
 
 /// The stored text of [EntryStatus.confirmed], quoted for raw SQL: every query
 /// that adds money up filters on `status = $confirmedStatusSql` (ADR 0022).
@@ -149,6 +150,42 @@ class Entries extends Table with SyncRecord {
   TextColumn get dayRate => text().nullable()();
   TextColumn get dayRateTo => text().nullable()();
   TextColumn get dayRateKind => textEnum<RateKind>().nullable()();
+
+  /// The Recurring Rule that made this Entry, if one did (ADR 0023). Never a
+  /// foreign key: the Entry outlives its rule.
+  TextColumn get recurringRuleId => text().nullable()();
+
+  /// A Pending Entry whose amount is a guess: Confirm asks for the real one
+  /// (ADR 0023).
+  BoolColumn get estimated => boolean().withDefault(const Constant(false))();
+}
+
+/// A schedule that makes a Pending Expense or Income on each occurrence
+/// (ADR 0023). Salary is one with `kind` income. Rules have no end date and
+/// are removed by deleting them.
+@DataClassName('RuleRow')
+class RecurringRules extends Table with SyncRecord {
+  /// [EntryType.expense] or [EntryType.income].
+  TextColumn get kind => textEnum<EntryType>()();
+  TextColumn get name => text()();
+  TextColumn get accountId => text().references(Accounts, #id)();
+
+  /// Always above zero, in the currency's smallest unit; an estimate when
+  /// [estimated].
+  IntColumn get amount => integer()();
+  TextColumn get currency => text()();
+
+  /// An Expense's Category; null for Income.
+  TextColumn get categoryId => text().nullable().references(Categories, #id)();
+  TextColumn get unit => textEnum<RecurrenceUnit>()();
+  IntColumn get every => integer().withDefault(const Constant(1))();
+
+  /// The first occurrence, as `yyyy-mm-dd`. Every date is worked out from it.
+  TextColumn get startDate => text()();
+  BoolColumn get estimated => boolean().withDefault(const Constant(false))();
+
+  /// How many days before an occurrence the reminder fires; null for none.
+  IntColumn get remindDaysBefore => integer().nullable()();
 }
 
 /// What is left of an Entry after it is purged (ADR 0019): its id, its last
