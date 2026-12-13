@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:qirsh/core/widgets/widgets.dart';
 import 'package:qirsh/data/accounts_repository.dart';
 import 'package:qirsh/data/providers.dart';
@@ -126,5 +127,25 @@ void main() {
     );
     expect(find.text('back'), findsOneWidget);
     expect(find.textContaining('below zero', findRichText: true), findsNothing);
+  });
+
+  testWidgets('the last row scrolls fully clear of the fade above the bar', (
+    tester,
+  ) async {
+    final c = makeContainer();
+    await tester.runAsync(() async {
+      await c
+          .read(settingsRepositoryProvider)
+          .completeOnboarding(defaultCurrency: 'EGP');
+      await c.read(accountsRepositoryProvider).ensureCashWallet('USD');
+    });
+    await pumpQirsh(tester, c, phoneStorage: {'locale': 'en'});
+    final list = find.byType(Scrollable).first;
+    await tester.drag(list, const Offset(0, -2000));
+    await tester.pumpAndSettle();
+    final last = tester.getRect(find.byKey(const Key('displayCurrency')));
+    final view = tester.getRect(list);
+    expect(find.byType(BottomFade), findsOneWidget);
+    expect(last.bottom, lessThanOrEqualTo(view.bottom - kBottomFade));
   });
 }

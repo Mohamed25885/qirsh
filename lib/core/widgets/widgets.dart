@@ -1,4 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/rendering.dart' show OverflowBoxFit;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -705,6 +706,8 @@ class ChipRow extends StatelessWidget {
         return OverflowBox(
           minWidth: width,
           maxWidth: width,
+          // As tall as the chips, in a list too.
+          fit: OverflowBoxFit.deferToChild,
           child: ShaderMask(
             blendMode: BlendMode.dstIn,
             shaderCallback: (rect) => LinearGradient(

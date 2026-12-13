@@ -329,7 +329,9 @@ class AccountsRepository {
         'FROM accounts a LEFT JOIN legs l ON l.account_id = a.id '
         'AND l.entry_id IN (SELECT id FROM entries '
         "WHERE deleted = 0 AND status = $confirmedStatusSql) "
-        'WHERE a.deleted = 0 GROUP BY a.id ORDER BY a.currency',
+        // A stable order, the same in every language and on every start.
+        'WHERE a.deleted = 0 GROUP BY a.id '
+        'ORDER BY a.currency, a.type, a.name, a.id',
         readsFrom: {_db.accounts, _db.legs, _db.entries},
       )
       .map(

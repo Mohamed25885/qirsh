@@ -70,24 +70,25 @@ class HomeScreen extends ConsumerWidget {
           ),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-        children: [
-          if (wallet != null) ...[
-            SectionCaption(context.tr('cashWallet')),
-            MoneyText(wallet.balance, hero: true),
-          ],
-          if (pending > 0) ...[
-            const SizedBox(height: 16),
-            InboxBanner(pending: pending, onTap: openInbox),
-          ],
-          const UpcomingSection(),
-          // The hero already shows the one Account there is.
-          if (balances.length > 1) ...[
-            SectionCaption(context.tr('nav.accounts')),
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
+      // Fades out above the quick-entry bar; the padding lets the last row
+      // scroll clear of the fade.
+      body: BottomFade(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, kBottomFade + 16),
+          children: [
+            if (wallet != null) ...[
+              SectionCaption(context.tr('cashWallet')),
+              MoneyText(wallet.balance, hero: true),
+            ],
+            if (pending > 0) ...[
+              const SizedBox(height: 16),
+              InboxBanner(pending: pending, onTap: openInbox),
+            ],
+            const UpcomingSection(),
+            // The hero already shows the one Account there is.
+            if (balances.length > 1) ...[
+              SectionCaption(context.tr('nav.accounts')),
+              ChipRow(
                 children: [
                   for (final b in balances)
                     AccountChip(
@@ -99,28 +100,28 @@ class HomeScreen extends ConsumerWidget {
                     ),
                 ],
               ),
-            ),
+            ],
+            if (flow != null)
+              _CashFlowRows(
+                flow,
+                displayCurrency: display,
+                displayRate: ref.watch(displayRateProvider).value,
+              ),
+            if (currency != null) ...[
+              SectionCaption(context.tr('displayCurrency')),
+              InsetGroupedRows(
+                children: [
+                  ListTile(
+                    key: const Key('displayCurrency'),
+                    title: Text(context.tr('displayCurrency')),
+                    trailing: Text(display ?? context.tr('none')),
+                    onTap: () => _pickDisplay(context, ref, currency),
+                  ),
+                ],
+              ),
+            ],
           ],
-          if (flow != null)
-            _CashFlowRows(
-              flow,
-              displayCurrency: display,
-              displayRate: ref.watch(displayRateProvider).value,
-            ),
-          if (currency != null) ...[
-            SectionCaption(context.tr('displayCurrency')),
-            InsetGroupedRows(
-              children: [
-                ListTile(
-                  key: const Key('displayCurrency'),
-                  title: Text(context.tr('displayCurrency')),
-                  trailing: Text(display ?? context.tr('none')),
-                  onTap: () => _pickDisplay(context, ref, currency),
-                ),
-              ],
-            ),
-          ],
-        ],
+        ),
       ),
       bottomNavigationBar: wallet == null
           ? null
