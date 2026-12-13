@@ -80,9 +80,13 @@ class ToggleRow extends StatelessWidget {
     required this.title,
     required this.value,
     required this.onChanged,
+    this.subtitle,
   });
 
   final String title;
+
+  /// A muted line under the title.
+  final String? subtitle;
   final bool value;
   final ValueChanged<bool>? onChanged;
 
@@ -96,7 +100,21 @@ class ToggleRow extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           child: Row(
             children: [
-              Expanded(child: Text(title, style: theme.textTheme.bodyLarge)),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: theme.textTheme.bodyLarge),
+                    if (subtitle != null)
+                      Text(
+                        subtitle!,
+                        style: theme.textTheme.bodyMedium!.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
               const SizedBox(width: 12),
               Switch(value: value, onChanged: onChanged),
             ],

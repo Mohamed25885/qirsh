@@ -347,12 +347,22 @@ void main() {
         await shoot(tester, '08_account_form');
         await back(tester);
 
-        // Settings (#39) doesn't exist yet, so the manage screens open
-        // straight from Home's temporary menu.
+        // Settings (#39), then Categories from its Manage group.
         await tab(tester, 0);
-        await tester.tap(find.byKey(const Key('homeMenu')));
+        await tester.tap(find.byKey(const Key('openSettings')));
         await _drain(tester);
-        await tester.tap(find.byKey(const Key('openCategories')));
+        await shoot(tester, '11_settings');
+        await tester.scrollUntilVisible(
+          find.byKey(const Key('settingsAbout')),
+          200,
+        );
+        await _drain(tester);
+        await shoot(tester, '11_settings_end');
+        await tester.scrollUntilVisible(
+          find.byKey(const Key('settingsCategories')),
+          -200,
+        );
+        await tester.tap(find.byKey(const Key('settingsCategories')));
         await _drain(tester);
         await shoot(tester, '12_categories');
         final categories = await tester.runAsync(

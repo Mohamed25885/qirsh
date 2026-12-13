@@ -1,9 +1,7 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter/material.dart' show ThemeMode;
+import 'package:material_ui/material_ui.dart' show ThemeMode;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qirsh/core/device_preferences.dart';
 import 'package:qirsh/core/digits.dart';
-import 'package:qirsh/data/accounts_repository.dart';
 import 'package:qirsh/data/providers.dart';
 import 'package:qirsh/domain/calendar_day.dart';
 import 'package:qirsh/domain/money.dart';

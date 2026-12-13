@@ -1,0 +1,255 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:qirsh/core/device_preferences.dart';
+import 'package:qirsh/core/digits.dart';
+import 'package:qirsh/core/widgets/rows.dart';
+import 'package:qirsh/data/database.dart';
+import 'package:qirsh/data/providers.dart';
+import 'package:qirsh/features/manage/manage_categories_screen.dart';
+import 'package:qirsh/features/manage/manage_tags_screen.dart';
+import 'package:qirsh/features/recurring/recurring_rules_screen.dart';
+import 'package:qirsh/features/settings/settings_screen.dart';
+
+import '../helpers.dart';
+import '../widget_helpers.dart';
+import 'manage_screens_test.dart' show drain;
+
+void main() {
+  late ProviderContainer c;
+  late FakeReminderScheduler scheduler;
+
+  Future<void> start(
+    WidgetTester tester, {
+    bool arabic = false,
+    double textScale = 1,
+    Map<String, Object> phone = const {},
+  }) async {
+    scheduler = FakeReminderScheduler();
+    c = makeContainer(reminders: scheduler);
+    await tester.runAsync(() async {
+      await c
+          .read(settingsRepositoryProvider)
+          .completeOnboarding(defaultCurrency: 'EGP');
+    });
+    await pumpQirsh(
+      tester,
+      c,
+      textScale: textScale,
+      phoneStorage: {'locale': arabic ? 'ar' : 'en', ...phone},
+    );
+    await tester.tap(find.byKey(const Key('openSettings')));
+    await drain(tester);
+  }
+
+  /// The synced settings record as saved (real database I/O).
+  Future<AppSetting?> saved(WidgetTester tester) =>
+      tester.runAsync(() => latest(c, settingsProvider.future)).then((v) => v);
+
+  Future<void> tap(WidgetTester tester, Finder f) async {
+    if (f.evaluate().isEmpty) await tester.scrollUntilVisible(f, 150);
+    await tester.ensureVisible(f);
+    await tester.pumpAndSettle();
+    await tester.tap(f);
+    await drain(tester);
+  }
+
+  Future<void> pickCurrency(WidgetTester tester, String code) async {
+    final sheet = find.byType(BottomSheet);
+    await tester.enterText(
+      find.descendant(of: sheet, matching: find.byType(TextField)),
+      code,
+    );
+    await settle(tester);
+    await tester.tap(find.widgetWithText(ListTile, code));
+    await drain(tester);
+  }
+
+  testWidgets(
+    'the gear in Home opens Settings, and the overflow menu is gone',
+    (tester) async {
+      await start(tester);
+      expect(find.byType(SettingsScreen), findsOneWidget);
+      await tester.pageBack();
+      await drain(tester);
+      expect(find.byKey(const Key('homeMenu')), findsNothing);
+    },
+  );
+
+  testWidgets('every row of the canvas is there', (tester) async {
+    await start(tester);
+    for (final t in [
+      'MONEY SETTINGS',
+      'Default Currency',
+      'Display Currency',
+      'Location-Based Currency',
+      'MANAGE',
+      'Categories',
+      'Tags',
+      'Recurring Rules',
+      'THIS PHONE',
+      'Language',
+      'Digits',
+      'Theme',
+      'Reminders',
+      'SECURITY AND BACKUP',
+      'App Lock',
+      'Backup',
+      'About Qirsh',
+    ]) {
+      await tester.scrollUntilVisible(find.text(t), 150);
+      expect(find.text(t), findsOneWidget, reason: t);
+    }
+  });
+
+  testWidgets('changing the Default Currency explains first, and saves only '
+      'after the currency is chosen', (tester) async {
+    await start(tester);
+    await tap(tester, find.byKey(const Key('settingsDefaultCurrency')));
+    expect(
+      find.textContaining('keep the rate they were saved with'),
+      findsOneWidget,
+    );
+    // Cancel leaves it alone.
+    await tester.tap(find.text('Cancel'));
+    await drain(tester);
+    expect((await saved(tester))!.defaultCurrency, 'EGP');
+
+    await tap(tester, find.byKey(const Key('settingsDefaultCurrency')));
+    await tester.tap(find.text('Choose a currency'));
+    await drain(tester);
+    await pickCurrency(tester, 'USD');
+    expect((await saved(tester))!.defaultCurrency, 'USD');
+    expect(find.text('USD'), findsWidgets);
+  });
+
+  testWidgets('the Display Currency is chosen, and cleared with None', (
+    tester,
+  ) async {
+    await start(tester);
+    await tap(tester, find.byKey(const Key('settingsDisplayCurrency')));
+    await pickCurrency(tester, 'EUR');
+    expect((await saved(tester))!.displayCurrency, 'EUR');
+    await tap(tester, find.byKey(const Key('settingsDisplayCurrency')));
+    await tester.tap(find.text('None'));
+    await drain(tester);
+    expect((await saved(tester))!.displayCurrency, isNull);
+  });
+
+  testWidgets('Location-Based Currency is saved in the synced settings', (
+    tester,
+  ) async {
+    await start(tester);
+    await tap(tester, find.byKey(const Key('settingsLocation')));
+    expect((await saved(tester))!.locationBasedCurrency, isTrue);
+  });
+
+  testWidgets('Manage rows open the existing screens', (tester) async {
+    await start(tester);
+    for (final (key, screen) in [
+      ('settingsCategories', ManageCategoriesScreen),
+      ('settingsTags', ManageTagsScreen),
+      ('settingsRecurring', RecurringRulesScreen),
+    ]) {
+      await tap(tester, find.byKey(Key(key)));
+      expect(find.byType(screen), findsOneWidget);
+      await tester.pageBack();
+      await drain(tester);
+    }
+  });
+
+  testWidgets('the theme switch takes effect at once and is kept on the '
+      'phone', (tester) async {
+    await start(tester);
+    ThemeMode mode() =>
+        tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode!;
+    expect(mode(), ThemeMode.system);
+    await tap(tester, find.text('Dark'));
+    expect(mode(), ThemeMode.dark);
+    expect(
+      Theme.of(tester.element(find.byType(SettingsScreen))).brightness,
+      Brightness.dark,
+    );
+    await tap(tester, find.text('Light'));
+    expect(mode(), ThemeMode.light);
+    expect(
+      Theme.of(tester.element(find.byType(SettingsScreen))).brightness,
+      Brightness.light,
+    );
+    expect(c.read(themeModeProvider).value, ThemeMode.light);
+  });
+
+  testWidgets('digits and language are Device preferences', (tester) async {
+    await start(tester);
+    await tap(tester, find.text('١٢٣'));
+    expect(c.read(arabicIndicDigitsProvider).value, isTrue);
+    await tap(tester, find.byKey(const Key('settingsLanguage')));
+    await tester.tap(find.text('العربية'));
+    await drain(tester);
+    expectRtl(tester, SettingsScreen);
+    expect(find.text('الإعدادات'), findsOneWidget);
+    expect((await saved(tester))!.hlc, isNotEmpty);
+  });
+
+  testWidgets('Reminders off clears them; on asks for permission once', (
+    tester,
+  ) async {
+    await start(tester);
+    expect(c.read(remindersEnabledProvider).value, isTrue);
+    await tap(tester, find.byKey(const Key('settingsReminders')));
+    expect(c.read(remindersEnabledProvider).value, isFalse);
+    expect(scheduler.scheduled, isEmpty);
+    expect(scheduler.permissionAsks, 0);
+    await tap(tester, find.byKey(const Key('settingsReminders')));
+    expect(c.read(remindersEnabledProvider).value, isTrue);
+    expect(scheduler.permissionAsks, 1);
+  });
+
+  testWidgets('App Lock and Backup are shown but disabled, "Coming soon"', (
+    tester,
+  ) async {
+    await start(tester);
+    for (final key in ['settingsAppLock', 'settingsBackup']) {
+      final row = find.byKey(Key(key));
+      await tester.scrollUntilVisible(row, 150);
+      expect(
+        find.descendant(of: row, matching: find.text('Coming soon')),
+        findsOneWidget,
+      );
+      expect(tester.widget<NavRow>(row).onTap, isNull);
+    }
+  });
+
+  testWidgets('About shows the version and opens the licence page', (
+    tester,
+  ) async {
+    await start(tester);
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('settingsAbout')),
+      150,
+    );
+    expect(find.textContaining('Version 1.0.0'), findsOneWidget);
+    await tap(tester, find.byKey(const Key('settingsAbout')));
+    expect(find.byType(LicensePage), findsOneWidget);
+  });
+
+  for (final scale in [1.0, 1.3]) {
+    testWidgets('Arabic, right-to-left, 320x568 at text scale $scale, light', (
+      tester,
+    ) async {
+      await start(
+        tester,
+        arabic: true,
+        textScale: scale,
+        phone: {'themeMode': 'light'},
+      );
+      expectRtl(tester, SettingsScreen);
+      // Scroll to the end: overflow anywhere fails the test.
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('settingsAbout')),
+        150,
+      );
+      expect(tester.takeException(), isNull);
+    });
+  }
+}

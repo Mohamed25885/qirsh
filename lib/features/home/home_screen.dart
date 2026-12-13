@@ -17,11 +17,10 @@ import '../entries/entries_providers.dart';
 import '../entries/add_entry_screen.dart';
 import '../inbox/inbox_providers.dart';
 import '../inbox/inbox_screen.dart';
-import '../manage/manage_categories_screen.dart';
-import '../manage/manage_tags_screen.dart';
 import '../quick_entry/quick_entry.dart';
 import '../recurring/recurring_rules_screen.dart';
 import '../recurring/upcoming_section.dart';
+import '../settings/settings_screen.dart';
 
 /// Home Mode: the Cash Wallet's balance as the hero figure, every Account
 /// and its balance as a chip when there is more than one, and the quick-entry bar to log an Expense.
@@ -44,9 +43,9 @@ class HomeScreen extends ConsumerWidget {
     final pending = ref.watch(pendingCountProvider).value ?? 0;
     // The Display Currency is set in Settings (#39); Home only shows it.
     final rate = display == null ? null : ref.watch(displayRateProvider).value;
-    void openInbox() => Navigator.of(
-      context,
-    ).push(MaterialPageRoute<void>(builder: (_) => const InboxScreen()));
+    void openInbox() =>
+        Navigator.of(context)
+            .push(MaterialPageRoute<void>(builder: (_) => const InboxScreen()));
     final wallet = balances.where((b) => b.account.id == walletId).firstOrNull;
     return Scaffold(
       appBar: AppBar(
@@ -72,25 +71,13 @@ class HomeScreen extends ConsumerWidget {
               child: const Icon(Icons.inbox_outlined),
             ),
           ),
-          // shortcut: moves into Settings → Manage with #39.
-          PopupMenuButton<Widget>(
-            key: const Key('homeMenu'),
-            tooltip: context.tr('moreActions'),
-            onSelected: (screen) => Navigator.of(
-              context,
-            ).push(MaterialPageRoute<void>(builder: (_) => screen)),
-            itemBuilder: (_) => [
-              PopupMenuItem(
-                key: const Key('openCategories'),
-                value: const ManageCategoriesScreen(),
-                child: Text(context.tr('categories')),
-              ),
-              PopupMenuItem(
-                key: const Key('openTags'),
-                value: const ManageTagsScreen(),
-                child: Text(context.tr('tags')),
-              ),
-            ],
+          IconButton(
+            key: const Key('openSettings'),
+            tooltip: context.tr('settings'),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const SettingsScreen()),
+            ),
+            icon: const Icon(Icons.settings_outlined),
           ),
         ],
       ),
@@ -178,9 +165,8 @@ class _FlowNotes extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final muted = Theme.of(context).textTheme.bodyMedium!.copyWith(
-      color: Theme.of(context).colorScheme.onSurfaceVariant,
-    );
+    final muted = Theme.of(context).textTheme.bodyMedium!
+        .copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -219,12 +205,10 @@ class _CashFlowRows extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final label = Theme.of(
-      context,
-    ).textTheme.bodyLarge!.copyWith(fontWeight: FontWeight.w600);
-    final muted = Theme.of(context).textTheme.bodyMedium!.copyWith(
-      color: Theme.of(context).colorScheme.onSurfaceVariant,
-    );
+    final label = Theme.of(context).textTheme.bodyLarge!
+        .copyWith(fontWeight: FontWeight.w600);
+    final muted = Theme.of(context).textTheme.bodyMedium!
+        .copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
     Widget row(String key, Money money, {bool income = false}) {
       // Refunds above spending make a negative total, which is not shown as
       // "below zero": it is money back, in words.

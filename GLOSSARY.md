@@ -203,6 +203,20 @@ _Avoid_: Trash, bin, archive
 **Default Currency**:
 The currency the user thinks in. Totals are reported in it.
 
+**Location-Based Currency**:
+A Money setting, synced, that turns on suggesting the currency of the country the phone's network is in (ADR 0012). Stored now; #21 makes it work.
+
+**Money setting**:
+A setting that describes the user's data, such as the Default Currency, the Display Currency and Location-Based Currency. It lives in the synced settings record and travels with a Backup and a Merge (ADR 0011).
+_Avoid_: Synced preference
+
+**Device preference**:
+A setting that describes one phone: language, digits, theme (System, Dark or Light) and Reminders on or off. It stays on that phone and never enters the database (ADR 0011).
+_Avoid_: Local setting
+
+**Settings screen**:
+Opened from the gear in Home's app bar. Groups: Money settings, Manage (Categories, Tags, Recurring Rules), This phone (Device preferences), Security and backup (App Lock and Backup, disabled "Coming soon" until #17 and #18) and About (version and licences).
+
 **Display Currency**:
 An optional second currency whose equivalent is shown next to totals.
 _Avoid_: Backed currency, secondary currency

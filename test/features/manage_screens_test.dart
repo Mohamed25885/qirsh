@@ -59,11 +59,17 @@ void main() {
     await drain(tester);
   }
 
-  /// Home's overflow menu, the temporary way in (until Settings, #39).
+  /// Settings → Manage: [item] is `openCategories` or `openTags`.
   Future<void> openFromHome(WidgetTester tester, String item) async {
-    await tester.tap(find.byKey(const Key('homeMenu')));
-    await settle(tester);
-    await tester.tap(find.byKey(Key(item)));
+    await tester.tap(find.byKey(const Key('openSettings')));
+    await drain(tester);
+    final row = find.byKey(
+      Key(item == 'openCategories' ? 'settingsCategories' : 'settingsTags'),
+    );
+    await tester.scrollUntilVisible(row, 150);
+    await tester.ensureVisible(row);
+    await tester.pumpAndSettle();
+    await tester.tap(row);
     await drain(tester);
   }
 
