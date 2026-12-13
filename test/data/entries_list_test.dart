@@ -370,6 +370,25 @@ void main() {
     );
   });
 
+  test('listing and purging work for far more Entries than SQLite variables', () async {
+    final db = c.read(databaseProvider);
+    const n = 32800; // above SQLite's default 32766 variables
+    await db.customStatement(
+      'WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n '
+      'WHERE i < $n) INSERT INTO entries (id, hlc, deleted, type, paid_date) '
+      "SELECT 'e' || i, '2026-12-12T09:00:00.000Z-0001-test-node', 1, "
+      "'expense', '2026-12-12' FROM n",
+    );
+    await db.customStatement(
+      "INSERT INTO legs (id, entry_id, account_id, amount, currency) "
+      "SELECT 'l' || id, id, '$egpWallet', -100, 'EGP' FROM entries",
+    );
+    expect(await deleted(), hasLength(n));
+    later(const Duration(days: 31));
+    expect(await repo().purgeExpired(), n);
+    expect(await db.select(db.legs).get(), isEmpty);
+  }, timeout: const Timeout(Duration(minutes: 2)));
+
   test('legs of an Entry are untouched by editing another', () async {
     final a = await expense(amount: egp(100));
     await expense(amount: egp(200));

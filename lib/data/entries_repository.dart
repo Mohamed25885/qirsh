@@ -414,17 +414,21 @@ class EntriesRepository {
   /// and stamp) stays, so Merge still passes the delete on. A Refund of a
   /// purged Expense keeps its Category and loses only the link.
   Future<int> purgeExpired() => _db.transaction(() async {
-    final old =
-        await (_db.select(
-              _db.entries,
-            )..where((e) => e.deleted & e.hlc.isSmallerThanValue(_purgeCutoff)))
-            .get();
+    Expression<bool> expired($EntriesTable e) =>
+        e.deleted & e.hlc.isSmallerThanValue(_purgeCutoff);
+    final old = await (_db.select(_db.entries)..where(expired)).get();
     if (old.isEmpty) return 0;
-    final ids = [for (final e in old) e.id];
+    // The ids stay in the database as a subquery, so no list of them grows
+    // past SQLite's limit on variables.
+    final oldIds = _db.selectOnly(_db.entries)
+      ..addColumns([_db.entries.id])
+      ..where(expired(_db.entries));
     final refunds = await (_db.select(
       _db.entries,
-    )..where((e) => e.refundOfEntryId.isIn(ids))).get();
+    )..where((e) => e.refundOfEntryId.isInQuery(oldIds))).get();
+    final purged = {for (final e in old) e.id};
     for (final r in refunds) {
+      if (purged.contains(r.id)) continue; // goes too
       // A change to a synced record, so it gets a new stamp.
       await (_db.update(_db.entries)..where((e) => e.id.equals(r.id))).write(
         EntriesCompanion(
@@ -433,20 +437,16 @@ class EntriesRepository {
         ),
       );
     }
-    await (_db.delete(_db.legs)..where((l) => l.entryId.isIn(ids))).go();
-    await (_db.delete(_db.entryTags)..where((t) => t.entryId.isIn(ids))).go();
-    await (_db.delete(_db.entries)..where((e) => e.id.isIn(ids))).go();
-    for (final e in old) {
-      await _db
-          .into(_db.deleteMarkers)
-          .insertOnConflictUpdate(
-            DeleteMarkersCompanion.insert(
-              id: e.id,
-              hlc: e.hlc,
-              deleted: const Value(true),
-            ),
-          );
-    }
+    await (_db.delete(_db.legs)..where((l) => l.entryId.isInQuery(oldIds)))
+        .go();
+    await (_db.delete(_db.entryTags)..where((t) => t.entryId.isInQuery(oldIds)))
+        .go();
+    await _db.customStatement(
+      'INSERT OR REPLACE INTO delete_markers (id, hlc, deleted) '
+      'SELECT id, hlc, 1 FROM entries WHERE deleted = 1 AND hlc < ?',
+      [_purgeCutoff],
+    );
+    await (_db.delete(_db.entries)..where(expired)).go();
     return old.length;
   });
 
@@ -566,23 +566,25 @@ class EntriesRepository {
       )
       .watch()
       .asyncMap((_) async {
+        Expression<bool> shown($EntriesTable e) => deleted
+            ? e.deleted & e.hlc.isBiggerOrEqualValue(_purgeCutoff)
+            : e.deleted.not();
         final rows =
             await (_db.select(_db.entries)
-                  ..where(
-                    (e) => deleted
-                        ? e.deleted & e.hlc.isBiggerOrEqualValue(_purgeCutoff)
-                        : e.deleted.not(),
-                  )
+                  ..where(shown)
                   ..orderBy([
                     (e) => OrderingTerm.desc(e.paidDate),
                     (e) => OrderingTerm.desc(e.hlc),
                   ]))
                 .get();
-        final ids = [for (final e in rows) e.id];
+        // A subquery, not a list of ids, which SQLite would cap.
+        final ids = _db.selectOnly(_db.entries)
+          ..addColumns([_db.entries.id])
+          ..where(shown(_db.entries));
         final legs = <String, List<LegDraft>>{};
         for (final l in await (_db.select(
           _db.legs,
-        )..where((l) => l.entryId.isIn(ids))).get()) {
+        )..where((l) => l.entryId.isInQuery(ids))).get()) {
           (legs[l.entryId] ??= []).add(
             LegDraft(l.accountId, Money(l.amount, l.currency)),
           );
@@ -590,7 +592,7 @@ class EntriesRepository {
         final tags = <String, Set<String>>{};
         for (final t in await (_db.select(
           _db.entryTags,
-        )..where((t) => t.entryId.isIn(ids))).get()) {
+        )..where((t) => t.entryId.isInQuery(ids))).get()) {
           (tags[t.entryId] ??= {}).add(t.tagId);
         }
         return [
