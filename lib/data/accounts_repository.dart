@@ -313,8 +313,8 @@ class AccountsRepository {
 
   static void _checkCard(Money limit, int statementDay, int dueDay) {
     if (limit.minorUnits <= 0) throw ArgumentError.value(limit, 'limit');
-    // shortcut: days 29 to 31 are allowed, and short months will need
-    // clamping, when due dates and reminders are built.
+    // Days 29 to 31 are fine: a short month clamps them to its last day
+    // (CalendarDay.nextDayOfMonth, ADR 0023).
     for (final day in [statementDay, dueDay]) {
       if (day < 1 || day > 31) throw ArgumentError.value(day, 'day');
     }

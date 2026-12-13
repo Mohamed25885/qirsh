@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:qirsh/domain/calendar_day.dart';
 
 void main() {
+  monthEndTests();
   test('a calendar day renders as yyyy-mm-dd', () {
     expect(CalendarDay(2026, 3, 5).toString(), '2026-03-05');
   });
@@ -40,5 +41,32 @@ void main() {
     expect(CalendarDay(2026, 12, 6).daysUntil(CalendarDay(2026, 12, 2)), -4);
     expect(CalendarDay(2028, 2, 28).daysUntil(CalendarDay(2028, 3, 1)), 2);
     expect(CalendarDay(2026, 12, 30).daysUntil(CalendarDay(2027, 1, 2)), 3);
+  });
+}
+
+void monthEndTests() {
+  group('clamping to a short month', () {
+    test('a day past the month end becomes its last day, leap years too', () {
+      expect(CalendarDay.clamped(2026, 2, 30), CalendarDay(2026, 2, 28));
+      expect(CalendarDay.clamped(2028, 2, 31), CalendarDay(2028, 2, 29));
+      expect(CalendarDay.clamped(2026, 4, 31), CalendarDay(2026, 4, 30));
+      expect(CalendarDay.clamped(2026, 1, 31), CalendarDay(2026, 1, 31));
+    });
+
+    test('the next time a day of the month comes round', () {
+      // Table: from, day of month, expected.
+      final table = [
+        (CalendarDay(2026, 1, 15), 31, CalendarDay(2026, 1, 31)),
+        (CalendarDay(2026, 2, 1), 31, CalendarDay(2026, 2, 28)),
+        (CalendarDay(2026, 2, 28), 30, CalendarDay(2026, 2, 28)),
+        (CalendarDay(2026, 3, 1), 29, CalendarDay(2026, 3, 29)),
+        (CalendarDay(2028, 2, 10), 29, CalendarDay(2028, 2, 29)),
+        (CalendarDay(2026, 4, 30), 31, CalendarDay(2026, 4, 30)),
+        (CalendarDay(2026, 12, 20), 5, CalendarDay(2027, 1, 5)),
+      ];
+      for (final (from, dom, expected) in table) {
+        expect(from.nextDayOfMonth(dom), expected, reason: '$from d$dom');
+      }
+    });
   });
 }
