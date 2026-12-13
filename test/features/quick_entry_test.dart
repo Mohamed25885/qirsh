@@ -227,6 +227,28 @@ void main() {
     expect((await expenses(tester, c)).single.amount, Money(1000, 'USD'));
   });
 
+  testWidgets('a mixed-script Account name is isolated on the confirm screen', (
+    tester,
+  ) async {
+    const name = 'NBE بنك الأهلي المصري الدولي';
+    await start(
+      tester,
+      'EGP',
+      arabic: true,
+      textScale: 1.3,
+      seed: (c) async {
+        final repo = c.read(accountsRepositoryProvider);
+        final id = await repo.createBankAccount(name: name, currency: 'EGP');
+        await repo.addDebitCard(id, name: 'Platinum', last4: '4521');
+      },
+    );
+    await type(tester, '٢٠ قهوة 4521');
+    expectRtl(tester, QuickEntryConfirmScreen);
+    final label = find.text('\u2068$name\u2069');
+    await tester.scrollUntilVisible(label, 100);
+    expect(label, findsOneWidget);
+  });
+
   testWidgets('with Thousands Shorthand on, 150 pho in VND is 150,000', (
     tester,
   ) async {

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/digits.dart';
 import '../../core/format_day.dart';
+import '../../core/format_money.dart';
 import '../../core/save_or_show_error.dart';
 import '../../core/widgets/money_text.dart';
 import '../../core/widgets/widgets.dart';
@@ -120,7 +121,8 @@ class _ConfirmState extends ConsumerState<QuickEntryConfirmScreen> {
     final accounts = ref.watch(balancesProvider).value ?? [];
     final account = accounts.where((b) => b.account.id == p.accountId);
     final accountLabel = account.isNotEmpty
-        ? account.first.account.name ?? ''
+        // The user's own name, in an isolate: it may mix scripts.
+        ? isolate(account.first.account.name ?? '')
         : '${context.tr('cashWallet')} · ${p.amount.currency}';
     final day = DateTime(p.paidDate.year, p.paidDate.month, p.paidDate.day);
     final home = ref.watch(settingsProvider).value?.defaultCurrency;
@@ -132,18 +134,8 @@ class _ConfirmState extends ConsumerState<QuickEntryConfirmScreen> {
         : _typedRate != null
         ? DayRate(_typedRate!, home, RateKind.manual)
         : lookup?.value;
-    final label = Theme.of(context).textTheme.bodyLarge!
-        .copyWith(fontWeight: FontWeight.w600);
-
-    Widget row(String name, String value) => Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      child: Row(
-        children: [
-          Expanded(child: Text(name, style: label)),
-          const SizedBox(width: 12),
-          Flexible(child: Text(value, textAlign: TextAlign.end)),
-        ],
-      ),
+    final muted = TextStyle(
+      color: Theme.of(context).colorScheme.onSurfaceVariant,
     );
 
     return Scaffold(
@@ -172,7 +164,17 @@ class _ConfirmState extends ConsumerState<QuickEntryConfirmScreen> {
             ),
           InsetGroupedRows(
             children: [
-              row(context.tr('account'), accountLabel),
+              ListTile(
+                title: Text(context.tr('account')),
+                trailing: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 160),
+                  child: Text(
+                    accountLabel,
+                    style: muted,
+                    textAlign: TextAlign.end,
+                  ),
+                ),
+              ),
               if (foreign)
                 DayRateTile(
                   currency: currency,
@@ -182,12 +184,15 @@ class _ConfirmState extends ConsumerState<QuickEntryConfirmScreen> {
                   rate: shownRate,
                   onTap: () => _typeRate(home),
                 ),
-              row(
-                context.tr('paidDate'),
-                formatDay(
-                  day,
-                  Localizations.localeOf(context).toLanguageTag(),
-                  arabicIndicDigits: ref.arabicIndic,
+              ListTile(
+                title: Text(context.tr('paidDate')),
+                trailing: Text(
+                  formatDay(
+                    day,
+                    Localizations.localeOf(context).toLanguageTag(),
+                    arabicIndicDigits: ref.arabicIndic,
+                  ),
+                  style: muted,
                 ),
               ),
             ],
