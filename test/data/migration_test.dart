@@ -4,6 +4,13 @@ import 'package:qirsh/data/database.dart';
 import 'package:qirsh/domain/account.dart';
 import 'package:qirsh/domain/entry.dart';
 
+/// The `entries` table as an old version created it: the shared columns, then
+/// [columns] for what that version had besides.
+String entriesTable(String columns) =>
+    'CREATE TABLE entries (id TEXT NOT NULL PRIMARY KEY, '
+    'hlc TEXT NOT NULL, deleted INTEGER NOT NULL DEFAULT 0 '
+    'CHECK ("deleted" IN (0, 1)), type TEXT NOT NULL, $columns)';
+
 void main() {
   test('a version 1 database upgrades and keeps its Cash Wallet', () async {
     // The accounts table as version 1 created it.
@@ -22,10 +29,7 @@ void main() {
           );
           // Entries as every earlier version had them.
           raw.execute(
-            'CREATE TABLE entries (id TEXT NOT NULL PRIMARY KEY, '
-            'hlc TEXT NOT NULL, deleted INTEGER NOT NULL DEFAULT 0 '
-            'CHECK ("deleted" IN (0, 1)), type TEXT NOT NULL, '
-            'category_id TEXT NULL, paid_date TEXT NOT NULL)',
+            entriesTable('category_id TEXT NULL, paid_date TEXT NOT NULL'),
           );
           raw.execute(
             'CREATE TABLE app_settings (id TEXT NOT NULL PRIMARY KEY, '
@@ -57,10 +61,7 @@ void main() {
       NativeDatabase.memory(
         setup: (raw) {
           raw.execute(
-            'CREATE TABLE entries (id TEXT NOT NULL PRIMARY KEY, '
-            'hlc TEXT NOT NULL, deleted INTEGER NOT NULL DEFAULT 0 '
-            'CHECK ("deleted" IN (0, 1)), type TEXT NOT NULL, '
-            'category_id TEXT NULL, paid_date TEXT NOT NULL)',
+            entriesTable('category_id TEXT NULL, paid_date TEXT NOT NULL'),
           );
           raw.execute(
             "INSERT INTO entries (id, hlc, type, paid_date) "
@@ -91,11 +92,9 @@ void main() {
       NativeDatabase.memory(
         setup: (raw) {
           raw.execute(
-            'CREATE TABLE entries (id TEXT NOT NULL PRIMARY KEY, '
-            'hlc TEXT NOT NULL, deleted INTEGER NOT NULL DEFAULT 0 '
-            'CHECK ("deleted" IN (0, 1)), type TEXT NOT NULL, '
-            'category_id TEXT NULL, refund_of_entry_id TEXT NULL, '
-            'paid_date TEXT NOT NULL)',
+            entriesTable(
+              'category_id TEXT NULL, refund_of_entry_id TEXT NULL, paid_date TEXT NOT NULL',
+            ),
           );
           raw.execute(
             "INSERT INTO entries (id, hlc, type, paid_date) "
@@ -146,10 +145,7 @@ void main() {
             "VALUES ('c', 'h', 'food')",
           );
           raw.execute(
-            'CREATE TABLE entries (id TEXT NOT NULL PRIMARY KEY, '
-            'hlc TEXT NOT NULL, deleted INTEGER NOT NULL DEFAULT 0 '
-            'CHECK ("deleted" IN (0, 1)), type TEXT NOT NULL, '
-            'category_id TEXT NULL, paid_date TEXT NOT NULL)',
+            entriesTable('category_id TEXT NULL, paid_date TEXT NOT NULL'),
           );
           raw.execute('PRAGMA user_version = 4');
         },
@@ -178,10 +174,7 @@ void main() {
             "VALUES ('c', 'h', 'food')",
           );
           raw.execute(
-            'CREATE TABLE entries (id TEXT NOT NULL PRIMARY KEY, '
-            'hlc TEXT NOT NULL, deleted INTEGER NOT NULL DEFAULT 0 '
-            'CHECK ("deleted" IN (0, 1)), type TEXT NOT NULL, '
-            'category_id TEXT NULL, paid_date TEXT NOT NULL)',
+            entriesTable('category_id TEXT NULL, paid_date TEXT NOT NULL'),
           );
           raw.execute('PRAGMA user_version = 5');
         },
@@ -198,12 +191,9 @@ void main() {
       NativeDatabase.memory(
         setup: (raw) {
           raw.execute(
-            'CREATE TABLE entries (id TEXT NOT NULL PRIMARY KEY, '
-            'hlc TEXT NOT NULL, deleted INTEGER NOT NULL DEFAULT 0 '
-            'CHECK ("deleted" IN (0, 1)), type TEXT NOT NULL, '
-            'category_id TEXT NULL, refund_of_entry_id TEXT NULL, '
-            'paid_date TEXT NOT NULL, day_rate TEXT NULL, '
-            'day_rate_to TEXT NULL, day_rate_kind TEXT NULL)',
+            entriesTable(
+              'category_id TEXT NULL, refund_of_entry_id TEXT NULL, paid_date TEXT NOT NULL, day_rate TEXT NULL, day_rate_to TEXT NULL, day_rate_kind TEXT NULL',
+            ),
           );
           raw.execute(
             "INSERT INTO entries (id, hlc, type, paid_date) "
