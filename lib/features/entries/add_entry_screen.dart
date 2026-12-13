@@ -7,7 +7,10 @@ import '../../core/format_day.dart';
 import '../../core/save_or_show_error.dart';
 import '../../core/format_money.dart';
 import '../../core/widgets/currency_sheet.dart';
+import '../../core/widgets/captioned_field.dart';
 import '../../core/widgets/hero_amount_field.dart';
+import '../../core/widgets/pill_button.dart';
+import '../../core/widgets/rows.dart';
 import '../../core/widgets/money_text.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/accounts_repository.dart';
@@ -408,7 +411,6 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
     final categories = ref.watch(categoriesProvider).value ?? [];
     _categoryId ??= categories.firstOrNull?.id;
     final theme = Theme.of(context);
-    final muted = TextStyle(color: theme.colorScheme.onSurfaceVariant);
     final accounts = ref.watch(balancesProvider).value ?? [];
     final transfer = _kind == _Kind.transfer;
     final exchange = _kind == _Kind.exchange;
@@ -603,63 +605,70 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
                               : () => setState(() => _external = _Side.to),
                         ),
                         if (exchange) ...[
-                          SectionCaption(context.tr('received')),
-                          Row(
-                            textDirection: TextDirection.ltr,
-                            children: [
-                              ActionChip(
-                                key: const Key('receivedCurrencyPill'),
-                                label: Text(
-                                  to?.currency ?? context.tr('chooseCurrency'),
+                          CaptionedField(
+                            caption: context.tr('received'),
+                            child: Row(
+                              textDirection: TextDirection.ltr,
+                              children: [
+                                ActionChip(
+                                  key: const Key('receivedCurrencyPill'),
+                                  label: Text(
+                                    to?.currency ??
+                                        context.tr('chooseCurrency'),
+                                  ),
+                                  shape: const StadiumBorder(),
+                                  onPressed: () =>
+                                      _pickCurrency(received: true),
                                 ),
-                                shape: const StadiumBorder(),
-                                onPressed: () => _pickCurrency(received: true),
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: TextFormField(
-                                  key: const Key('received'),
-                                  controller: _received,
-                                  keyboardType:
-                                      const TextInputType.numberWithOptions(
-                                        decimal: true,
-                                      ),
-                                  textDirection: TextDirection.ltr,
-                                  textAlign: numberAlign(context),
-                                  onChanged: (_) => setState(() {}),
-                                  style: theme.textTheme.titleLarge,
-                                  validator: (text) => to == null
-                                      ? context.tr('chooseCurrency')
-                                      : Money.tryParse(
-                                              text ?? '',
-                                              to.currency,
-                                            ) ==
-                                            null
-                                      ? context.tr('amountInvalid')
-                                      : null,
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: TextFormField(
+                                    key: const Key('received'),
+                                    controller: _received,
+                                    keyboardType:
+                                        const TextInputType.numberWithOptions(
+                                          decimal: true,
+                                        ),
+                                    textDirection: TextDirection.ltr,
+                                    textAlign: numberAlign(context),
+                                    onChanged: (_) => setState(() {}),
+                                    style: theme.textTheme.titleLarge,
+                                    validator: (text) => to == null
+                                        ? context.tr('chooseCurrency')
+                                        : Money.tryParse(
+                                                text ?? '',
+                                                to.currency,
+                                              ) ==
+                                              null
+                                        ? context.tr('amountInvalid')
+                                        : null,
+                                  ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
-                          SectionCaption(context.tr('fee')),
-                          TextFormField(
-                            key: const Key('fee'),
-                            controller: _fee,
-                            onChanged: (_) => setState(() {}),
-                            keyboardType: const TextInputType.numberWithOptions(
-                              decimal: true,
+                          CaptionedField(
+                            caption: context.tr('fee'),
+                            child: TextFormField(
+                              key: const Key('fee'),
+                              controller: _fee,
+                              onChanged: (_) => setState(() {}),
+                              keyboardType:
+                                  const TextInputType.numberWithOptions(
+                                    decimal: true,
+                                  ),
+                              textDirection: TextDirection.ltr,
+                              textAlign: numberAlign(context),
+                              decoration: InputDecoration(
+                                prefixText: '$currency ',
+                                hintText: ref.digits('0'),
+                              ),
+                              validator: (text) =>
+                                  (text ?? '').trim().isEmpty ||
+                                      Money.tryParse(text!, currency) != null
+                                  ? null
+                                  : context.tr('amountInvalid'),
                             ),
-                            textDirection: TextDirection.ltr,
-                            textAlign: numberAlign(context),
-                            decoration: InputDecoration(
-                              prefixText: '$currency ',
-                              hintText: ref.digits('0'),
-                            ),
-                            validator: (text) =>
-                                (text ?? '').trim().isEmpty ||
-                                    Money.tryParse(text!, currency) != null
-                                ? null
-                                : context.tr('amountInvalid'),
                           ),
                         ],
                       ],
@@ -680,17 +689,14 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
                       SectionCaption(context.tr('details')),
                       InsetGroupedRows(
                         children: [
-                          ListTile(
+                          NavRow(
                             key: const Key('tags'),
-                            title: Text(context.tr('tags')),
-                            subtitle: Text(
-                              tagNames(
-                                context,
-                                ref.watch(tagsProvider).value ?? [],
-                                _tagIds,
-                              ),
+                            title: context.tr('tags'),
+                            subtitle: tagNames(
+                              context,
+                              ref.watch(tagsProvider).value ?? [],
+                              _tagIds,
                             ),
-                            trailing: const Icon(Icons.chevron_right),
                             onTap: _pickTags,
                           ),
                           if (_kind == _Kind.expense)
@@ -734,16 +740,14 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
                               onTap: () => _typeRate(currency, home),
                             ),
                           if (exchange) _impliedTile(context, to, amountMoney),
-                          ListTile(
-                            title: Text(context.tr('paidDate')),
-                            trailing: Text(
-                              formatDay(
-                                _paidDate,
-                                Localizations.localeOf(context).toLanguageTag(),
-                                arabicIndicDigits: ref.arabicIndic,
-                              ),
-                              style: muted,
+                          NavRow(
+                            title: context.tr('paidDate'),
+                            value: formatDay(
+                              _paidDate,
+                              Localizations.localeOf(context).toLanguageTag(),
+                              arabicIndicDigits: ref.arabicIndic,
                             ),
+                            chevron: false,
                             onTap: _pickDate,
                           ),
                         ],
@@ -759,9 +763,9 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
               top: false,
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-                child: FilledButton(
+                child: PillButton(
+                  label: context.tr('save'),
                   onPressed: _saving ? null : _save,
-                  child: Text(context.tr('save')),
                 ),
               ),
             ),

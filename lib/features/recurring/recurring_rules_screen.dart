@@ -6,6 +6,8 @@ import '../../core/digits.dart';
 import '../../core/format_day.dart';
 import '../../core/format_money.dart';
 import '../../core/save_or_show_error.dart';
+import '../../core/widgets/confirm_sheet.dart';
+import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/providers.dart';
 import '../../domain/calendar_day.dart';
@@ -51,14 +53,14 @@ class RecurringRulesScreen extends ConsumerWidget {
             top: false,
             child: Padding(
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-              child: FilledButton(
+              child: PillButton(
                 key: const Key('addRule'),
+                label: context.tr('addRecurringRule'),
                 onPressed: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
                     builder: (_) => const RecurringRuleForm(),
                   ),
                 ),
-                child: Text(context.tr('addRecurringRule')),
               ),
             ),
           ),
@@ -142,24 +144,14 @@ class _RuleRow extends ConsumerWidget {
   }
 
   Future<void> _delete(BuildContext context, WidgetRef ref) async {
-    final sure = await showDialog<bool>(
-      context: context,
-      builder: (_) => AlertDialog(
-        title: Text(context.tr('deleteRule')),
-        content: Text(context.tr('deleteRuleBody')),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(context.tr('cancel')),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(context.tr('delete')),
-          ),
-        ],
-      ),
+    final sure = await showConfirmSheet(
+      context,
+      title: context.tr('deleteRule'),
+      message: context.tr('deleteRuleBody'),
+      confirmLabel: context.tr('delete'),
+      cancelLabel: context.tr('cancel'),
     );
-    if (sure != true || !context.mounted) return;
+    if (!sure || !context.mounted) return;
     await saveOrShowError(
       context,
       () => ref.read(recurringRepositoryProvider).delete(rule.id),

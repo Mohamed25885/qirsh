@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:qirsh/core/widgets/rows.dart';
 import 'package:qirsh/data/accounts_repository.dart';
 import 'package:qirsh/data/providers.dart';
 import 'package:qirsh/domain/money.dart';
@@ -128,16 +129,19 @@ void main() {
     await settle(tester);
     await tester.enterText(find.byKey(const Key('amount')), '400');
     await tester.enterText(find.byKey(const Key('title')), 'Test');
-    String coverageText() => tester
-        .widget<ListTile>(find.byKey(const Key('coverage')))
-        .subtitle!
-        .toString();
+    String coverageText() =>
+        tester.widget<NavRow>(find.byKey(const Key('coverage'))).subtitle!;
     final before = coverageText();
     expect(find.textContaining('2 days'), findsOneWidget);
 
     // A pre-paid stay can start on any day, so the Paid Date moves alone.
     // Scroll to the end, clear of the pinned Save button.
-    while (tester.getCenter(find.text('Paid Date')).dy > 410) {
+    // (Bounded: at the end of the list the row may rest a little lower.)
+    for (
+      var i = 0;
+      i < 20 && tester.getCenter(find.text('Paid Date')).dy > 410;
+      i++
+    ) {
       await tester.drag(find.byType(Scrollable).first, const Offset(0, -60));
       await settle(tester);
     }

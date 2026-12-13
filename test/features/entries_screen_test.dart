@@ -445,6 +445,9 @@ void main() {
           find.textContaining('USD 10.00', findRichText: true),
           findsOneWidget,
         );
+        // Scrolled clear of the floating bar, as a user would on this phone.
+        await tester.drag(find.byType(Scrollable).first, const Offset(0, -120));
+        await settle(tester);
         await tester.tap(find.textContaining('USD 10.00', findRichText: true));
         await settle(tester);
         expect(find.textContaining('1 USD = 50 EGP'), findsOneWidget);

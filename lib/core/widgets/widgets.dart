@@ -813,7 +813,7 @@ class DisplayCurrencyLine extends ConsumerWidget {
         : '';
     return Text(
       '≈ $ltrIsolateStart${p.currency} ${ref.digits(p.whole)}$ltrIsolateEnd$below',
-      style: (style ?? theme.textTheme.bodyMedium!).copyWith(
+      style: (style ?? theme.textTheme.bodyMedium!.copyWith(fontSize: 13)).copyWith(
         color: theme.colorScheme.onSurfaceVariant,
       ),
     );

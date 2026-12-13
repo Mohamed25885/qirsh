@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:qirsh/core/widgets/rows.dart';
 import 'package:qirsh/core/widgets/widgets.dart';
 import 'package:qirsh/data/providers.dart';
 import 'package:qirsh/domain/money.dart';
@@ -127,7 +128,7 @@ void main() {
       await settle(tester);
       await tester.enterText(find.byType(TextFormField).at(0), name);
       await tester.enterText(find.byType(TextFormField).at(1), amount);
-      if (below) await tester.tap(find.byType(SwitchListTile));
+      if (below) await tester.tap(find.byType(ToggleRow));
       await tester.tap(find.text('Save'));
       await settle(tester);
     }
@@ -149,7 +150,7 @@ void main() {
     await settle(tester);
     expect(find.text('250.00'), findsOneWidget);
     expect(
-      tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value,
+      tester.widget<ToggleRow>(find.byType(ToggleRow)).value,
       isTrue,
     );
   });

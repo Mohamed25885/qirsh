@@ -4,6 +4,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/digits.dart';
 import '../../core/format_day.dart';
+import '../../core/widgets/pill_button.dart';
+import '../../core/widgets/rows.dart';
+import '../../core/widgets/segmented_control.dart';
 import '../../domain/calendar_day.dart';
 import '../../domain/coverage.dart';
 
@@ -56,16 +59,13 @@ class CoverageTile extends ConsumerWidget {
     String day(CalendarDay d) =>
         formatDay(_asDate(d), locale, arabicIndicDigits: ref.arabicIndic);
     final c = coverage;
-    return ListTile(
+    return NavRow(
       key: const Key('coverage'),
-      title: Text(context.tr('coverage')),
-      subtitle: Text(
-        c == null
-            ? context.tr('coverageNone')
-            : '${day(c.start)} – ${day(c.end)} · '
-                  '${coverageCount(context, ref, c)}',
-      ),
-      trailing: const Icon(Icons.chevron_right),
+      title: context.tr('coverage'),
+      subtitle: c == null
+          ? context.tr('coverageNone')
+          : '${day(c.start)} – ${day(c.end)} · '
+                '${coverageCount(context, ref, c)}',
       onTap: () => _edit(context),
     );
   }
@@ -115,19 +115,14 @@ class _CoverageSheetState extends ConsumerState<CoverageSheet> {
   @override
   Widget build(BuildContext context) {
     final locale = Localizations.localeOf(context).toLanguageTag();
-    final muted = TextStyle(
-      color: Theme.of(context).colorScheme.onSurfaceVariant,
-    );
     Widget dateRow(
       String label,
       CalendarDay d,
       ValueChanged<CalendarDay> set,
-    ) => ListTile(
-      title: Text(context.tr(label)),
-      trailing: Text(
-        formatDay(_asDate(d), locale, arabicIndicDigits: ref.arabicIndic),
-        style: muted,
-      ),
+    ) => NavRow(
+      title: context.tr(label),
+      value: formatDay(_asDate(d), locale, arabicIndicDigits: ref.arabicIndic),
+      chevron: false,
       onTap: () async {
         final picked = await _pick(d);
         if (picked != null) set(picked);
@@ -142,15 +137,14 @@ class _CoverageSheetState extends ConsumerState<CoverageSheet> {
             dateRow('coverageFrom', _c.start, (d) => _set(start: d)),
             dateRow('coverageTo', _c.end, (d) => _set(end: d)),
             const SizedBox(height: 8),
-            SegmentedButton<CoverageUnit>(
+            SegmentedControl<CoverageUnit>(
               key: const Key('coverageUnit'),
-              showSelectedIcon: false,
-              segments: [
+              options: [
                 for (final u in CoverageUnit.values)
-                  ButtonSegment(value: u, label: Text(context.tr(u.name))),
+                  SegmentedOption(u, context.tr(u.name)),
               ],
-              selected: {_c.unit},
-              onSelectionChanged: (s) => _set(unit: s.single),
+              selected: _c.unit,
+              onChanged: (u) => _set(unit: u),
             ),
             const SizedBox(height: 8),
             Text(
@@ -160,9 +154,9 @@ class _CoverageSheetState extends ConsumerState<CoverageSheet> {
               style: Theme.of(context).textTheme.titleMedium,
             ),
             const SizedBox(height: 12),
-            FilledButton(
+            PillButton(
+              label: context.tr('done'),
               onPressed: () => Navigator.of(context).pop((coverage: _c)),
-              child: Text(context.tr('done')),
             ),
             if (widget.removable)
               TextButton(

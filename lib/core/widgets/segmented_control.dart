@@ -45,7 +45,7 @@ class SegmentedControl<T> extends StatelessWidget {
                   onTap: o.enabled ? () => onChanged(o.value) : null,
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 150),
-                    constraints: const BoxConstraints(minHeight: 40),
+                    constraints: const BoxConstraints(minHeight: 36),
                     alignment: Alignment.center,
                     padding: const EdgeInsets.symmetric(horizontal: 8),
                     decoration: BoxDecoration(

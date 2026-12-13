@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/widgets/pill_button.dart';
 import '../../data/database.dart';
 import '../../data/providers.dart';
 import 'category_display.dart';
@@ -51,9 +52,9 @@ class _TagPickerState extends ConsumerState<TagPicker> {
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-            child: FilledButton(
+            child: PillButton(
+              label: context.tr('done'),
               onPressed: () => Navigator.of(context).pop(_picked),
-              child: Text(context.tr('done')),
             ),
           ),
         ],

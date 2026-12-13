@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/digits.dart';
+import '../../core/widgets/big_money.dart';
 import '../../core/widgets/money_text.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/accounts_repository.dart';
@@ -81,14 +82,13 @@ class HomeScreen extends ConsumerWidget {
             // line joins it with Monthly Budgets (#15).
             if (flow != null && currency != null) ...[
               SectionCaption(context.tr('spentThisMonth')),
-              MoneyText(
+              BigMoney(
                 key: const Key('hero'),
                 // Refunds above spending show as money back in the rows
                 // below; the hero then reads nothing spent.
                 flow.moneyOut.minorUnits < 0
                     ? Money(0, currency)
                     : flow.moneyOut,
-                hero: true,
               ),
               if (display != null && rate != null)
                 Padding(

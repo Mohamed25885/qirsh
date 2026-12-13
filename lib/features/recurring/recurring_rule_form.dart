@@ -5,7 +5,10 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/digits.dart';
 import '../../core/format_day.dart';
 import '../../core/save_or_show_error.dart';
+import '../../core/widgets/captioned_field.dart';
 import '../../core/widgets/hero_amount_field.dart';
+import '../../core/widgets/pill_button.dart';
+import '../../core/widgets/rows.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/accounts_repository.dart';
 import '../../data/providers.dart';
@@ -102,7 +105,6 @@ class _RecurringRuleFormState extends ConsumerState<RecurringRuleForm> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final accounts = ref.watch(balancesProvider).value ?? [];
     final categories = ref.watch(categoriesProvider).value ?? [];
     final home = ref.watch(settingsProvider).value?.defaultCurrency;
@@ -161,25 +163,27 @@ class _RecurringRuleFormState extends ConsumerState<RecurringRuleForm> {
                             ),
                         ],
                       ),
-                      SectionCaption(context.tr('ruleName')),
-                      TextFormField(
-                        key: const Key('ruleName'),
-                        controller: _name,
-                        textInputAction: TextInputAction.next,
-                        validator: (t) => (t ?? '').trim().isEmpty
-                            ? context.tr('ruleNameRequired')
-                            : null,
+                      CaptionedField(
+                        caption: context.tr('ruleName'),
+                        child: TextFormField(
+                          key: const Key('ruleName'),
+                          controller: _name,
+                          textInputAction: TextInputAction.next,
+                          validator: (t) => (t ?? '').trim().isEmpty
+                              ? context.tr('ruleNameRequired')
+                              : null,
+                        ),
                       ),
                       const SizedBox(height: 8),
-                      SwitchListTile(
-                        key: const Key('estimated'),
-                        contentPadding: EdgeInsets.zero,
-                        title: Text(
-                          context.tr('estimatedAmount'),
-                          style: theme.textTheme.bodyLarge,
-                        ),
-                        value: _estimated,
-                        onChanged: (v) => setState(() => _estimated = v),
+                      InsetGroupedRows(
+                        children: [
+                          ToggleRow(
+                            key: const Key('estimated'),
+                            title: context.tr('estimatedAmount'),
+                            value: _estimated,
+                            onChanged: (v) => setState(() => _estimated = v),
+                          ),
+                        ],
                       ),
                       if (_kind == EntryType.expense) ...[
                         SectionCaption(context.tr('category')),
@@ -272,18 +276,14 @@ class _RecurringRuleFormState extends ConsumerState<RecurringRuleForm> {
                       SectionCaption(context.tr('details')),
                       InsetGroupedRows(
                         children: [
-                          ListTile(
-                            title: Text(context.tr('startDate')),
-                            trailing: Text(
-                              formatDay(
-                                _start,
-                                locale,
-                                arabicIndicDigits: ref.arabicIndic,
-                              ),
-                              style: TextStyle(
-                                color: theme.colorScheme.onSurfaceVariant,
-                              ),
+                          NavRow(
+                            title: context.tr('startDate'),
+                            value: formatDay(
+                              _start,
+                              locale,
+                              arabicIndicDigits: ref.arabicIndic,
                             ),
+                            chevron: false,
                             onTap: _pickStart,
                           ),
                         ],
@@ -298,12 +298,12 @@ class _RecurringRuleFormState extends ConsumerState<RecurringRuleForm> {
               top: false,
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-                child: FilledButton(
+                child: PillButton(
                   key: const Key('saveRule'),
+                  label: context.tr('save'),
                   onPressed: _saving || account == null
                       ? null
                       : () => _save(accounts, currency),
-                  child: Text(context.tr('save')),
                 ),
               ),
             ),

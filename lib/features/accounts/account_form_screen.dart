@@ -5,8 +5,12 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/digits.dart';
 import '../../core/format_money.dart';
 import '../../core/save_or_show_error.dart';
+import '../../core/widgets/captioned_field.dart';
+import '../../core/widgets/confirm_sheet.dart';
 import '../../core/widgets/currency_sheet.dart';
 import '../../core/widgets/hero_amount_field.dart';
+import '../../core/widgets/pill_button.dart';
+import '../../core/widgets/rows.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/accounts_repository.dart';
 import '../../data/database.dart';
@@ -142,24 +146,13 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
       );
       return;
     }
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        scrollable: true,
-        content: Text(context.tr('deleteConfirm', args: [account.name ?? ''])),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(context.tr('cancel')),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(context.tr('delete')),
-          ),
-        ],
-      ),
+    final ok = await showConfirmSheet(
+      context,
+      title: context.tr('deleteConfirm', args: [account.name ?? '']),
+      confirmLabel: context.tr('delete'),
+      cancelLabel: context.tr('cancel'),
     );
-    if (ok != true || !mounted) return;
+    if (!ok || !mounted) return;
     final deleted = await saveOrShowError(
       context,
       () => ref.read(accountsRepositoryProvider).delete(account.id),
@@ -194,80 +187,95 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    SectionCaption(context.tr('name')),
-                    TextFormField(
-                      controller: _name,
-                      textInputAction: TextInputAction.next,
-                      validator: (t) => (t ?? '').trim().isEmpty
-                          ? context.tr('nameRequired')
-                          : null,
-                    ),
-                    SectionCaption(context.tr('currency')),
-                    // Fixed once there is an Account: its Legs are in it.
-                    InkWell(
-                      borderRadius: BorderRadius.circular(12),
-                      onTap: _editing ? null : _pickCurrency,
-                      child: InputDecorator(
-                        decoration: InputDecoration(
-                          enabled: !_editing,
-                          suffixIcon: _editing
-                              ? null
-                              : const Icon(Icons.arrow_drop_down),
-                        ),
-                        child: Text(currency ?? ''),
+                    CaptionedField(
+                      caption: context.tr('name'),
+                      child: TextFormField(
+                        controller: _name,
+                        textInputAction: TextInputAction.next,
+                        validator: (t) => (t ?? '').trim().isEmpty
+                            ? context.tr('nameRequired')
+                            : null,
                       ),
                     ),
-                    SectionCaption(
-                      context.tr(_isCredit ? 'creditLimit' : 'openingBalance'),
-                    ),
-                    // Grouped (50,000.00) whenever it is not being edited.
-                    Focus(
-                      onFocusChange: (focused) {
-                        if (!focused) {
-                          _amount.text = groupedAmount(_amount.text);
-                        }
-                      },
-                      child: TextFormField(
-                        controller: _amount,
-                        keyboardType: const TextInputType.numberWithOptions(
-                          decimal: true,
+                    CaptionedField(
+                      caption: context.tr('currency'),
+                      // Fixed once there is an Account: its Legs are in it.
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(12),
+                        onTap: _editing ? null : _pickCurrency,
+                        child: InputDecorator(
+                          decoration: InputDecoration(
+                            enabled: !_editing,
+                            suffixIcon: _editing
+                                ? null
+                                : const Icon(Icons.arrow_drop_down),
+                          ),
+                          child: Text(currency ?? ''),
                         ),
-                        textDirection: TextDirection.ltr,
-                        textAlign: numberAlign(context),
-                        decoration: InputDecoration(hintText: ref.digits('0')),
-                        validator: (t) {
-                          final empty = (t ?? '').trim().isEmpty;
-                          if (empty && !_isCredit) return null;
-                          return currency == null ||
-                                  Money.tryParse(t ?? '', currency) == null
-                              ? context.tr('amountInvalid')
-                              : null;
+                      ),
+                    ),
+                    CaptionedField(
+                      caption: context.tr(
+                        _isCredit ? 'creditLimit' : 'openingBalance',
+                      ),
+                      // Grouped (50,000.00) whenever it is not being edited.
+                      child: Focus(
+                        onFocusChange: (focused) {
+                          if (!focused) {
+                            _amount.text = groupedAmount(_amount.text);
+                          }
                         },
+                        child: TextFormField(
+                          controller: _amount,
+                          keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true,
+                          ),
+                          textDirection: TextDirection.ltr,
+                          textAlign: numberAlign(context),
+                          decoration: InputDecoration(
+                            hintText: ref.digits('0'),
+                          ),
+                          validator: (t) {
+                            final empty = (t ?? '').trim().isEmpty;
+                            if (empty && !_isCredit) return null;
+                            return currency == null ||
+                                    Money.tryParse(t ?? '', currency) == null
+                                ? context.tr('amountInvalid')
+                                : null;
+                          },
+                        ),
                       ),
                     ),
                     if (!_isCredit)
-                      SwitchListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: Text(context.tr('startsBelowZero')),
-                        value: _belowZero,
-                        onChanged: (on) => setState(() => _belowZero = on),
+                      InsetGroupedRows(
+                        children: [
+                          ToggleRow(
+                            title: context.tr('startsBelowZero'),
+                            value: _belowZero,
+                            onChanged: (on) => setState(() => _belowZero = on),
+                          ),
+                        ],
                       ),
                     if (_isCredit) ...[
-                      SectionCaption(context.tr('statementDay')),
-                      TextFormField(
-                        controller: _statement,
-                        keyboardType: TextInputType.number,
-                        textDirection: TextDirection.ltr,
-                        textAlign: numberAlign(context),
-                        validator: _day,
+                      CaptionedField(
+                        caption: context.tr('statementDay'),
+                        child: TextFormField(
+                          controller: _statement,
+                          keyboardType: TextInputType.number,
+                          textDirection: TextDirection.ltr,
+                          textAlign: numberAlign(context),
+                          validator: _day,
+                        ),
                       ),
-                      SectionCaption(context.tr('dueDay')),
-                      TextFormField(
-                        controller: _due,
-                        keyboardType: TextInputType.number,
-                        textDirection: TextDirection.ltr,
-                        textAlign: numberAlign(context),
-                        validator: _day,
+                      CaptionedField(
+                        caption: context.tr('dueDay'),
+                        child: TextFormField(
+                          controller: _due,
+                          keyboardType: TextInputType.number,
+                          textDirection: TextDirection.ltr,
+                          textAlign: numberAlign(context),
+                          validator: _day,
+                        ),
                       ),
                     ],
                     if (_editing && !_isCredit) ...[
@@ -307,9 +315,9 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
               top: false,
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-                child: FilledButton(
+                child: PillButton(
+                  label: context.tr('save'),
                   onPressed: currency == null || _saving ? null : _save,
-                  child: Text(context.tr('save')),
                 ),
               ),
             ),

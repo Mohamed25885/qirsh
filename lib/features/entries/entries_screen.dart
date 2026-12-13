@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/widgets/money_text.dart';
+import '../../core/widgets/segmented_control.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/providers.dart';
 import '../../domain/entry.dart';
@@ -102,26 +103,25 @@ class EntriesScreen extends ConsumerWidget {
                 // shortcut: only Daily is built, upgrade when Reports lands.
                 SizedBox(
                   width: double.infinity,
-                  child: SegmentedButton<_EntriesView>(
-                    showSelectedIcon: false,
-                    segments: [
-                      ButtonSegment(
-                        value: _EntriesView.daily,
-                        label: Text(context.tr('entriesView.daily')),
+                  child: SegmentedControl<_EntriesView>(
+                    options: [
+                      SegmentedOption(
+                        _EntriesView.daily,
+                        context.tr('entriesView.daily'),
                       ),
-                      ButtonSegment(
-                        value: _EntriesView.calendar,
+                      SegmentedOption(
+                        _EntriesView.calendar,
+                        context.tr('entriesView.calendar'),
                         enabled: false,
-                        label: Text(context.tr('entriesView.calendar')),
                       ),
-                      ButtonSegment(
-                        value: _EntriesView.monthly,
+                      SegmentedOption(
+                        _EntriesView.monthly,
+                        context.tr('entriesView.monthly'),
                         enabled: false,
-                        label: Text(context.tr('entriesView.monthly')),
                       ),
                     ],
-                    selected: const {_EntriesView.daily},
-                    onSelectionChanged: (_) {},
+                    selected: _EntriesView.daily,
+                    onChanged: (_) {},
                   ),
                 ),
                 const SizedBox(height: 12),

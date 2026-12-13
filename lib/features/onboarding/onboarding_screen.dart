@@ -5,8 +5,10 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/digits.dart';
 import '../../core/languages.dart';
 import '../../core/save_or_show_error.dart';
+import '../../core/widgets/captioned_field.dart';
 import '../../core/widgets/currency_sheet.dart';
-import '../../core/widgets/widgets.dart';
+import '../../core/widgets/pill_button.dart';
+import '../../core/widgets/segmented_control.dart';
 import '../../data/providers.dart';
 
 /// First launch: pick the Default Currency, the language and the digits. Finishing it
@@ -56,50 +58,55 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       body: ListView(
         padding: const EdgeInsets.symmetric(horizontal: 20),
         children: [
-          SectionCaption(context.tr('defaultCurrency')),
-          // A sheet that only picks on an explicit tap: the DropdownMenu this
-          // replaces could select its first entry before the user chose.
-          InkWell(
-            key: const Key('defaultCurrency'),
-            borderRadius: BorderRadius.circular(12),
-            onTap: _pickCurrency,
-            child: InputDecorator(
-              // A hint, so the empty picker reads as one to tap.
-              decoration: InputDecoration(
-                hintText: context.tr('chooseCurrency'),
-                suffixIcon: const Icon(Icons.arrow_drop_down),
+          CaptionedField(
+            caption: context.tr('defaultCurrency'),
+            // A sheet that only picks on an explicit tap: the DropdownMenu
+            // this replaces could select its first entry before the user
+            // chose.
+            child: InkWell(
+              key: const Key('defaultCurrency'),
+              borderRadius: BorderRadius.circular(12),
+              onTap: _pickCurrency,
+              child: InputDecorator(
+                // A hint, so the empty picker reads as one to tap.
+                decoration: InputDecoration(
+                  hintText: context.tr('chooseCurrency'),
+                  suffixIcon: const Icon(Icons.arrow_drop_down),
+                ),
+                isEmpty: _currency == null,
+                child: Text(_currency ?? ''),
               ),
-              isEmpty: _currency == null,
-              child: Text(_currency ?? ''),
             ),
           ),
-          SectionCaption(context.tr('language')),
-          SegmentedButton<String>(
-            showSelectedIcon: false,
-            segments: [
-              for (final MapEntry(key: code, value: name)
-                  in supportedLanguages.entries)
-                ButtonSegment(value: code, label: Text(name)),
-            ],
-            selected: {language},
-            onSelectionChanged: (s) => context.setLocale(Locale(s.single)),
+          CaptionedField(
+            caption: context.tr('language'),
+            child: SegmentedControl<String>(
+              options: [
+                for (final MapEntry(key: code, value: name)
+                    in supportedLanguages.entries)
+                  SegmentedOption(code, name),
+              ],
+              selected: language,
+              onChanged: (code) => context.setLocale(Locale(code)),
+            ),
           ),
-          SectionCaption(context.tr('digits')),
-          // Shown as themselves, so they read the same in every language.
-          SegmentedButton<bool>(
-            showSelectedIcon: false,
-            segments: const [
-              ButtonSegment(value: false, label: Text('123')),
-              ButtonSegment(value: true, label: Text('١٢٣')),
-            ],
-            selected: {ref.arabicIndic},
-            onSelectionChanged: (s) =>
-                ref.read(arabicIndicDigitsProvider.notifier).set(s.single),
+          CaptionedField(
+            caption: context.tr('digits'),
+            // Shown as themselves, so they read the same in every language.
+            child: SegmentedControl<bool>(
+              options: const [
+                SegmentedOption(false, '123'),
+                SegmentedOption(true, '١٢٣'),
+              ],
+              selected: ref.arabicIndic,
+              onChanged: (on) =>
+                  ref.read(arabicIndicDigitsProvider.notifier).set(on),
+            ),
           ),
           const SizedBox(height: 32),
-          FilledButton(
+          PillButton(
+            label: context.tr('start'),
             onPressed: _currency == null || _saving ? null : _start,
-            child: Text(context.tr('start')),
           ),
         ],
       ),

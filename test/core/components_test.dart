@@ -9,6 +9,7 @@ import 'package:qirsh/core/widgets/rows.dart';
 import 'package:qirsh/core/widgets/segmented_control.dart';
 import 'package:qirsh/core/widgets/widgets.dart';
 import 'package:qirsh/domain/money.dart';
+import 'package:qirsh/domain/rate.dart';
 
 import '../widget_helpers.dart';
 
@@ -37,6 +38,26 @@ void main() {
         expect(find.textContaining('-'), findsNothing);
         final small = tester.widget<RichText>(find.byType(RichText).first);
         expect((small.text as TextSpan).style!.fontSize, 34);
+      });
+
+      testWidgets('DisplayCurrencyLine: a muted 13, whole units, one space', (
+        tester,
+      ) async {
+        await pump(
+          tester,
+          DisplayCurrencyLine(
+            Money(2500000, 'EGP'),
+            currency: 'USD',
+            rate: Rate.tryParse('0.02')!,
+          ),
+        );
+        final text = tester.widget<Text>(find.textContaining('USD'));
+        expect(text.data, contains('USD 500'));
+        expect(text.style!.fontSize, 13);
+        expect(
+          text.style!.color,
+          qirshTheme(Brightness.dark).colorScheme.onSurfaceVariant,
+        );
       });
 
       testWidgets('PillButton: primary, outlined and amber destructive', (

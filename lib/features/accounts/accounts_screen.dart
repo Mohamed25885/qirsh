@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/digits.dart';
 import '../../core/widgets/money_text.dart';
+import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/widgets.dart';
 import '../../core/format_money.dart';
 import '../../data/accounts_repository.dart';
@@ -47,16 +48,18 @@ class AccountsScreen extends ConsumerWidget {
           section('cashWallets', AccountType.cashWallet),
           const SizedBox(height: 24),
           // Ghost pills: adding is a second action here, not the screen's one.
-          OutlinedButton.icon(
-            icon: const Icon(Icons.add),
+          PillButton(
+            kind: PillKind.outlined,
+            icon: Icons.add,
             onPressed: () => _open(context, AccountType.bankAccount),
-            label: Text(context.tr('addBankAccount')),
+            label: context.tr('addBankAccount'),
           ),
           const SizedBox(height: 10),
-          OutlinedButton.icon(
-            icon: const Icon(Icons.add),
+          PillButton(
+            kind: PillKind.outlined,
+            icon: Icons.add,
             onPressed: () => _open(context, AccountType.creditCard),
-            label: Text(context.tr('addCreditCard')),
+            label: context.tr('addCreditCard'),
           ),
         ],
       ),

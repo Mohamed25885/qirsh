@@ -8,7 +8,7 @@ import 'pill_button.dart';
 Future<bool> showConfirmSheet(
   BuildContext context, {
   required String title,
-  required String message,
+  String? message,
   required String confirmLabel,
   required String cancelLabel,
   IconData icon = Icons.delete_outline,
@@ -38,14 +38,14 @@ class ConfirmSheet extends StatelessWidget {
   const ConfirmSheet({
     super.key,
     required this.title,
-    required this.message,
+    this.message,
     required this.confirmLabel,
     required this.cancelLabel,
     this.icon = Icons.delete_outline,
   });
 
   final String title;
-  final String message;
+  final String? message;
   final String confirmLabel;
   final String cancelLabel;
   final IconData icon;
@@ -95,8 +95,10 @@ class ConfirmSheet extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 10),
-            Text(message, style: theme.textTheme.bodyMedium),
+            if (message != null) ...[
+              const SizedBox(height: 10),
+              Text(message!, style: theme.textTheme.bodyMedium),
+            ],
             const SizedBox(height: 14),
             PillButton(
               label: confirmLabel,

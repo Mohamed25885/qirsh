@@ -7,6 +7,8 @@ import '../../core/format_day.dart';
 import '../../core/format_money.dart';
 import '../../core/save_or_show_error.dart';
 import '../../core/widgets/hero_amount_field.dart';
+import '../../core/widgets/pill_button.dart';
+import '../../core/widgets/rows.dart';
 import '../../core/widgets/money_text.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/providers.dart';
@@ -295,17 +297,14 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
                               trailing: const Icon(Icons.chevron_right),
                               onTap: _typeRate,
                             ),
-                          ListTile(
+                          NavRow(
                             key: const Key('tags'),
-                            title: Text(context.tr('tags')),
-                            subtitle: Text(
-                              tagNames(
-                                context,
-                                ref.watch(tagsProvider).value ?? [],
-                                _tagIds,
-                              ),
+                            title: context.tr('tags'),
+                            subtitle: tagNames(
+                              context,
+                              ref.watch(tagsProvider).value ?? [],
+                              _tagIds,
                             ),
-                            trailing: const Icon(Icons.chevron_right),
                             onTap: _pickTags,
                           ),
                           if (_entry.type == EntryType.expense)
@@ -318,16 +317,14 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
                               ).defaultCoverageUnit,
                               onChanged: (c) => setState(() => _coverage = c),
                             ),
-                          ListTile(
-                            title: Text(context.tr('paidDate')),
-                            trailing: Text(
-                              formatDay(
-                                _paidDate,
-                                Localizations.localeOf(context).toLanguageTag(),
-                                arabicIndicDigits: ref.arabicIndic,
-                              ),
-                              style: muted,
+                          NavRow(
+                            title: context.tr('paidDate'),
+                            value: formatDay(
+                              _paidDate,
+                              Localizations.localeOf(context).toLanguageTag(),
+                              arabicIndicDigits: ref.arabicIndic,
                             ),
+                            chevron: false,
                             onTap: _pickDate,
                           ),
                         ],
@@ -342,9 +339,9 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
               top: false,
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-                child: FilledButton(
+                child: PillButton(
+                  label: context.tr('save'),
                   onPressed: _saving ? null : _save,
-                  child: Text(context.tr('save')),
                 ),
               ),
             ),

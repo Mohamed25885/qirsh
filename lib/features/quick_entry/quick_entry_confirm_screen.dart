@@ -6,7 +6,8 @@ import '../../core/digits.dart';
 import '../../core/format_day.dart';
 import '../../core/format_money.dart';
 import '../../core/save_or_show_error.dart';
-import '../../core/widgets/money_text.dart';
+import '../../core/widgets/big_money.dart';
+import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/accounts_repository.dart';
 import '../../data/providers.dart';
@@ -173,7 +174,7 @@ class _ConfirmState extends ConsumerState<QuickEntryConfirmScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const SizedBox(height: 16),
-              MoneyText(p.amount, hero: true),
+              BigMoney(p.amount),
               // Typed words are the Title; with none, the Category names it.
               TitleFields(
                 title: _title,
@@ -239,9 +240,9 @@ class _ConfirmState extends ConsumerState<QuickEntryConfirmScreen> {
               ),
               const SizedBox(width: 12),
               Expanded(
-                child: FilledButton(
+                child: PillButton(
+                  label: context.tr('save'),
                   onPressed: _saving ? null : _save,
-                  child: Text(context.tr('save')),
                 ),
               ),
             ],

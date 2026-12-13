@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qirsh/core/widgets/money_text.dart';
+import 'package:qirsh/core/widgets/rows.dart';
 import 'package:qirsh/core/widgets/widgets.dart';
 import 'package:qirsh/data/providers.dart';
 import 'package:qirsh/features/entries/add_entry_screen.dart';
@@ -82,10 +83,10 @@ void main() {
       );
       expect(find.byType(InsetGroupedRows), findsOneWidget);
       // Western digits everywhere, dates included (docs/design/theme.md).
-      final paidDate = tester.widget<ListTile>(
-        find.widgetWithText(ListTile, 'تاريخ الدفع'),
+      final paidDate = tester.widget<NavRow>(
+        find.widgetWithText(NavRow, 'تاريخ الدفع'),
       );
-      final dateText = (paidDate.trailing! as Text).data!;
+      final dateText = paidDate.value!;
       expect(dateText, contains('12'));
       expect(dateText, isNot(matches('[٠-٩]')));
       await tester.tap(find.text('حفظ'));
