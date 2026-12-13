@@ -7,6 +7,7 @@ import 'package:qirsh/domain/money.dart';
 import 'package:qirsh/features/accounts/account_form_screen.dart';
 import 'package:qirsh/features/accounts/accounts_screen.dart';
 import 'package:qirsh/features/home/home_screen.dart';
+import 'package:qirsh/features/recurring/upcoming_section.dart';
 
 import '../helpers.dart';
 import '../widget_helpers.dart';
@@ -215,12 +216,27 @@ void main() {
     await tester.tap(find.text('Save'));
     await settle(tester);
     expect(find.byType(HomeScreen), findsOneWidget);
-    // On the card's chip and in its Due Day row under Upcoming, one of
-    // which may be scrolled out of the list's built range.
-    expect(
-      find.textContaining('owed', findRichText: true, skipOffstage: false),
-      findsWidgets,
+    // Exactly one "owed" on the card's chip and one in its Due Day row under
+    // Upcoming, which sits past the list's built range until it is scrolled to.
+    await tester.scrollUntilVisible(
+      find.byType(UpcomingSection),
+      200,
+      scrollable: find.byType(Scrollable).first,
     );
+    for (final type in [AccountChip, UpcomingSection]) {
+      expect(
+        find.descendant(
+          of: find.byType(type, skipOffstage: false),
+          matching: find.textContaining(
+            'owed',
+            findRichText: true,
+            skipOffstage: false,
+          ),
+          skipOffstage: false,
+        ),
+        findsOneWidget,
+      );
+    }
     expect(
       (await tester.runAsync(() => latest(c, balancesProvider.future)))!
           .firstWhere((b) => b.account.id == card)

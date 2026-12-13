@@ -123,8 +123,9 @@ class _Row extends ConsumerWidget {
                       if (rule.estimated)
                         Text(context.tr('about'), style: muted),
                     ] else
+                      // The card's own balance, below zero, so it reads "owed".
                       MoneyText(
-                        item.card!.owed,
+                        card!.balance,
                         owed: true,
                         style: theme.textTheme.bodyLarge,
                       ),
