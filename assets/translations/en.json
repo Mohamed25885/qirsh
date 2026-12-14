@@ -89,6 +89,7 @@
     "other": "Its {} Entries stay in your history and keep their Account name. This can't be undone."
   },
   "delete": "Delete",
+  "deleteCardBody": "It is removed from this Account. This can't be undone.",
   "deleteConfirm": "Delete {}?",
   "limitLabel": "Limit {}",
   "dayOfMonth": "day {}",

@@ -396,6 +396,12 @@ class _DebitCardDialogState extends ConsumerState<_DebitCardDialog> {
   }
 
   Future<void> _delete() async {
+    final sure = await showConfirmDialog(
+      context,
+      title: context.tr('deleteConfirm', args: [isolate(widget.card!.name)]),
+      message: context.tr('deleteCardBody'),
+    );
+    if (!sure || !mounted) return;
     final deleted = await saveOrShowError(
       context,
       () =>
@@ -439,17 +445,20 @@ class _DebitCardDialogState extends ConsumerState<_DebitCardDialog> {
       ),
     ),
     actions: [
-      if (widget.card != null)
-        DialogAction(
-          label: context.tr('delete'),
-          amber: true,
-          onPressed: _delete,
-        ),
       DialogAction(
         label: context.tr('cancel'),
         onPressed: () => Navigator.of(context).pop(),
       ),
       DialogAction(label: context.tr('save'), onPressed: _save),
+      // Delete is last and set apart, so it isn't hit by mistake.
+      if (widget.card != null) ...[
+        const SizedBox(width: 16),
+        DialogAction(
+          label: context.tr('delete'),
+          amber: true,
+          onPressed: _delete,
+        ),
+      ],
     ],
   );
 }

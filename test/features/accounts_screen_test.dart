@@ -85,6 +85,59 @@ void main() {
     expect(find.textContaining('4242'), findsOneWidget);
   });
 
+  testWidgets('a Debit Card asks first, and its Delete comes last', (
+    tester,
+  ) async {
+    final c = await _onboarded(tester);
+    await tester.runAsync(() async {
+      final bank = await c
+          .read(accountsRepositoryProvider)
+          .createBankAccount(name: 'CIB', currency: 'EGP');
+      await c
+          .read(accountsRepositoryProvider)
+          .addDebitCard(bank, name: 'Visa', last4: '4242');
+    });
+    await pumpQirsh(tester, c, phoneStorage: {'locale': 'en'});
+    await _openAccounts(tester);
+    await tester.tap(find.text('CIB'));
+    await settle(tester);
+    await tester.ensureVisible(find.text('Visa'));
+    await tester.tap(find.text('Visa'));
+    await settle(tester);
+    // Cancel, Save, then the amber Delete, apart from the rest.
+    final dialog = find.byType(QirshDialog);
+    double x(String label) => tester
+        .getCenter(find.descendant(of: dialog, matching: find.text(label)))
+        .dx;
+    expect(x('Cancel') < x('Save'), isTrue);
+    expect(x('Save') < x('Delete'), isTrue);
+    await tester.tap(
+      find.descendant(of: dialog, matching: find.text('Delete')),
+    );
+    await settle(tester);
+    expect(find.text('Delete \u2068Visa\u2069?'), findsOneWidget);
+    await tester.tap(find.text('Cancel').last);
+    await settle(tester);
+    expect(
+      await tester.runAsync(
+        () => c.read(accountsRepositoryProvider).watchDebitCards().first,
+      ),
+      hasLength(1),
+    );
+    await tester.tap(
+      find.descendant(of: dialog, matching: find.text('Delete')),
+    );
+    await settle(tester);
+    await tester.tap(find.text('Delete').last);
+    await settle(tester);
+    expect(
+      await tester.runAsync(
+        () => c.read(accountsRepositoryProvider).watchDebitCards().first,
+      ),
+      isEmpty,
+    );
+  });
+
   testWidgets('a Credit Card is created, and deleting it removes it', (
     tester,
   ) async {
