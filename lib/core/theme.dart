@@ -300,6 +300,20 @@ ThemeData qirshTheme(Brightness brightness) {
         ),
       ),
     ),
+    // The CompDialogs board's snackbar: a floating 14-radius bar in the
+    // inverse colours (the board's own: #0A0A0A on light, #F5F5F5 on dark).
+    snackBarTheme: SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      backgroundColor: dark
+          ? QirshColours.textOnDark
+          : QirshColours.textOnLight,
+      contentTextStyle: plex.copyWith(
+        fontSize: 14,
+        color: dark ? QirshColours.navy10 : scheme.surface,
+      ),
+      actionTextColor: scheme.inversePrimary,
+    ),
     // Off is an outlined, empty track with a muted thumb; on is the primary
     // fill. The Material default off track on dark navy read as on.
     switchTheme: SwitchThemeData(

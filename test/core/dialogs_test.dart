@@ -151,6 +151,10 @@ void main() {
         await tester.pump();
         final bar = tester.widget<SnackBar>(find.byType(SnackBar));
         expect(bar.duration, const Duration(seconds: 5));
+        expect(
+          bar.padding,
+          const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        );
         await tester.pump(const Duration(milliseconds: 750));
         await tester.tap(find.text('Undo'));
         await tester.pumpAndSettle();

@@ -190,4 +190,21 @@ void main() {
       expect(theme.badgeTheme.textColor, theme.colorScheme.onPrimary);
     }
   });
+
+  test('snackbars match the CompDialogs board: floating, radius 14', () {
+    for (final (theme, bg, fg, action) in [
+      (dark, 0xFFF5F5F5, 0xFF010C26, 0xFF032371),
+      (light, 0xFF0A0A0A, 0xFFFDFDFD, 0xFF86A0FA),
+    ]) {
+      final bar = theme.snackBarTheme;
+      expect(bar.behavior, SnackBarBehavior.floating);
+      expect(
+        bar.shape,
+        RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      );
+      expect(bar.backgroundColor, Color(bg));
+      expect(bar.contentTextStyle!.color, Color(fg));
+      expect(bar.actionTextColor, Color(action));
+    }
+  });
 }
