@@ -56,6 +56,14 @@ void main() {
       expect(await balanceOf(id), Money(0, 'EGP'));
     });
 
+    test('entryCount counts the confirmed Entries that touch it', () async {
+      final id = await accounts.createBankAccount(name: 'CIB', currency: 'EGP');
+      expect(await accounts.entryCount(id), 0);
+      await spend(id, 100);
+      await spend(id, 200);
+      expect(await accounts.entryCount(id), 2);
+    });
+
     test('a balance below zero is allowed', () async {
       final id = await accounts.createBankAccount(name: 'CIB', currency: 'EGP');
       await spend(id, 5000);

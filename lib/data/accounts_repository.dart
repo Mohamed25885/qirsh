@@ -221,6 +221,20 @@ class AccountsRepository {
     }
   });
 
+  /// How many Entries (not deleted, not Pending) touch [accountId]: what a
+  /// delete leaves in the history under the Account's name.
+  Future<int> entryCount(String accountId) async {
+    final row = await _db
+        .customSelect(
+          'SELECT COUNT(DISTINCT entry_id) AS n FROM legs WHERE account_id = ? '
+          'AND entry_id IN (SELECT id FROM entries '
+          "WHERE deleted = 0 AND status = $confirmedStatusSql)",
+          variables: [Variable.withString(accountId)],
+        )
+        .getSingle();
+    return row.read<int>('n');
+  }
+
   /// Attaches a Debit Card to a Bank Account. [last4] is exactly 4 digits.
   Future<String> addDebitCard(
     String bankAccountId, {

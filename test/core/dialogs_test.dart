@@ -100,6 +100,40 @@ void main() {
         expect(result, isTrue);
       });
 
+      testWidgets('BlockedDialog has a 48 round amber-tint warning icon', (
+        tester,
+      ) async {
+        await pumpOpener<bool>(
+          tester,
+          (c) => showBlockedDialog(
+            c,
+            title: 'Settle CIB first',
+            message: 'Move it.',
+            actionLabel: 'Move money',
+          ),
+          (_) {},
+        );
+        await tester.tap(find.text('open'));
+        await tester.pumpAndSettle();
+        final icon = find.byIcon(Icons.warning_amber_rounded);
+        expect(icon, findsOneWidget);
+        final disc = tester.widget<Container>(
+          find.ancestor(of: icon, matching: find.byType(Container)).first,
+        );
+        final box = disc.decoration! as BoxDecoration;
+        expect(box.shape, BoxShape.circle);
+        expect(
+          tester.getSize(
+            find.ancestor(of: icon, matching: find.byType(Container)).first,
+          ),
+          const Size(48, 48),
+        );
+        expect(
+          box.color,
+          schemeOf(tester, icon).errorContainer.withAlpha(0x2E),
+        );
+      });
+
       testWidgets('InputDialog: stays open on bad text, returns the parse', (
         tester,
       ) async {

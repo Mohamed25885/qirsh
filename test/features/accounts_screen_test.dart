@@ -5,9 +5,11 @@ import 'package:qirsh/core/widgets/dialogs.dart';
 import 'package:qirsh/core/widgets/rows.dart';
 import 'package:qirsh/core/widgets/widgets.dart';
 import 'package:qirsh/data/providers.dart';
+import 'package:qirsh/domain/calendar_day.dart';
 import 'package:qirsh/domain/money.dart';
 import 'package:qirsh/features/accounts/account_form_screen.dart';
 import 'package:qirsh/features/accounts/accounts_screen.dart';
+import 'package:qirsh/features/entries/entries_providers.dart';
 import 'package:qirsh/features/home/home_screen.dart';
 import 'package:qirsh/features/recurring/upcoming_section.dart';
 
@@ -151,6 +153,74 @@ void main() {
     await settle(tester);
     expect(find.text('250.00'), findsOneWidget);
     expect(tester.widget<ToggleRow>(find.byType(ToggleRow)).value, isTrue);
+  });
+
+  testWidgets('deleting an Account says how many Entries stay, in the plural', (
+    tester,
+  ) async {
+    final c = await _onboarded(tester);
+    await tester.runAsync(() async {
+      final id = await c
+          .read(accountsRepositoryProvider)
+          .createBankAccount(
+            name: 'CIB',
+            currency: 'EGP',
+            openingBalance: Money(10000, 'EGP'),
+          );
+      final food = (await latest(c, categoriesProvider.future)).first.id;
+      for (final minor in [4000, 6000]) {
+        await c
+            .read(entriesRepositoryProvider)
+            .logExpense(
+              title: 'Lunch',
+              accountId: id,
+              amount: Money(minor, 'EGP'),
+              categoryId: food,
+              paidDate: CalendarDay(2026, 12, 12),
+            );
+      }
+    });
+    await pumpQirsh(tester, c, phoneStorage: {'locale': 'en'});
+    await _openAccounts(tester);
+    await tester.tap(find.text('CIB'));
+    await settle(tester);
+    await tester.ensureVisible(find.text('Delete Account'));
+    await tester.tap(find.text('Delete Account'));
+    await settle(tester);
+    expect(
+      find.text(
+        'Its 2 Entries stay in your history and keep their Account name. '
+        "This can't be undone.",
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('the Settle dialog has the amber icon and says Entries stay', (
+    tester,
+  ) async {
+    final c = await _onboarded(tester);
+    await tester.runAsync(
+      () => c
+          .read(accountsRepositoryProvider)
+          .createBankAccount(
+            name: 'CIB',
+            currency: 'EGP',
+            openingBalance: Money(1000, 'EGP'),
+          ),
+    );
+    await pumpQirsh(tester, c, phoneStorage: {'locale': 'en'});
+    await _openAccounts(tester);
+    await tester.tap(find.text('CIB'));
+    await settle(tester);
+    await tester.ensureVisible(find.text('Delete Account'));
+    await tester.tap(find.text('Delete Account'));
+    await settle(tester);
+    expect(
+      find.textContaining('Its Entries stay in your history.'),
+      findsOneWidget,
+    );
+    expect(find.byIcon(Icons.warning_amber_rounded), findsOneWidget);
   });
 
   testWidgets('an Account with a balance cannot be deleted, and says why', (

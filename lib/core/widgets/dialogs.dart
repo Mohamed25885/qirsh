@@ -12,9 +12,14 @@ class QirshDialog extends StatelessWidget {
     required this.title,
     this.content,
     required this.actions,
+    this.icon,
   });
 
   final String title;
+
+  /// A 48 round amber-tint icon above the title (the Settle dialog's
+  /// warning).
+  final IconData? icon;
   final Widget? content;
   final List<Widget> actions;
 
@@ -34,6 +39,25 @@ class QirshDialog extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            if (icon != null) ...[
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.errorContainer.withAlpha(0x2E),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    icon,
+                    size: 24,
+                    color: theme.colorScheme.errorContainer,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+            ],
             Text(
               title,
               style: theme.textTheme.titleLarge!.copyWith(
@@ -136,6 +160,7 @@ Future<bool> showBlockedDialog(
     context: context,
     builder: (context) => QirshDialog(
       title: title,
+      icon: Icons.warning_amber_rounded,
       content: dialogMessage(context, message),
       actions: [
         DialogAction(

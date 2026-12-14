@@ -163,10 +163,14 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
       }
       return;
     }
+    final entries = await ref
+        .read(accountsRepositoryProvider)
+        .entryCount(account.id);
+    if (!mounted) return;
     final ok = await showConfirmDialog(
       context,
       title: context.tr('deleteConfirm', args: [isolate(account.name ?? '')]),
-      message: context.tr('deleteAccountBody'),
+      message: ref.digits(context.plural('deleteAccountBody', entries)),
     );
     if (!ok || !mounted) return;
     final deleted = await saveOrShowError(
