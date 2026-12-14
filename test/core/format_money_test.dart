@@ -64,4 +64,20 @@ void main() {
       Money(5000000, 'EGP'),
     );
   });
+
+  test(
+    'moneyLine is "EGP 38,900.00" as one left-to-right run, with no sign',
+    () {
+      expect(
+        moneyLine(Money(3890000, 'EGP'), 'en'),
+        '$ltrIsolateStart'
+        'EGP 38,900.00$ltrIsolateEnd',
+      );
+      expect(
+        moneyLine(Money(-5000, 'EGP'), 'en', digits: toArabicIndic),
+        '$ltrIsolateStart'
+        'EGP \u0665\u0660\u066B\u0660\u0660$ltrIsolateEnd',
+      );
+    },
+  );
 }

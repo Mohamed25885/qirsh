@@ -136,10 +136,6 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
         .balance;
     if (balance == null || balance.minorUnits != 0) {
       final name = isolate(account.name ?? '');
-      final parts = moneyParts(
-        balance ?? Money(0, account.currency),
-        Localizations.localeOf(context).toLanguageTag(),
-      );
       final move = await showBlockedDialog(
         context,
         title: context.tr('settleTitle', args: [name]),
@@ -147,8 +143,11 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
           'settleBody',
           args: [
             name,
-            '$ltrIsolateStart${parts.currency} '
-                '${parts.whole}${parts.fraction}$ltrIsolateEnd',
+            moneyLine(
+              balance ?? Money(0, account.currency),
+              Localizations.localeOf(context).toLanguageTag(),
+              digits: ref.digits,
+            ),
           ],
         ),
         actionLabel: context.tr('moveMoney'),

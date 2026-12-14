@@ -33,6 +33,19 @@ import '../domain/rate.dart';
 /// Starts and ends a left-to-right isolate inside text of either direction.
 const ltrIsolateStart = '\u2066', ltrIsolateEnd = '\u2069';
 
+/// [money] as one left-to-right run, "EGP 38,900.00", for a sentence. No
+/// sign: the words around it say which side of zero it is. [digits] turns the
+/// numbers into the phone's digits (`ref.digits`).
+String moneyLine(
+  Money money,
+  String locale, {
+  String Function(String) digits = _same,
+}) {
+  final p = moneyParts(money, locale);
+  return '$ltrIsolateStart${p.currency} '
+      '${digits(p.whole)}${digits(p.fraction)}$ltrIsolateEnd';
+}
+
 /// [text] in a first-strong isolate, so a name the user typed (in either
 /// script, or both) keeps its own direction and can't reorder the words
 /// around it.
