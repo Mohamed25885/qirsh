@@ -91,12 +91,13 @@ class _RuleRow extends ConsumerWidget {
       arabicIndicDigits: ref.arabicIndic,
     );
     // As an Upcoming row: icon, semi-bold name, muted schedule, then the
-    // amount on the trailing side, and the bin.
+    // amount on the trailing side. Delete is the swipe; its edit screen will
+    // carry the bin once Rules can be edited.
     return SwipeToDelete(
       id: rule.id,
       onDelete: () => _delete(context, ref),
       child: Padding(
-        padding: const EdgeInsetsDirectional.fromSTEB(16, 16, 4, 16),
+        padding: const EdgeInsets.all(16),
         child: Row(
           children: [
             Icon(
@@ -135,10 +136,6 @@ class _RuleRow extends ConsumerWidget {
                 ),
                 if (rule.estimated) Text(context.tr('about'), style: muted),
               ],
-            ),
-            DeleteBinButton(
-              key: const Key('deleteRule'),
-              onPressed: () => _delete(context, ref),
             ),
           ],
         ),

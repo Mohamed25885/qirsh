@@ -250,27 +250,6 @@ void main() {
     );
   });
 
-  testWidgets('a rule can be deleted, after asking', (tester) async {
-    final (c, _) = await start(
-      tester,
-      seed: (c) async {
-        await c.read(accountsRepositoryProvider).ensureCashWallet('EGP');
-        await seedRule(c);
-      },
-    );
-    await tap(tester, find.byKey(const Key('openRecurring')));
-    await tap(tester, find.byKey(const Key('deleteRule')));
-    await tap(tester, find.text('Cancel'));
-    expect(find.textContaining('Rent'), findsOneWidget);
-    await tap(tester, find.byKey(const Key('deleteRule')));
-    await tap(tester, find.text('Delete'));
-    expect(find.textContaining('Rent'), findsNothing);
-    final rules = await tester.runAsync(
-      () => latest(c, recurringRulesProvider.future),
-    );
-    expect(rules, isEmpty);
-  });
-
   testWidgets('swiping a Rule toward the start asks first', (tester) async {
     final (c, _) = await start(
       tester,

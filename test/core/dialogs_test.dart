@@ -1,3 +1,4 @@
+import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qirsh/core/widgets/delete_button.dart';
@@ -220,6 +221,37 @@ void main() {
         await tester.tap(find.byType(IconButton));
         await tester.tap(find.text('Delete Account'));
         expect(taps, 2);
+      });
+
+      testWidgets('SwipeToDelete: a screen reader gets a Delete action', (
+        tester,
+      ) async {
+        final handle = tester.ensureSemantics();
+        var deleted = 0;
+        await pump(
+          tester,
+          SwipeToDelete(
+            id: 'a',
+            onDelete: () async => deleted++,
+            child: const SizedBox(
+              height: 60,
+              width: double.infinity,
+              child: Text('row'),
+            ),
+          ),
+        );
+        final node = tester.getSemantics(find.text('row'));
+        final ids = node.getSemanticsData().customSemanticsActionIds!;
+        final action = CustomSemanticsAction.getAction(ids.single)!;
+        expect(action.label, language == 'en' ? 'Delete' : 'حذف');
+        tester.binding.pipelineOwner.semanticsOwner!.performAction(
+          node.id,
+          SemanticsAction.customAction,
+          ids.single,
+        );
+        await tester.pumpAndSettle();
+        expect(deleted, 1);
+        handle.dispose();
       });
 
       testWidgets('SwipeToDelete: toward the start only', (tester) async {

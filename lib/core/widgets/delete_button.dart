@@ -1,4 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/semantics.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The bin in an app bar: amber (amber-dark on light), never red.
@@ -81,7 +82,7 @@ class SwipeToDelete extends StatelessWidget {
         ],
       ),
     );
-    return Dismissible(
+    final swipe = Dismissible(
       key: ValueKey('swipe:$id'),
       // Directional: "end to start" is leftward in English, rightward in
       // Arabic.
@@ -93,6 +94,15 @@ class SwipeToDelete extends StatelessWidget {
         return false;
       },
       child: child,
+    );
+    // A swipe can't be done by a screen reader, so Delete is also an action.
+    return Semantics(
+      customSemanticsActions: {
+        CustomSemanticsAction(label: context.tr('delete')): () {
+          onDelete();
+        },
+      },
+      child: swipe,
     );
   }
 }
