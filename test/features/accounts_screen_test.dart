@@ -318,6 +318,12 @@ void main() {
     await tester.tap(find.text('Move money'));
     await settle(tester);
     expect(find.text('Add Transfer'), findsWidgets);
+    // From is already CIB (the Cash Wallet would be the default).
+    final from = tester
+        .widgetList<AccountChip>(find.byType(AccountChip))
+        .where((chip) => chip.selected)
+        .map((chip) => chip.name);
+    expect(from, contains('CIB'));
   });
 
   testWidgets('Home shows every Account balance, warns below zero, and an '
