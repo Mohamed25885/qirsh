@@ -147,7 +147,7 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
           'settleBody',
           args: [
             name,
-            '$ltrIsolateStart${parts.sign}${parts.currency} '
+            '$ltrIsolateStart${parts.currency} '
                 '${parts.whole}${parts.fraction}$ltrIsolateEnd',
           ],
         ),

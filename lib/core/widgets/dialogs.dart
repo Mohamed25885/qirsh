@@ -76,7 +76,9 @@ class DialogAction extends StatelessWidget {
       style: TextButton.styleFrom(
         foregroundColor: amber ? scheme.error : scheme.primary,
         minimumSize: const Size(64, 40),
-        textStyle: const TextStyle(fontWeight: FontWeight.w600),
+        textStyle: Theme.of(
+          context,
+        ).textTheme.labelLarge!.copyWith(fontWeight: FontWeight.w600),
       ),
       onPressed: onPressed,
       child: Text(label),

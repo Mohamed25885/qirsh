@@ -73,7 +73,7 @@ class SwipeToDelete extends StatelessWidget {
           const SizedBox(width: 6),
           Text(
             context.tr('delete'),
-            style: TextStyle(
+            style: Theme.of(context).textTheme.labelLarge!.copyWith(
               color: scheme.onErrorContainer,
               fontWeight: FontWeight.w600,
             ),

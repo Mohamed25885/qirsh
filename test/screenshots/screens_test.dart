@@ -15,6 +15,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qirsh/app.dart';
+import 'package:qirsh/core/widgets/delete_button.dart';
 import 'package:qirsh/core/widgets/widgets.dart';
 import 'package:qirsh/data/accounts_repository.dart';
 import 'package:qirsh/data/database.dart';
@@ -345,6 +346,13 @@ void main() {
           ),
         );
         await shoot(tester, '08_account_form');
+        await tester.ensureVisible(find.byType(DeletePillButton));
+        await tester.tap(find.byType(DeletePillButton));
+        await _drain(tester);
+        await shoot(tester, '08_delete_account_dialog');
+        // The scrim closes it.
+        await tester.tapAt(const Offset(2, 2));
+        await _drain(tester);
         await back(tester);
 
         // Settings (#39), then Categories from its Manage group.
