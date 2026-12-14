@@ -202,7 +202,7 @@ _Avoid_: Trash, bin, archive
 The button on the snackbar that follows deleting an Entry: "Entry deleted · in Recently deleted for 30 days", 5 seconds, and Undo restores it (ADR 0019). Entries are deleted at once, with no question first.
 
 **Ask first**:
-How an Account or Recurring Rule is deleted: a Confirm dialog with a question as its title, a line saying what happens to what is left, then Cancel and an amber Delete. A Category asks first in its move-and-delete sheet.
+How an Account, Debit Card or Recurring Rule is deleted: a Confirm dialog with a question as its title, a line saying what happens to what is left (an Account says how many Entries stay), then Cancel and an amber Delete. A Category, a Tag and a change of Default Currency ask first in a ConfirmSheet instead.
 
 **Blocked dialog**:
 What an Account that still holds money shows instead of the Confirm dialog ("Settle CIB first"): a Move money button that opens a Transfer from that Account, and OK. It has no Delete button.
