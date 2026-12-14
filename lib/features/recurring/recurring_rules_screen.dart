@@ -94,7 +94,7 @@ class _RuleRow extends ConsumerWidget {
     // amount on the trailing side. Delete is the swipe; its edit screen will
     // carry the bin once Rules can be edited.
     return SwipeToDelete(
-      id: rule.id,
+      dismissKey: rule.id,
       onDelete: () => _delete(context, ref),
       child: Padding(
         padding: const EdgeInsets.all(16),

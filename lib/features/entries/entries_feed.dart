@@ -124,7 +124,11 @@ class _SliverEntriesFeedState extends ConsumerState<SliverEntriesFeed> {
         ),
       );
       if (swipe != null) {
-        row = SwipeToDelete(id: e.id, onDelete: () => swipe(e), child: row);
+        row = SwipeToDelete(
+          dismissKey: e.id,
+          onDelete: () => swipe(e),
+          child: row,
+        );
       }
       return Column(
         children: [row, if (widget.action != null) widget.action!(e)],

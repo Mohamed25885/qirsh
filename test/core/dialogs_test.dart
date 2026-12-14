@@ -231,7 +231,7 @@ void main() {
         await pump(
           tester,
           SwipeToDelete(
-            id: 'a',
+            dismissKey: 'a',
             onDelete: () async => deleted++,
             child: const SizedBox(
               height: 60,
@@ -244,10 +244,13 @@ void main() {
         final ids = node.getSemanticsData().customSemanticsActionIds!;
         final action = CustomSemanticsAction.getAction(ids.single)!;
         expect(action.label, language == 'en' ? 'Delete' : 'حذف');
-        tester.binding.pipelineOwner.semanticsOwner!.performAction(
-          node.id,
-          SemanticsAction.customAction,
-          ids.single,
+        tester.binding.platformDispatcher.onSemanticsActionEvent!(
+          SemanticsActionEvent(
+            type: SemanticsAction.customAction,
+            viewId: tester.view.viewId,
+            nodeId: node.id,
+            arguments: ids.single,
+          ),
         );
         await tester.pumpAndSettle();
         expect(deleted, 1);
@@ -259,7 +262,7 @@ void main() {
         await pump(
           tester,
           SwipeToDelete(
-            id: 'a',
+            dismissKey: 'a',
             onDelete: () async => deleted++,
             child: const SizedBox(
               height: 60,

@@ -50,13 +50,13 @@ class DeletePillButton extends StatelessWidget {
 class SwipeToDelete extends StatelessWidget {
   const SwipeToDelete({
     super.key,
-    required this.id,
+    required this.dismissKey,
     required this.onDelete,
     required this.child,
   });
 
   /// Tells this row from the others in its list.
-  final String id;
+  final String dismissKey;
   final Future<void> Function() onDelete;
   final Widget child;
 
@@ -83,7 +83,7 @@ class SwipeToDelete extends StatelessWidget {
       ),
     );
     final swipe = Dismissible(
-      key: ValueKey('swipe:$id'),
+      key: ValueKey('swipe:$dismissKey'),
       // Directional: "end to start" is leftward in English, rightward in
       // Arabic.
       direction: DismissDirection.endToStart,

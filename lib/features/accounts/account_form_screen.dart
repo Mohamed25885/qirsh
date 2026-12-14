@@ -454,7 +454,7 @@ class _DebitCardDialogState extends ConsumerState<_DebitCardDialog> {
         const SizedBox(width: 16),
         DialogAction(
           label: context.tr('delete'),
-          amber: true,
+          destructive: true,
           onPressed: _delete,
         ),
       ],

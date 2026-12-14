@@ -80,25 +80,25 @@ class QirshDialog extends StatelessWidget {
   }
 }
 
-/// A dialog's action: primary text, semi-bold; amber when [amber].
+/// A dialog's action: primary text, semi-bold; amber when [destructive].
 class DialogAction extends StatelessWidget {
   const DialogAction({
     super.key,
     required this.label,
     required this.onPressed,
-    this.amber = false,
+    this.destructive = false,
   });
 
   final String label;
   final VoidCallback? onPressed;
-  final bool amber;
+  final bool destructive;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return TextButton(
       style: TextButton.styleFrom(
-        foregroundColor: amber ? scheme.error : scheme.primary,
+        foregroundColor: destructive ? scheme.error : scheme.primary,
         minimumSize: const Size(64, 40),
         textStyle: Theme.of(
           context,
@@ -137,7 +137,7 @@ Future<bool> showConfirmDialog(
         ),
         DialogAction(
           label: confirm,
-          amber: true,
+          destructive: true,
           onPressed: () => Navigator.of(context).pop(true),
         ),
       ],
