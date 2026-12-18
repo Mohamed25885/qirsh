@@ -373,5 +373,11 @@
   "changeDefaultTitle": "Change the Default Currency?",
   "changeDefaultMessage": "Totals switch to {}. Old Entries keep their stored rate.",
   "changeDefaultConfirm": "Change to {}",
-  "changeDefaultClears": "Your Display Currency is cleared, as it must differ from the Default Currency."
+  "changeDefaultClears": "Your Display Currency is cleared, as it must differ from the Default Currency.",
+  "edit": "Edit",
+  "duplicate": "Duplicate",
+  "moveToTrip": "Move to Trip",
+  "recentCurrencies": "Recent",
+  "allCurrencies": "All currencies",
+  "entryType": "Type"
 }

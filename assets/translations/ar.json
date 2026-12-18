@@ -373,5 +373,11 @@
   "changeDefaultTitle": "تغيير العملة الافتراضية؟",
   "changeDefaultMessage": "تتحول الإجماليات إلى {}. تحتفظ القيود القديمة بسعرها المحفوظ.",
   "changeDefaultConfirm": "التغيير إلى {}",
-  "changeDefaultClears": "تُمسح عملة العرض لأنها يجب أن تختلف عن العملة الافتراضية."
+  "changeDefaultClears": "تُمسح عملة العرض لأنها يجب أن تختلف عن العملة الافتراضية.",
+  "edit": "تعديل",
+  "duplicate": "تكرار",
+  "moveToTrip": "نقل إلى رحلة",
+  "recentCurrencies": "الأحدث",
+  "allCurrencies": "كل العملات",
+  "entryType": "النوع"
 }
