@@ -408,6 +408,19 @@ _Avoid_: Animations off, low-motion mode
 > **Dev:** "I paid half my **Credit Card** from my sister's account. Is that **Income**?"
 > **Domain expert:** "No. It's a partial **Card Payment** from **External**. The card owes less, and your earnings don't change."
 
+## Brand
+
+**Ledger Q**:
+The Qirsh logo: four rounded lines like a ledger page and a tail that makes them a Q. Drawn in code as **QirshMark**, never a Category icon and never inside a list.
+_Avoid_: Coin, logo image
+
+**Splash**:
+What shows on a **cold start** only: first the phone's own splash (the still mark), then the animated one that draws the Ledger Q and fades into the app. Never on resume.
+_Avoid_: Loading screen
+
+**Cold start**:
+The app starting as a new process. Coming back to it from the background is a resume, not a cold start.
+
 ## Flagged ambiguities
 
 - "Backed currency" was used to mean what is now the **Display Currency**.
