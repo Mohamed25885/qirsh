@@ -46,23 +46,28 @@ class CurrencySheet extends ConsumerStatefulWidget {
 class _CurrencySheetState extends ConsumerState<CurrencySheet> {
   String _query = '';
 
+  /// The currencies the user already holds: their Default and Display
+  /// Currency and those of their Accounts, minus [CurrencySheet.exclude].
+  // shortcut: "recent" is the currencies the user already holds, not the
+  // ones last picked; track picks when that proves too coarse.
+  List<String> _recent() {
+    final settings = ref.watch(settingsProvider).value;
+    return {
+          ?settings?.defaultCurrency,
+          ?settings?.displayCurrency,
+          for (final b in ref.watch(balancesProvider).value ?? [])
+            b.account.currency,
+        }
+        .where((c) => c != widget.exclude && Money.currencies.contains(c))
+        .toList();
+  }
+
   @override
   Widget build(BuildContext context) {
     final language = Localizations.localeOf(context).languageCode;
     final scheme = Theme.of(context).colorScheme;
     final query = _query.trim().toUpperCase();
-    final settings = ref.watch(settingsProvider).value;
-    // shortcut: "recent" is the currencies the user already holds, not the
-    // ones last picked; track picks when that proves too coarse.
-    final recent =
-        {
-              ?settings?.defaultCurrency,
-              ?settings?.displayCurrency,
-              for (final b in ref.watch(balancesProvider).value ?? [])
-                b.account.currency,
-            }
-            .where((c) => c != widget.exclude && Money.currencies.contains(c))
-            .toList();
+    final recent = _recent();
     final showRecent = query.isEmpty && recent.isNotEmpty;
     final matches = [
       for (final c in Money.currencies)
