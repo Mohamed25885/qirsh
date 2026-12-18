@@ -21,6 +21,7 @@ final class EntryItem {
     this.dayRate,
     this.coverage,
     this.estimated = false,
+    this.deletedAt,
   });
 
   final String id;
@@ -46,6 +47,10 @@ final class EntryItem {
   /// A Pending Entry whose amount is a guess: Confirm asks for the real one
   /// (ADR 0023).
   final bool estimated;
+
+  /// When a deleted Entry was deleted (its delete marker's time); null for a
+  /// live one.
+  final DateTime? deletedAt;
 
   /// [amount] spread over the Coverage, or null with none (ADR 0020).
   List<DaySpread>? get spread => coverage?.spread(amount);

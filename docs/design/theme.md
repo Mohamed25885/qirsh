@@ -131,7 +131,7 @@ Rules:
 - **Entries**: In · Out · Net (semi-bold), then Daily / Calendar / Monthly.
   - Then a search field, filter chips (Type, Account, Category, Tag; each opens a list with "All" first), and the day-grouped feed: a DayGroupHeader with what was spent that day, then EntryRows. A Category the user added has the same round icon as every other user Category (a label, in blue). Income and Refunds show a green plus.
   - *Not built yet:* Calendar and Monthly are shown but disabled until Reports; only Daily works.
-  - Tapping a row edits it; the edit screen's bin deletes it and offers Undo. Deleted Entries are under the history icon, "Recently deleted", for 30 days, each with Restore (ADR 0019).
+  - Tapping a row edits it; the edit screen's bin deletes it and offers Undo. Deleted Entries are under the history icon, "Recently deleted", for 30 days, each with Restore (ADR 0019) and a muted line on the leading side of Restore saying the days left ("Deleted for good in 23 days", "in 1 day", "today").
 - **Reports**: a category donut with the icons around the ring and the total in the centre, Category rows with limit bars and %, and money in vs out over 6 months.
 
 ## Motion

@@ -11,6 +11,10 @@ final class Hlc {
   /// The device that made the stamp; breaks ties between devices.
   final String node;
 
+  /// The time a stamp in its stored text form was made.
+  static DateTime? timeOf(String stamp) =>
+      DateTime.tryParse(stamp.substring(0, stamp.indexOf('Z') + 1));
+
   @override
   String toString() =>
       '${DateTime.fromMillisecondsSinceEpoch(millis, isUtc: true).toIso8601String()}'

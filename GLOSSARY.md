@@ -210,6 +210,9 @@ How a Category is deleted: its Entries first move to the Category the user picks
 Where an Entry waits for 30 days after being deleted, and can be restored. After that it is purged: only a bare Delete Marker is left (ADR 0019).
 _Avoid_: Trash, bin, archive
 
+**Days left**:
+The whole days before an Entry in **Recently deleted** is deleted for good: 30 days from its Delete Marker, counted down. Each row says it ("Deleted for good in 23 days", "in 1 day", and "today" in the last 24 hours).
+
 **Undo**:
 The button on the snackbar that follows deleting an Entry: "Entry deleted · in Recently deleted for 30 days", 5 seconds, and Undo restores it (ADR 0019). Entries are deleted at once, with no question first.
 

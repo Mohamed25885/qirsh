@@ -10,6 +10,7 @@ import '../domain/default_title.dart';
 import '../domain/entry.dart';
 import '../domain/entry_item.dart';
 import '../domain/hlc.dart';
+import '../domain/restore_window.dart';
 import '../domain/ledger.dart';
 import '../domain/money.dart';
 import '../domain/rate.dart';
@@ -611,7 +612,7 @@ class EntriesRepository {
   }
 
   /// How long a deleted Entry can be restored (ADR 0019).
-  static const undeleteWindow = Duration(days: 30);
+  static const undeleteWindow = restoreWindow;
 
   /// The stamp every Entry deleted before now less [undeleteWindow] sorts
   /// below. Stamps start with their time, so text order is time order
@@ -959,6 +960,7 @@ class EntriesRepository {
               dayRate: _storedRate(e),
               coverage: _storedCoverage(e),
               estimated: e.estimated,
+              deletedAt: e.deleted ? Hlc.timeOf(e.hlc) : null,
               title: e.title,
               description: e.description,
             ),
