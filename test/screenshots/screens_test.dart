@@ -401,8 +401,8 @@ void main() {
         await tester.enterText(fields.at(0), 'Visa');
         await tester.enterText(fields.at(1), '4521');
         await tester.enterText(fields.at(2), '50000');
-        await pickDay(tester, 0, '5th');
-        await pickDay(tester, 1, '20th');
+        await pickDay(tester, 0, arabic ? '5' : '5th');
+        await pickDay(tester, 1, arabic ? '20' : '20th');
         await _drain(tester);
         await shoot(tester, '08_new_credit_card');
         await back(tester);
