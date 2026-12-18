@@ -214,7 +214,7 @@ A panel that slides up for a choice about the screen below, never to confirm alo
 What a long-press on an Entry row opens: Edit, Duplicate, Move to Trip, then a divider and Delete in amber, last. Move to Trip is disabled until Trips exist.
 
 **Duplicate**:
-An Action sheet row that copies an Entry as a new one paid today: a new id, the same title, amount, Category, Tags, Account and Coverage. A foreign Entry gets today's Day's Rate. The new Entry glows in the list like any new Entry.
+An Action sheet row that copies an Entry as a new one paid today: a new id and stamp, and the same title, description, type, amount, Category, Tags, Accounts and Coverage. Nothing else is copied: a Refund's link to its Expense is dropped (it becomes a plain Refund under the same Category), and Pending, Estimated and Recurring Rule marks do not carry over. A foreign Entry gets today's Day's Rate; an Exchange keeps its own implied rate. The new Entry glows in the list like any new Entry.
 
 **Picker sheet**:
 A bottom sheet for a short single choice (a language, a filter, "Remind me"): round radio rows with the current one filled. Picking closes it.

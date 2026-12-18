@@ -860,8 +860,9 @@ class EntriesRepository {
   });
 
   /// Copies the live Entry [id] as a new Confirmed one paid today: a fresh id
-  /// and stamp, the same title, amount, Category, Tags, Accounts and Coverage.
-  /// A foreign one gets today's Day's Rate (an Exchange keeps its own).
+  /// and stamp, the same title, description, amount, Category, Tags, Accounts
+  /// and Coverage. A foreign one gets today's Day's Rate (an Exchange keeps
+  /// its own). A Refund's link to its Expense is not copied.
   /// Returns the new id.
   Future<String> duplicate(String id) async {
     final e = await (_db.select(
@@ -887,7 +888,6 @@ class EntriesRepository {
       title: e.title,
       description: e.description,
       categoryId: e.categoryId,
-      refundOfEntryId: e.refundOfEntryId,
       dayRate: e.type == EntryType.exchange ? _storedRate(e) : null,
       tagIds: tags,
       coverage: _storedCoverage(e),
