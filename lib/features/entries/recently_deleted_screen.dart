@@ -62,7 +62,7 @@ class RecentlyDeletedScreen extends ConsumerWidget {
   }
 }
 
-int _daysLeft(WidgetRef ref, EntryItem e) => daysLeftToRestore(
-  e.deletedAt ?? ref.read(clockProvider)(),
-  ref.read(clockProvider)(),
-);
+int _daysLeft(WidgetRef ref, EntryItem e) {
+  final now = ref.read(clockProvider)();
+  return daysLeftToRestore(e.deletedAt ?? now, now);
+}

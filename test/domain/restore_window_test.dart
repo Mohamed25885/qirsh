@@ -7,6 +7,7 @@ void main() {
 
   test('30 days just after the delete, counting down by whole days', () {
     expect(left(Duration.zero), 30);
+    expect(left(const Duration(seconds: 1)), 29);
     expect(left(const Duration(days: 7, hours: 1)), 22);
     expect(left(const Duration(days: 6, hours: 12)), 23);
     expect(left(const Duration(days: 28)), 2);
