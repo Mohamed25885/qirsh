@@ -16,6 +16,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qirsh/app.dart';
 import 'package:qirsh/core/widgets/delete_button.dart';
+import 'package:qirsh/core/widgets/snackbars.dart';
 import 'package:qirsh/core/widgets/widgets.dart';
 import 'package:qirsh/data/accounts_repository.dart';
 import 'package:qirsh/data/database.dart';
@@ -86,6 +87,21 @@ Future<void> _seed(ProviderContainer c) async {
     for (final x in await latest(c, categoriesProvider.future)) x.builtIn: x.id,
   };
   CalendarDay d(int day) => CalendarDay(2026, 12, day);
+  // An Account at zero with two Entries, for the delete ConfirmDialog shot.
+  final old = await accounts.createBankAccount(
+    name: 'Old savings',
+    currency: 'EGP',
+    openingBalance: egp(3000),
+  );
+  for (final pounds in [1000, 2000]) {
+    await entries.logExpense(
+      title: 'Withdrawal',
+      accountId: old,
+      amount: egp(pounds),
+      categoryId: cats['food']!,
+      paidDate: d(4),
+    );
+  }
   await entries.logIncome(
     title: 'Salary',
     description: 'December, paid early',
@@ -397,6 +413,38 @@ void main() {
           EditTagScreen(tag: tags!.firstWhere((t) => t.name == 'reimbursable')),
         );
         await shoot(tester, '16_edit_tag');
+        await back(tester);
+        await back(tester);
+
+        // The ConfirmDialog: an Account at zero with two Entries (seeded).
+        await open(
+          tester,
+          AccountFormScreen(
+            type: AccountType.bankAccount,
+            account: named('Old savings', AccountType.bankAccount),
+          ),
+        );
+        await tester.ensureVisible(find.byType(DeletePillButton));
+        await tester.tap(find.byType(DeletePillButton));
+        await _drain(tester);
+        await shoot(tester, '17_delete_account_confirm');
+        await tester.tapAt(const Offset(2, 2));
+        await _drain(tester);
+        await back(tester);
+
+        // The Undo snackbar.
+        final home = tester.element(find.byType(Scaffold).first);
+        showUndoSnackbar(
+          ScaffoldMessenger.of(home),
+          message: home.tr('entryDeleted'),
+          undoLabel: home.tr('undo'),
+          onUndo: () {},
+        );
+        await tester.pump(const Duration(milliseconds: 600));
+        await shoot(tester, '18_undo_snackbar');
+        // Close it so no snackbar timer outlives the test.
+        ScaffoldMessenger.of(home).removeCurrentSnackBar();
+        await tester.pump();
       });
     }
   }
