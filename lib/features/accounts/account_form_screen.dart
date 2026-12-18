@@ -8,10 +8,12 @@ import '../../core/motion/motion.dart';
 import '../../core/motion/page_route.dart';
 import '../../core/save_or_show_error.dart';
 import '../../core/widgets/captioned_field.dart';
+import '../../core/widgets/card_preview.dart';
 import '../../core/widgets/currency_sheet.dart';
 import '../../core/widgets/delete_button.dart';
 import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/hero_amount_field.dart';
+import '../../core/widgets/info_banner.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/rows.dart';
 import '../../core/widgets/widgets.dart';
@@ -20,8 +22,10 @@ import '../../data/database.dart';
 import '../../data/providers.dart';
 import '../../domain/account.dart';
 import '../../domain/money.dart';
+import '../../domain/reminders.dart' show cardDueDaysBefore;
 import '../entries/add_entry_screen.dart';
 import '../reminders/reminder_permission.dart';
+import 'account_display.dart';
 import 'accounts_providers.dart';
 
 /// Adds or edits a Bank Account or a Credit Card ([account] given). A Bank
@@ -49,6 +53,14 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
   late final _due = TextEditingController(
     text: widget.account?.dueDay?.toString(),
   );
+  late final _last4 = TextEditingController(text: widget.account?.last4);
+  late final _owed = TextEditingController(
+    text: groupedAmount(_initialOwed() ?? ''),
+  );
+  late bool _owes = _isCredit && (widget.account?.openingBalance ?? 0) < 0;
+
+  /// Debit Cards added before the Bank Account exists: saved with it.
+  final _newCards = <_NewCard>[];
   late String? _currency =
       widget.account?.currency ??
       ref.read(settingsProvider).value?.defaultCurrency;
@@ -73,8 +85,16 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
               '.${digits.substring(digits.length - decimals)}';
   }
 
+  String? _initialOwed() {
+    final a = widget.account;
+    if (a == null || !_isCredit || a.openingBalance >= 0) return null;
+    return plainAmount(Money(a.openingBalance, a.currency));
+  }
+
   @override
   void dispose() {
+    _last4.dispose();
+    _owed.dispose();
     _name.dispose();
     _amount.dispose();
     _statement.dispose();
@@ -95,23 +115,35 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
     var amount = Money.tryParse(_amount.text, currency);
     if (amount != null && _belowZero && !_isCredit) amount = -amount;
     final id = widget.account?.id;
-    final saved = await saveOrShowError(
-      context,
-      () => _isCredit
-          ? repo.saveCreditCard(
-              id,
-              name: _name.text,
-              limit: amount!,
-              statementDay: parseWholeNumber(_statement.text)!,
-              dueDay: parseWholeNumber(_due.text)!,
-            )
-          : repo.saveBankAccount(
-              id,
-              name: _name.text,
-              currency: currency,
-              openingBalance: amount,
-            ),
-    );
+    final saved = await saveOrShowError(context, () async {
+      if (_isCredit) {
+        final last4 = westernDigits(_last4.text);
+        return repo.saveCreditCard(
+          id,
+          name: _name.text,
+          limit: amount!,
+          statementDay: parseWholeNumber(_statement.text)!,
+          dueDay: parseWholeNumber(_due.text)!,
+          last4: last4.isEmpty ? null : last4,
+          owed: _owes ? Money.tryParse(_owed.text, currency) : null,
+        );
+      }
+      if (id != null) {
+        return repo.updateBankAccount(
+          id,
+          name: _name.text,
+          openingBalance: amount,
+        );
+      }
+      final created = await repo.createBankAccount(
+        name: _name.text,
+        currency: currency,
+        openingBalance: amount,
+      );
+      for (final card in _newCards) {
+        await repo.addDebitCard(created, name: card.name, last4: card.last4);
+      }
+    });
     if (!mounted) return;
     if (saved) {
       // A Credit Card has a Due Day, so a Reminder for it may be wanted
@@ -180,18 +212,151 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
     return day == null || day < 1 || day > 31 ? context.tr('dayInvalid') : null;
   }
 
+  Widget _currencyChips() {
+    final fixed = _currency;
+    if (_editing) {
+      return ChipRow(
+        children: [
+          ChoiceChip(
+            label: Text(fixed ?? ''),
+            selected: true,
+            showCheckmark: false,
+          ),
+        ],
+      );
+    }
+    final quick = <String>{
+      ?ref.watch(settingsProvider).value?.defaultCurrency,
+      'EGP',
+      'USD',
+      'EUR',
+    }.take(3).toList();
+    if (fixed != null && !quick.contains(fixed)) quick.add(fixed);
+    return ChipRow(
+      children: [
+        for (final c in quick)
+          ChoiceChip(
+            label: Text(c),
+            selected: c == fixed,
+            showCheckmark: false,
+            onSelected: (_) => setState(() => _currency = c),
+          ),
+        ActionChip(
+          avatar: const Icon(Icons.search, size: 18),
+          label: Text(context.tr('moreCurrencies')),
+          onPressed: _pickCurrency,
+        ),
+      ],
+    );
+  }
+
+  /// A typed amount field: left to right, with the currency code in front.
+  Widget _amountField(
+    TextEditingController controller, {
+    required String? Function(String?) validator,
+  }) => Focus(
+    // Grouped (50,000.00) whenever it is not being edited.
+    onFocusChange: (focused) {
+      if (!focused) controller.text = groupedAmount(controller.text);
+    },
+    child: TextFormField(
+      controller: controller,
+      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      textDirection: TextDirection.ltr,
+      textAlign: numberAlign(context),
+      decoration: InputDecoration(
+        hintText: ref.digits('0'),
+        prefixText: _currency == null ? null : '$_currency  ',
+      ),
+      validator: validator,
+    ),
+  );
+
+  Widget _preview() {
+    final language = Localizations.localeOf(context).languageCode;
+    final locale = Localizations.localeOf(context).toLanguageTag();
+    final currency = _currency;
+    final name = _name.text.trim();
+    final amount = currency == null
+        ? null
+        : Money.tryParse(_amount.text, currency);
+    if (_isCredit) {
+      final due = parseWholeNumber(_due.text);
+      final last4 = westernDigits(_last4.text);
+      return CardPreview(
+        icon: Icons.credit_card_outlined,
+        title: name.isEmpty ? context.tr('creditCard') : name,
+        number:
+            '•••• •••• •••• '
+            '${last4.isEmpty ? '••••' : ref.digits(last4)}',
+        startLine: context.tr(
+          'limitLabel',
+          args: [
+            amount == null
+                ? currency ?? ''
+                : moneyLine(amount, locale, digits: ref.digits),
+          ],
+        ),
+        endLine: due == null || due < 1 || due > 31
+            ? null
+            : context.tr(
+                'dueOnThe',
+                args: [dayOfMonthLabel(language, due, ref.digits)],
+              ),
+      );
+    }
+    final shown = amount ?? (currency == null ? null : Money(0, currency));
+    return CardPreview(
+      icon: Icons.account_balance_outlined,
+      title: name.isEmpty ? context.tr('bankAccount') : name,
+      number: shown == null ? '' : moneyLine(shown, locale, digits: ref.digits),
+      startLine: context.tr(
+        _belowZero ? 'startsBelowZero' : 'openingBalanceShort',
+      ),
+      endLine: ref.digits(
+        context.plural(
+          'debitCardCount',
+          _editing
+              ? ref.watch(debitCardsFor(widget.account!.id)).length
+              : _newCards.length,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final currency = _currency;
     final account = widget.account;
     final cards = ref.watch(debitCardsFor(account?.id ?? ''));
+    final language = Localizations.localeOf(context).languageCode;
     final title = context.tr(
       _isCredit
-          ? (_editing ? 'editCreditCard' : 'addCreditCard')
-          : (_editing ? 'editBankAccount' : 'addBankAccount'),
+          ? (_editing ? 'editCreditCard' : 'newCreditCard')
+          : (_editing ? 'editBankAccount' : 'newBankAccount'),
+    );
+    final due = parseWholeNumber(_due.text);
+    Widget dayField(TextEditingController c, String caption) => Expanded(
+      child: CaptionedField(
+        caption: caption,
+        child: TextFormField(
+          controller: c,
+          keyboardType: TextInputType.number,
+          textDirection: TextDirection.ltr,
+          textAlign: numberAlign(context),
+          onChanged: (_) => setState(() {}),
+          decoration: const InputDecoration(
+            prefixIcon: Icon(Icons.calendar_today_outlined, size: 18),
+          ),
+          validator: _day,
+        ),
+      ),
     );
     return Scaffold(
-      appBar: AppBar(title: Text(title)),
+      appBar: AppBar(
+        title: Text(title),
+        actions: [if (_editing) DeleteBinButton(onPressed: _delete)],
+      ),
       body: Form(
         key: _form,
         child: Column(
@@ -202,115 +367,175 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    CaptionedField(
-                      caption: context.tr('name'),
-                      child: TextFormField(
-                        controller: _name,
-                        textInputAction: TextInputAction.next,
-                        validator: (t) => (t ?? '').trim().isEmpty
-                            ? context.tr('nameRequired')
-                            : null,
-                      ),
+                    const SizedBox(height: 8),
+                    ListenableBuilder(
+                      listenable: Listenable.merge([
+                        _name,
+                        _last4,
+                        _amount,
+                        _due,
+                      ]),
+                      builder: (_, _) => _preview(),
                     ),
-                    CaptionedField(
-                      caption: context.tr('currency'),
-                      // Fixed once there is an Account: its Legs are in it.
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(12),
-                        onTap: _editing ? null : _pickCurrency,
-                        child: InputDecorator(
-                          decoration: InputDecoration(
-                            enabled: !_editing,
-                            suffixIcon: _editing
+                    SectionCaption(
+                      context.tr(_isCredit ? 'theCard' : 'theAccount'),
+                    ),
+                    if (_isCredit)
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        spacing: 10,
+                        children: [
+                          Expanded(flex: 3, child: _nameField()),
+                          Expanded(
+                            flex: 2,
+                            child: CaptionedField(
+                              caption: context.tr('last4'),
+                              child: TextFormField(
+                                controller: _last4,
+                                keyboardType: TextInputType.number,
+                                textDirection: TextDirection.ltr,
+                                textAlign: numberAlign(context),
+                                maxLength: 4,
+                                buildCounter: (
+                                  _, {
+                                  required currentLength,
+                                  required isFocused,
+                                  maxLength,
+                                }) => null,
+                                validator: (t) =>
+                                    (t ?? '').isEmpty ||
+                                        AccountsRepository.last4Pattern
+                                            .hasMatch(westernDigits(t!))
+                                    ? null
+                                    : context.tr('last4Invalid'),
+                              ),
+                            ),
+                          ),
+                        ],
+                      )
+                    else
+                      _nameField(),
+                    const SizedBox(height: 12),
+                    _currencyChips(),
+                    if (_isCredit) ...[
+                      SectionCaption(context.tr('limitAndBilling')),
+                      CaptionedField(
+                        caption: context.tr('creditLimit'),
+                        child: _amountField(
+                          _amount,
+                          validator: (t) =>
+                              currency == null ||
+                                  Money.tryParse(t ?? '', currency) == null
+                              ? context.tr('amountInvalid')
+                              : null,
+                        ),
+                      ),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        spacing: 10,
+                        children: [
+                          dayField(_statement, context.tr('statementDay')),
+                          dayField(_due, context.tr('dueDay')),
+                        ],
+                      ),
+                      if (due != null && due >= 1 && due <= 31) ...[
+                        const SizedBox(height: 16),
+                        InfoBanner(
+                          icon: Icons.notifications_none,
+                          text: context.tr(
+                            'remindNote',
+                            args: [
+                              ref.digits('$cardDueDaysBefore'),
+                              dayOfMonthLabel(language, due, ref.digits),
+                            ],
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 16),
+                      InsetGroupedRows(
+                        children: [
+                          ToggleRow(
+                            title: context.tr('owedToggle'),
+                            subtitle: context.tr('owedToggleSub'),
+                            value: _owes,
+                            onChanged: (on) => setState(() => _owes = on),
+                          ),
+                        ],
+                      ),
+                      Fold(
+                        show: _owes,
+                        child: CaptionedField(
+                          caption: context.tr('owedNow'),
+                          child: _amountField(
+                            _owed,
+                            validator: (t) =>
+                                !_owes ||
+                                    (currency != null &&
+                                        Money.tryParse(t ?? '', currency) !=
+                                            null)
                                 ? null
-                                : const Icon(Icons.arrow_drop_down),
+                                : context.tr('amountInvalid'),
                           ),
-                          child: Text(currency ?? ''),
                         ),
                       ),
-                    ),
-                    CaptionedField(
-                      caption: context.tr(
-                        _isCredit ? 'creditLimit' : 'openingBalance',
-                      ),
-                      // Grouped (50,000.00) whenever it is not being edited.
-                      child: Focus(
-                        onFocusChange: (focused) {
-                          if (!focused) {
-                            _amount.text = groupedAmount(_amount.text);
-                          }
-                        },
-                        child: TextFormField(
-                          controller: _amount,
-                          keyboardType: const TextInputType.numberWithOptions(
-                            decimal: true,
-                          ),
-                          textDirection: TextDirection.ltr,
-                          textAlign: numberAlign(context),
-                          decoration: InputDecoration(
-                            hintText: ref.digits('0'),
-                          ),
-                          validator: (t) {
-                            final empty = (t ?? '').trim().isEmpty;
-                            if (empty && !_isCredit) return null;
-                            return currency == null ||
-                                    Money.tryParse(t ?? '', currency) == null
-                                ? context.tr('amountInvalid')
-                                : null;
-                          },
+                    ] else ...[
+                      CaptionedField(
+                        caption: context.tr('openingBalance'),
+                        child: _amountField(
+                          _amount,
+                          validator: (t) =>
+                              (t ?? '').trim().isEmpty ||
+                                  (currency != null &&
+                                      Money.tryParse(t!, currency) != null)
+                              ? null
+                              : context.tr('amountInvalid'),
                         ),
                       ),
-                    ),
-                    if (!_isCredit)
+                      const SizedBox(height: 12),
                       InsetGroupedRows(
                         children: [
                           ToggleRow(
                             title: context.tr('startsBelowZero'),
+                            subtitle: context.tr('startsBelowZeroSub'),
                             value: _belowZero,
                             onChanged: (on) => setState(() => _belowZero = on),
                           ),
                         ],
                       ),
-                    if (_isCredit) ...[
-                      CaptionedField(
-                        caption: context.tr('statementDay'),
-                        child: TextFormField(
-                          controller: _statement,
-                          keyboardType: TextInputType.number,
-                          textDirection: TextDirection.ltr,
-                          textAlign: numberAlign(context),
-                          validator: _day,
-                        ),
-                      ),
-                      CaptionedField(
-                        caption: context.tr('dueDay'),
-                        child: TextFormField(
-                          controller: _due,
-                          keyboardType: TextInputType.number,
-                          textDirection: TextDirection.ltr,
-                          textAlign: numberAlign(context),
-                          validator: _day,
-                        ),
-                      ),
-                    ],
-                    if (_editing && !_isCredit) ...[
                       SectionCaption(context.tr('debitCards')),
-                      if (cards.isNotEmpty)
-                        InsetGroupedRows(
-                          children: [
+                      InsetGroupedRows(
+                        children: [
+                          if (_editing)
                             for (final d in cards)
                               NavRow(
+                                icon: Icons.credit_card_outlined,
                                 title: d.name,
                                 subtitle:
                                     '$ltrIsolateStart•••• ${ref.digits(d.last4)}'
                                     '$ltrIsolateEnd',
                                 onTap: () => _editCard(d),
+                              )
+                          else
+                            for (final (i, d) in _newCards.indexed)
+                              NavRow(
+                                icon: Icons.credit_card_outlined,
+                                title: d.name,
+                                subtitle:
+                                    '$ltrIsolateStart•••• ${ref.digits(d.last4)}'
+                                    '$ltrIsolateEnd',
+                                onTap: () => _editNewCard(i),
                               ),
-                          ],
-                        ),
-                      TextButton(
-                        onPressed: () => _editCard(null),
-                        child: Text(context.tr('addDebitCard')),
+                          Align(
+                            alignment: AlignmentDirectional.centerStart,
+                            child: TextButton.icon(
+                              onPressed: () => _editing
+                                  ? _editCard(null)
+                                  : _editNewCard(null),
+                              icon: const Icon(Icons.add),
+                              label: Text(context.tr('addDebitCard')),
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                     if (_editing) ...[
@@ -330,7 +555,11 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
                 child: PillButton(
-                  label: context.tr('save'),
+                  label: _editing
+                      ? context.tr('save')
+                      : context.tr(
+                          _isCredit ? 'addCreditCard' : 'addBankAccount',
+                        ),
                   onPressed: currency == null || _saving ? null : _save,
                 ),
               ),
@@ -341,19 +570,55 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
     );
   }
 
+  Widget _nameField() => CaptionedField(
+    caption: context.tr('name'),
+    child: TextFormField(
+      controller: _name,
+      textInputAction: TextInputAction.next,
+      validator: (t) =>
+          (t ?? '').trim().isEmpty ? context.tr('nameRequired') : null,
+    ),
+  );
+
   Future<void> _editCard(DebitCard? card) => showMotionDialog<void>(
     context: context,
     builder: (_) =>
         _DebitCardDialog(bankAccountId: widget.account!.id, card: card),
   );
+
+  /// Before the Bank Account exists a Debit Card is only held here, and saved
+  /// with it. [index] null adds one.
+  Future<void> _editNewCard(int? index) async {
+    final held = index == null ? null : _newCards[index];
+    final result = await showMotionDialog<Object>(
+      context: context,
+      builder: (_) => _DebitCardDialog(held: held),
+    );
+    if (result == null) return;
+    setState(() {
+      if (result is _NewCard) {
+        index == null ? _newCards.add(result) : _newCards[index] = result;
+      } else if (index != null) {
+        _newCards.removeAt(index);
+      }
+    });
+  }
 }
 
-/// Adds or edits one Debit Card: a name and the last 4 digits.
-class _DebitCardDialog extends ConsumerStatefulWidget {
-  const _DebitCardDialog({required this.bankAccountId, this.card});
+/// A Debit Card waiting for its Bank Account to be saved.
+typedef _NewCard = ({String name, String last4});
 
-  final String bankAccountId;
+/// Adds or edits one Debit Card: a name and the last 4 digits.
+///
+/// With a [bankAccountId] it saves the card itself. Without one (the Bank
+/// Account isn't saved yet) it pops the [_NewCard] to hold, or `false` for a
+/// held card [held] that was deleted.
+class _DebitCardDialog extends ConsumerStatefulWidget {
+  const _DebitCardDialog({this.bankAccountId, this.card, this.held});
+
+  final String? bankAccountId;
   final DebitCard? card;
+  final _NewCard? held;
 
   @override
   ConsumerState<_DebitCardDialog> createState() => _DebitCardDialogState();
@@ -361,8 +626,12 @@ class _DebitCardDialog extends ConsumerStatefulWidget {
 
 class _DebitCardDialogState extends ConsumerState<_DebitCardDialog> {
   final _form = GlobalKey<FormState>();
-  late final _name = TextEditingController(text: widget.card?.name);
-  late final _last4 = TextEditingController(text: widget.card?.last4);
+  late final _name = TextEditingController(
+    text: widget.card?.name ?? widget.held?.name,
+  );
+  late final _last4 = TextEditingController(
+    text: widget.card?.last4 ?? widget.held?.last4,
+  );
 
   @override
   void dispose() {
@@ -377,11 +646,16 @@ class _DebitCardDialogState extends ConsumerState<_DebitCardDialog> {
     // Arabic-Indic digits are stored as Western ones.
     final last4 = westernDigits(_last4.text);
     final card = widget.card;
+    if (widget.bankAccountId == null) {
+      Navigator.of(context)
+          .pop<Object>((name: _name.text.trim(), last4: last4));
+      return;
+    }
     final saved = await saveOrShowError(
       context,
       () => card == null
           ? repo.addDebitCard(
-              widget.bankAccountId,
+              widget.bankAccountId!,
               name: _name.text,
               last4: last4,
             )
@@ -391,6 +665,10 @@ class _DebitCardDialogState extends ConsumerState<_DebitCardDialog> {
   }
 
   Future<void> _delete() async {
+    if (widget.bankAccountId == null) {
+      Navigator.of(context).pop<Object>(false);
+      return;
+    }
     final sure = await showConfirmDialog(
       context,
       title: context.tr('deleteConfirm', args: [isolate(widget.card!.name)]),
@@ -407,7 +685,11 @@ class _DebitCardDialogState extends ConsumerState<_DebitCardDialog> {
 
   @override
   Widget build(BuildContext context) => QirshDialog(
-    title: context.tr(widget.card == null ? 'addDebitCard' : 'editDebitCard'),
+    title: context.tr(
+      widget.card == null && widget.held == null
+          ? 'addDebitCard'
+          : 'editDebitCard',
+    ),
     content: Form(
       key: _form,
       child: Column(
@@ -446,7 +728,7 @@ class _DebitCardDialogState extends ConsumerState<_DebitCardDialog> {
       ),
       DialogAction(label: context.tr('save'), onPressed: _save),
       // Delete is last and set apart, so it isn't hit by mistake.
-      if (widget.card != null) ...[
+      if (widget.card != null || widget.held != null) ...[
         const SizedBox(width: 16),
         DialogAction(
           label: context.tr('delete'),

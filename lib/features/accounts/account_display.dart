@@ -14,3 +14,22 @@ IconData accountIcon(AccountType type) => switch (type) {
 /// own, so it is told apart by its currency.
 String accountName(BuildContext context, Account account) =>
     account.name ?? '${context.tr('cashWallet')} · ${account.currency}';
+
+/// A day of the month the way it is said: "20th" in English, the number in
+/// [digits] otherwise.
+String dayOfMonthLabel(
+  String language,
+  int day,
+  String Function(String) digits,
+) {
+  if (language != 'en') return digits('$day');
+  final suffix = day % 100 >= 11 && day % 100 <= 13
+      ? 'th'
+      : switch (day % 10) {
+          1 => 'st',
+          2 => 'nd',
+          3 => 'rd',
+          _ => 'th',
+        };
+  return '$day$suffix';
+}

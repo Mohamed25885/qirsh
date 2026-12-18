@@ -35,6 +35,21 @@ Future<void> _openAccounts(WidgetTester tester) async {
   await settle(tester);
 }
 
+/// Opens the form for [type] ("Bank Account", "Credit Card") through the
+/// chooser on the Accounts tab.
+Future<void> _openForm(
+  WidgetTester tester,
+  String type, {
+  String add = 'Add Account',
+}) async {
+  await _reveal(tester, find.text(add));
+  await tester.tap(find.text(add));
+  await settle(tester);
+  await tester.ensureVisible(find.text(type));
+  await tester.tap(find.text(type));
+  await settle(tester);
+}
+
 /// Scrolls [finder] to the middle of its list, whether it was built yet or not.
 Future<void> _reveal(WidgetTester tester, Finder finder) async {
   await tester.scrollUntilVisible(
@@ -54,11 +69,10 @@ void main() {
     await pumpQirsh(tester, c, phoneStorage: {'locale': 'en'});
     await _openAccounts(tester);
 
-    await tester.tap(find.text('Add Bank Account'));
-    await settle(tester);
+    await _openForm(tester, 'Bank Account');
     await tester.enterText(find.byType(TextFormField).at(0), 'CIB');
     await tester.enterText(find.byType(TextFormField).at(1), '5000');
-    await tester.tap(find.text('Save'));
+    await tester.tap(find.text('Add Bank Account'));
     await settle(tester);
 
     expect(find.byType(AccountsScreen), findsOneWidget);
@@ -145,19 +159,18 @@ void main() {
     await pumpQirsh(tester, c, phoneStorage: {'locale': 'en'});
     await _openAccounts(tester);
 
-    await tester.tap(find.text('Add Credit Card'));
-    await settle(tester);
+    await _openForm(tester, 'Credit Card');
     // Left empty, it can't be saved.
-    await tester.tap(find.text('Save'));
+    await tester.tap(find.text('Add Credit Card'));
     await settle(tester);
     expect(find.text('Enter a name'), findsOneWidget);
     expect(find.text('Enter a day from 1 to 31'), findsNWidgets(2));
     final fields = find.byType(TextFormField);
     await tester.enterText(fields.at(0), 'Platinum');
-    await tester.enterText(fields.at(1), '50000');
-    await tester.enterText(fields.at(2), '25');
-    await tester.enterText(fields.at(3), '12');
-    await tester.tap(find.text('Save'));
+    await tester.enterText(fields.at(2), '50000');
+    await tester.enterText(fields.at(3), '25');
+    await tester.enterText(fields.at(4), '12');
+    await tester.tap(find.text('Add Credit Card'));
     await settle(tester);
     expect(find.text('Platinum'), findsOneWidget);
     expect(find.textContaining('Statement Day 25'), findsOneWidget);
@@ -180,22 +193,24 @@ void main() {
     await pumpQirsh(tester, c, phoneStorage: {'locale': 'en'});
     await _openAccounts(tester);
     Future<void> add(String name, String amount, {bool below = false}) async {
-      await _reveal(tester, find.text('Add Bank Account'));
-      await tester.tap(find.text('Add Bank Account'));
-      await settle(tester);
+      await _openForm(tester, 'Bank Account');
       await tester.enterText(find.byType(TextFormField).at(0), name);
       await tester.enterText(find.byType(TextFormField).at(1), amount);
-      if (below) await tester.tap(find.byType(ToggleRow));
-      await tester.tap(find.text('Save'));
+      if (below) {
+        await tester.ensureVisible(find.byType(ToggleRow));
+        await tester.tap(find.byType(ToggleRow));
+      }
+      await tester.tap(find.text('Add Bank Account'));
       await settle(tester);
     }
 
     await add('Overdrawn', '250', below: true);
     // The switch with an empty amount still means 0.
     await add('Empty', '', below: true);
-    Future<Money> balance(String name) async => (await tester.runAsync(
-      () => latest(c, balancesProvider.future),
-    ))!.firstWhere((b) => b.account.name == name).balance;
+    Future<Money> balance(String name) async =>
+        (await tester.runAsync(() => latest(c, balancesProvider.future)))!
+            .firstWhere((b) => b.account.name == name)
+            .balance;
     expect(await balance('Overdrawn'), Money(-25000, 'EGP'));
     expect(await balance('Empty'), Money(0, 'EGP'));
     expect(find.textContaining('below zero', findRichText: true), findsWidgets);
@@ -381,9 +396,9 @@ void main() {
       );
     }
     expect(
-      (await tester.runAsync(
-        () => latest(c, balancesProvider.future),
-      ))!.firstWhere((b) => b.account.id == card).balance,
+      (await tester.runAsync(() => latest(c, balancesProvider.future)))!
+          .firstWhere((b) => b.account.id == card)
+          .balance,
       Money(-3000, 'EGP'),
     );
   });
@@ -448,10 +463,8 @@ void main() {
       await _openAccounts(tester);
       expectRtl(tester, AccountsScreen);
 
-      for (final label in ['إضافة حساب بنكي', 'إضافة بطاقة ائتمان']) {
-        await _reveal(tester, find.text(label));
-        await tester.tap(find.text(label));
-        await settle(tester);
+      for (final label in ['حساب بنكي', 'بطاقة ائتمان']) {
+        await _openForm(tester, label, add: 'إضافة حساب');
         expectRtl(tester, AccountFormScreen);
         Navigator.of(tester.element(find.byType(AccountFormScreen))).pop();
         await settle(tester);
@@ -466,7 +479,7 @@ void main() {
       await _reveal(tester, find.text('البنك الأهلي المصري'));
       await tester.tap(find.text('البنك الأهلي المصري'));
       await settle(tester);
-      await _reveal(tester, find.text('إضافة بطاقة خصم'));
+      await tester.ensureVisible(find.text('إضافة بطاقة خصم'));
       await tester.tap(find.text('إضافة بطاقة خصم'));
       await settle(tester);
       expect(find.byType(QirshDialog), findsOneWidget);

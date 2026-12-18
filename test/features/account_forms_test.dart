@@ -1,0 +1,378 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:qirsh/core/widgets/card_preview.dart';
+import 'package:qirsh/core/widgets/dialogs.dart';
+import 'package:qirsh/core/widgets/info_banner.dart';
+import 'package:qirsh/core/widgets/pill_button.dart';
+import 'package:qirsh/core/widgets/rows.dart';
+import 'package:qirsh/data/accounts_repository.dart';
+import 'package:qirsh/data/providers.dart';
+import 'package:qirsh/domain/account.dart';
+import 'package:qirsh/domain/money.dart';
+import 'package:qirsh/features/accounts/account_form_screen.dart';
+import 'package:qirsh/features/accounts/account_type_screen.dart';
+import 'package:qirsh/features/accounts/accounts_screen.dart';
+
+import '../helpers.dart';
+import '../widget_helpers.dart';
+
+Future<ProviderContainer> _onboarded(WidgetTester tester) async {
+  final c = makeContainer();
+  await tester.runAsync(
+    () => c
+        .read(settingsRepositoryProvider)
+        .completeOnboarding(defaultCurrency: 'EGP'),
+  );
+  return c;
+}
+
+Future<void> _openChooser(WidgetTester tester) async {
+  await tester.tap(
+    find.byTooltip(
+      tester.any(find.byTooltip('Accounts')) ? 'Accounts' : 'الحسابات',
+    ),
+  );
+  await settle(tester);
+  await tester.scrollUntilVisible(
+    find.byType(PillButton),
+    100,
+    scrollable: find.byType(Scrollable).first,
+  );
+  // Past the floating nav bar, which covers the foot of the list.
+  Scrollable.ensureVisible(
+    tester.element(find.byType(PillButton)),
+    alignment: 0.5,
+  );
+  await settle(tester);
+  await tester.tap(find.byType(PillButton));
+  await settle(tester);
+  expect(find.byType(AccountTypeScreen), findsOneWidget);
+}
+
+/// Taps a card of the chooser, scrolled into view first: three cards and a
+/// note are taller than a small phone.
+Future<void> _pick(WidgetTester tester, String label) async {
+  await tester.ensureVisible(find.text(label));
+  await tester.tap(find.text(label));
+  await settle(tester);
+}
+
+Finder _inPreview(String text) =>
+    find.descendant(of: find.byType(CardPreview), matching: find.text(text));
+
+Future<List<AccountBalance>> _balances(
+  WidgetTester tester,
+  ProviderContainer c,
+) async => (await tester.runAsync(() => latest(c, balancesProvider.future)))!;
+
+void main() {
+  testWidgets('the chooser opens the Credit Card and Bank Account forms, and '
+      'its privacy note is there', (tester) async {
+    final c = await _onboarded(tester);
+    await pumpQirsh(tester, c, phoneStorage: {'locale': 'en'});
+    await _openChooser(tester);
+    expect(find.text('What are you adding?'), findsOneWidget);
+    expect(find.byType(InfoBanner), findsOneWidget);
+    expect(find.textContaining('never connects to your bank'), findsOneWidget);
+
+    await _pick(tester, 'Credit Card');
+    await settle(tester);
+    expect(find.byType(AccountFormScreen), findsOneWidget);
+    expect(find.text('New Credit Card'), findsOneWidget);
+    // The chooser is replaced, so back goes to the Accounts tab.
+    Navigator.of(tester.element(find.byType(AccountFormScreen))).pop();
+    await settle(tester);
+    expect(find.byType(AccountsScreen), findsOneWidget);
+
+    await _openChooser(tester);
+    await _pick(tester, 'Bank Account');
+    await settle(tester);
+    expect(find.text('New Bank Account'), findsOneWidget);
+  });
+
+  testWidgets('the Cash Wallet card picks a currency and creates its wallet', (
+    tester,
+  ) async {
+    final c = await _onboarded(tester);
+    await pumpQirsh(tester, c, phoneStorage: {'locale': 'en'});
+    await _openChooser(tester);
+    await _pick(tester, 'Cash Wallet');
+    await settle(tester);
+    await tester.enterText(find.byType(TextField).last, 'JPY');
+    await settle(tester);
+    await tester.tap(find.text('JPY').last);
+    await settle(tester);
+    expect(find.byType(AccountsScreen), findsOneWidget);
+    expect(find.text('Cash Wallet · JPY'), findsOneWidget);
+    expect(
+      (await _balances(tester, c)).where(
+        (b) =>
+            b.account.type == AccountType.cashWallet &&
+            b.account.currency == 'JPY',
+      ),
+      hasLength(1),
+    );
+    // Picking a currency that has one opens nothing new.
+    await _openChooser(tester);
+    await _pick(tester, 'Cash Wallet');
+    await settle(tester);
+    await tester.enterText(find.byType(TextField).last, 'JPY');
+    await settle(tester);
+    await tester.tap(find.text('JPY').last);
+    await settle(tester);
+    expect(
+      (await _balances(tester, c)).where((b) => b.account.currency == 'JPY'),
+      hasLength(1),
+    );
+  });
+
+  testWidgets('the Credit Card preview and reminder note follow what is typed, '
+      'and owing saves the amount as owed', (tester) async {
+    final c = await _onboarded(tester);
+    await pumpQirsh(tester, c, phoneStorage: {'locale': 'en'});
+    await _openChooser(tester);
+    await _pick(tester, 'Credit Card');
+    await settle(tester);
+
+    // Empty: the type name, dots, no Due Day and so no note.
+    expect(_inPreview('Credit Card'), findsOneWidget);
+    expect(_inPreview('•••• •••• •••• ••••'), findsOneWidget);
+    expect(find.byType(InfoBanner), findsNothing);
+
+    final fields = find.byType(TextFormField);
+    await tester.enterText(fields.at(0), 'Visa');
+    await tester.enterText(fields.at(1), '4521');
+    await tester.enterText(fields.at(2), '50000');
+    await tester.enterText(fields.at(3), '5');
+    await tester.enterText(fields.at(4), '20');
+    await tester.pump();
+    expect(_inPreview('Visa'), findsOneWidget);
+    expect(_inPreview('•••• •••• •••• 4521'), findsOneWidget);
+    expect(_inPreview('Due on the 20th'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(CardPreview),
+        matching: find.textContaining('50,000'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byType(InfoBanner),
+        matching: find.text(
+          'While it owes money, Qirsh reminds you 3 days before the 20th.',
+        ),
+      ),
+      findsOneWidget,
+    );
+    await tester.enterText(fields.at(4), '2');
+    await tester.pump();
+    expect(find.textContaining('3 days before the 2nd.'), findsOneWidget);
+    await tester.enterText(fields.at(4), '22');
+    await tester.pump();
+    expect(find.textContaining('before the 22nd.'), findsOneWidget);
+    await tester.enterText(fields.at(4), '12');
+    await tester.pump();
+    expect(find.textContaining('before the 12th.'), findsOneWidget);
+
+    // "I already owe on it" opens the amount.
+    expect(find.text('What it owes today'), findsNothing);
+    await tester.ensureVisible(find.text('I already owe on it'));
+    await tester.tap(find.text('I already owe on it'));
+    await settle(tester);
+    await tester.enterText(fields.at(5), '1500');
+    await tester.ensureVisible(find.text('Add Credit Card'));
+    await tester.tap(find.text('Add Credit Card'));
+    await settle(tester);
+
+    final card = (await _balances(
+      tester,
+      c,
+    )).firstWhere((b) => b.account.name == 'Visa');
+    expect(card.balance, Money(-150000, 'EGP'));
+    expect(card.account.last4, '4521');
+    expect(card.account.creditLimit, 5000000);
+    expect(find.byType(AccountsScreen), findsOneWidget);
+  });
+
+  testWidgets('the owed amount is needed once the switch is on', (
+    tester,
+  ) async {
+    final c = await _onboarded(tester);
+    await pumpQirsh(tester, c, phoneStorage: {'locale': 'en'});
+    await _openChooser(tester);
+    await _pick(tester, 'Credit Card');
+    await settle(tester);
+    final fields = find.byType(TextFormField);
+    await tester.enterText(fields.at(0), 'Visa');
+    await tester.enterText(fields.at(2), '50000');
+    await tester.enterText(fields.at(3), '5');
+    await tester.enterText(fields.at(4), '20');
+    await tester.ensureVisible(find.text('I already owe on it'));
+    await tester.tap(find.text('I already owe on it'));
+    await settle(tester);
+    await tester.ensureVisible(find.text('Add Credit Card'));
+    await tester.tap(find.text('Add Credit Card'));
+    await settle(tester);
+    expect(find.text('Enter an amount above zero'), findsOneWidget);
+    expect(find.byType(AccountFormScreen), findsOneWidget);
+  });
+
+  testWidgets('editing a Credit Card shows what it owes, and clearing the '
+      'switch means it owes nothing', (tester) async {
+    final c = await _onboarded(tester);
+    late String id;
+    await tester.runAsync(() async {
+      id = await c
+          .read(accountsRepositoryProvider)
+          .createCreditCard(
+            name: 'Visa',
+            limit: Money(5000000, 'EGP'),
+            statementDay: 5,
+            dueDay: 20,
+            last4: '4521',
+            owed: Money(150000, 'EGP'),
+          );
+    });
+    await pumpQirsh(tester, c, phoneStorage: {'locale': 'en'});
+    await tester.tap(find.byTooltip('Accounts'));
+    await settle(tester);
+    await tester.tap(find.text('Visa'));
+    await settle(tester);
+    expect(find.text('Edit Credit Card'), findsOneWidget);
+    expect(find.text('1,500.00'), findsOneWidget);
+    expect(find.byTooltip('Delete'), findsOneWidget);
+    await tester.ensureVisible(find.text('I already owe on it'));
+    await tester.tap(find.text('I already owe on it'));
+    await settle(tester);
+    await tester.tap(find.text('Save'));
+    await settle(tester);
+    expect(
+      (await _balances(
+        tester,
+        c,
+      )).firstWhere((b) => b.account.id == id).balance,
+      Money(0, 'EGP'),
+    );
+  });
+
+  testWidgets('the Bank Account preview follows the name, balance and cards; '
+      'cards added before saving are saved with it', (tester) async {
+    final c = await _onboarded(tester);
+    await pumpQirsh(tester, c, phoneStorage: {'locale': 'en'});
+    await _openChooser(tester);
+    await _pick(tester, 'Bank Account');
+    await settle(tester);
+    expect(_inPreview('Bank Account'), findsOneWidget);
+
+    final fields = find.byType(TextFormField);
+    await tester.enterText(fields.at(0), 'CIB');
+    await tester.enterText(fields.at(1), '38900');
+    await tester.pump();
+    expect(_inPreview('CIB'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(CardPreview),
+        matching: find.textContaining('38,900.00'),
+      ),
+      findsOneWidget,
+    );
+    expect(_inPreview('Opening Balance'), findsOneWidget);
+    expect(_inPreview('No debit cards'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Starts below zero'));
+    await tester.tap(find.text('Starts below zero'));
+    await tester.pump();
+    expect(_inPreview('Starts below zero'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Add Debit Card'));
+    await tester.tap(find.text('Add Debit Card'));
+    await settle(tester);
+    final dialog = find.byType(QirshDialog);
+    final dialogFields = find.descendant(
+      of: dialog,
+      matching: find.byType(TextFormField),
+    );
+    await tester.enterText(dialogFields.at(0), 'Debit');
+    await tester.enterText(dialogFields.at(1), '7730');
+    await tester.tap(find.descendant(of: dialog, matching: find.text('Save')));
+    await settle(tester);
+    expect(_inPreview('1 debit card'), findsOneWidget);
+    expect(find.textContaining('7730'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Add Bank Account'));
+    await tester.tap(find.text('Add Bank Account'));
+    await settle(tester);
+    final bank = (await _balances(
+      tester,
+      c,
+    )).firstWhere((b) => b.account.name == 'CIB');
+    expect(bank.balance, Money(-3890000, 'EGP'));
+    final cards = await tester.runAsync(
+      () => c.read(accountsRepositoryProvider).watchDebitCards().first,
+    );
+    expect(cards!.single.last4, '7730');
+    expect(cards.single.bankAccountId, bank.account.id);
+  });
+
+  for (final language in ['en', 'ar']) {
+    testWidgets('the chooser and both forms hold at text scale 1.3 on 320 wide '
+        '($language)', (tester) async {
+      final c = await _onboarded(tester);
+      await tester.runAsync(() async {
+        await c
+            .read(accountsRepositoryProvider)
+            .createCreditCard(
+              name: 'بطاقة بلاتينيوم بحد كبير جدًا',
+              limit: Money(500000000, 'EGP'),
+              statementDay: 25,
+              dueDay: 12,
+              last4: '4521',
+              owed: Money(123456789, 'EGP'),
+            );
+      });
+      await pumpQirsh(
+        tester,
+        c,
+        textScale: 1.3,
+        phoneStorage: {
+          'locale': language,
+          'arabicIndicDigits': language == 'ar',
+        },
+      );
+      await _openChooser(tester);
+      if (language == 'ar') expectRtl(tester, AccountTypeScreen);
+      for (final label
+          in language == 'en'
+              ? ['Credit Card', 'Bank Account']
+              : ['بطاقة ائتمان', 'حساب بنكي']) {
+        await _pick(tester, label);
+        expect(find.byType(AccountFormScreen), findsOneWidget);
+        if (language == 'ar') expectRtl(tester, AccountFormScreen);
+        final fields = find.byType(TextFormField);
+        await tester.enterText(fields.at(0), 'A long name for a small phone');
+        if (label == 'Credit Card' || label == 'بطاقة ائتمان') {
+          await tester.enterText(fields.at(2), '500000000');
+          await tester.enterText(fields.at(4), '31');
+          await tester.ensureVisible(find.byType(ToggleRow).first);
+          await tester.tap(find.byType(ToggleRow).first);
+        }
+        await settle(tester);
+        Navigator.of(tester.element(find.byType(AccountFormScreen))).pop();
+        await settle(tester);
+        await _openChooser(tester);
+      }
+      Navigator.of(tester.element(find.byType(AccountTypeScreen))).pop();
+      await settle(tester);
+      Scrollable.ensureVisible(
+        tester.element(find.text('بطاقة بلاتينيوم بحد كبير جدًا')),
+        alignment: 0.5,
+      );
+      await settle(tester);
+      await tester.tap(find.text('بطاقة بلاتينيوم بحد كبير جدًا'));
+      await settle(tester);
+      expect(find.byType(AccountFormScreen), findsOneWidget);
+    });
+  }
+}

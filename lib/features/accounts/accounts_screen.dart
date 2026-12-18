@@ -15,6 +15,7 @@ import '../../domain/account.dart';
 import '../../domain/money.dart';
 import 'account_display.dart';
 import 'account_form_screen.dart';
+import 'account_type_screen.dart';
 import 'accounts_providers.dart';
 
 /// The Accounts tab: Bank Accounts (with their Debit Cards), Credit Cards and
@@ -49,29 +50,19 @@ class AccountsScreen extends ConsumerWidget {
           section('creditCards', AccountType.creditCard),
           section('cashWallets', AccountType.cashWallet),
           const SizedBox(height: 24),
-          // Ghost pills: adding is a second action here, not the screen's one.
+          // Adding is a second action here, not the screen's one.
           PillButton(
             kind: PillKind.outlined,
             icon: Icons.add,
-            onPressed: () => _open(context, AccountType.bankAccount),
-            label: context.tr('addBankAccount'),
-          ),
-          const SizedBox(height: 10),
-          PillButton(
-            kind: PillKind.outlined,
-            icon: Icons.add,
-            onPressed: () => _open(context, AccountType.creditCard),
-            label: context.tr('addCreditCard'),
+            onPressed: () => Navigator.of(context).push(
+              MotionPageRoute<void>(builder: (_) => const AccountTypeScreen()),
+            ),
+            label: context.tr('addAccount'),
           ),
         ],
       ),
     );
   }
-
-  void _open(BuildContext context, AccountType type) => Navigator.of(context)
-      .push(
-        MotionPageRoute<void>(builder: (_) => AccountFormScreen(type: type)),
-      );
 }
 
 class _AccountTile extends ConsumerWidget {
