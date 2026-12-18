@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qirsh/data/providers.dart';
+import 'package:qirsh/data/tags_repository.dart';
 import 'package:qirsh/features/entries/entries_providers.dart';
 
 import '../helpers.dart';
@@ -21,19 +22,16 @@ void main() {
     },
   );
 
-  test(
-    'user Categories are listed in the order they were added and an empty '
-    'name is refused',
-    () async {
-      final c = makeContainer();
-      final repo = c.read(categoriesRepositoryProvider);
-      await repo.add('Zoo');
-      await repo.add('Books');
-      expect(() => repo.add('   '), throwsArgumentError);
-      final all = await latest(c, categoriesProvider.future);
-      expect(all.skip(12).map((x) => x.name), ['Zoo', 'Books']);
-    },
-  );
+  test('user Categories are listed in the order they were added and an empty '
+      'name is refused', () async {
+    final c = makeContainer();
+    final repo = c.read(categoriesRepositoryProvider);
+    await repo.add('Zoo');
+    await repo.add('Books');
+    expect(() => repo.add('   '), throwsArgumentError);
+    final all = await latest(c, categoriesProvider.future);
+    expect(all.skip(12).map((x) => x.name), ['Zoo', 'Books']);
+  });
 
   test('adding a Category that exists returns it', () async {
     final c = makeContainer();
@@ -43,15 +41,22 @@ void main() {
     expect((await latest(c, categoriesProvider.future)).length, 13);
   });
 
+  test(
+    'Tag names match after trimming, collapsing spaces and ignoring case',
+    () async {
+      final c = makeContainer();
+      final id = await c.read(tagsRepositoryProvider).add('a  b');
+      expect(await c.read(tagsRepositoryProvider).add(' A b '), id);
+      expect(tagNameKey('a \t b'), tagNameKey('A B'));
+    },
+  );
+
   test('adding a Tag twice is one Tag', () async {
     final c = makeContainer();
     final id = await c.read(tagsRepositoryProvider).add(' Work ');
     expect(await c.read(tagsRepositoryProvider).add('WORK'), id);
     final tags = await latest(c, tagsProvider.future);
     expect(tags.map((t) => t.name), ['Work']);
-    expect(
-      () => c.read(tagsRepositoryProvider).add(' '),
-      throwsArgumentError,
-    );
+    expect(() => c.read(tagsRepositoryProvider).add(' '), throwsArgumentError);
   });
 }

@@ -6,6 +6,11 @@ import 'database.dart';
 import 'ordered_records.dart';
 import 'tables.dart' show confirmedStatusSql;
 
+/// What makes two Tag names the same: trimmed, inner whitespace collapsed to
+/// one space, lower-cased (ADR 0018).
+String tagNameKey(String name) =>
+    name.trim().replaceAll(RegExp(r'\s+'), ' ').toLowerCase();
+
 /// The Tags in the user's own order (ADR 0018). A Tag has a name and a colour,
 /// no icon. Every change stamps it with a new HLC.
 class TagsRepository {
@@ -54,21 +59,19 @@ class TagsRepository {
       .map((rows) => [for (final r in rows) r.read<String>('id')]);
 
   /// Adds a Tag at the end of the order and returns its id: a random UUID,
-  /// never derived from the name. A name this phone already has (ignoring
-  /// case) returns that Tag; the same name added on two phones is two Tags
-  /// until the user merges them (ADR 0018).
+  /// never derived from the name. A name this phone already has (by [tagNameKey])
+  /// returns that Tag; the same name added on two phones is two Tags until the user merges them (ADR 0018).
   Future<String> add(String name, {int? colour}) async {
     final trimmed = name.trim();
     if (trimmed.isEmpty) throw ArgumentError.value(name, 'name');
     OrderedRecords.checkColour(colour);
-    final existing =
-        await (_db.select(_db.tags)..where(
-              (t) =>
-                  t.deleted.not() &
-                  t.name.lower().equals(trimmed.toLowerCase()),
-            ))
-            .get();
-    if (existing.isNotEmpty) return existing.first.id;
+    final key = tagNameKey(trimmed);
+    final live = await (_db.select(
+      _db.tags,
+    )..where((t) => t.deleted.not())).get();
+    for (final t in live) {
+      if (tagNameKey(t.name) == key) return t.id;
+    }
     final id = const Uuid().v4();
     await _db
         .into(_db.tags)
