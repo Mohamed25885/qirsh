@@ -14,6 +14,9 @@ class AccountNotSettledException implements Exception {
   String toString() => 'AccountNotSettledException';
 }
 
+/// A Debit Card waiting for its Bank Account to be saved.
+typedef NewDebitCard = ({String name, String last4});
+
 typedef AccountBalance = ({Account account, Money balance});
 
 class AccountsRepository {
@@ -92,6 +95,30 @@ class AccountsRepository {
         openingBalance: Value(openingBalance?.minorUnits ?? 0),
       ),
     );
+  }
+
+  /// Creates a Bank Account and its Debit [cards] as one save: every card is
+  /// checked before anything is written, and a failure leaves nothing behind.
+  Future<String> createBankAccountWithCards({
+    required String name,
+    required String currency,
+    Money? openingBalance,
+    required List<NewDebitCard> cards,
+  }) async {
+    final checked = [
+      for (final c in cards) (name: _name(c.name), last4: _last4(c.last4)),
+    ];
+    return _db.transaction(() async {
+      final id = await createBankAccount(
+        name: name,
+        currency: currency,
+        openingBalance: openingBalance,
+      );
+      for (final c in checked) {
+        await addDebitCard(id, name: c.name, last4: c.last4);
+      }
+      return id;
+    });
   }
 
   Future<void> updateBankAccount(

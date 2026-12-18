@@ -247,6 +247,48 @@ void main() {
     });
   });
 
+  group('Bank Account saved with its Debit Cards', () {
+    Future<(int, int)> counts() async {
+      final db = c.read(databaseProvider);
+      return (
+        (await db.select(db.accounts).get())
+            .where((a) => a.name == 'CIB')
+            .length,
+        (await db.select(db.debitCards).get()).length,
+      );
+    }
+
+    test('saves the account and every card together', () async {
+      final id = await accounts.createBankAccountWithCards(
+        name: 'CIB',
+        currency: 'EGP',
+        cards: [(name: 'A', last4: '1111'), (name: 'B', last4: '2222')],
+      );
+      final cards = await latest(c, debitCardsProvider.future);
+      expect(cards.map((d) => d.bankAccountId).toSet(), {id});
+      expect(cards.map((d) => d.last4), unorderedEquals(['1111', '2222']));
+    });
+
+    test('a bad card saves nothing, and a retry makes one account', () async {
+      final bad = [(name: 'A', last4: '1111'), (name: 'B', last4: '22')];
+      await expectLater(
+        accounts.createBankAccountWithCards(
+          name: 'CIB',
+          currency: 'EGP',
+          cards: bad,
+        ),
+        throwsArgumentError,
+      );
+      expect(await counts(), (0, 0));
+      await accounts.createBankAccountWithCards(
+        name: 'CIB',
+        currency: 'EGP',
+        cards: [bad.first, (name: 'B', last4: '2222')],
+      );
+      expect(await counts(), (1, 2));
+    });
+  });
+
   group('Credit Card', () {
     Future<String> card() => accounts.createCreditCard(
       name: 'Platinum',

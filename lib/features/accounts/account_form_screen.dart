@@ -135,14 +135,12 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
           openingBalance: amount,
         );
       }
-      final created = await repo.createBankAccount(
+      await repo.createBankAccountWithCards(
         name: _name.text,
         currency: currency,
         openingBalance: amount,
+        cards: _newCards,
       );
-      for (final card in _newCards) {
-        await repo.addDebitCard(created, name: card.name, last4: card.last4);
-      }
     });
     if (!mounted) return;
     if (saved) {
