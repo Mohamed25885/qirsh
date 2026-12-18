@@ -24,7 +24,8 @@ Future<T?> showQirshSheet<T>(
 
 /// Like [showQirshSheet], but for a long list: it opens at half the screen,
 /// grows to nearly full as the list is scrolled, has an × to close, and
-/// closes when dragged down. [builder] gets the controller its list must use.
+/// closes when its list is dragged down past half height (a test checks it).
+/// [builder] gets the controller its list must use.
 Future<T?> showExpandingQirshSheet<T>(
   BuildContext context, {
   String? title,
@@ -40,8 +41,11 @@ Future<T?> showExpandingQirshSheet<T>(
     builder: (sheet) => DraggableScrollableSheet(
       expand: true,
       initialChildSize: 0.5,
-      minChildSize: 0.5,
+      minChildSize: 0.25,
+      snap: true,
+      snapSizes: const [0.5, 0.92],
       maxChildSize: 0.92,
+      shouldCloseOnMinExtent: true,
       builder: (_, controller) => DecoratedBox(
         key: const Key('expandingSheet'),
         decoration: ShapeDecoration(

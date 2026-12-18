@@ -134,6 +134,13 @@ void main() {
         expect(body, findsNothing);
         expect(result, isNull);
 
+        // Dragging it down past its half height closes it too.
+        await tester.tap(find.text('open'));
+        await tester.pumpAndSettle();
+        await tester.drag(find.text('Day 3'), const Offset(0, 400));
+        await tester.pumpAndSettle();
+        expect(body, findsNothing);
+
         // A pick still returns the day.
         await tester.tap(find.text('open'));
         await tester.pumpAndSettle();
