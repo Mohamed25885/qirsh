@@ -15,21 +15,20 @@ IconData accountIcon(AccountType type) => switch (type) {
 String accountName(BuildContext context, Account account) =>
     account.name ?? '${context.tr('cashWallet')} · ${account.currency}';
 
-/// A day of the month the way it is said: "20th" in English, the number in
-/// [digits] otherwise.
+/// A day of the month the way it is said: "20th" in English. The number is
+/// in [digits]; the suffix is a translation, empty in Arabic (ordinalSt...).
 String dayOfMonthLabel(
-  String language,
+  BuildContext context,
   int day,
   String Function(String) digits,
 ) {
-  if (language != 'en') return digits('$day');
   final suffix = day % 100 >= 11 && day % 100 <= 13
-      ? 'th'
+      ? context.tr('ordinalTh')
       : switch (day % 10) {
-          1 => 'st',
-          2 => 'nd',
-          3 => 'rd',
-          _ => 'th',
+          1 => context.tr('ordinalSt'),
+          2 => context.tr('ordinalNd'),
+          3 => context.tr('ordinalRd'),
+          _ => context.tr('ordinalTh'),
         };
-  return '$day$suffix';
+  return '${digits('$day')}$suffix';
 }

@@ -15,6 +15,7 @@ import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/hero_amount_field.dart';
 import '../../core/widgets/info_banner.dart';
 import '../../core/widgets/pill_button.dart';
+import '../../core/widgets/picker_sheet.dart';
 import '../../core/widgets/rows.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/accounts_repository.dart';
@@ -47,12 +48,8 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
   late final _amount = TextEditingController(
     text: groupedAmount(_initialAmount() ?? ''),
   );
-  late final _statement = TextEditingController(
-    text: widget.account?.statementDay?.toString(),
-  );
-  late final _due = TextEditingController(
-    text: widget.account?.dueDay?.toString(),
-  );
+  late int? _statementDay = widget.account?.statementDay;
+  late int? _dueDay = widget.account?.dueDay;
   late final _last4 = TextEditingController(text: widget.account?.last4);
   late final _owed = TextEditingController(
     text: groupedAmount(_initialOwed() ?? ''),
@@ -97,8 +94,6 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
     _owed.dispose();
     _name.dispose();
     _amount.dispose();
-    _statement.dispose();
-    _due.dispose();
     super.dispose();
   }
 
@@ -128,8 +123,8 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
           id,
           name: _name.text,
           limit: amount!,
-          statementDay: parseWholeNumber(_statement.text)!,
-          dueDay: parseWholeNumber(_due.text)!,
+          statementDay: _statementDay!,
+          dueDay: _dueDay!,
           last4: last4.isEmpty ? null : last4,
           owed: owed,
         );
@@ -211,9 +206,46 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
     if (deleted && mounted) Navigator.of(context).pop();
   }
 
-  String? _day(String? text) {
-    final day = parseWholeNumber(text ?? '');
-    return day == null || day < 1 || day > 31 ? context.tr('dayInvalid') : null;
+  /// A day of the month, picked from a sheet of 1 to 31 and shown as "20th".
+  Widget _dayField(String caption, int? day, ValueChanged<int> onPicked) {
+    return Expanded(
+      child: CaptionedField(
+        caption: caption,
+        child: FormField<int>(
+          key: ValueKey('$caption:$day'),
+          initialValue: day,
+          validator: (d) => d == null ? context.tr('dayInvalid') : null,
+          builder: (field) => InkWell(
+            borderRadius: BorderRadius.circular(12),
+            onTap: () async {
+              final picked = await showPickerSheet<int?>(
+                context,
+                title: caption,
+                selected: day,
+                options: [
+                  for (var d = 1; d <= 31; d++)
+                    (
+                      value: d,
+                      label: dayOfMonthLabel(context, d, ref.digits),
+                      leading: null,
+                    ),
+                ],
+              );
+              if (picked?.value != null) onPicked(picked!.value!);
+            },
+            child: InputDecorator(
+              decoration: InputDecoration(
+                prefixIcon: const Icon(Icons.calendar_today_outlined, size: 18),
+                errorText: field.errorText,
+              ),
+              child: Text(
+                day == null ? '' : dayOfMonthLabel(context, day, ref.digits),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   Widget _currencyChips() {
@@ -277,7 +309,6 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
   );
 
   Widget _preview() {
-    final language = Localizations.localeOf(context).languageCode;
     final locale = Localizations.localeOf(context).toLanguageTag();
     final currency = _currency;
     final name = _name.text.trim();
@@ -285,7 +316,7 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
         ? null
         : Money.tryParse(_amount.text, currency);
     if (_isCredit) {
-      final due = parseWholeNumber(_due.text);
+      final due = _dueDay;
       final last4 = westernDigits(_last4.text);
       return CardPreview(
         icon: Icons.credit_card_outlined,
@@ -301,11 +332,11 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
                 : moneyLine(amount, locale, digits: ref.digits),
           ],
         ),
-        endLine: due == null || due < 1 || due > 31
+        endLine: due == null
             ? null
             : context.tr(
                 'dueOnThe',
-                args: [dayOfMonthLabel(language, due, ref.digits)],
+                args: [dayOfMonthLabel(context, due, ref.digits)],
               ),
       );
     }
@@ -333,29 +364,12 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
     final currency = _currency;
     final account = widget.account;
     final cards = ref.watch(debitCardsFor(account?.id ?? ''));
-    final language = Localizations.localeOf(context).languageCode;
     final title = context.tr(
       _isCredit
           ? (_editing ? 'editCreditCard' : 'newCreditCard')
           : (_editing ? 'editBankAccount' : 'newBankAccount'),
     );
-    final due = parseWholeNumber(_due.text);
-    Widget dayField(TextEditingController c, String caption) => Expanded(
-      child: CaptionedField(
-        caption: caption,
-        child: TextFormField(
-          controller: c,
-          keyboardType: TextInputType.number,
-          textDirection: TextDirection.ltr,
-          textAlign: numberAlign(context),
-          onChanged: (_) => setState(() {}),
-          decoration: const InputDecoration(
-            prefixIcon: Icon(Icons.calendar_today_outlined, size: 18),
-          ),
-          validator: _day,
-        ),
-      ),
-    );
+    final due = _dueDay;
     return Scaffold(
       appBar: AppBar(
         title: Text(title),
@@ -373,12 +387,7 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
                   children: [
                     const SizedBox(height: 8),
                     ListenableBuilder(
-                      listenable: Listenable.merge([
-                        _name,
-                        _last4,
-                        _amount,
-                        _due,
-                      ]),
+                      listenable: Listenable.merge([_name, _last4, _amount]),
                       builder: (_, _) => _preview(),
                     ),
                     SectionCaption(
@@ -438,11 +447,19 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         spacing: 10,
                         children: [
-                          dayField(_statement, context.tr('statementDay')),
-                          dayField(_due, context.tr('dueDay')),
+                          _dayField(
+                            context.tr('statementDay'),
+                            _statementDay,
+                            (d) => setState(() => _statementDay = d),
+                          ),
+                          _dayField(
+                            context.tr('dueDay'),
+                            _dueDay,
+                            (d) => setState(() => _dueDay = d),
+                          ),
                         ],
                       ),
-                      if (due != null && due >= 1 && due <= 31) ...[
+                      if (due != null) ...[
                         const SizedBox(height: 16),
                         InfoBanner(
                           icon: Icons.notifications_none,
@@ -450,7 +467,7 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
                             'remindNote',
                             args: [
                               ref.digits('$cardDueDaysBefore'),
-                              dayOfMonthLabel(language, due, ref.digits),
+                              dayOfMonthLabel(context, due, ref.digits),
                             ],
                           ),
                         ),

@@ -144,8 +144,8 @@ void main() {
     await tester.enterText(fields.at(0), 'Visa');
     await tester.enterText(fields.at(1), '4521');
     await tester.enterText(fields.at(2), '50000');
-    await tester.enterText(fields.at(3), '5');
-    await tester.enterText(fields.at(4), '20');
+    await pickDay(tester, 0, '5th');
+    await pickDay(tester, 1, '20th');
     await tester.pump();
     expect(_inPreview('Visa'), findsOneWidget);
     expect(_inPreview('•••• •••• •••• 4521'), findsOneWidget);
@@ -166,13 +166,13 @@ void main() {
       ),
       findsOneWidget,
     );
-    await tester.enterText(fields.at(4), '2');
+    await pickDay(tester, 1, '2nd');
     await tester.pump();
     expect(find.textContaining('3 days before the 2nd.'), findsOneWidget);
-    await tester.enterText(fields.at(4), '22');
+    await pickDay(tester, 1, '22nd');
     await tester.pump();
     expect(find.textContaining('before the 22nd.'), findsOneWidget);
-    await tester.enterText(fields.at(4), '12');
+    await pickDay(tester, 1, '12th');
     await tester.pump();
     expect(find.textContaining('before the 12th.'), findsOneWidget);
 
@@ -181,7 +181,7 @@ void main() {
     await tester.ensureVisible(find.text('I already owe on it'));
     await tester.tap(find.text('I already owe on it'));
     await settle(tester);
-    await tester.enterText(fields.at(5), '1500');
+    await tester.enterText(fields.at(3), '1500');
     await tester.ensureVisible(find.text('Add Credit Card'));
     await tester.tap(find.text('Add Credit Card'));
     await settle(tester);
@@ -207,8 +207,8 @@ void main() {
     final fields = find.byType(TextFormField);
     await tester.enterText(fields.at(0), 'Visa');
     await tester.enterText(fields.at(2), '50000');
-    await tester.enterText(fields.at(3), '5');
-    await tester.enterText(fields.at(4), '20');
+    await pickDay(tester, 0, '5th');
+    await pickDay(tester, 1, '20th');
     await tester.ensureVisible(find.text('I already owe on it'));
     await tester.tap(find.text('I already owe on it'));
     await settle(tester);
@@ -247,12 +247,12 @@ void main() {
     final fields = find.byType(TextFormField);
     await tester.enterText(fields.at(0), 'Visa');
     await tester.enterText(fields.at(2), '50000');
-    await tester.enterText(fields.at(3), '5');
-    await tester.enterText(fields.at(4), '20');
+    await pickDay(tester, 0, '5th');
+    await pickDay(tester, 1, '20th');
     await tester.ensureVisible(find.text('I already owe on it'));
     await tester.tap(find.text('I already owe on it'));
     await settle(tester);
-    await tester.enterText(fields.at(5), '0');
+    await tester.enterText(fields.at(3), '0');
     await tester.ensureVisible(find.text('Add Credit Card'));
     await tester.tap(find.text('Add Credit Card'));
     await settle(tester);
@@ -398,7 +398,7 @@ void main() {
         await tester.enterText(fields.at(0), 'A long name for a small phone');
         if (label == 'Credit Card' || label == 'بطاقة ائتمان') {
           await tester.enterText(fields.at(2), '500000000');
-          await tester.enterText(fields.at(4), '31');
+          await pickDay(tester, 1, language == 'en' ? '31st' : '٣١');
           await tester.ensureVisible(find.byType(ToggleRow).first);
           await tester.tap(find.byType(ToggleRow).first);
         }

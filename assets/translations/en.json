@@ -120,6 +120,10 @@
   "deleteCardBody": "It is removed from this Account. This can't be undone.",
   "deleteConfirm": "Delete {}?",
   "limitLabel": "Limit {}",
+  "ordinalSt": "st",
+  "ordinalNd": "nd",
+  "ordinalRd": "rd",
+  "ordinalTh": "th",
   "dayOfMonth": "day {}",
   "addTitle": {
     "expense": "Add Expense",

@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qirsh/app.dart';
 import 'package:qirsh/core/theme.dart';
+import 'package:qirsh/core/widgets/qirsh_sheet.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// A small phone (320x568) at [textScale], with [phoneStorage] as its local
@@ -102,6 +103,28 @@ Future<void> settle(WidgetTester tester) async {
     await tester.runAsync(() => Future<void>.delayed(Duration.zero));
     await tester.pumpAndSettle();
   }
+}
+
+/// Picks [label] ("20th") in the [index]th day field of a Credit Card form
+/// (0 Statement Day, 1 Due Day) through its sheet.
+Future<void> pickDay(WidgetTester tester, int index, String label) async {
+  final field = find.byIcon(Icons.calendar_today_outlined).at(index);
+  await tester.ensureVisible(field);
+  await tester.tap(field);
+  await settle(tester);
+  final row = find.byKey(Key('pick:$label'));
+  await tester.scrollUntilVisible(
+    row,
+    100,
+    scrollable: find.descendant(
+      of: find.byType(QirshSheet),
+      matching: find.byType(Scrollable),
+    ),
+  );
+  await tester.ensureVisible(row);
+  await tester.pump();
+  await tester.tap(row);
+  await settle(tester);
 }
 
 void expectRtl(WidgetTester tester, Type screen) {

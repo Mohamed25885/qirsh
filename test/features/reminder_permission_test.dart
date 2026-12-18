@@ -105,8 +105,8 @@ void main() {
     final fields = find.byType(TextFormField);
     await tester.enterText(fields.at(0), 'Platinum');
     await tester.enterText(fields.at(2), '50000');
-    await tester.enterText(fields.at(3), '25');
-    await tester.enterText(fields.at(4), '12');
+    await pickDay(tester, 0, '25th');
+    await pickDay(tester, 1, '12th');
     await tester.tap(find.text('Add Credit Card'));
     await drain(tester);
     expect(find.text('Platinum'), findsOneWidget);

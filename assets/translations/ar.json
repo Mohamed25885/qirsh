@@ -120,6 +120,10 @@
   "deleteCardBody": "تُزال من هذا الحساب. لا يمكن التراجع عن هذا.",
   "deleteConfirm": "حذف {}؟",
   "limitLabel": "الحد {}",
+  "ordinalSt": "",
+  "ordinalNd": "",
+  "ordinalRd": "",
+  "ordinalTh": "",
   "dayOfMonth": "يوم {}",
   "addTitle": {
     "expense": "إضافة مصروف",
