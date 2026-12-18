@@ -236,6 +236,30 @@ void main() {
     expect(find.text('38,900'), findsOneWidget);
   });
 
+  testWidgets('field captions are 12 px, sentence case, 8 above the field', (
+    tester,
+  ) async {
+    final c = await _onboarded(tester);
+    await pumpQirsh(tester, c, phoneStorage: {'locale': 'en'});
+    await _openChooser(tester);
+    await _pick(tester, 'Credit Card');
+    await settle(tester);
+    final caption = find.text('Statement Day');
+    expect(caption, findsOneWidget);
+    expect(find.text('STATEMENT DAY'), findsNothing);
+    expect(tester.widget<Text>(caption).style!.fontSize, 12);
+    final field = find.ancestor(
+      of: find.byIcon(Icons.calendar_today_outlined).first,
+      matching: find.byType(InkWell),
+    );
+    expect(
+      tester.getTopLeft(field.first).dy - tester.getBottomLeft(caption).dy,
+      8,
+    );
+    // The section captions stay UPPERCASE.
+    expect(find.text('LIMIT AND BILLING'), findsOneWidget);
+  });
+
   testWidgets('a zero owed amount is refused too, and nothing is saved', (
     tester,
   ) async {

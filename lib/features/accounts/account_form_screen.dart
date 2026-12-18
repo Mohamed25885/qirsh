@@ -210,6 +210,7 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
   Widget _dayField(String caption, int? day, ValueChanged<int> onPicked) {
     return Expanded(
       child: CaptionedField(
+        sentenceCase: true,
         caption: caption,
         child: FormField<int>(
           key: ValueKey('$caption:$day'),
@@ -402,6 +403,7 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
                           Expanded(
                             flex: 2,
                             child: CaptionedField(
+                              sentenceCase: true,
                               caption: context.tr('last4'),
                               child: TextFormField(
                                 controller: _last4,
@@ -428,11 +430,11 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
                       )
                     else
                       _nameField(),
-                    const SizedBox(height: 12),
                     _currencyChips(),
                     if (_isCredit) ...[
                       SectionCaption(context.tr('limitAndBilling')),
                       CaptionedField(
+                        sentenceCase: true,
                         caption: context.tr('creditLimit'),
                         child: _amountField(
                           _amount,
@@ -486,6 +488,7 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
                       Fold(
                         show: _owes,
                         child: CaptionedField(
+                          sentenceCase: true,
                           caption: context.tr('owedNow'),
                           child: _amountField(
                             _owed,
@@ -501,6 +504,7 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
                       ),
                     ] else ...[
                       CaptionedField(
+                        sentenceCase: true,
                         caption: context.tr('openingBalance'),
                         child: _amountField(
                           _amount,
@@ -512,7 +516,6 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
                               : context.tr('amountInvalid'),
                         ),
                       ),
-                      const SizedBox(height: 12),
                       InsetGroupedRows(
                         children: [
                           ToggleRow(
@@ -592,6 +595,7 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
   }
 
   Widget _nameField() => CaptionedField(
+    sentenceCase: true,
     caption: context.tr('name'),
     child: TextFormField(
       controller: _name,
