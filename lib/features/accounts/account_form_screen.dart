@@ -115,6 +115,12 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
     var amount = Money.tryParse(_amount.text, currency);
     if (amount != null && _belowZero && !_isCredit) amount = -amount;
     final id = widget.account?.id;
+    final owed = _owes ? Money.tryParse(_owed.text, currency) : null;
+    if (_isCredit && _owes && owed == null) {
+      // The validator stops this first; never save an owed card as owing none.
+      setState(() => _saving = false);
+      return;
+    }
     final saved = await saveOrShowError(context, () async {
       if (_isCredit) {
         final last4 = westernDigits(_last4.text);
@@ -125,7 +131,7 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
           statementDay: parseWholeNumber(_statement.text)!,
           dueDay: parseWholeNumber(_due.text)!,
           last4: last4.isEmpty ? null : last4,
-          owed: _owes ? Money.tryParse(_owed.text, currency) : null,
+          owed: owed,
         );
       }
       if (id != null) {

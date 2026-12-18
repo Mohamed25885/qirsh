@@ -219,6 +219,33 @@ void main() {
     expect(find.byType(AccountFormScreen), findsOneWidget);
   });
 
+  testWidgets('a zero owed amount is refused too, and nothing is saved', (
+    tester,
+  ) async {
+    final c = await _onboarded(tester);
+    await pumpQirsh(tester, c, phoneStorage: {'locale': 'en'});
+    await _openChooser(tester);
+    await _pick(tester, 'Credit Card');
+    await settle(tester);
+    final fields = find.byType(TextFormField);
+    await tester.enterText(fields.at(0), 'Visa');
+    await tester.enterText(fields.at(2), '50000');
+    await tester.enterText(fields.at(3), '5');
+    await tester.enterText(fields.at(4), '20');
+    await tester.ensureVisible(find.text('I already owe on it'));
+    await tester.tap(find.text('I already owe on it'));
+    await settle(tester);
+    await tester.enterText(fields.at(5), '0');
+    await tester.ensureVisible(find.text('Add Credit Card'));
+    await tester.tap(find.text('Add Credit Card'));
+    await settle(tester);
+    expect(find.text('Enter an amount above zero'), findsOneWidget);
+    expect(
+      (await _balances(tester, c)).where((b) => b.account.name == 'Visa'),
+      isEmpty,
+    );
+  });
+
   testWidgets('editing a Credit Card shows what it owes, and clearing the '
       'switch means it owes nothing', (tester) async {
     final c = await _onboarded(tester);
