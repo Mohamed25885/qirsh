@@ -54,6 +54,20 @@ class _SlowTags extends TagsRepository {
   Future<void> reorder(List<String> orderedIds) => Completer<void>().future;
 }
 
+class _FailingCategories extends CategoriesRepository {
+  _FailingCategories(super.db, super.hlc);
+  @override
+  Future<void> reorder(List<String> orderedIds) async =>
+      throw StateError('disk full');
+}
+
+class _FailingTags extends TagsRepository {
+  _FailingTags(super.db, super.hlc);
+  @override
+  Future<void> reorder(List<String> orderedIds) async =>
+      throw StateError('disk full');
+}
+
 void main() {
   late ProviderContainer c;
 
@@ -268,6 +282,63 @@ void main() {
       expect(after.indexWhere((x) => x.builtIn == 'food'), greaterThan(0));
       // Every moved Category was stamped anew.
       expect(after.first.hlc.compareTo(before.first.hlc), greaterThan(0));
+    });
+
+    testWidgets('a Category reorder that fails puts the order back and says '
+        'so', (tester) async {
+      await start(
+        tester,
+        overrides: [
+          categoriesRepositoryProvider.overrideWith(
+            (ref) => _FailingCategories(
+              ref.watch(databaseProvider),
+              ref.watch(hlcClockProvider),
+            ),
+          ),
+        ],
+      );
+      await openFromSettings(tester, 'openCategories');
+      final before = tester.getTopLeft(find.text('Food')).dy;
+      await tester.drag(
+        find.byIcon(Icons.drag_handle).first,
+        const Offset(0, 130),
+      );
+      await drain(tester);
+      expect(tester.getTopLeft(find.text('Food')).dy, closeTo(before, 0.5));
+      expect(find.text("Couldn't save. Please try again."), findsOneWidget);
+    });
+
+    testWidgets('a Category order saved elsewhere beats the dropped one', (
+      tester,
+    ) async {
+      await start(
+        tester,
+        overrides: [
+          categoriesRepositoryProvider.overrideWith(
+            (ref) => _SlowCategories(
+              ref.watch(databaseProvider),
+              ref.watch(hlcClockProvider),
+            ),
+          ),
+        ],
+      );
+      await openFromSettings(tester, 'openCategories');
+      await tester.drag(
+        find.byIcon(Icons.drag_handle).first,
+        const Offset(0, 130),
+      );
+      await drain(tester);
+      final all = await categories(tester);
+      await db(
+        tester,
+        () => CategoriesRepository(
+          c.read(databaseProvider),
+          c.read(hlcClockProvider),
+        ).reorder([for (final x in all.reversed) x.id]),
+      );
+      await drain(tester);
+      // The last Category is now first (the first row sits at 220).
+      expect(tester.getTopLeft(find.text('Other')).dy, closeTo(220, 1));
     });
 
     testWidgets('a dropped row settles in its new place with no jump', (
@@ -517,6 +588,68 @@ void main() {
       await addExpense(food, tags: {work, trip});
       await addExpense(food, tags: {work});
     }
+
+    testWidgets('a Tag reorder that fails puts the order back and says so', (
+      tester,
+    ) async {
+      await start(
+        tester,
+        seed: seedTags,
+        overrides: [
+          tagsRepositoryProvider.overrideWith(
+            (ref) => _FailingTags(
+              ref.watch(databaseProvider),
+              ref.watch(hlcClockProvider),
+            ),
+          ),
+        ],
+      );
+      await openFromSettings(tester, 'openTags');
+      final before = tester.getTopLeft(find.text('work')).dy;
+      await tester.drag(
+        find.byIcon(Icons.drag_handle).first,
+        const Offset(0, 160),
+      );
+      await drain(tester);
+      expect(tester.getTopLeft(find.text('work')).dy, closeTo(before, 0.5));
+      expect(find.text("Couldn't save. Please try again."), findsOneWidget);
+    });
+
+    testWidgets('a Tag order saved elsewhere beats the dropped one', (
+      tester,
+    ) async {
+      await start(
+        tester,
+        seed: seedTags,
+        overrides: [
+          tagsRepositoryProvider.overrideWith(
+            (ref) => _SlowTags(
+              ref.watch(databaseProvider),
+              ref.watch(hlcClockProvider),
+            ),
+          ),
+        ],
+      );
+      await openFromSettings(tester, 'openTags');
+      await tester.drag(
+        find.byIcon(Icons.drag_handle).first,
+        const Offset(0, 160),
+      );
+      await drain(tester);
+      final all = await tags(tester);
+      await db(
+        tester,
+        () => TagsRepository(
+          c.read(databaseProvider),
+          c.read(hlcClockProvider),
+        ).reorder([for (final t in all.reversed) t.id]),
+      );
+      await drain(tester);
+      expect(
+        tester.getTopLeft(find.text('trip')).dy,
+        lessThan(tester.getTopLeft(find.text('work')).dy),
+      );
+    });
 
     testWidgets('a dropped Tag settles in its new place with no jump', (
       tester,

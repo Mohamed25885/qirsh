@@ -76,10 +76,16 @@ class _ManageTagsScreenState extends ConsumerState<ManageTagsScreen> {
                 child: Text(context.tr('tagsHint'), style: muted),
               ),
               itemCount: tags.length,
-              onReorderItem: (from, to) {
+              onReorderItem: (from, to) async {
                 final ids = [for (final t in reordered(tags, from, to)) t.id];
-                setState(() => _dropped.drop(ids));
-                ref.read(tagsRepositoryProvider).reorder(ids);
+                setState(
+                  () => _dropped.drop(ids, [for (final t in saved) t.id]),
+                );
+                final ok = await saveOrShowError(
+                  context,
+                  () => ref.read(tagsRepositoryProvider).reorder(ids),
+                );
+                if (!ok && mounted) setState(_dropped.clear);
               },
               itemBuilder: (context, i) {
                 final t = tags[i];

@@ -75,22 +75,28 @@ class ManageRow extends StatelessWidget {
 
 /// An order the user just dropped a row into, held on screen until the saved
 /// order catches up, so the row doesn't spring back to its old place while the
-/// database answers (ADR 0031).
+/// database answers (docs/design/theme.md, Motion → Reorder).
 class DroppedOrder {
   List<String>? _ids;
+  List<String> _before = const [];
 
-  /// Remembers the ids in their new order.
-  void drop(List<String> ids) => _ids = ids;
+  /// Remembers the ids in their new order, and the saved order they came from.
+  void drop(List<String> ids, List<String> before) {
+    _ids = ids;
+    _before = before;
+  }
 
-  /// [items] as the user left them: in the dropped order until the saved one
-  /// is the same (or the list gained or lost a row), then as saved.
+  /// Lets go of the dropped order (the save failed).
+  void clear() => _ids = null;
+
+  /// [items] as the user left them: in the dropped order for as long as the
+  /// saved order is still the one it was dropped from. Any other saved order
+  /// (ours arriving, or one from a Merge) wins at once.
   List<T> apply<T>(List<T> items, String Function(T) id) {
     final ids = _ids;
     if (ids == null) return items;
     final saved = [for (final i in items) id(i)];
-    if (saved.length != ids.length ||
-        saved.toSet().difference(ids.toSet()).isNotEmpty ||
-        _same(saved, ids)) {
+    if (!_same(saved, _before)) {
       _ids = null;
       return items;
     }
@@ -99,6 +105,7 @@ class DroppedOrder {
   }
 
   static bool _same(List<String> a, List<String> b) {
+    if (a.length != b.length) return false;
     for (var i = 0; i < a.length; i++) {
       if (a[i] != b[i]) return false;
     }

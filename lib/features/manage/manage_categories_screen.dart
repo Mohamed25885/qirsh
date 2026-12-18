@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/motion/motion.dart';
 import '../../core/motion/page_route.dart';
+import '../../core/save_or_show_error.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../data/database.dart' show Category;
 import '../../data/providers.dart';
@@ -31,10 +32,8 @@ class _ManageCategoriesScreenState
 
   @override
   Widget build(BuildContext context) {
-    final categories = _dropped.apply<Category>(
-      ref.watch(categoriesProvider).value ?? [],
-      (c) => c.id,
-    );
+    final saved = ref.watch(categoriesProvider).value ?? <Category>[];
+    final categories = _dropped.apply<Category>(saved, (c) => c.id);
     final counts = ref.watch(categoryEntryCountsProvider).value ?? {};
     final muted = Theme.of(context).textTheme.bodySmall!
         .copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
@@ -62,12 +61,18 @@ class _ManageCategoriesScreenState
                 child: Text(context.tr('manageIdNote'), style: muted),
               ),
               itemCount: categories.length,
-              onReorderItem: (from, to) {
+              onReorderItem: (from, to) async {
                 final ids = [
                   for (final c in reordered(categories, from, to)) c.id,
                 ];
-                setState(() => _dropped.drop(ids));
-                ref.read(categoriesRepositoryProvider).reorder(ids);
+                setState(
+                  () => _dropped.drop(ids, [for (final c in saved) c.id]),
+                );
+                final ok = await saveOrShowError(
+                  context,
+                  () => ref.read(categoriesRepositoryProvider).reorder(ids),
+                );
+                if (!ok && mounted) setState(_dropped.clear);
               },
               itemBuilder: (context, i) {
                 final c = categories[i];
