@@ -20,11 +20,17 @@ class _Gate extends Notifier<bool> {
 
 const _splash = Key('splash');
 
+/// The splash's mark (Home has a small one of its own underneath).
+final _splashMark = find.descendant(
+  of: find.byKey(_splash),
+  matching: find.byType(QirshMark),
+);
+
 QirshMarkPainter _painter(WidgetTester tester) =>
     tester
             .widget<CustomPaint>(
               find.descendant(
-                of: find.byType(QirshMark),
+                of: _splashMark,
                 matching: find.byType(CustomPaint),
               ),
             )
@@ -172,7 +178,7 @@ void main() {
   testWidgets('the mark sits on the middle of the screen', (tester) async {
     await _start(tester, held: true);
     await _ms(tester, 1000);
-    final box = tester.getRect(find.byType(QirshMark));
+    final box = tester.getRect(_splashMark);
     final b = QirshMarkPainter.bounds;
     final middle = box.topLeft + b.center * 1.6;
     expect(middle.dx, closeTo(160, 0.5));
