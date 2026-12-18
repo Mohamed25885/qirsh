@@ -87,14 +87,27 @@ void main() {
     final (_, scheduler) = await start(tester, allowed: false);
     await tester.tap(find.byTooltip('Accounts'));
     await settle(tester);
-    await tester.tap(find.text('Add Credit Card'));
+    await tester.scrollUntilVisible(
+      find.text('Add Account'),
+      100,
+      scrollable: find.byType(Scrollable).first,
+    );
+    Scrollable.ensureVisible(
+      tester.element(find.text('Add Account')),
+      alignment: 0.5,
+    );
+    await settle(tester);
+    await tester.tap(find.text('Add Account'));
+    await settle(tester);
+    await tester.ensureVisible(find.text('Credit Card'));
+    await tester.tap(find.text('Credit Card'));
     await settle(tester);
     final fields = find.byType(TextFormField);
     await tester.enterText(fields.at(0), 'Platinum');
-    await tester.enterText(fields.at(1), '50000');
-    await tester.enterText(fields.at(2), '25');
-    await tester.enterText(fields.at(3), '12');
-    await tester.tap(find.text('Save'));
+    await tester.enterText(fields.at(2), '50000');
+    await tester.enterText(fields.at(3), '25');
+    await tester.enterText(fields.at(4), '12');
+    await tester.tap(find.text('Add Credit Card'));
     await drain(tester);
     expect(find.text('Platinum'), findsOneWidget);
     expect(find.textContaining('Reminders are off'), findsOneWidget);

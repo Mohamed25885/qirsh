@@ -17,7 +17,7 @@ import 'package:qirsh/features/inbox/inbox_providers.dart';
 
 import '../helpers.dart';
 import 'migration_test.dart'
-    show appSettingsTableV4To12, entriesTable, tagsTableV5;
+    show accountsTableV2To13, appSettingsTableV4To12, entriesTable, tagsTableV5;
 
 Money egp(int minor) => Money(minor, 'EGP');
 
@@ -213,6 +213,7 @@ void main() {
           );
           raw.execute(tagsTableV5);
           raw.execute(appSettingsTableV4To12);
+          raw.execute(accountsTableV2To13);
           raw.execute('PRAGMA user_version = 10');
         },
       ),
@@ -271,6 +272,7 @@ void main() {
             }
             raw.execute(tagsTableV5);
             raw.execute(appSettingsTableV4To12);
+            raw.execute(accountsTableV2To13);
             raw.execute('PRAGMA user_version = 10');
           },
         ),
