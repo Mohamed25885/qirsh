@@ -42,10 +42,11 @@ final class Money {
 
   /// Reads a positive amount the user typed, or returns null if it isn't one.
   ///
-  /// With [marks] `standard` or `comma`, `.` is the only decimal point and a
-  /// comma only groups thousands, in groups of three (`1,000.50`); with `dot`
-  /// it is the other way round (`1.000,50`), so `1.000` is one thousand
-  /// there and one elsewhere. Arabic-Indic digits and the Arabic marks `٫`
+  /// [marks] is the Number format setting, resolved for [currency]: in the
+  /// comma style `.` is the only decimal point and a comma only groups
+  /// thousands, in groups of three (`1,000.50`); in the dot style it is the
+  /// other way round (`1.000,50`), so `1.000` is one thousand there and one
+  /// elsewhere. Arabic-Indic digits and the Arabic marks `٫`
   /// (decimal) and `٬` (thousands) are accepted. More decimals than
   /// [currency] has, or a number too big to store, give null.
   static Money? tryParse(
@@ -55,7 +56,10 @@ final class Money {
   }) {
     final decimals = _decimals[currency];
     if (decimals == null) return null;
-    final normalised = normaliseDigits(input.trim(), marks: marks);
+    final normalised = normaliseDigits(
+      input.trim(),
+      marks: marks.resolve(currency),
+    );
     final match = RegExp(r'^(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d*))?$')
         .firstMatch(normalised);
     if (match == null) return null;

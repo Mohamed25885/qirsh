@@ -640,6 +640,20 @@ void main() {
       expect(amountOf('1.000 coffee', NumberMarks.standard), Money(100, 'EGP'));
     });
 
+    test('Default reads in the style of the named or the default currency', () {
+      Money? read(String line, String currency) => parser
+          .parse(line, context(currency: currency, accounts: const []))
+          ?.amount;
+      expect(read('1.000 coffee', 'EUR'), Money(100000, 'EUR'));
+      expect(read('1.000,50 coffee', 'EUR'), Money(100050, 'EUR'));
+      // The line names its currency: that one's style wins.
+      expect(read('1.000,50 eur coffee', 'EGP'), Money(100050, 'EUR'));
+      expect(read('1,000.50 usd coffee', 'EUR'), Money(100050, 'USD'));
+      expect(read('1.000 coffee', 'EGP'), Money(100, 'EGP'));
+      // A dot-style line that only reads the other way still reads.
+      expect(read('12.5 pho', 'VND'), Money(12500, 'VND'));
+    });
+
     test('under dot a comma is the decimal and Arabic marks still work', () {
       expect(amountOf('12,5 coffee', NumberMarks.dot), Money(1250, 'EGP'));
       expect(

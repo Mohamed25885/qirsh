@@ -204,8 +204,24 @@ final class RuleQuickEntryParser implements QuickEntryParser {
 
   @override
   ParsedExpense? parse(String text, QuickEntryContext context) {
+    final read = _parse(text, context);
+    // Under Default a line in a dot-style currency that can't be read that
+    // way ("12.5 pho" with the shorthand) is read once more in the comma
+    // style, so what people already type keeps working. A forced format is
+    // never second-guessed.
+    return read == null && context.marks == NumberMarks.standard
+        ? _parse(text, context.copyWith(marks: NumberMarks.comma))
+        : read;
+  }
+
+  ParsedExpense? _parse(String text, QuickEntryContext context) {
     final tokens = _tokenise(text);
-    final line = _readTokens(tokens, context.marks);
+    // The amount is read in the style of the currency the line names, or else
+    // of the Default Currency (the Number format, ADR 0030).
+    final line = _readTokens(
+      tokens,
+      context.marks.resolve(_namedCurrency(tokens) ?? context.defaultCurrency),
+    );
     if (line == null || !_currencyNextToAmount(line, tokens)) return null;
     final found = _findAccount(line, context);
     if (found == null) return null;
@@ -233,6 +249,21 @@ final class RuleQuickEntryParser implements QuickEntryParser {
     for (final t in text.trim().split(RegExp(r'\s+')))
       t.replaceAll(RegExp(r'^[,;:!?،؛]+|[,;:!?،؛]+$'), ''),
   ].where((t) => t.isNotEmpty).toList();
+
+  /// The currency a line names by a code or a symbol, if any, before the
+  /// amount is read. Currency words and an Account's currency are not looked
+  /// for: such a line is read in the Default Currency's style.
+  static String? _namedCurrency(List<String> tokens) {
+    for (final t in tokens) {
+      final code = RegExp(r'^(?:[\d.,٠-٩٫٬]+[km]?)?([A-Za-z]{3})$')
+          .firstMatch(t)?[1]
+          ?.toUpperCase();
+      if (code != null && Money.currencies.contains(code)) return code;
+      final symbol = _symbols[t[0]] ?? _symbols[t[t.length - 1]];
+      if (symbol != null) return symbol;
+    }
+    return null;
+  }
 
   /// First pass: what each token is, and so the amount. Null when a token
   /// that looks like a number isn't one, or there is a second amount.

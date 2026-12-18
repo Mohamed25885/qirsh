@@ -19,7 +19,7 @@ void main() {
       ('1,000', 'EGP', 100000),
       ('1,000', 'KWD', 1000000),
       ('1,000.50', 'EGP', 100050),
-      ('12,345,678', 'VND', 12345678),
+      ('12,345,678', 'JPY', 12345678),
       ('12,5', 'EGP', null),
       ('1,00', 'EGP', null),
       ('1,0000', 'EGP', null),
@@ -46,6 +46,42 @@ void main() {
         if (expected != null) expect(money!.currency, currency);
       });
     }
+  });
+
+  group('Default follows each currency\'s own habit', () {
+    test('"1.000" is one thousand in EUR and invalid or one in EGP', () {
+      expect(Money.tryParse('1.000', 'EUR')?.minorUnits, 100000);
+      expect(Money.tryParse('1.000,50', 'EUR')?.minorUnits, 100050);
+      expect(Money.tryParse('1,000', 'EUR'), isNull);
+      expect(Money.tryParse('1.000', 'EGP'), isNull);
+      expect(Money.tryParse('1.000', 'KWD')?.minorUnits, 1000);
+      expect(Money.tryParse('1.000', 'VND')?.minorUnits, 1000);
+    });
+
+    test('every listed currency is dot style, the rest comma', () {
+      for (final c in 'EUR IDR VND TRY BRL ARS CLP COP DKK'.split(' ')) {
+        expect(NumberMarks.standard.resolve(c), NumberMarks.dot, reason: c);
+      }
+      for (final c in ['EGP', 'USD', 'GBP', 'JPY', 'KWD']) {
+        expect(NumberMarks.standard.resolve(c), NumberMarks.standard);
+      }
+    });
+
+    test('"," forces comma style on EUR, "." forces dot style on EGP', () {
+      const comma = NumberMarks.comma, dot = NumberMarks.dot;
+      expect(
+        Money.tryParse('1,000.50', 'EUR', marks: comma)?.minorUnits,
+        100050,
+      );
+      expect(Money.tryParse('1.000', 'EUR', marks: comma), isNull);
+      expect(Money.tryParse('1.000,50', 'EGP', marks: dot)?.minorUnits, 100050);
+      expect(Money.tryParse('1.000', 'EGP', marks: dot)?.minorUnits, 100000);
+    });
+
+    test('the Arabic marks work in a dot-style currency too', () {
+      expect(Money.tryParse('١٫٥', 'EUR')?.minorUnits, 150);
+      expect(Money.tryParse('١٬٠٠٠', 'EUR')?.minorUnits, 100000);
+    });
   });
 
   group('Money.tryParse follows the Number format', () {
