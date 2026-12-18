@@ -28,6 +28,7 @@ import 'package:qirsh/domain/money.dart';
 import 'package:qirsh/domain/recurrence.dart';
 import 'package:qirsh/domain/recurring_rule.dart';
 import 'package:qirsh/features/accounts/account_form_screen.dart';
+import 'package:qirsh/features/accounts/account_type_screen.dart';
 import 'package:qirsh/features/entries/add_entry_screen.dart';
 import 'package:qirsh/features/entries/edit_entry_screen.dart';
 import 'package:qirsh/features/entries/entries_providers.dart';
@@ -82,7 +83,9 @@ Future<void> _seed(ProviderContainer c) async {
     limit: egp(50000),
     statementDay: 5,
     dueDay: 20,
+    last4: '4521',
   );
+  await accounts.addDebitCard(cib, name: 'Debit', last4: '7730');
   final cats = {
     for (final x in await latest(c, categoriesProvider.future)) x.builtIn: x.id,
   };
@@ -374,6 +377,49 @@ void main() {
           ),
         );
         await shoot(tester, '08_account_form');
+        await back(tester);
+        await open(
+          tester,
+          AccountFormScreen(
+            type: AccountType.bankAccount,
+            account: named('CIB', AccountType.bankAccount),
+          ),
+        );
+        await shoot(tester, '08_account_form_bank');
+        await back(tester);
+        await open(tester, const AccountTypeScreen());
+        await shoot(tester, '08_account_type');
+        await back(tester);
+        // The new forms, filled in as the canvas shows them (typing only).
+        await open(
+          tester,
+          const AccountFormScreen(type: AccountType.creditCard),
+        );
+        final fields = find.byType(TextFormField);
+        await tester.enterText(fields.at(0), 'Visa');
+        await tester.enterText(fields.at(1), '4521');
+        await tester.enterText(fields.at(2), '50000');
+        await tester.enterText(fields.at(3), '5');
+        await tester.enterText(fields.at(4), '20');
+        await _drain(tester);
+        await shoot(tester, '08_new_credit_card');
+        await back(tester);
+        await open(
+          tester,
+          const AccountFormScreen(type: AccountType.bankAccount),
+        );
+        await tester.enterText(find.byType(TextFormField).at(0), 'CIB');
+        await tester.enterText(find.byType(TextFormField).at(1), '38900');
+        await _drain(tester);
+        await shoot(tester, '08_new_bank_account');
+        await back(tester);
+        await open(
+          tester,
+          AccountFormScreen(
+            type: AccountType.creditCard,
+            account: named('Visa', AccountType.creditCard),
+          ),
+        );
         await tester.ensureVisible(find.byType(DeletePillButton));
         await tester.tap(find.byType(DeletePillButton));
         await _drain(tester);
