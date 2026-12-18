@@ -81,6 +81,23 @@ void main() {
         },
       );
 
+      testWidgets(
+        'suggestion chips are 36 high, 8 apart, and do not overflow',
+        (tester) async {
+          await open(tester);
+          await addChip(tester);
+          final work = tester.getRect(find.widgetWithText(TagChip, 'work'));
+          final trip = tester.getRect(find.widgetWithText(TagChip, 'trip'));
+          expect(work.height, greaterThanOrEqualTo(36));
+          expect(trip.height, greaterThanOrEqualTo(36));
+          if (work.top == trip.top) {
+            final (a, b) = work.left < trip.left ? (work, trip) : (trip, work);
+            expect(b.left - a.right, 8);
+          }
+          expect(tester.takeException(), isNull);
+        },
+      );
+
       testWidgets('a suggestion adds a chip, and the x removes it', (
         tester,
       ) async {
@@ -130,7 +147,11 @@ void main() {
         await tester.enterText(find.byKey(const Key('tagSearch')), 'tr');
         await tester.pump();
         expect(inSheet(find.text('trip')), findsOneWidget);
-        expect(inSheet(find.text('work')), findsNothing);
+        // The match leads in its own card; the other Tags follow under All Tags.
+        expect(
+          tester.getTopLeft(inSheet(find.text('trip'))).dy,
+          lessThan(tester.getTopLeft(inSheet(find.text('work'))).dy),
+        );
         await tester.tap(inSheet(find.text('trip')));
         await tester.pump();
         await tester.tap(inSheet(find.byType(PillButton)));

@@ -70,6 +70,7 @@ class TagsSection extends ConsumerWidget {
                     child: Text(
                       context.tr('allTagsHeading'),
                       style: theme.textTheme.bodySmall!.copyWith(
+                        fontSize: 13,
                         color: theme.colorScheme.primary,
                         fontWeight: FontWeight.w600,
                       ),

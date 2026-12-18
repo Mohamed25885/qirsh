@@ -33,7 +33,9 @@ class TagChip extends StatelessWidget {
     final dot = large ? 12.0 : 10.0;
     final picked = onRemove != null;
     final chip = Container(
-      constraints: BoxConstraints(minHeight: large ? 44 : (picked ? 36 : 32)),
+      constraints: BoxConstraints(
+        minHeight: large ? 44 : (picked || outline ? 36 : 32),
+      ),
       padding: EdgeInsetsDirectional.only(start: 14, end: picked ? 6 : 14),
       decoration: BoxDecoration(
         color: outline ? null : colour.withValues(alpha: picked ? 0.2 : 0.12),
