@@ -410,6 +410,8 @@ void main() {
         );
         await tester.enterText(find.byType(TextFormField).at(0), 'CIB');
         await tester.enterText(find.byType(TextFormField).at(1), '38900');
+        // Left, as a person would: the amount is grouped when not edited.
+        FocusManager.instance.primaryFocus?.unfocus();
         await _drain(tester);
         await shoot(tester, '08_new_bank_account');
         await back(tester);

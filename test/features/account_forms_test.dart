@@ -219,6 +219,23 @@ void main() {
     expect(find.byType(AccountFormScreen), findsOneWidget);
   });
 
+  testWidgets('the Opening Balance is grouped like the Limit once left', (
+    tester,
+  ) async {
+    final c = await _onboarded(tester);
+    await pumpQirsh(tester, c, phoneStorage: {'locale': 'en'});
+    await _openChooser(tester);
+    await _pick(tester, 'Bank Account');
+    await settle(tester);
+    final fields = find.byType(TextFormField);
+    await tester.enterText(fields.at(1), '38900');
+    await tester.pump();
+    expect(find.text('38900'), findsOneWidget);
+    await tester.enterText(fields.at(0), 'CIB');
+    await tester.pump();
+    expect(find.text('38,900'), findsOneWidget);
+  });
+
   testWidgets('a zero owed amount is refused too, and nothing is saved', (
     tester,
   ) async {
