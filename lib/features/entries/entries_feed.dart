@@ -27,12 +27,16 @@ class SliverEntriesFeed extends ConsumerStatefulWidget {
     super.key,
     required this.items,
     this.onTap,
+    this.onLongPress,
     this.action,
     this.onSwipeDelete,
   });
 
   final List<EntryItem> items;
   final ValueChanged<EntryItem>? onTap;
+
+  /// A long-press on a row (the Entries tab opens its ActionSheet).
+  final ValueChanged<EntryItem>? onLongPress;
   final Widget Function(EntryItem)? action;
 
   /// Swiping a row toward the start deletes its Entry (the caller offers
@@ -113,6 +117,9 @@ class _SliverEntriesFeedState extends ConsumerState<SliverEntriesFeed> {
       final swipe = widget.onSwipeDelete;
       Widget row = InkWell(
         onTap: widget.onTap == null ? null : () => widget.onTap!(e),
+        onLongPress: widget.onLongPress == null
+            ? null
+            : () => widget.onLongPress!(e),
         child: EntryRow(
           category: category?.builtIn,
           style: category?.look,

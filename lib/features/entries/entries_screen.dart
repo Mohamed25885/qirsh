@@ -16,6 +16,7 @@ import 'category_display.dart';
 import 'edit_entry_screen.dart';
 import 'entries_feed.dart';
 import 'entries_providers.dart';
+import 'entry_actions.dart';
 import 'entry_undo.dart';
 import 'recently_deleted_screen.dart';
 
@@ -206,6 +207,7 @@ class EntriesScreen extends ConsumerWidget {
           SliverEntriesFeed(
             items: shown,
             onSwipeDelete: (e) => deleteEntryWithUndo(context, ref, e.id),
+            onLongPress: (e) => showEntryActions(context, ref, e),
             onTap: (e) => Navigator.of(context).push(
               MotionPageRoute<void>(builder: (_) => EditEntryScreen(entry: e)),
             ),
