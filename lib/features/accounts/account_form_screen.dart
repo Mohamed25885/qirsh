@@ -83,11 +83,7 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
   }
 
   Future<void> _pickCurrency() async {
-    final picked = await showMotionSheet<String>(
-      context: context,
-      isScrollControlled: true,
-      builder: (_) => const CurrencySheet(),
-    );
+    final picked = await showCurrencySheet(context, selected: _currency);
     if (picked != null) setState(() => _currency = picked);
   }
 

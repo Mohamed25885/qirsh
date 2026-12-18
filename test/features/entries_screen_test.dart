@@ -97,6 +97,9 @@ void main() {
       ),
       const Offset(0, -100),
     );
+    // It may sit at the sheet's very edge.
+    await tester.ensureVisible(choice);
+    await tester.pumpAndSettle();
     await tester.tap(choice);
     await settle(tester);
   }

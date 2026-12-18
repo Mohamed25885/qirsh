@@ -8,7 +8,6 @@ import '../../core/currency_names.dart';
 import '../../core/digits.dart';
 import '../../core/format_money.dart';
 import '../../core/languages.dart';
-import '../../core/motion/motion.dart';
 import '../../core/save_or_show_error.dart';
 import '../../core/widgets/big_money.dart';
 import '../../core/widgets/captioned_field.dart';
@@ -84,11 +83,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   }
 
   Future<void> _pickCurrency() async {
-    final picked = await showMotionSheet<String>(
-      context: context,
-      isScrollControlled: true,
-      builder: (_) => const CurrencySheet(),
-    );
+    final picked = await showCurrencySheet(context, selected: _currency);
     if (picked != null) setState(() => _currency = picked);
   }
 

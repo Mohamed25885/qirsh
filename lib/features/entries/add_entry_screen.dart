@@ -11,6 +11,7 @@ import '../../core/widgets/currency_sheet.dart';
 import '../../core/widgets/captioned_field.dart';
 import '../../core/widgets/hero_amount_field.dart';
 import '../../core/widgets/pill_button.dart';
+import '../../core/widgets/qirsh_sheet.dart';
 import '../../core/widgets/rows.dart';
 import '../../core/widgets/money_text.dart';
 import '../../core/widgets/widgets.dart';
@@ -322,10 +323,9 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
   /// Wallet, which is created on save if this is the first time the currency
   /// is used.
   Future<void> _pickCurrency({required bool received}) async {
-    final code = await showMotionSheet<String>(
-      context: context,
-      isScrollControlled: true,
-      builder: (_) => const CurrencySheet(),
+    final code = await showCurrencySheet(
+      context,
+      selected: received ? _toAccount?.currency : _account.currency,
     );
     if (code == null || !mounted) return;
     // Nothing is written here: the wallet is created when the Entry is saved.
@@ -361,9 +361,9 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
 
   Future<void> _pickExpense(String currency) async {
     final categories = ref.read(categoriesProvider).value ?? [];
-    final picked = await showMotionSheet<Object>(
-      context: context,
-      isScrollControlled: true,
+    final picked = await showQirshSheet<Object>(
+      context,
+      title: context.tr('chooseExpense'),
       builder: (_) =>
           _ExpensePicker(currency: currency, categories: categories),
     );
@@ -373,9 +373,9 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
   }
 
   Future<void> _pickTags() async {
-    final picked = await showMotionSheet<Set<String>>(
-      context: context,
-      isScrollControlled: true,
+    final picked = await showQirshSheet<Set<String>>(
+      context,
+      title: context.tr('tags'),
       builder: (_) => TagPicker(selected: _tagIds),
     );
     if (picked != null) setState(() => _tagIds = picked);

@@ -4,8 +4,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/digits.dart';
 import '../../core/format_day.dart';
-import '../../core/motion/motion.dart';
 import '../../core/widgets/pill_button.dart';
+import '../../core/widgets/qirsh_sheet.dart';
 import '../../core/widgets/rows.dart';
 import '../../core/widgets/segmented_control.dart';
 import '../../domain/calendar_day.dart';
@@ -41,9 +41,9 @@ class CoverageTile extends ConsumerWidget {
   final ValueChanged<Coverage?> onChanged;
 
   Future<void> _edit(BuildContext context) async {
-    final result = await showMotionSheet<({Coverage? coverage})>(
-      context: context,
-      isScrollControlled: true,
+    final result = await showQirshSheet<({Coverage? coverage})>(
+      context,
+      title: context.tr('coverage'),
       builder: (_) => CoverageSheet(
         initial:
             coverage ?? Coverage(paidDate, paidDate.plusDays(1), defaultUnit),

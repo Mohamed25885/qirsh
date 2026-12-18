@@ -20,4 +20,19 @@ void main() {
       expect(found, isEmpty);
     },
   );
+
+  test('every bottom sheet in lib/ opens through showQirshSheet', () {
+    final raw = RegExp(r'showModalBottomSheet|showMotionSheet\(');
+    final found = <String>[];
+    for (final file in Directory('lib').listSync(recursive: true)) {
+      if (file is! File || !file.path.endsWith('.dart')) continue;
+      final path = file.path.replaceAll(r'\', '/');
+      if (path == 'lib/core/widgets/qirsh_sheet.dart' ||
+          path == 'lib/core/motion/motion.dart') {
+        continue;
+      }
+      if (raw.hasMatch(file.readAsStringSync())) found.add(path);
+    }
+    expect(found, isEmpty);
+  });
 }

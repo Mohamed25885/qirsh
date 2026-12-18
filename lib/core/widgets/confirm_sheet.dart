@@ -1,11 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../motion/motion.dart';
 import 'pill_button.dart';
+import 'qirsh_sheet.dart';
 
-/// Asks before wiping or deleting, in a bottom sheet: an amber pill to go
-/// ahead, Cancel under it. Amber, never red. Returns true only when the
-/// amber button is tapped.
+/// Asks before wiping or deleting, in a [QirshSheet]: an amber pill to go
+/// ahead, Cancel under it. Amber, never red. Returns true only when the amber
+/// button is tapped.
 Future<bool> showConfirmSheet(
   BuildContext context, {
   required String title,
@@ -16,15 +16,8 @@ Future<bool> showConfirmSheet(
   Color? iconColour,
   Widget? child,
 }) async {
-  final scheme = Theme.of(context).colorScheme;
-  final ok = await showMotionSheet<bool>(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: scheme.surfaceContainer,
-    showDragHandle: false,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-    ),
+  final ok = await showQirshSheet<bool>(
+    context,
     builder: (_) => ConfirmSheet(
       title: title,
       message: message,
@@ -68,68 +61,53 @@ class ConfirmSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final amber = iconColour ?? theme.colorScheme.errorContainer;
-    return SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Center(
-              child: Container(
-                width: 36,
-                height: 4,
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
                 decoration: BoxDecoration(
-                  color: theme.colorScheme.outline,
-                  borderRadius: BorderRadius.circular(2),
+                  color: amber.withAlpha(0x2E),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(icon, color: amber, size: 22),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  title,
+                  style: theme.textTheme.titleMedium!.copyWith(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(height: 14),
-            Row(
-              children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: amber.withAlpha(0x2E),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(icon, color: amber, size: 22),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    title,
-                    style: theme.textTheme.titleMedium!.copyWith(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            if (message != null) ...[
-              const SizedBox(height: 10),
-              Text(message!, style: theme.textTheme.bodyMedium),
             ],
-            if (child != null) ...[const SizedBox(height: 14), child!],
-            const SizedBox(height: 14),
-            PillButton(
-              label: confirmLabel,
-              kind: PillKind.destructive,
-              onPressed: () => Navigator.of(context).pop(true),
-            ),
-            const SizedBox(height: 4),
-            TextButton(
-              style: TextButton.styleFrom(
-                minimumSize: const Size.fromHeight(44),
-              ),
-              onPressed: () => Navigator.of(context).pop(false),
-              child: Text(cancelLabel),
-            ),
+          ),
+          if (message != null) ...[
+            const SizedBox(height: 10),
+            Text(message!, style: theme.textTheme.bodyMedium),
           ],
-        ),
+          if (child != null) ...[const SizedBox(height: 14), child!],
+          const SizedBox(height: 14),
+          PillButton(
+            label: confirmLabel,
+            kind: PillKind.destructive,
+            onPressed: () => Navigator.of(context).pop(true),
+          ),
+          const SizedBox(height: 4),
+          TextButton(
+            style: TextButton.styleFrom(minimumSize: const Size.fromHeight(44)),
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(cancelLabel),
+          ),
+        ],
       ),
     );
   }

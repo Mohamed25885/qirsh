@@ -10,6 +10,7 @@ import '../../core/save_or_show_error.dart';
 import '../../core/widgets/delete_button.dart';
 import '../../core/widgets/hero_amount_field.dart';
 import '../../core/widgets/pill_button.dart';
+import '../../core/widgets/qirsh_sheet.dart';
 import '../../core/widgets/rows.dart';
 import '../../core/widgets/money_text.dart';
 import '../../core/widgets/widgets.dart';
@@ -157,9 +158,9 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
   }
 
   Future<void> _pickTags() async {
-    final picked = await showMotionSheet<Set<String>>(
-      context: context,
-      isScrollControlled: true,
+    final picked = await showQirshSheet<Set<String>>(
+      context,
+      title: context.tr('tags'),
       builder: (_) => TagPicker(selected: _tagIds),
     );
     if (picked != null) setState(() => _tagIds = picked);

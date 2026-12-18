@@ -6,11 +6,10 @@ import '../../core/app_info.dart';
 import '../../core/device_preferences.dart';
 import '../../core/digits.dart';
 import '../../core/languages.dart';
-import '../../core/motion/motion.dart';
 import '../../core/motion/page_route.dart';
 import '../../core/widgets/confirm_sheet.dart';
 import '../../core/widgets/currency_sheet.dart';
-import '../../core/widgets/radio_option.dart';
+import '../../core/widgets/picker_sheet.dart';
 import '../../core/widgets/rows.dart';
 import '../../core/widgets/segmented_control.dart';
 import '../../core/widgets/widgets.dart';
@@ -33,8 +32,7 @@ class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
   void _open(BuildContext context, Widget screen) =>
-      Navigator.of(context)
-          .push(MotionPageRoute<void>(builder: (_) => screen));
+      Navigator.of(context).push(MotionPageRoute<void>(builder: (_) => screen));
 
   /// Asks for the new currency first, then says what the change does with
   /// that currency named, and saves only on confirm.
@@ -44,7 +42,7 @@ class SettingsScreen extends ConsumerWidget {
     String current,
     String? display,
   ) async {
-    final picked = await _pickCurrency(context);
+    final picked = await _pickCurrency(context, selected: current);
     if (picked == null || picked.isEmpty || picked == current) return;
     if (!context.mounted) return;
     final ok = await showConfirmSheet(
@@ -66,10 +64,12 @@ class SettingsScreen extends ConsumerWidget {
     BuildContext context, {
     bool none = false,
     String? exclude,
-  }) => showMotionSheet<String>(
-    context: context,
-    isScrollControlled: true,
-    builder: (_) => CurrencySheet(allowNone: none, exclude: exclude),
+    String? selected,
+  }) => showCurrencySheet(
+    context,
+    allowNone: none,
+    exclude: exclude,
+    selected: selected,
   );
 
   /// The Default Currency is left out of the list: the two must differ.
@@ -89,32 +89,20 @@ class SettingsScreen extends ConsumerWidget {
         .setDisplayCurrency(picked.isEmpty ? null : picked);
   }
 
-  Future<void> _pickLanguage(BuildContext context) =>
-      showMotionSheet<void>(
-        context: context,
-        builder: (sheet) => SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                for (final MapEntry(:key, :value) in supportedLanguages.entries)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: RadioOption(
-                      title: value.name,
-                      selected: context.locale.languageCode == key,
-                      onTap: () async {
-                        Navigator.of(sheet).pop();
-                        await context.setLocale(Locale(key));
-                      },
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ),
-      );
+  Future<void> _pickLanguage(BuildContext context) async {
+    final picked = await showPickerSheet<String>(
+      context,
+      title: context.tr('language'),
+      selected: context.locale.languageCode,
+      options: [
+        for (final MapEntry(:key, :value) in supportedLanguages.entries)
+          (value: key, label: value.name, leading: null),
+      ],
+    );
+    if (picked != null && context.mounted) {
+      await context.setLocale(Locale(picked.value));
+    }
+  }
 
   Future<void> _setReminders(
     BuildContext context,

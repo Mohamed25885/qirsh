@@ -207,6 +207,18 @@ How an Account, Debit Card or Recurring Rule is deleted: a Confirm dialog with a
 **Blocked dialog**:
 What an Account that still holds money shows instead of the Confirm dialog ("Settle CIB first"): a Move money button that opens a Transfer from that Account, and OK. It has no Delete button.
 
+**Bottom sheet**:
+A panel that slides up for a choice about the screen below, never to confirm alone: radius-28 top corners, a drag handle, a title, and dragging down closes it. Every one is a QirshSheet. A dialog is for confirming.
+
+**Action sheet**:
+What a long-press on an Entry row opens: Edit, Duplicate, Move to Trip, then a divider and Delete in amber, last. Move to Trip is disabled until Trips exist.
+
+**Duplicate**:
+An Action sheet row that copies an Entry as a new one paid today: a new id, the same title, amount, Category, Tags, Account and Coverage. A foreign Entry gets today's Day's Rate. The new Entry glows in the list like any new Entry.
+
+**Picker sheet**:
+A bottom sheet for a short single choice (a language, a filter, "Remind me"): round radio rows with the current one filled. Picking closes it.
+
 **Swipe to delete**:
 Swiping a row toward the start (left in English, right in Arabic) over an amber background with a bin. On an Entry it deletes with Undo; on a Recurring Rule it asks first.
 

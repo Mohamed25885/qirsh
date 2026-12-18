@@ -2,9 +2,9 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/motion/motion.dart';
 import '../../core/motion/page_route.dart';
 import '../../core/widgets/money_text.dart';
+import '../../core/widgets/picker_sheet.dart';
 import '../../core/widgets/segmented_control.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/providers.dart';
@@ -142,6 +142,7 @@ class EntriesScreen extends ConsumerWidget {
                   children: [
                     _FilterChip<EntryType>(
                       id: 'type',
+                      title: context.tr('entryType'),
                       all: context.tr('allTypes'),
                       value: filter.type,
                       options: [
@@ -153,6 +154,7 @@ class EntriesScreen extends ConsumerWidget {
                     ),
                     _FilterChip<String>(
                       id: 'account',
+                      title: context.tr('account'),
                       all: context.tr('allAccounts'),
                       value: filter.accountId,
                       options: [
@@ -165,6 +167,7 @@ class EntriesScreen extends ConsumerWidget {
                     ),
                     _FilterChip<String>(
                       id: 'category',
+                      title: context.tr('category'),
                       all: context.tr('allCategories'),
                       value: filter.categoryId,
                       options: [
@@ -183,6 +186,7 @@ class EntriesScreen extends ConsumerWidget {
                     ),
                     _FilterChip<String>(
                       id: 'tag',
+                      title: context.tr('tag'),
                       all: context.tr('allTags'),
                       value: filter.tagId,
                       options: [for (final t in tags) (t.id, t.name)],
@@ -272,6 +276,7 @@ class _Figure extends StatelessWidget {
 class _FilterChip<T> extends StatelessWidget {
   const _FilterChip({
     required this.id,
+    required this.title,
     required this.all,
     required this.value,
     required this.options,
@@ -280,6 +285,9 @@ class _FilterChip<T> extends StatelessWidget {
   });
 
   final String id;
+
+  /// The sheet's title.
+  final String title;
   final String all;
   final T? value;
   final List<(T, String)> options;
@@ -298,38 +306,19 @@ class _FilterChip<T> extends StatelessWidget {
       selected: current != null,
       showCheckmark: false,
       onSelected: (_) async {
-        // A wrapper tells "All" (null) from a sheet closed without a pick.
-        final picked = await showMotionSheet<_Pick<T>>(
-          context: context,
-          isScrollControlled: true,
-          builder: (context) => SafeArea(
-            child: ListView(
-              shrinkWrap: true,
-              children: [
-                ListTile(
-                  title: Text(all),
-                  selected: current == null,
-                  onTap: () => Navigator.of(context).pop(_Pick<T>(null)),
-                ),
-                for (final (v, label) in options)
-                  ListTile(
-                    leading: leading?.call(v),
-                    title: Text(label),
-                    selected: v == value,
-                    onTap: () => Navigator.of(context).pop(_Pick<T>(v)),
-                  ),
-              ],
-            ),
-          ),
+        // The record tells "All" (null) from a sheet closed without a pick.
+        final picked = await showPickerSheet<T?>(
+          context,
+          title: title,
+          selected: value,
+          options: [
+            (value: null, label: all, leading: null),
+            for (final (v, label) in options)
+              (value: v, label: label, leading: leading?.call(v)),
+          ],
         );
         if (picked != null) onChanged(picked.value);
       },
     );
   }
-}
-
-class _Pick<T> {
-  const _Pick(this.value);
-
-  final T? value;
 }
