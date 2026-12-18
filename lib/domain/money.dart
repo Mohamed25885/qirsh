@@ -33,8 +33,8 @@ final class Money {
                   (m) => m[0] == '.' ? ',' : '.',
                 )
               : text)
-          .replaceAll('٫', '.')
-          .replaceAll('٬', ',')
+          .replaceAll(arabicDecimalMark, '.')
+          .replaceAll(arabicGroupMark, ',')
           .replaceAllMapped(
             RegExp('[٠-٩]'),
             (m) => '${m[0]!.codeUnitAt(0) - 0x0660}',

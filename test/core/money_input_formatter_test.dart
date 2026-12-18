@@ -72,6 +72,31 @@ void main() {
     expect((v.text, v.selection.baseOffset), ('000', 0));
   });
 
+  test('forward Delete over a group mark takes the digit after it', () {
+    final v = standard.formatEditUpdate(at('1,000', 1), at('1000', 1));
+    expect((v.text, v.selection.baseOffset), ('100', 1));
+  });
+
+  test('pasting across conventions reads the last mark as the decimal', () {
+    expect(type(standard, '', 0, '1,234.56'), '1,234.56|');
+    expect(type(dot, '', 0, '1,234.56'), '1.234,56|');
+    expect(type(standard, '', 0, '1.234,56'), '1,234.56|');
+    expect(type(dot, '', 0, '1.234,56'), '1.234,56|');
+    // A 3-decimal currency: the cents are not grouped or lost.
+    expect(type(standard, '', 0, '1,234.567'), '1,234.567|');
+    expect(type(standard, '', 0, '1.234,567'), '1,234.567|');
+    expect(type(dot, '', 0, '1,234.567'), '1.234,567|');
+    expect(type(standard, '', 0, '١٬٢٣٤٫٥٦'), '١٬٢٣٤٫٥٦|');
+  });
+
+  test('a mark repeated in a paste groups; one mark alone keeps its rule', () {
+    expect(type(standard, '', 0, '1.234.567'), '1,234,567|');
+    expect(type(dot, '', 0, '1,234,567'), '1.234.567|');
+    expect(type(standard, '', 0, '1,234'), '1,234|');
+    expect(type(standard, '', 0, '12.5'), '12.5|');
+    expect(type(dot, '', 0, '12,5'), '12,5|');
+  });
+
   test('anything that is not a number is left as it was typed', () {
     expect(type(standard, '12', 2, 'a'), '12a|');
     final v = standard.formatEditUpdate(at(''), at('abc'));

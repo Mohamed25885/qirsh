@@ -20,3 +20,9 @@ enum NumberMarks {
   static NumberMarks? byName(Object? name) =>
       values.where((m) => m.name == name).firstOrNull;
 }
+
+/// The Arabic decimal mark, which means a decimal under every [NumberMarks].
+const arabicDecimalMark = '٫';
+
+/// The Arabic thousands mark, which means grouping under every [NumberMarks].
+const arabicGroupMark = '٬';

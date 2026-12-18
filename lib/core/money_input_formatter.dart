@@ -16,6 +16,28 @@ class MoneyInputFormatter extends TextInputFormatter {
 
   static bool _isDigit(String c) => RegExp('[0-9٠-٩]').hasMatch(c);
 
+  static const _anyMark = ['.', ',', arabicDecimalMark, arabicGroupMark];
+
+  /// [pasted] with its marks sorted out: its last mark is the decimal when it
+  /// has two kinds, and all of them group when it has one kind repeated.
+  /// Otherwise it is left for the Number format to read.
+  String _readPaste(String pasted) {
+    final used = {
+      for (final c in pasted.split(''))
+        if (_anyMark.contains(c)) c,
+    };
+    final count = pasted.split('').where(_anyMark.contains).length;
+    if (used.length < 2 && count < 2) return pasted;
+    if (used.length == 1) {
+      return pasted.split('').where((c) => !_anyMark.contains(c)).join();
+    }
+    final last = pasted.split('').lastIndexWhere(_anyMark.contains);
+    return [
+      for (final (k, c) in pasted.split('').indexed)
+        if (!_anyMark.contains(c)) c else if (k == last) marks.decimal,
+    ].join();
+  }
+
   @override
   TextEditingValue formatEditUpdate(
     TextEditingValue oldValue,
@@ -26,19 +48,36 @@ class MoneyInputFormatter extends TextInputFormatter {
     var extent = newValue.selection.extentOffset;
     if (base < 0 || extent < 0) return newValue;
 
-    // Backspace over a group mark would only put it back; take the digit
-    // before it instead.
     final i = base;
+    final grew = text.length - oldValue.text.length;
     if (newValue.selection.isCollapsed &&
         text.length == oldValue.text.length - 1 &&
-        oldValue.selection.baseOffset == i + 1 &&
-        i > 0 &&
+        i < oldValue.text.length &&
         oldValue.text.substring(0, i) + oldValue.text.substring(i + 1) ==
             text &&
-        (oldValue.text[i] == marks.group || oldValue.text[i] == '٬') &&
-        _isDigit(text[i - 1])) {
-      text = text.substring(0, i - 1) + text.substring(i);
-      base = extent = i - 1;
+        (oldValue.text[i] == marks.group ||
+            oldValue.text[i] == arabicGroupMark)) {
+      // Deleting a group mark would only put it back: take the digit before
+      // it (Backspace) or after it (Delete) instead.
+      if (oldValue.selection.baseOffset == i + 1 &&
+          i > 0 &&
+          _isDigit(text[i - 1])) {
+        text = text.substring(0, i - 1) + text.substring(i);
+        base = extent = i - 1;
+      } else if (oldValue.selection.baseOffset == i &&
+          i < text.length &&
+          _isDigit(text[i])) {
+        text = text.substring(0, i) + text.substring(i + 1);
+      }
+    } else if (newValue.selection.isCollapsed && grew > 1 && base >= grew) {
+      // A paste: when it has two kinds of mark the last one is the decimal,
+      // when it has one mark repeated they group.
+      final start = base - grew;
+      if (oldValue.text == text.substring(0, start) + text.substring(base)) {
+        final pasted = _readPaste(text.substring(start, base));
+        text = text.substring(0, start) + pasted + text.substring(base);
+        base = extent = start + pasted.length;
+      }
     }
 
     final whole = <String>[], fraction = <String>[];
@@ -51,17 +90,17 @@ class MoneyInputFormatter extends TextInputFormatter {
         arabic |= c.codeUnitAt(0) >= 0x0660;
         (decimal ? fraction : whole).add(c);
         kept.add(k);
-      } else if (c == marks.decimal || c == '٫') {
+      } else if (c == marks.decimal || c == arabicDecimalMark) {
         if (decimal) continue;
         decimal = true;
         kept.add(k);
-      } else if (c != marks.group && c != '٬' && c != ' ') {
+      } else if (c != marks.group && c != arabicGroupMark && c != ' ') {
         return newValue;
       }
     }
 
-    final group = arabic ? '٬' : marks.group;
-    final point = arabic ? '٫' : marks.decimal;
+    final group = arabic ? arabicGroupMark : marks.group;
+    final point = arabic ? arabicDecimalMark : marks.decimal;
     final out = StringBuffer();
     // Offsets in [out] just after each counted character.
     final after = <int>[0];
