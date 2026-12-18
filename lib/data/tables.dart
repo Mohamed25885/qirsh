@@ -61,6 +61,10 @@ class Accounts extends Table with SyncRecord {
   /// Credit Card only: Statement Day and Due Day, 1 to 31.
   IntColumn get statementDay => integer().nullable()();
   IntColumn get dueDay => integer().nullable()();
+
+  /// Credit Card only, optional: the last 4 digits of its number, shown on
+  /// the card preview (ADR 0015).
+  TextColumn get last4 => text().nullable()();
 }
 
 /// A Debit Card: a name and the last 4 digits of its number, attached to one

@@ -24,6 +24,16 @@ const appSettingsTableV4To12 =
     'CHECK ("deleted" IN (0, 1)), default_currency TEXT NOT NULL, '
     'display_currency TEXT NULL)';
 
+/// The `accounts` table as versions 2 to 13 created it (before `last4`).
+const accountsTableV2To13 =
+    'CREATE TABLE accounts (id TEXT NOT NULL PRIMARY KEY, '
+    'hlc TEXT NOT NULL, deleted INTEGER NOT NULL DEFAULT 0 '
+    'CHECK ("deleted" IN (0, 1)), type TEXT NOT NULL, '
+    'currency TEXT NOT NULL, name TEXT NULL, '
+    'opening_balance INTEGER NOT NULL DEFAULT 0, '
+    'credit_limit INTEGER NULL, statement_day INTEGER NULL, '
+    'due_day INTEGER NULL)';
+
 void main() {
   test('a version 1 database upgrades and keeps its Cash Wallet', () async {
     // The accounts table as version 1 created it.
@@ -90,6 +100,7 @@ void main() {
             'hlc TEXT NOT NULL, deleted INTEGER NOT NULL DEFAULT 0 '
             'CHECK ("deleted" IN (0, 1)), built_in TEXT NULL)',
           );
+          raw.execute(accountsTableV2To13);
           raw.execute('PRAGMA user_version = 2');
         },
       ),
@@ -127,6 +138,7 @@ void main() {
             'hlc TEXT NOT NULL, deleted INTEGER NOT NULL DEFAULT 0 '
             'CHECK ("deleted" IN (0, 1)), built_in TEXT NULL)',
           );
+          raw.execute(accountsTableV2To13);
           raw.execute('PRAGMA user_version = 3');
         },
       ),
@@ -161,6 +173,7 @@ void main() {
             entriesTable('category_id TEXT NULL, paid_date TEXT NOT NULL'),
           );
           raw.execute(appSettingsTableV4To12);
+          raw.execute(accountsTableV2To13);
           raw.execute('PRAGMA user_version = 4');
         },
       ),
@@ -192,6 +205,7 @@ void main() {
           );
           raw.execute(tagsTableV5);
           raw.execute(appSettingsTableV4To12);
+          raw.execute(accountsTableV2To13);
           raw.execute('PRAGMA user_version = 5');
         },
       ),
@@ -222,6 +236,7 @@ void main() {
           );
           raw.execute(tagsTableV5);
           raw.execute(appSettingsTableV4To12);
+          raw.execute(accountsTableV2To13);
           raw.execute('PRAGMA user_version = 6');
         },
       ),
@@ -261,6 +276,7 @@ void main() {
           );
           raw.execute(tagsTableV5);
           raw.execute(appSettingsTableV4To12);
+          raw.execute(accountsTableV2To13);
           raw.execute('PRAGMA user_version = 7');
         },
       ),
@@ -311,6 +327,7 @@ void main() {
           );
           raw.execute(tagsTableV5);
           raw.execute(appSettingsTableV4To12);
+          raw.execute(accountsTableV2To13);
           raw.execute('PRAGMA user_version = 8');
         },
       ),
@@ -342,6 +359,7 @@ void main() {
           );
           raw.execute(tagsTableV5);
           raw.execute(appSettingsTableV4To12);
+          raw.execute(accountsTableV2To13);
           raw.execute('PRAGMA user_version = 9');
         },
       ),
@@ -376,6 +394,7 @@ void main() {
             "('tag/work', 'h', 'work'), ('u', 'h', 'Family')",
           );
           raw.execute(appSettingsTableV4To12);
+          raw.execute(accountsTableV2To13);
           raw.execute('PRAGMA user_version = 11');
         },
       ),
@@ -431,6 +450,7 @@ void main() {
             "('t1', '$old', 'work'), ('t2', '$old', 'Home')",
           );
           raw.execute(appSettingsTableV4To12);
+          raw.execute(accountsTableV2To13);
           raw.execute('PRAGMA user_version = 11');
         },
       ),
@@ -470,6 +490,7 @@ void main() {
             "INSERT INTO app_settings (id, hlc, default_currency) "
             "VALUES ('s', 'h', 'EGP')",
           );
+          raw.execute(accountsTableV2To13);
           raw.execute('PRAGMA user_version = 12');
         },
       ),
@@ -478,5 +499,27 @@ void main() {
     final s = await db.select(db.appSettings).getSingle();
     expect(s.locationBasedCurrency, isFalse);
     expect(s.hlc, 'h');
+  });
+  test('a version 13 database upgrades to 14: a Credit Card gets an empty '
+      'last 4 and keeps its details', () async {
+    final db = AppDatabase(
+      NativeDatabase.memory(
+        setup: (raw) {
+          raw.execute(accountsTableV2To13);
+          raw.execute(
+            "INSERT INTO accounts (id, hlc, type, currency, name, "
+            "credit_limit, statement_day, due_day) "
+            "VALUES ('c', 'h', 'creditCard', 'EGP', 'Visa', 5000000, 5, 20)",
+          );
+          raw.execute('PRAGMA user_version = 13');
+        },
+      ),
+    );
+    addTearDown(db.close);
+    final a = await db.select(db.accounts).getSingle();
+    expect(a.last4, isNull);
+    expect(a.name, 'Visa');
+    expect(a.dueDay, 20);
+    expect(a.hlc, 'h');
   });
 }

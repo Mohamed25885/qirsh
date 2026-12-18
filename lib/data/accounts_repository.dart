@@ -113,14 +113,17 @@ class AccountsRepository {
   }
 
   /// Creates a Credit Card in the currency of its [limit]. What it owes starts
-  /// at nothing.
+  /// at [owed] (nothing if null): the opening balance, below zero. [last4] is
+  /// optional.
   Future<String> createCreditCard({
     required String name,
     required Money limit,
     required int statementDay,
     required int dueDay,
+    String? last4,
+    Money? owed,
   }) {
-    _checkCard(limit, statementDay, dueDay);
+    _checkCard(limit, statementDay, dueDay, last4, owed);
     return _create(
       AccountsCompanion.insert(
         id: _uuid.v4(),
@@ -131,22 +134,28 @@ class AccountsRepository {
         creditLimit: Value(limit.minorUnits),
         statementDay: Value(statementDay),
         dueDay: Value(dueDay),
+        last4: Value(last4),
+        openingBalance: Value(-(owed?.minorUnits ?? 0)),
       ),
     );
   }
 
+  /// Edits a Credit Card; [last4] and [owed] are set as given, so null clears
+  /// the last 4 and means it started owing nothing.
   Future<void> updateCreditCard(
     String id, {
     required String name,
     required Money limit,
     required int statementDay,
     required int dueDay,
+    String? last4,
+    Money? owed,
   }) async {
     final account = await _live(id, AccountType.creditCard);
     if (limit.currency != account.currency) {
       throw ArgumentError.value(limit, 'limit');
     }
-    _checkCard(limit, statementDay, dueDay);
+    _checkCard(limit, statementDay, dueDay, last4, owed);
     await _write(
       id,
       AccountsCompanion(
@@ -154,6 +163,8 @@ class AccountsRepository {
         creditLimit: Value(limit.minorUnits),
         statementDay: Value(statementDay),
         dueDay: Value(dueDay),
+        last4: Value(last4),
+        openingBalance: Value(-(owed?.minorUnits ?? 0)),
       ),
     );
   }
@@ -180,12 +191,16 @@ class AccountsRepository {
     required Money limit,
     required int statementDay,
     required int dueDay,
+    String? last4,
+    Money? owed,
   }) => id == null
       ? createCreditCard(
           name: name,
           limit: limit,
           statementDay: statementDay,
           dueDay: dueDay,
+          last4: last4,
+          owed: owed,
         )
       : updateCreditCard(
           id,
@@ -193,6 +208,8 @@ class AccountsRepository {
           limit: limit,
           statementDay: statementDay,
           dueDay: dueDay,
+          last4: last4,
+          owed: owed,
         );
 
   /// Deletes a Bank Account or Credit Card, and a Bank Account's Debit Cards,
@@ -325,8 +342,19 @@ class AccountsRepository {
     return last4;
   }
 
-  static void _checkCard(Money limit, int statementDay, int dueDay) {
+  static void _checkCard(
+    Money limit,
+    int statementDay,
+    int dueDay,
+    String? last4,
+    Money? owed,
+  ) {
     if (limit.minorUnits <= 0) throw ArgumentError.value(limit, 'limit');
+    if (last4 != null) _last4(last4);
+    if (owed != null &&
+        (owed.currency != limit.currency || owed.minorUnits < 0)) {
+      throw ArgumentError.value(owed, 'owed');
+    }
     // Days 29 to 31 are fine: a short month clamps them to its last day
     // (CalendarDay.nextDayOfMonth, ADR 0023).
     for (final day in [statementDay, dueDay]) {

@@ -558,6 +558,15 @@ class $AccountsTable extends Accounts with TableInfo<$AccountsTable, Account> {
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _last4Meta = const VerificationMeta('last4');
+  @override
+  late final GeneratedColumn<String> last4 = GeneratedColumn<String>(
+    'last4',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -570,6 +579,7 @@ class $AccountsTable extends Accounts with TableInfo<$AccountsTable, Account> {
     creditLimit,
     statementDay,
     dueDay,
+    last4,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -649,6 +659,12 @@ class $AccountsTable extends Accounts with TableInfo<$AccountsTable, Account> {
         dueDay.isAcceptableOrUnknown(data['due_day']!, _dueDayMeta),
       );
     }
+    if (data.containsKey('last4')) {
+      context.handle(
+        _last4Meta,
+        last4.isAcceptableOrUnknown(data['last4']!, _last4Meta),
+      );
+    }
     return context;
   }
 
@@ -700,6 +716,10 @@ class $AccountsTable extends Accounts with TableInfo<$AccountsTable, Account> {
         DriftSqlType.int,
         data['${effectivePrefix}due_day'],
       ),
+      last4: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last4'],
+      ),
     );
   }
 
@@ -734,6 +754,10 @@ class Account extends DataClass implements Insertable<Account> {
   /// Credit Card only: Statement Day and Due Day, 1 to 31.
   final int? statementDay;
   final int? dueDay;
+
+  /// Credit Card only, optional: the last 4 digits of its number, shown on
+  /// the card preview (ADR 0015).
+  final String? last4;
   const Account({
     required this.id,
     required this.hlc,
@@ -745,6 +769,7 @@ class Account extends DataClass implements Insertable<Account> {
     this.creditLimit,
     this.statementDay,
     this.dueDay,
+    this.last4,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -769,6 +794,9 @@ class Account extends DataClass implements Insertable<Account> {
     if (!nullToAbsent || dueDay != null) {
       map['due_day'] = Variable<int>(dueDay);
     }
+    if (!nullToAbsent || last4 != null) {
+      map['last4'] = Variable<String>(last4);
+    }
     return map;
   }
 
@@ -790,6 +818,9 @@ class Account extends DataClass implements Insertable<Account> {
       dueDay: dueDay == null && nullToAbsent
           ? const Value.absent()
           : Value(dueDay),
+      last4: last4 == null && nullToAbsent
+          ? const Value.absent()
+          : Value(last4),
     );
   }
 
@@ -811,6 +842,7 @@ class Account extends DataClass implements Insertable<Account> {
       creditLimit: serializer.fromJson<int?>(json['creditLimit']),
       statementDay: serializer.fromJson<int?>(json['statementDay']),
       dueDay: serializer.fromJson<int?>(json['dueDay']),
+      last4: serializer.fromJson<String?>(json['last4']),
     );
   }
   @override
@@ -829,6 +861,7 @@ class Account extends DataClass implements Insertable<Account> {
       'creditLimit': serializer.toJson<int?>(creditLimit),
       'statementDay': serializer.toJson<int?>(statementDay),
       'dueDay': serializer.toJson<int?>(dueDay),
+      'last4': serializer.toJson<String?>(last4),
     };
   }
 
@@ -843,6 +876,7 @@ class Account extends DataClass implements Insertable<Account> {
     Value<int?> creditLimit = const Value.absent(),
     Value<int?> statementDay = const Value.absent(),
     Value<int?> dueDay = const Value.absent(),
+    Value<String?> last4 = const Value.absent(),
   }) => Account(
     id: id ?? this.id,
     hlc: hlc ?? this.hlc,
@@ -854,6 +888,7 @@ class Account extends DataClass implements Insertable<Account> {
     creditLimit: creditLimit.present ? creditLimit.value : this.creditLimit,
     statementDay: statementDay.present ? statementDay.value : this.statementDay,
     dueDay: dueDay.present ? dueDay.value : this.dueDay,
+    last4: last4.present ? last4.value : this.last4,
   );
   Account copyWithCompanion(AccountsCompanion data) {
     return Account(
@@ -873,6 +908,7 @@ class Account extends DataClass implements Insertable<Account> {
           ? data.statementDay.value
           : this.statementDay,
       dueDay: data.dueDay.present ? data.dueDay.value : this.dueDay,
+      last4: data.last4.present ? data.last4.value : this.last4,
     );
   }
 
@@ -888,7 +924,8 @@ class Account extends DataClass implements Insertable<Account> {
           ..write('openingBalance: $openingBalance, ')
           ..write('creditLimit: $creditLimit, ')
           ..write('statementDay: $statementDay, ')
-          ..write('dueDay: $dueDay')
+          ..write('dueDay: $dueDay, ')
+          ..write('last4: $last4')
           ..write(')'))
         .toString();
   }
@@ -905,6 +942,7 @@ class Account extends DataClass implements Insertable<Account> {
     creditLimit,
     statementDay,
     dueDay,
+    last4,
   );
   @override
   bool operator ==(Object other) =>
@@ -919,7 +957,8 @@ class Account extends DataClass implements Insertable<Account> {
           other.openingBalance == this.openingBalance &&
           other.creditLimit == this.creditLimit &&
           other.statementDay == this.statementDay &&
-          other.dueDay == this.dueDay);
+          other.dueDay == this.dueDay &&
+          other.last4 == this.last4);
 }
 
 class AccountsCompanion extends UpdateCompanion<Account> {
@@ -933,6 +972,7 @@ class AccountsCompanion extends UpdateCompanion<Account> {
   final Value<int?> creditLimit;
   final Value<int?> statementDay;
   final Value<int?> dueDay;
+  final Value<String?> last4;
   final Value<int> rowid;
   const AccountsCompanion({
     this.id = const Value.absent(),
@@ -945,6 +985,7 @@ class AccountsCompanion extends UpdateCompanion<Account> {
     this.creditLimit = const Value.absent(),
     this.statementDay = const Value.absent(),
     this.dueDay = const Value.absent(),
+    this.last4 = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   AccountsCompanion.insert({
@@ -958,6 +999,7 @@ class AccountsCompanion extends UpdateCompanion<Account> {
     this.creditLimit = const Value.absent(),
     this.statementDay = const Value.absent(),
     this.dueDay = const Value.absent(),
+    this.last4 = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        hlc = Value(hlc),
@@ -974,6 +1016,7 @@ class AccountsCompanion extends UpdateCompanion<Account> {
     Expression<int>? creditLimit,
     Expression<int>? statementDay,
     Expression<int>? dueDay,
+    Expression<String>? last4,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -987,6 +1030,7 @@ class AccountsCompanion extends UpdateCompanion<Account> {
       if (creditLimit != null) 'credit_limit': creditLimit,
       if (statementDay != null) 'statement_day': statementDay,
       if (dueDay != null) 'due_day': dueDay,
+      if (last4 != null) 'last4': last4,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1002,6 +1046,7 @@ class AccountsCompanion extends UpdateCompanion<Account> {
     Value<int?>? creditLimit,
     Value<int?>? statementDay,
     Value<int?>? dueDay,
+    Value<String?>? last4,
     Value<int>? rowid,
   }) {
     return AccountsCompanion(
@@ -1015,6 +1060,7 @@ class AccountsCompanion extends UpdateCompanion<Account> {
       creditLimit: creditLimit ?? this.creditLimit,
       statementDay: statementDay ?? this.statementDay,
       dueDay: dueDay ?? this.dueDay,
+      last4: last4 ?? this.last4,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1054,6 +1100,9 @@ class AccountsCompanion extends UpdateCompanion<Account> {
     if (dueDay.present) {
       map['due_day'] = Variable<int>(dueDay.value);
     }
+    if (last4.present) {
+      map['last4'] = Variable<String>(last4.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1073,6 +1122,7 @@ class AccountsCompanion extends UpdateCompanion<Account> {
           ..write('creditLimit: $creditLimit, ')
           ..write('statementDay: $statementDay, ')
           ..write('dueDay: $dueDay, ')
+          ..write('last4: $last4, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -6123,6 +6173,7 @@ typedef $$AccountsTableCreateCompanionBuilder = AccountsCompanion Function({
   Value<int?> creditLimit,
   Value<int?> statementDay,
   Value<int?> dueDay,
+  Value<String?> last4,
   Value<int> rowid,
 });
 typedef $$AccountsTableUpdateCompanionBuilder = AccountsCompanion Function({
@@ -6136,6 +6187,7 @@ typedef $$AccountsTableUpdateCompanionBuilder = AccountsCompanion Function({
   Value<int?> creditLimit,
   Value<int?> statementDay,
   Value<int?> dueDay,
+  Value<String?> last4,
   Value<int> rowid,
 });
 
@@ -6256,6 +6308,11 @@ class $$AccountsTableFilterComposer
 
   ColumnFilters<int> get dueDay => $composableBuilder(
     column: $table.dueDay,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get last4 => $composableBuilder(
+    column: $table.last4,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -6393,6 +6450,11 @@ class $$AccountsTableOrderingComposer
     column: $table.dueDay,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get last4 => $composableBuilder(
+    column: $table.last4,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$AccountsTableAnnotationComposer
@@ -6439,6 +6501,9 @@ class $$AccountsTableAnnotationComposer
 
   GeneratedColumn<int> get dueDay =>
       $composableBuilder(column: $table.dueDay, builder: (column) => column);
+
+  GeneratedColumn<String> get last4 =>
+      $composableBuilder(column: $table.last4, builder: (column) => column);
 
   Expression<T> debitCardsRefs<T extends Object>(
     Expression<T> Function($$DebitCardsTableAnnotationComposer a) f,
@@ -6558,6 +6623,7 @@ class $$AccountsTableTableManager
                 Value<int?> creditLimit = const Value.absent(),
                 Value<int?> statementDay = const Value.absent(),
                 Value<int?> dueDay = const Value.absent(),
+                Value<String?> last4 = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => AccountsCompanion(
                 id: id,
@@ -6570,6 +6636,7 @@ class $$AccountsTableTableManager
                 creditLimit: creditLimit,
                 statementDay: statementDay,
                 dueDay: dueDay,
+                last4: last4,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -6584,6 +6651,7 @@ class $$AccountsTableTableManager
                 Value<int?> creditLimit = const Value.absent(),
                 Value<int?> statementDay = const Value.absent(),
                 Value<int?> dueDay = const Value.absent(),
+                Value<String?> last4 = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => AccountsCompanion.insert(
                 id: id,
@@ -6596,6 +6664,7 @@ class $$AccountsTableTableManager
                 creditLimit: creditLimit,
                 statementDay: statementDay,
                 dueDay: dueDay,
+                last4: last4,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

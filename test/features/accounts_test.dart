@@ -255,6 +255,61 @@ void main() {
       dueDay: 12,
     );
 
+    test('it can start by owing: the owed amount is the opening balance, '
+        'below zero, and it keeps its last 4 digits', () async {
+      final id = await accounts.createCreditCard(
+        name: 'Visa',
+        limit: Money(5000000, 'EGP'),
+        statementDay: 5,
+        dueDay: 20,
+        last4: '4521',
+        owed: Money(150000, 'EGP'),
+      );
+      expect(await balanceOf(id), Money(-150000, 'EGP'));
+      var row = (await latest(
+        c,
+        balancesProvider.future,
+      )).firstWhere((b) => b.account.id == id).account;
+      expect(row.last4, '4521');
+      // Editing sets both again; no owed amount means it owes nothing.
+      await accounts.updateCreditCard(
+        id,
+        name: 'Visa',
+        limit: Money(5000000, 'EGP'),
+        statementDay: 5,
+        dueDay: 20,
+      );
+      expect(await balanceOf(id), Money(0, 'EGP'));
+      row = (await latest(
+        c,
+        balancesProvider.future,
+      )).firstWhere((b) => b.account.id == id).account;
+      expect(row.last4, isNull);
+    });
+
+    test('last 4 must be 4 digits and owed must be in the card currency', () {
+      expect(
+        () => accounts.createCreditCard(
+          name: 'V',
+          limit: Money(100, 'EGP'),
+          statementDay: 5,
+          dueDay: 20,
+          last4: '12',
+        ),
+        throwsArgumentError,
+      );
+      expect(
+        () => accounts.createCreditCard(
+          name: 'V',
+          limit: Money(100, 'EGP'),
+          statementDay: 5,
+          dueDay: 20,
+          owed: Money(100, 'USD'),
+        ),
+        throwsArgumentError,
+      );
+    });
+
     test('starts owing nothing; paying with it raises what it owes', () async {
       final id = await card();
       expect(await balanceOf(id), Money(0, 'EGP'));
