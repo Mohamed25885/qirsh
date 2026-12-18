@@ -147,24 +147,21 @@ void main() {
       expect((await flow()).moneyOut, egp(4000));
     });
 
-    test(
-      'keeps the stored Day\'s Rate when the amount and day change',
-      () async {
-        final id = await expense(account: usdWallet, amount: usd(100));
-        // Rates have moved, and 1 Dec was never fetched: nothing may look again.
-        source.rates['USD>EGP'] = '99';
-        await repo().update(
-          id,
-          amount: usd(200),
-          paidDate: CalendarDay(2026, 12, 1),
-        );
-        final e = await row(id);
-        expect(e.dayRate, '50');
-        expect(e.dayRateKind, RateKind.fetched);
-        expect((await flow()).moneyOut, egp(10000));
-        expect(source.calls.length, 1);
-      },
-    );
+    test('keeps the stored Day\'s Rate when the amount and day change', () async {
+      final id = await expense(account: usdWallet, amount: usd(100));
+      // Rates have moved, and 1 Dec was never fetched: nothing may look again.
+      source.rates['USD>EGP'] = '99';
+      await repo().update(
+        id,
+        amount: usd(200),
+        paidDate: CalendarDay(2026, 12, 1),
+      );
+      final e = await row(id);
+      expect(e.dayRate, '50');
+      expect(e.dayRateKind, RateKind.fetched);
+      expect((await flow()).moneyOut, egp(10000));
+      expect(source.calls.length, 1);
+    });
 
     test('a typed rate replaces it, and is marked as typed', () async {
       final id = await expense(account: usdWallet, amount: usd(100));
@@ -318,22 +315,19 @@ void main() {
       expect((await row(id)).hlc.compareTo(stamp), greaterThan(0));
     });
 
-    test(
-      'after 30 days it is no longer offered, cannot be restored, and is purged',
-      () async {
-        final id = await expense(tags: {work});
-        await repo().delete(id);
-        later(const Duration(days: 30, minutes: 1));
-        expect(await deleted(), isEmpty);
-        expect(await repo().restore(id), isFalse);
-        expect(await repo().purgeExpired(), 1);
-        final db = c.read(databaseProvider);
-        expect(await db.select(db.entries).get(), isEmpty);
-        expect(await db.select(db.legs).get(), isEmpty);
-        expect(await db.select(db.entryTags).get(), isEmpty);
-        expect(await repo().purgeExpired(), 0);
-      },
-    );
+    test('after 30 days it is no longer offered, cannot be restored, and is purged', () async {
+      final id = await expense(tags: {work});
+      await repo().delete(id);
+      later(const Duration(days: 30, minutes: 1));
+      expect(await deleted(), isEmpty);
+      expect(await repo().restore(id), isFalse);
+      expect(await repo().purgeExpired(), 1);
+      final db = c.read(databaseProvider);
+      expect(await db.select(db.entries).get(), isEmpty);
+      expect(await db.select(db.legs).get(), isEmpty);
+      expect(await db.select(db.entryTags).get(), isEmpty);
+      expect(await repo().purgeExpired(), 0);
+    });
 
     test('a purge keeps a bare Delete Marker: id, stamp, deleted', () async {
       final id = await expense();

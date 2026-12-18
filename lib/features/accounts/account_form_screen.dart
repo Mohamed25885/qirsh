@@ -417,13 +417,12 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
                                 textDirection: TextDirection.ltr,
                                 textAlign: numberAlign(context),
                                 maxLength: 4,
-                                buildCounter:
-                                    (
-                                      _, {
-                                      required currentLength,
-                                      required isFocused,
-                                      maxLength,
-                                    }) => null,
+                                buildCounter: (
+                                  _, {
+                                  required currentLength,
+                                  required isFocused,
+                                  maxLength,
+                                }) => null,
                                 validator: (t) =>
                                     (t ?? '').isEmpty ||
                                         AccountsRepository.last4Pattern

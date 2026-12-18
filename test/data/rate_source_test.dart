@@ -33,10 +33,8 @@ void main() {
     test('uses the first source and does not touch the second', () async {
       final a = _Fake(Rate.tryParse('30.93'));
       final b = _Fake(Rate.tryParse('30.901'));
-      final rate = await FallbackRateSource([
-        a,
-        b,
-      ]).fetch(base: 'USD', quote: 'EGP', day: day);
+      final rate = await FallbackRateSource([a, b])
+          .fetch(base: 'USD', quote: 'EGP', day: day);
       expect(rate.toString(), '30.93');
       expect(b.calls, isEmpty);
     });
@@ -44,20 +42,16 @@ void main() {
     test('falls back to the second when the first fails', () async {
       final a = _Fake(null);
       final b = _Fake(Rate.tryParse('30.901'));
-      final rate = await FallbackRateSource([
-        a,
-        b,
-      ]).fetch(base: 'USD', quote: 'EGP');
+      final rate = await FallbackRateSource([a, b])
+          .fetch(base: 'USD', quote: 'EGP');
       expect(rate.toString(), '30.901');
       expect(a.calls, ['USD>EGP@null']);
     });
 
     test('fails when every source fails', () async {
       await expectLater(
-        FallbackRateSource([
-          _Fake(null),
-          _Fake(null),
-        ]).fetch(base: 'USD', quote: 'EGP'),
+        FallbackRateSource([_Fake(null), _Fake(null)])
+            .fetch(base: 'USD', quote: 'EGP'),
         throwsA(isA<RateUnavailableException>()),
       );
     });
@@ -114,9 +108,8 @@ void main() {
                 200,
               );
       });
-      final rate = await FawazahmedRateSource(
-        client,
-      ).fetch(base: 'USD', quote: 'EGP', day: day);
+      final rate = await FawazahmedRateSource(client)
+          .fetch(base: 'USD', quote: 'EGP', day: day);
       expect(rate.toString(), '30.93');
       expect(hosts.length, 2);
     });
@@ -155,9 +148,8 @@ void main() {
           200,
         );
       });
-      final rate = await FrankfurterRateSource(
-        client,
-      ).fetch(base: 'USD', quote: 'EGP', day: day);
+      final rate = await FrankfurterRateSource(client)
+          .fetch(base: 'USD', quote: 'EGP', day: day);
       expect(rate.toString(), '30.901');
       expect(asked.queryParameters, {
         'base': 'USD',

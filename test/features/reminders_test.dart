@@ -57,45 +57,42 @@ void main() {
     expect(ofKind(await synced(), ReminderKind.cardDue), isEmpty);
   });
 
-  test(
-    'a Due Day reminder is scheduled while the card owes, and goes when it is paid',
-    () async {
-      final entries = c.read(entriesRepositoryProvider);
-      await entries.logExpense(
-        title: 'Test',
-        accountId: card,
-        amount: egp(320000),
-        categoryId: food,
-        paidDate: CalendarDay(2026, 12, 3),
-      );
-      final owed = ofKind(await synced(), ReminderKind.cardDue).toList();
-      expect(owed.map((r) => r.subject), everyElement('Visa'));
-      expect(owed.map((r) => r.day), everyElement(CalendarDay(2026, 12, 20)));
-      expect(owed, hasLength(2));
+  test('a Due Day reminder is scheduled while the card owes, and goes when it is paid', () async {
+    final entries = c.read(entriesRepositoryProvider);
+    await entries.logExpense(
+      title: 'Test',
+      accountId: card,
+      amount: egp(320000),
+      categoryId: food,
+      paidDate: CalendarDay(2026, 12, 3),
+    );
+    final owed = ofKind(await synced(), ReminderKind.cardDue).toList();
+    expect(owed.map((r) => r.subject), everyElement('Visa'));
+    expect(owed.map((r) => r.day), everyElement(CalendarDay(2026, 12, 20)));
+    expect(owed, hasLength(2));
 
-      // A partial Card Payment: still owed, still reminded.
-      await entries.logCardPayment(
-        title: 'Test',
-        cardId: card,
-        fromAccountId: null,
-        amount: egp(100000),
-        paidDate: CalendarDay(2026, 12, 12),
-      );
-      await pumpEventQueue(times: 50);
-      expect(ofKind(scheduler.scheduled, ReminderKind.cardDue), hasLength(2));
+    // A partial Card Payment: still owed, still reminded.
+    await entries.logCardPayment(
+      title: 'Test',
+      cardId: card,
+      fromAccountId: null,
+      amount: egp(100000),
+      paidDate: CalendarDay(2026, 12, 12),
+    );
+    await pumpEventQueue(times: 50);
+    expect(ofKind(scheduler.scheduled, ReminderKind.cardDue), hasLength(2));
 
-      // "I paid": the rest goes in, and the reminder is cancelled.
-      await entries.logCardPayment(
-        title: 'Test',
-        cardId: card,
-        fromAccountId: wallet,
-        amount: egp(220000),
-        paidDate: CalendarDay(2026, 12, 12),
-      );
-      await pumpEventQueue(times: 50);
-      expect(ofKind(scheduler.scheduled, ReminderKind.cardDue), isEmpty);
-    },
-  );
+    // "I paid": the rest goes in, and the reminder is cancelled.
+    await entries.logCardPayment(
+      title: 'Test',
+      cardId: card,
+      fromAccountId: wallet,
+      amount: egp(220000),
+      paidDate: CalendarDay(2026, 12, 12),
+    );
+    await pumpEventQueue(times: 50);
+    expect(ofKind(scheduler.scheduled, ReminderKind.cardDue), isEmpty);
+  });
 
   test('a rule gets reminders, and deleting it cancels them', () async {
     final id = await c

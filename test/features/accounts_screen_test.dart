@@ -208,9 +208,10 @@ void main() {
     await add('Overdrawn', '250', below: true);
     // The switch with an empty amount still means 0.
     await add('Empty', '', below: true);
-    Future<Money> balance(String name) async => (await tester.runAsync(
-      () => latest(c, balancesProvider.future),
-    ))!.firstWhere((b) => b.account.name == name).balance;
+    Future<Money> balance(String name) async =>
+        (await tester.runAsync(() => latest(c, balancesProvider.future)))!
+            .firstWhere((b) => b.account.name == name)
+            .balance;
     expect(await balance('Overdrawn'), Money(-25000, 'EGP'));
     expect(await balance('Empty'), Money(0, 'EGP'));
     expect(find.textContaining('below zero', findRichText: true), findsWidgets);
@@ -398,9 +399,9 @@ void main() {
       );
     }
     expect(
-      (await tester.runAsync(
-        () => latest(c, balancesProvider.future),
-      ))!.firstWhere((b) => b.account.id == card).balance,
+      (await tester.runAsync(() => latest(c, balancesProvider.future)))!
+          .firstWhere((b) => b.account.id == card)
+          .balance,
       Money(-3000, 'EGP'),
     );
   });
