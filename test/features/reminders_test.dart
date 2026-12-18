@@ -36,9 +36,7 @@ void main() {
     await accounts.ensureCashWallet('EGP');
     card = await accounts.createCreditCard(
       name: 'Visa',
-      limit: egp(1000000),
-      statementDay: 5,
-      dueDay: 20,
+      terms: CreditCardTerms(limit: egp(1000000), statementDay: 5, dueDay: 20),
     );
     food = (await latest(c, categoriesProvider.future)).first.id;
   });

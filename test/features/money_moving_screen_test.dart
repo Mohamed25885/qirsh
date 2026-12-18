@@ -38,9 +38,11 @@ void main() {
         );
         final card = await accounts.createCreditCard(
           name: cardName,
-          limit: egp(5000000),
-          statementDay: 1,
-          dueDay: 20,
+          terms: CreditCardTerms(
+            limit: egp(5000000),
+            statementDay: 1,
+            dueDay: 20,
+          ),
         );
         final food =
             (await c.read(categoriesRepositoryProvider).watchAll().first)

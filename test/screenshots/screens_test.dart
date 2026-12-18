@@ -80,10 +80,12 @@ Future<void> _seed(ProviderContainer c) async {
   );
   final visa = await accounts.createCreditCard(
     name: 'Visa',
-    limit: egp(50000),
-    statementDay: 5,
-    dueDay: 20,
-    last4: '4521',
+    terms: CreditCardTerms(
+      limit: egp(50000),
+      statementDay: 5,
+      dueDay: 20,
+      last4: '4521',
+    ),
   );
   await accounts.addDebitCard(cib, name: 'Debit', last4: '7730');
   final cats = {

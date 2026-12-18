@@ -225,9 +225,11 @@ void main() {
     test('attaches only to a live Bank Account', () async {
       final card = await accounts.createCreditCard(
         name: 'Card',
-        limit: Money(100000, 'EGP'),
-        statementDay: 1,
-        dueDay: 20,
+        terms: CreditCardTerms(
+          limit: Money(100000, 'EGP'),
+          statementDay: 1,
+          dueDay: 20,
+        ),
       );
       expect(
         () => accounts.addDebitCard(card, name: 'A', last4: '1234'),
@@ -292,20 +294,24 @@ void main() {
   group('Credit Card', () {
     Future<String> card() => accounts.createCreditCard(
       name: 'Platinum',
-      limit: Money(5000000, 'EGP'),
-      statementDay: 25,
-      dueDay: 12,
+      terms: CreditCardTerms(
+        limit: Money(5000000, 'EGP'),
+        statementDay: 25,
+        dueDay: 12,
+      ),
     );
 
     test('it can start by owing: the owed amount is the opening balance, '
         'below zero, and it keeps its last 4 digits', () async {
       final id = await accounts.createCreditCard(
         name: 'Visa',
-        limit: Money(5000000, 'EGP'),
-        statementDay: 5,
-        dueDay: 20,
-        last4: '4521',
-        owed: Money(150000, 'EGP'),
+        terms: CreditCardTerms(
+          limit: Money(5000000, 'EGP'),
+          statementDay: 5,
+          dueDay: 20,
+          last4: '4521',
+          owed: Money(150000, 'EGP'),
+        ),
       );
       expect(await balanceOf(id), Money(-150000, 'EGP'));
       var row = (await latest(
@@ -317,9 +323,11 @@ void main() {
       await accounts.updateCreditCard(
         id,
         name: 'Visa',
-        limit: Money(5000000, 'EGP'),
-        statementDay: 5,
-        dueDay: 20,
+        terms: CreditCardTerms(
+          limit: Money(5000000, 'EGP'),
+          statementDay: 5,
+          dueDay: 20,
+        ),
       );
       expect(await balanceOf(id), Money(0, 'EGP'));
       row = (await latest(
@@ -333,20 +341,24 @@ void main() {
       expect(
         () => accounts.createCreditCard(
           name: 'V',
-          limit: Money(100, 'EGP'),
-          statementDay: 5,
-          dueDay: 20,
-          last4: '12',
+          terms: CreditCardTerms(
+            limit: Money(100, 'EGP'),
+            statementDay: 5,
+            dueDay: 20,
+            last4: '12',
+          ),
         ),
         throwsArgumentError,
       );
       expect(
         () => accounts.createCreditCard(
           name: 'V',
-          limit: Money(100, 'EGP'),
-          statementDay: 5,
-          dueDay: 20,
-          owed: Money(100, 'USD'),
+          terms: CreditCardTerms(
+            limit: Money(100, 'EGP'),
+            statementDay: 5,
+            dueDay: 20,
+            owed: Money(100, 'USD'),
+          ),
         ),
         throwsArgumentError,
       );
@@ -369,9 +381,11 @@ void main() {
         await accounts.updateCreditCard(
           id,
           name: 'Gold',
-          limit: Money(100, 'EGP'),
-          statementDay: 1,
-          dueDay: 28,
+          terms: CreditCardTerms(
+            limit: Money(100, 'EGP'),
+            statementDay: 1,
+            dueDay: 28,
+          ),
         );
         final a = (await latest(
           c,
@@ -388,9 +402,11 @@ void main() {
       Future<String> make({int limit = 100, int s = 1, int d = 1}) =>
           accounts.createCreditCard(
             name: 'X',
-            limit: Money(limit, 'EGP'),
-            statementDay: s,
-            dueDay: d,
+            terms: CreditCardTerms(
+              limit: Money(limit, 'EGP'),
+              statementDay: s,
+              dueDay: d,
+            ),
           );
       expect(() => make(limit: 0), throwsArgumentError);
       expect(() => make(s: 0), throwsArgumentError);
@@ -434,9 +450,11 @@ void main() {
     await accounts.saveCreditCard(
       null,
       name: 'Gold',
-      limit: Money(1000, 'EGP'),
-      statementDay: 1,
-      dueDay: 2,
+      terms: CreditCardTerms(
+        limit: Money(1000, 'EGP'),
+        statementDay: 1,
+        dueDay: 2,
+      ),
     );
     final rows = await latest(c, balancesProvider.future);
     expect(rows.firstWhere((b) => b.account.id == bank.id).account.name, 'NBE');

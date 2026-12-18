@@ -57,7 +57,7 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
   late bool _owes = _isCredit && (widget.account?.openingBalance ?? 0) < 0;
 
   /// Debit Cards added before the Bank Account exists: saved with it.
-  final _newCards = <_NewCard>[];
+  final _newCards = <NewDebitCard>[];
   late String? _currency =
       widget.account?.currency ??
       ref.read(settingsProvider).value?.defaultCurrency;
@@ -122,11 +122,13 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
         return repo.saveCreditCard(
           id,
           name: _name.text,
-          limit: amount!,
-          statementDay: _statementDay!,
-          dueDay: _dueDay!,
-          last4: last4.isEmpty ? null : last4,
-          owed: owed,
+          terms: CreditCardTerms(
+            limit: amount!,
+            statementDay: _statementDay!,
+            dueDay: _dueDay!,
+            last4: last4.isEmpty ? null : last4,
+            owed: owed,
+          ),
         );
       }
       if (id != null) {
@@ -615,39 +617,48 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
         _DebitCardDialog(bankAccountId: widget.account!.id, card: card),
   );
 
-  /// Before the Bank Account exists a Debit Card is only held here, and saved
+  /// Before the Bank Account exists a Debit Card is only kept here, and saved
   /// with it. [index] null adds one.
   Future<void> _editNewCard(int? index) async {
-    final held = index == null ? null : _newCards[index];
-    final result = await showMotionDialog<Object>(
+    final unsaved = index == null ? null : _newCards[index];
+    final result = await showMotionDialog<_UnsavedCardResult>(
       context: context,
-      builder: (_) => _DebitCardDialog(held: held),
+      builder: (_) => _DebitCardDialog(unsaved: unsaved),
     );
     if (result == null) return;
     setState(() {
-      if (result is _NewCard) {
-        index == null ? _newCards.add(result) : _newCards[index] = result;
-      } else if (index != null) {
-        _newCards.removeAt(index);
+      switch (result) {
+        case _UnsavedCardKept(:final card):
+          index == null ? _newCards.add(card) : _newCards[index] = card;
+        case _UnsavedCardRemoved():
+          if (index != null) _newCards.removeAt(index);
       }
     });
   }
 }
 
-/// A Debit Card waiting for its Bank Account to be saved.
-typedef _NewCard = ({String name, String last4});
+/// What the Debit Card dialog gives back for a card that has no Bank Account
+/// yet: the card to keep, or word that it was removed.
+sealed class _UnsavedCardResult {}
+
+final class _UnsavedCardKept extends _UnsavedCardResult {
+  _UnsavedCardKept(this.card);
+  final NewDebitCard card;
+}
+
+final class _UnsavedCardRemoved extends _UnsavedCardResult {}
 
 /// Adds or edits one Debit Card: a name and the last 4 digits.
 ///
 /// With a [bankAccountId] it saves the card itself. Without one (the Bank
-/// Account isn't saved yet) it pops the [_NewCard] to hold, or `false` for a
-/// held card [held] that was deleted.
+/// Account isn't saved yet) it pops an [_UnsavedCardResult] for the [unsaved]
+/// card being added or edited.
 class _DebitCardDialog extends ConsumerStatefulWidget {
-  const _DebitCardDialog({this.bankAccountId, this.card, this.held});
+  const _DebitCardDialog({this.bankAccountId, this.card, this.unsaved});
 
   final String? bankAccountId;
   final DebitCard? card;
-  final _NewCard? held;
+  final NewDebitCard? unsaved;
 
   @override
   ConsumerState<_DebitCardDialog> createState() => _DebitCardDialogState();
@@ -656,10 +667,10 @@ class _DebitCardDialog extends ConsumerStatefulWidget {
 class _DebitCardDialogState extends ConsumerState<_DebitCardDialog> {
   final _form = GlobalKey<FormState>();
   late final _name = TextEditingController(
-    text: widget.card?.name ?? widget.held?.name,
+    text: widget.card?.name ?? widget.unsaved?.name,
   );
   late final _last4 = TextEditingController(
-    text: widget.card?.last4 ?? widget.held?.last4,
+    text: widget.card?.last4 ?? widget.unsaved?.last4,
   );
 
   @override
@@ -676,8 +687,9 @@ class _DebitCardDialogState extends ConsumerState<_DebitCardDialog> {
     final last4 = westernDigits(_last4.text);
     final card = widget.card;
     if (widget.bankAccountId == null) {
-      Navigator.of(context)
-          .pop<Object>((name: _name.text.trim(), last4: last4));
+      Navigator.of(context).pop<_UnsavedCardResult>(
+        _UnsavedCardKept((name: _name.text.trim(), last4: last4)),
+      );
       return;
     }
     final saved = await saveOrShowError(
@@ -695,7 +707,7 @@ class _DebitCardDialogState extends ConsumerState<_DebitCardDialog> {
 
   Future<void> _delete() async {
     if (widget.bankAccountId == null) {
-      Navigator.of(context).pop<Object>(false);
+      Navigator.of(context).pop<_UnsavedCardResult>(_UnsavedCardRemoved());
       return;
     }
     final sure = await showConfirmDialog(
@@ -715,7 +727,7 @@ class _DebitCardDialogState extends ConsumerState<_DebitCardDialog> {
   @override
   Widget build(BuildContext context) => QirshDialog(
     title: context.tr(
-      widget.card == null && widget.held == null
+      widget.card == null && widget.unsaved == null
           ? 'addDebitCard'
           : 'editDebitCard',
     ),
@@ -757,7 +769,7 @@ class _DebitCardDialogState extends ConsumerState<_DebitCardDialog> {
       ),
       DialogAction(label: context.tr('save'), onPressed: _save),
       // Delete is last and set apart, so it isn't hit by mistake.
-      if (widget.card != null || widget.held != null) ...[
+      if (widget.card != null || widget.unsaved != null) ...[
         const SizedBox(width: 16),
         DialogAction(
           label: context.tr('delete'),

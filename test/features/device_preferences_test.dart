@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart' show ThemeMode;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:qirsh/data/accounts_repository.dart';
 import 'package:qirsh/core/device_preferences.dart';
 import 'package:qirsh/core/digits.dart';
 import 'package:qirsh/data/providers.dart';
@@ -62,9 +63,11 @@ void main() {
         .read(accountsRepositoryProvider)
         .createCreditCard(
           name: 'Visa',
-          limit: Money(1000000, 'EGP'),
-          statementDay: 5,
-          dueDay: 20,
+          terms: CreditCardTerms(
+            limit: Money(1000000, 'EGP'),
+            statementDay: 5,
+            dueDay: 20,
+          ),
         );
     await c
         .read(entriesRepositoryProvider)

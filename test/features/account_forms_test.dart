@@ -304,6 +304,51 @@ void main() {
     expect(tester.getTopLeft(note).dy, greaterThanOrEqualTo(0));
   });
 
+  testWidgets('an unsaved Debit Card can be edited and removed again', (
+    tester,
+  ) async {
+    final c = await _onboarded(tester);
+    await pumpQirsh(tester, c, phoneStorage: {'locale': 'en'});
+    await _openChooser(tester);
+    await _pick(tester, 'Bank Account');
+    await settle(tester);
+    Future<void> dialogSave(String name, String last4) async {
+      final dialog = find.byType(QirshDialog);
+      final f = find.descendant(
+        of: dialog,
+        matching: find.byType(TextFormField),
+      );
+      await tester.enterText(f.at(0), name);
+      await tester.enterText(f.at(1), last4);
+      await tester.tap(
+        find.descendant(of: dialog, matching: find.text('Save')),
+      );
+      await settle(tester);
+    }
+
+    await tester.ensureVisible(find.text('Add Debit Card'));
+    await tester.tap(find.text('Add Debit Card'));
+    await settle(tester);
+    await dialogSave('Debit', '7730');
+    await tester.ensureVisible(find.text('Debit'));
+    await tester.tap(find.text('Debit'));
+    await settle(tester);
+    await dialogSave('Debit 2', '7731');
+    expect(find.textContaining('7731'), findsOneWidget);
+    expect(find.textContaining('7730'), findsNothing);
+    await tester.tap(find.text('Debit 2'));
+    await settle(tester);
+    await tester.tap(
+      find.descendant(
+        of: find.byType(QirshDialog),
+        matching: find.text('Delete'),
+      ),
+    );
+    await settle(tester);
+    expect(find.textContaining('7731'), findsNothing);
+    expect(_inPreview('No debit cards'), findsOneWidget);
+  });
+
   testWidgets('a zero owed amount is refused too, and nothing is saved', (
     tester,
   ) async {
@@ -340,11 +385,13 @@ void main() {
           .read(accountsRepositoryProvider)
           .createCreditCard(
             name: 'Visa',
-            limit: Money(5000000, 'EGP'),
-            statementDay: 5,
-            dueDay: 20,
-            last4: '4521',
-            owed: Money(150000, 'EGP'),
+            terms: CreditCardTerms(
+              limit: Money(5000000, 'EGP'),
+              statementDay: 5,
+              dueDay: 20,
+              last4: '4521',
+              owed: Money(150000, 'EGP'),
+            ),
           );
     });
     await pumpQirsh(tester, c, phoneStorage: {'locale': 'en'});
@@ -437,11 +484,13 @@ void main() {
             .read(accountsRepositoryProvider)
             .createCreditCard(
               name: 'بطاقة بلاتينيوم بحد كبير جدًا',
-              limit: Money(500000000, 'EGP'),
-              statementDay: 25,
-              dueDay: 12,
-              last4: '4521',
-              owed: Money(123456789, 'EGP'),
+              terms: CreditCardTerms(
+                limit: Money(500000000, 'EGP'),
+                statementDay: 25,
+                dueDay: 12,
+                last4: '4521',
+                owed: Money(123456789, 'EGP'),
+              ),
             );
       });
       await pumpQirsh(

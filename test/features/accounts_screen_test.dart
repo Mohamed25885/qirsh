@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:qirsh/data/accounts_repository.dart';
 import 'package:qirsh/core/widgets/dialogs.dart';
 import 'package:qirsh/core/widgets/rows.dart';
 import 'package:qirsh/core/widgets/widgets.dart';
@@ -354,9 +355,11 @@ void main() {
       );
       card = await accounts.createCreditCard(
         name: 'Platinum',
-        limit: Money(5000000, 'EGP'),
-        statementDay: 25,
-        dueDay: 12,
+        terms: CreditCardTerms(
+          limit: Money(5000000, 'EGP'),
+          statementDay: 25,
+          dueDay: 12,
+        ),
       );
     });
     await pumpQirsh(tester, c, phoneStorage: {'locale': 'en'});
@@ -443,9 +446,11 @@ void main() {
         await accounts.addDebitCard(bank, name: 'فيزا', last4: '4242');
         await accounts.createCreditCard(
           name: 'بطاقة بلاتينيوم',
-          limit: Money(500000000, 'EGP'),
-          statementDay: 25,
-          dueDay: 12,
+          terms: CreditCardTerms(
+            limit: Money(500000000, 'EGP'),
+            statementDay: 25,
+            dueDay: 12,
+          ),
         );
         await accounts.createBankAccount(
           name: 'Dollar',

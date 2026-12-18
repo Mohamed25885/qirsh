@@ -27,9 +27,7 @@ void main() {
     bank = await accounts.createBankAccount(name: 'CIB', currency: 'EGP');
     card = await accounts.createCreditCard(
       name: 'Visa',
-      limit: egp(5000000),
-      statementDay: 1,
-      dueDay: 20,
+      terms: CreditCardTerms(limit: egp(5000000), statementDay: 1, dueDay: 20),
     );
     wallet = (await latest(
       c,

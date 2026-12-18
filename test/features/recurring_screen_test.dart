@@ -69,9 +69,11 @@ Future<String> seedCard(ProviderContainer c, {int owed = 320000}) async {
       .read(accountsRepositoryProvider)
       .createCreditCard(
         name: 'Visa',
-        limit: egp(5000000),
-        statementDay: 5,
-        dueDay: 20,
+        terms: CreditCardTerms(
+          limit: egp(5000000),
+          statementDay: 5,
+          dueDay: 20,
+        ),
       );
   final food = (await latest(c, categoriesProvider.future)).first.id;
   await c

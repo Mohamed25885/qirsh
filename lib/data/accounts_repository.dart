@@ -17,6 +17,39 @@ class AccountNotSettledException implements Exception {
 /// A Debit Card waiting for its Bank Account to be saved.
 typedef NewDebitCard = ({String name, String last4});
 
+/// What a Credit Card has besides its name: [limit] (which sets the currency),
+/// the two days of the month, an optional [last4], and what it [owed] when
+/// it started (null: nothing).
+class CreditCardTerms {
+  const CreditCardTerms({
+    required this.limit,
+    required this.statementDay,
+    required this.dueDay,
+    this.last4,
+    this.owed,
+  });
+
+  final Money limit;
+  final int statementDay;
+  final int dueDay;
+  final String? last4;
+  final Money? owed;
+
+  void check() {
+    if (limit.minorUnits <= 0) throw ArgumentError.value(limit, 'limit');
+    if (last4 != null) AccountsRepository._last4(last4!);
+    if (owed != null &&
+        (owed!.currency != limit.currency || owed!.minorUnits < 0)) {
+      throw ArgumentError.value(owed, 'owed');
+    }
+    // Days 29 to 31 are fine: a short month clamps them to its last day
+    // (CalendarDay.nextDayOfMonth, ADR 0023).
+    for (final day in [statementDay, dueDay]) {
+      if (day < 1 || day > 31) throw ArgumentError.value(day, 'day');
+    }
+  }
+}
+
 typedef AccountBalance = ({Account account, Money balance});
 
 class AccountsRepository {
@@ -139,62 +172,48 @@ class AccountsRepository {
     );
   }
 
-  /// Creates a Credit Card in the currency of its [limit]. What it owes starts
-  /// at [owed] (nothing if null): the opening balance, below zero. [last4] is
-  /// optional.
+  /// Creates a Credit Card in the currency of the [terms]' limit. What it
+  /// owes starts at `terms.owed`: the opening balance, below zero.
   Future<String> createCreditCard({
     required String name,
-    required Money limit,
-    required int statementDay,
-    required int dueDay,
-    String? last4,
-    Money? owed,
+    required CreditCardTerms terms,
   }) {
-    _checkCard(limit, statementDay, dueDay, last4, owed);
+    terms.check();
     return _create(
-      AccountsCompanion.insert(
-        id: _uuid.v4(),
-        hlc: _hlc.stamp(),
-        type: AccountType.creditCard,
-        currency: limit.currency,
-        name: Value(_name(name)),
-        creditLimit: Value(limit.minorUnits),
-        statementDay: Value(statementDay),
-        dueDay: Value(dueDay),
-        last4: Value(last4),
-        openingBalance: Value(-(owed?.minorUnits ?? 0)),
+      _cardFields(name, terms).copyWith(
+        id: Value(_uuid.v4()),
+        hlc: Value(_hlc.stamp()),
+        type: const Value(AccountType.creditCard),
+        currency: Value(terms.limit.currency),
       ),
     );
   }
 
-  /// Edits a Credit Card; [last4] and [owed] are set as given, so null clears
+  /// Edits a Credit Card; `last4` and `owed` are set as given, so null clears
   /// the last 4 and means it started owing nothing.
   Future<void> updateCreditCard(
     String id, {
     required String name,
-    required Money limit,
-    required int statementDay,
-    required int dueDay,
-    String? last4,
-    Money? owed,
+    required CreditCardTerms terms,
   }) async {
     final account = await _live(id, AccountType.creditCard);
-    if (limit.currency != account.currency) {
-      throw ArgumentError.value(limit, 'limit');
+    if (terms.limit.currency != account.currency) {
+      throw ArgumentError.value(terms.limit, 'limit');
     }
-    _checkCard(limit, statementDay, dueDay, last4, owed);
-    await _write(
-      id,
+    terms.check();
+    await _write(id, _cardFields(name, terms));
+  }
+
+  /// The columns a Credit Card is made of, the same to create and to edit.
+  AccountsCompanion _cardFields(String name, CreditCardTerms terms) =>
       AccountsCompanion(
         name: Value(_name(name)),
-        creditLimit: Value(limit.minorUnits),
-        statementDay: Value(statementDay),
-        dueDay: Value(dueDay),
-        last4: Value(last4),
-        openingBalance: Value(-(owed?.minorUnits ?? 0)),
-      ),
-    );
-  }
+        creditLimit: Value(terms.limit.minorUnits),
+        statementDay: Value(terms.statementDay),
+        dueDay: Value(terms.dueDay),
+        last4: Value(terms.last4),
+        openingBalance: Value(-(terms.owed?.minorUnits ?? 0)),
+      );
 
   /// Creates the Bank Account, or edits it if [id] is given (a currency
   /// can't change, so [currency] only counts when creating).
@@ -215,29 +234,10 @@ class AccountsRepository {
   Future<void> saveCreditCard(
     String? id, {
     required String name,
-    required Money limit,
-    required int statementDay,
-    required int dueDay,
-    String? last4,
-    Money? owed,
+    required CreditCardTerms terms,
   }) => id == null
-      ? createCreditCard(
-          name: name,
-          limit: limit,
-          statementDay: statementDay,
-          dueDay: dueDay,
-          last4: last4,
-          owed: owed,
-        )
-      : updateCreditCard(
-          id,
-          name: name,
-          limit: limit,
-          statementDay: statementDay,
-          dueDay: dueDay,
-          last4: last4,
-          owed: owed,
-        );
+      ? createCreditCard(name: name, terms: terms)
+      : updateCreditCard(id, name: name, terms: terms);
 
   /// Deletes a Bank Account or Credit Card, and a Bank Account's Debit Cards,
   /// by marking them (ADR 0003). Only when its balance is exactly zero,
@@ -367,26 +367,6 @@ class AccountsRepository {
       throw ArgumentError.value(last4, 'last4', 'Must be 4 digits');
     }
     return last4;
-  }
-
-  static void _checkCard(
-    Money limit,
-    int statementDay,
-    int dueDay,
-    String? last4,
-    Money? owed,
-  ) {
-    if (limit.minorUnits <= 0) throw ArgumentError.value(limit, 'limit');
-    if (last4 != null) _last4(last4);
-    if (owed != null &&
-        (owed.currency != limit.currency || owed.minorUnits < 0)) {
-      throw ArgumentError.value(owed, 'owed');
-    }
-    // Days 29 to 31 are fine: a short month clamps them to its last day
-    // (CalendarDay.nextDayOfMonth, ADR 0023).
-    for (final day in [statementDay, dueDay]) {
-      if (day < 1 || day > 31) throw ArgumentError.value(day, 'day');
-    }
   }
 
   /// Every Account with its balance, updating live. A balance is the Account's
