@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qirsh/domain/calendar_day.dart';
 import 'package:qirsh/domain/money.dart';
+import 'package:qirsh/domain/number_marks.dart';
 import 'package:qirsh/domain/quick_entry_parser.dart';
 
 // The parser is deterministic rules, not a model (ADR 0021): the same line
@@ -27,6 +28,7 @@ QuickEntryContext context({
   List<ParserAccount> accounts = const [visa, wise, cib],
   Map<String, String> learned = const {},
   Set<String>? shorthand,
+  NumberMarks marks = NumberMarks.standard,
 }) => QuickEntryContext(
   defaultCurrency: currency,
   today: today,
@@ -36,6 +38,7 @@ QuickEntryContext context({
   },
   learned: learned,
   thousandsShorthand: shorthand ?? const {'VND', 'IDR'},
+  marks: marks,
 );
 
 final parser = RuleQuickEntryParser();
@@ -618,5 +621,32 @@ void main() {
   test('the parser is only reached through its interface', () {
     // ignore: unnecessary_type_check
     expect(parser is QuickEntryParser, isTrue);
+  });
+
+  group('the Number format decides what 1.000 means', () {
+    Money? amountOf(String line, NumberMarks marks, {String c = 'EGP'}) =>
+        parser.parse(line, context(currency: c, marks: marks))?.amount;
+
+    test('one thousand under dot, one under the others', () {
+      expect(amountOf('1.000 coffee', NumberMarks.dot), Money(100000, 'EGP'));
+      expect(
+        amountOf('1.000 coffee', NumberMarks.standard, c: 'KWD'),
+        Money(1000, 'KWD'),
+      );
+      expect(
+        amountOf('1.000 coffee', NumberMarks.comma, c: 'KWD'),
+        Money(1000, 'KWD'),
+      );
+      expect(amountOf('1.000 coffee', NumberMarks.standard), Money(100, 'EGP'));
+    });
+
+    test('under dot a comma is the decimal and Arabic marks still work', () {
+      expect(amountOf('12,5 coffee', NumberMarks.dot), Money(1250, 'EGP'));
+      expect(
+        amountOf('1.000,50 coffee', NumberMarks.dot),
+        Money(100050, 'EGP'),
+      );
+      expect(amountOf('١٢٫٥ coffee', NumberMarks.dot), Money(1250, 'EGP'));
+    });
   });
 }

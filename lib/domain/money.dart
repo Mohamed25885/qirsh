@@ -1,3 +1,5 @@
+import 'number_marks.dart';
+
 /// An amount of money: an integer count of the currency's smallest unit plus
 /// its ISO 4217 code. There is no floating-point money anywhere (ADR 0005).
 final class Money {
@@ -17,25 +19,43 @@ final class Money {
   static int decimalsOf(String currency) => _decimals[currency]!;
 
   /// [text] with Arabic-Indic digits and the Arabic marks `٫` (decimal) and
-  /// `٬` (thousands) turned into their Western `0-9`, `.` and `,`.
-  static String normaliseDigits(String text) => text
-      .replaceAll('٫', '.')
-      .replaceAll('٬', ',')
-      .replaceAllMapped(
-        RegExp('[٠-٩]'),
-        (m) => '${m[0]!.codeUnitAt(0) - 0x0660}',
-      );
+  /// `٬` (thousands) turned into their Western `0-9`, `.` (decimal) and `,`
+  /// (thousands). With [marks] `dot` a typed `.` groups and `,` is the
+  /// decimal, so they swap first; the Arabic marks mean the same whatever
+  /// [marks] is.
+  static String normaliseDigits(
+    String text, {
+    NumberMarks marks = NumberMarks.standard,
+  }) =>
+      (marks == NumberMarks.dot
+              ? text.replaceAllMapped(
+                  RegExp('[.,]'),
+                  (m) => m[0] == '.' ? ',' : '.',
+                )
+              : text)
+          .replaceAll('٫', '.')
+          .replaceAll('٬', ',')
+          .replaceAllMapped(
+            RegExp('[٠-٩]'),
+            (m) => '${m[0]!.codeUnitAt(0) - 0x0660}',
+          );
 
   /// Reads a positive amount the user typed, or returns null if it isn't one.
   ///
-  /// `.` is the only decimal point. A comma only groups thousands, in groups
-  /// of three (`1,000.50`). Arabic-Indic digits and the Arabic marks `٫`
+  /// With [marks] `standard` or `comma`, `.` is the only decimal point and a
+  /// comma only groups thousands, in groups of three (`1,000.50`); with `dot`
+  /// it is the other way round (`1.000,50`), so `1.000` is one thousand
+  /// there and one elsewhere. Arabic-Indic digits and the Arabic marks `٫`
   /// (decimal) and `٬` (thousands) are accepted. More decimals than
   /// [currency] has, or a number too big to store, give null.
-  static Money? tryParse(String input, String currency) {
+  static Money? tryParse(
+    String input,
+    String currency, {
+    NumberMarks marks = NumberMarks.standard,
+  }) {
     final decimals = _decimals[currency];
     if (decimals == null) return null;
-    final normalised = normaliseDigits(input.trim());
+    final normalised = normaliseDigits(input.trim(), marks: marks);
     final match = RegExp(r'^(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d*))?$')
         .firstMatch(normalised);
     if (match == null) return null;

@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qirsh/domain/money.dart';
+import 'package:qirsh/domain/number_marks.dart';
 
 void main() {
   group('Money.tryParse reads what the user typed into minor units', () {
@@ -43,6 +44,42 @@ void main() {
         final money = Money.tryParse(input, currency);
         expect(money?.minorUnits, expected);
         if (expected != null) expect(money!.currency, currency);
+      });
+    }
+  });
+
+  group('Money.tryParse follows the Number format', () {
+    final cases = <(String, String, NumberMarks, int?)>[
+      // "1.000" is the ambiguity: one thousand only under the dot format.
+      ('1.000', 'EGP', NumberMarks.standard, null),
+      ('1.000', 'EGP', NumberMarks.comma, null),
+      ('1.000', 'EGP', NumberMarks.dot, 100000),
+      ('1.000', 'KWD', NumberMarks.standard, 1000),
+      ('1.000', 'KWD', NumberMarks.comma, 1000),
+      ('1.000', 'KWD', NumberMarks.dot, 1000000),
+      ('1,000', 'EGP', NumberMarks.standard, 100000),
+      ('1,000', 'EGP', NumberMarks.comma, 100000),
+      ('1,000', 'EGP', NumberMarks.dot, null),
+      ('1.000,50', 'EGP', NumberMarks.dot, 100050),
+      ('1,000.50', 'EGP', NumberMarks.comma, 100050),
+      ('1.000,50', 'EGP', NumberMarks.standard, null),
+      ('1,000.50', 'EGP', NumberMarks.dot, null),
+      ('12,5', 'EGP', NumberMarks.dot, 1250),
+      ('12.5', 'EGP', NumberMarks.dot, null),
+      ('12.345.678', 'VND', NumberMarks.dot, 12345678),
+      // The Arabic marks mean the same under every format.
+      ('١٫٥', 'EGP', NumberMarks.dot, 150),
+      ('١٫٥', 'EGP', NumberMarks.standard, 150),
+      ('١٬٠٠٠', 'EGP', NumberMarks.dot, 100000),
+      ('١٬٠٠٠٫٥٠', 'EGP', NumberMarks.dot, 100050),
+      ('١٬٠٠٠٫٥٠', 'EGP', NumberMarks.comma, 100050),
+    ];
+    for (final (input, currency, marks, expected) in cases) {
+      test('"$input" $currency under ${marks.name} -> $expected', () {
+        expect(
+          Money.tryParse(input, currency, marks: marks)?.minorUnits,
+          expected,
+        );
       });
     }
   });

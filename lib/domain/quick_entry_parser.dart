@@ -1,5 +1,6 @@
 import 'calendar_day.dart';
 import 'money.dart';
+import 'number_marks.dart';
 import 'quick_entry_keywords.dart';
 
 export 'quick_entry_keywords.dart';
@@ -43,6 +44,7 @@ final class QuickEntryContext {
     this.accounts = const [],
     this.learned = const {},
     this.thousandsShorthand = defaultThousandsShorthand,
+    this.marks = NumberMarks.standard,
   });
 
   /// The currency of an amount that names none. In a Trip it will be the
@@ -61,6 +63,10 @@ final class QuickEntryContext {
   /// The currencies that have Thousands Shorthand on.
   final Set<String> thousandsShorthand;
 
+  /// The Number format: with `dot`, "1.000" is a thousand and "1,5" one and
+  /// a half (ADR 0030).
+  final NumberMarks marks;
+
   /// The same, with the given fields replaced.
   QuickEntryContext copyWith({
     String? defaultCurrency,
@@ -69,6 +75,7 @@ final class QuickEntryContext {
     Map<String, String>? categoryIds,
     Map<String, String>? learned,
     Set<String>? thousandsShorthand,
+    NumberMarks? marks,
   }) => QuickEntryContext(
     defaultCurrency: defaultCurrency ?? this.defaultCurrency,
     today: today ?? this.today,
@@ -76,6 +83,7 @@ final class QuickEntryContext {
     accounts: accounts ?? this.accounts,
     learned: learned ?? this.learned,
     thousandsShorthand: thousandsShorthand ?? this.thousandsShorthand,
+    marks: marks ?? this.marks,
   );
 }
 
@@ -197,7 +205,7 @@ final class RuleQuickEntryParser implements QuickEntryParser {
   @override
   ParsedExpense? parse(String text, QuickEntryContext context) {
     final tokens = _tokenise(text);
-    final line = _readTokens(tokens);
+    final line = _readTokens(tokens, context.marks);
     if (line == null || !_currencyNextToAmount(line, tokens)) return null;
     final found = _findAccount(line, context);
     if (found == null) return null;
@@ -228,10 +236,10 @@ final class RuleQuickEntryParser implements QuickEntryParser {
 
   /// First pass: what each token is, and so the amount. Null when a token
   /// that looks like a number isn't one, or there is a second amount.
-  static _Line? _readTokens(List<String> tokens) {
+  static _Line? _readTokens(List<String> tokens, NumberMarks marks) {
     final line = _Line();
     for (final (i, raw) in tokens.indexed) {
-      var t = Money.normaliseDigits(raw);
+      var t = Money.normaliseDigits(raw, marks: marks);
       // A currency symbol stuck to the front or the back of a number.
       final symbol = _symbols[t[0]] ?? _symbols[t[t.length - 1]];
       if (symbol != null && RegExp(r'\d').hasMatch(t)) {
