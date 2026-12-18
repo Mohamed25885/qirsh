@@ -296,16 +296,20 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
     onFocusChange: (focused) {
       if (!focused) controller.text = groupedAmount(controller.text);
     },
-    child: TextFormField(
-      controller: controller,
-      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+    // Left to right all through, so the currency code sits on the left in
+    // Arabic too (the digits do already).
+    child: Directionality(
       textDirection: TextDirection.ltr,
-      textAlign: numberAlign(context),
-      decoration: InputDecoration(
-        hintText: ref.digits('0'),
-        prefixText: _currency == null ? null : '$_currency  ',
+      child: TextFormField(
+        controller: controller,
+        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        textAlign: TextAlign.left,
+        decoration: InputDecoration(
+          hintText: ref.digits('0'),
+          prefixText: _currency == null ? null : '$_currency  ',
+        ),
+        validator: validator,
       ),
-      validator: validator,
     ),
   );
 

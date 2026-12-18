@@ -260,6 +260,27 @@ void main() {
     expect(find.text('LIMIT AND BILLING'), findsOneWidget);
   });
 
+  testWidgets('in Arabic a money field still reads left to right, the currency '
+      'on the left', (tester) async {
+    final c = await _onboarded(tester);
+    await pumpQirsh(tester, c, phoneStorage: {'locale': 'ar'});
+    await _openChooser(tester);
+    await _pick(tester, 'بطاقة ائتمان');
+    await settle(tester);
+    final limit = find.byType(TextFormField).at(2);
+    await tester.enterText(limit, '50000');
+    await tester.pump();
+    final prefix = find.descendant(
+      of: limit,
+      matching: find.textContaining('EGP'),
+    );
+    final digits = find.descendant(
+      of: limit,
+      matching: find.byType(EditableText),
+    );
+    expect(tester.getCenter(prefix).dx, lessThan(tester.getCenter(digits).dx));
+  });
+
   testWidgets('a zero owed amount is refused too, and nothing is saved', (
     tester,
   ) async {
