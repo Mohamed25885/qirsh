@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qirsh/core/widgets/action_sheet.dart';
+import 'package:qirsh/core/widgets/qirsh_sheet.dart';
 import 'package:qirsh/data/accounts_repository.dart';
 import 'package:qirsh/data/providers.dart';
 import 'package:qirsh/domain/calendar_day.dart';
@@ -57,6 +58,29 @@ void main() {
             tester.getTopLeft(find.byKey(Key('action:${a.name}'))).dy,
         ];
         expect(tops, [...tops]..sort());
+      });
+
+      testWidgets('the title isolates its parts: title, then the amount', (
+        tester,
+      ) async {
+        await open(tester);
+        final text = tester
+            .widget<Text>(
+              find.descendant(
+                of: find.byType(QirshSheet),
+                matching: find.textContaining('Lunch'),
+              ),
+            )
+            .data!;
+        expect(text, startsWith('\u2068Lunch\u2069 · \u2066EGP '));
+        expect(text, endsWith('\u2069'));
+        // The title sits first in reading order: at the start edge.
+        final box = tester.getRect(find.text(text));
+        final sheet = tester.getRect(find.byType(QirshSheet));
+        expect(
+          language == 'ar' ? sheet.right - box.right : box.left - sheet.left,
+          lessThan(24),
+        );
       });
 
       testWidgets('Edit opens the Entry', (tester) async {
