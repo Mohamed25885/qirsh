@@ -834,11 +834,7 @@ class DisplayCurrencyLine extends ConsumerWidget {
     // Whole units, half away from zero: an equivalent, not a figure to add up.
     final abs = converted.minorUnits.abs();
     final whole = Money((abs + unit ~/ 2) ~/ unit * unit, currency);
-    final p = moneyParts(
-      whole,
-      Localizations.localeOf(context).toLanguageTag(),
-      marks: ref.marks,
-    );
+    final p = moneyParts(whole, marks: ref.marks);
     // "below zero" only if a whole unit is left to be below zero.
     final below = converted.minorUnits < 0 && whole.minorUnits != 0
         ? ' ${context.tr('belowZero')}'

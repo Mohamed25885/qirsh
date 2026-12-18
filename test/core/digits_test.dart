@@ -18,7 +18,7 @@ void main() {
   });
 
   test('numbers convert to Arabic-Indic digits and separators', () {
-    final p = moneyParts(Money(123450, 'EGP'), 'ar');
+    final p = moneyParts(Money(123450, 'EGP'));
     expect(toArabicIndic('${p.whole}${p.fraction}'), '١٬٢٣٤٫٥٠');
   });
 

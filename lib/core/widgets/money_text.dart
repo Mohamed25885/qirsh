@@ -43,11 +43,7 @@ class MoneyText extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final p = moneyParts(
-      money,
-      Localizations.localeOf(context).toLanguageTag(),
-      marks: ref.marks,
-    );
+    final p = moneyParts(money, marks: ref.marks);
     // The hero is 52 with the code and cents at 22, as the design canvas.
     var base =
         style ??

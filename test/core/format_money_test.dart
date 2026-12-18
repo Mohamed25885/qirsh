@@ -16,13 +16,13 @@ void main() {
   ];
   for (final (money, whole, fraction) in cases) {
     test('$money splits into $whole and "$fraction"', () {
-      final p = moneyParts(money, 'en');
+      final p = moneyParts(money);
       expect((p.whole, p.fraction), (whole, fraction));
     });
   }
 
   test('a negative amount is its size plus a flag, never a minus', () {
-    final p = moneyParts(Money(-1250, 'EGP'), 'en');
+    final p = moneyParts(Money(-1250, 'EGP'));
     expect((p.whole, p.fraction), ('12', '.50'));
     expect(p.sign, isNotEmpty);
   });
@@ -84,9 +84,9 @@ void main() {
 
   test('the Number format writes the marks, and plainAmount reads back', () {
     final money = Money(123456789, 'EGP');
-    final dot = moneyParts(money, 'en', marks: NumberMarks.dot);
+    final dot = moneyParts(money, marks: NumberMarks.dot);
     expect((dot.whole, dot.fraction), ('1.234.567', ',89'));
-    final comma = moneyParts(money, 'ar', marks: NumberMarks.comma);
+    final comma = moneyParts(money, marks: NumberMarks.comma);
     expect((comma.whole, comma.fraction), ('1,234,567', '.89'));
     expect(
       moneyLine(money, 'en', marks: NumberMarks.dot),

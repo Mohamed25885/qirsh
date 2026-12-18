@@ -8,12 +8,11 @@ String groupThousands(String whole, String group) =>
 
 /// [money]'s pieces for display: the sign, the code, the whole number and
 /// the fraction with its decimal mark (empty for currencies without minor
-/// units), written with [marks] (ADR 0030), the same in every language
-/// ([locale] is not used). Integer maths only, so no amount is ever rounded
+/// units), written with [marks] (ADR 0030), the same in every language.
+/// Integer maths only, so no amount is ever rounded
 /// through a double (ADR 0005).
 ({String sign, String currency, String whole, String fraction}) moneyParts(
-  Money money,
-  String locale, {
+  Money money, {
   NumberMarks marks = NumberMarks.standard,
 }) {
   final decimals = Money.decimalsOf(money.currency);
@@ -46,7 +45,7 @@ String moneyLine(
   String Function(String) digits = _same,
   NumberMarks marks = NumberMarks.standard,
 }) {
-  final p = moneyParts(money, locale, marks: marks);
+  final p = moneyParts(money, marks: marks);
   return '$ltrIsolateStart${p.currency} '
       '${digits(p.whole)}${digits(p.fraction)}$ltrIsolateEnd';
 }
