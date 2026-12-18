@@ -287,7 +287,6 @@ class _InputDialogState<T extends Object> extends State<InputDialog<T>> {
           TextField(
             key: widget.fieldKey,
             controller: _text,
-            autofocus: true,
             keyboardType: widget.numeric
                 ? const TextInputType.numberWithOptions(decimal: true)
                 : null,

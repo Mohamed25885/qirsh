@@ -49,7 +49,6 @@ class HeroAmountField extends StatelessWidget {
     required this.currency,
     this.onCurrency,
     this.currencyKey,
-    this.autofocus = false,
     this.hintText,
     this.onChanged,
   });
@@ -61,7 +60,6 @@ class HeroAmountField extends StatelessWidget {
   /// Picks another currency. Without it the pill only shows the currency.
   final VoidCallback? onCurrency;
   final Key? currencyKey;
-  final bool autofocus;
   final String? hintText;
   final ValueChanged<String>? onChanged;
 
@@ -71,7 +69,6 @@ class HeroAmountField extends StatelessWidget {
     final theme = Theme.of(context);
     final field = TextFormField(
       controller: controller,
-      autofocus: autofocus,
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
       textDirection: TextDirection.ltr,
       // Next to the pill, which is on the right in Arabic.

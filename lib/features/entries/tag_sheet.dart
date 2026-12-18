@@ -116,7 +116,6 @@ class _TagSheetState extends ConsumerState<TagSheet> {
           child: TextField(
             key: const Key('tagSearch'),
             controller: _search,
-            autofocus: true,
             decoration: InputDecoration(
               hintText: context.tr('searchTags'),
               prefixIcon: const Icon(Icons.search),

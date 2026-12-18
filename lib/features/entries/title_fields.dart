@@ -13,7 +13,6 @@ class TitleFields extends StatelessWidget {
     required this.description,
     this.titleHint,
     this.titleRequired = true,
-    this.autofocusTitle = false,
   });
 
   final TextEditingController title;
@@ -24,7 +23,6 @@ class TitleFields extends StatelessWidget {
 
   /// False where an empty Title is replaced by a default (an Exchange).
   final bool titleRequired;
-  final bool autofocusTitle;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -35,7 +33,6 @@ class TitleFields extends StatelessWidget {
         child: TextFormField(
           key: const Key('title'),
           controller: title,
-          autofocus: autofocusTitle,
           textInputAction: TextInputAction.next,
           textCapitalization: TextCapitalization.sentences,
           decoration: InputDecoration(hintText: titleHint),

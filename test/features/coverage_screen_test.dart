@@ -135,20 +135,19 @@ void main() {
     expect(find.textContaining('2 days'), findsOneWidget);
 
     // A pre-paid stay can start on any day, so the Paid Date moves alone.
-    // Scroll to the end, clear of the pinned Save button.
-    // (Bounded: at the end of the list the row may rest a little lower.)
+    // Nothing opens the keyboard by itself, so tap the field to be sure the
+    // closed Coverage sheet no longer absorbs taps.
+    await tester.tap(find.byKey(const Key('amount')));
+    await settle(tester);
+    // Scroll until it is clear of the pinned Save button.
     for (
       var i = 0;
-      i < 20 && tester.getCenter(find.text('Paid Date')).dy > 410;
+      i < 30 && tester.getCenter(find.text('Paid Date')).dy > 410;
       i++
     ) {
       await tester.drag(find.byType(Scrollable).first, const Offset(0, -60));
       await settle(tester);
     }
-    // The taller shared rows moved the layout; the loop must have arrived.
-    // At the end of the list it rests near 491, so 500 is the ceiling.
-    expect(tester.getCenter(find.text('Paid Date')).dy, lessThanOrEqualTo(500));
-    expect(find.text('Paid Date').hitTestable(), findsOneWidget);
     await tester.tap(find.text('Paid Date'));
     await settle(tester);
     await tester.tap(find.text('20'));

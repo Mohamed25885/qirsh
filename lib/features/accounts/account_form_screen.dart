@@ -739,7 +739,6 @@ class _DebitCardDialogState extends ConsumerState<_DebitCardDialog> {
         children: [
           TextFormField(
             controller: _name,
-            autofocus: true,
             decoration: InputDecoration(labelText: context.tr('name')),
             validator: (t) =>
                 (t ?? '').trim().isEmpty ? context.tr('nameRequired') : null,

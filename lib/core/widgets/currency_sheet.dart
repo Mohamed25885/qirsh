@@ -93,7 +93,6 @@ class _CurrencySheetState extends ConsumerState<CurrencySheet> {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
             child: TextField(
-              autofocus: true,
               decoration: InputDecoration(
                 hintText: context.tr('searchCurrency'),
                 prefixIcon: const Icon(Icons.search),

@@ -507,7 +507,6 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
                         onCurrency: transfer || exchange
                             ? null
                             : () => _pickCurrency(received: false),
-                        autofocus: true,
                         hintText: ref.digits('0'),
                         onChanged: (_) => setState(() {}),
                       ),
