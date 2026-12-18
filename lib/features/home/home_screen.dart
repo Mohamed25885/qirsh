@@ -51,7 +51,7 @@ class HomeScreen extends ConsumerWidget {
     final wallet = balances.where((b) => b.account.id == walletId).firstOrNull;
     return Scaffold(
       appBar: AppBar(
-        // The logo, 26 px, next to the title (ADR 0030).
+        // The logo, 26 px, next to the title (ADR 0029).
         title: Row(
           mainAxisSize: MainAxisSize.min,
           children: [

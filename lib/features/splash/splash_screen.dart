@@ -28,7 +28,7 @@ final appReadyProvider = Provider<bool>((ref) {
   return settings.hasValue || settings.hasError;
 });
 
-/// The animated splash (ADR 0030; docs/design/theme.md, "Brand"): the Ledger Q
+/// The animated splash (ADR 0029; docs/design/theme.md, "Brand"): the Ledger Q
 /// drawn in from the start side, the wordmark fading up, then a 200 ms fade
 /// through to whatever the app shows. It lays itself over [child] on a cold
 /// start and is gone for good after that.
@@ -56,11 +56,34 @@ class _ColdStartSplashState extends ConsumerState<ColdStartSplash>
     duration: Motion.short,
     animationBehavior: AnimationBehavior.preserve,
   );
+
+  /// Reduce motion: the wordmark and the note fade in over 200 ms.
+  late final _fadeIn = AnimationController(
+    vsync: this,
+    duration: Motion.short,
+    animationBehavior: AnimationBehavior.preserve,
+  );
+  bool _reduced = false;
   bool _drawn = false;
   bool _leaving = false;
   bool _started = false;
 
-  static const drawing = Duration(milliseconds: 1000);
+  // The timeline (ms), as the design of record: the lines 280 ms each, 80 ms
+  // apart (0 to 520); the tail 500 to 700; the wordmark 720 to 1000, rising 10.
+  static const _lineMs = 280;
+  static const _lineGapMs = 80;
+  static const _tailFromMs = 500;
+  static const _tailToMs = 700;
+  static const _wordFromMs = 720;
+  static const _wordToMs = 1000;
+  static const drawing = Duration(milliseconds: _wordToMs);
+  static const _wordRise = 10.0;
+
+  /// Below the mark's coverage to the wordmark's middle, from the bottom edge
+  /// to the note, and the note's size.
+  static const _wordGap = 44.0;
+  static const _noteBottom = 32.0;
+  static const _noteSize = 12.0;
 
   /// The mark's 100 box is 160 logical pixels, and the middle of what it
   /// covers sits on the middle of the screen: the native splash image is
@@ -72,11 +95,16 @@ class _ColdStartSplashState extends ConsumerState<ColdStartSplash>
     super.didChangeDependencies();
     if (_started || !ref.read(splashPendingProvider)) return;
     _started = true;
-    if (Motion.off(context)) {
-      // Reduce motion: no drawing, the finished frame fades out in 200 ms.
-      _draw.value = 1;
-      _drawn = true;
-      _maybeLeave();
+    // Read once, at the cold start: the splash lasts about a second, so a
+    // change of Reduce motion inside it doesn't matter.
+    _reduced = Motion.off(context);
+    if (_reduced) {
+      // The mark shows at once, as the native splash has it (no flash); the
+      // wordmark and the note fade in over 200 ms.
+      _fadeIn.forward().then((_) {
+        _drawn = true;
+        _maybeLeave();
+      });
     } else {
       _draw.forward().then((_) {
         _drawn = true;
@@ -90,7 +118,7 @@ class _ColdStartSplashState extends ConsumerState<ColdStartSplash>
   void _maybeLeave() {
     if (!mounted || _leaving || !_drawn || !ref.read(appReadyProvider)) return;
     _leaving = true;
-    // shortcut: a plain fade. #17's App Lock hands the mark over with a Hero
+    // shortcut: a plain fade. TODO(#17): App Lock's App Lock hands the mark over with a Hero
     // into the lock icon here, when the app opens locked; until it exists
     // there is nothing to fly to.
     _out.forward().then((_) {
@@ -100,6 +128,7 @@ class _ColdStartSplashState extends ConsumerState<ColdStartSplash>
 
   @override
   void dispose() {
+    _fadeIn.dispose();
     _draw.dispose();
     _out.dispose();
     super.dispose();
@@ -124,10 +153,10 @@ class _ColdStartSplashState extends ConsumerState<ColdStartSplash>
           IgnorePointer(
             ignoring: _leaving,
             child: AnimatedBuilder(
-              animation: Listenable.merge([_draw, _out]),
+              animation: Listenable.merge([_draw, _out, _fadeIn]),
               builder: (context, _) => Opacity(
                 opacity: 1 - Motion.standard.transform(_out.value),
-                child: _frame(context, _draw.value),
+                child: _frame(context),
               ),
             ),
           ),
@@ -135,14 +164,19 @@ class _ColdStartSplashState extends ConsumerState<ColdStartSplash>
     );
   }
 
-  Widget _frame(BuildContext context, double t) {
+  Widget _frame(BuildContext context) {
+    final t = _draw.value;
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     const curve = Motion.emphasizedDecelerate;
-    final word = _span(t, 720, 1000, curve);
-    // The first line starts at 0, the next 80 ms later, each 280 ms long.
+    final word = _reduced
+        ? _fadeIn.value
+        : _span(t, _wordFromMs, _wordToMs, curve);
     final lines = [
-      for (var i = 0; i < 4; i++) _span(t, 80 * i, 80 * i + 280, curve),
+      for (var i = 0; i < 4; i++)
+        _reduced
+            ? 1.0
+            : _span(t, _lineGapMs * i, _lineGapMs * i + _lineMs, curve),
     ];
     final bounds = QirshMarkPainter.bounds;
     const box = 100 * _unit;
@@ -163,7 +197,7 @@ class _ColdStartSplashState extends ConsumerState<ColdStartSplash>
                 child: QirshMark(
                   size: box,
                   lines: lines,
-                  tail: _span(t, 500, 700, curve),
+                  tail: _reduced ? 1 : _span(t, _tailFromMs, _tailToMs, curve),
                 ),
               ),
             ),
@@ -171,7 +205,7 @@ class _ColdStartSplashState extends ConsumerState<ColdStartSplash>
               child: Transform.translate(
                 offset: Offset(
                   0,
-                  bounds.height / 2 * _unit + 44 + (1 - word) * 10,
+                  bounds.height / 2 * _unit + _wordGap + (1 - word) * _wordRise,
                 ),
                 child: Opacity(opacity: word, child: const _Wordmark()),
               ),
@@ -179,13 +213,13 @@ class _ColdStartSplashState extends ConsumerState<ColdStartSplash>
             Align(
               alignment: Alignment.bottomCenter,
               child: Padding(
-                padding: const EdgeInsets.only(bottom: 32),
+                padding: const EdgeInsets.only(bottom: _noteBottom),
                 child: Opacity(
                   opacity: word,
                   child: Text(
                     context.tr('splashEncrypted'),
                     style: theme.textTheme.bodySmall!.copyWith(
-                      fontSize: 12,
+                      fontSize: _noteSize,
                       color: scheme.onSurfaceVariant,
                     ),
                   ),

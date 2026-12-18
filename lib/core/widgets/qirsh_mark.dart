@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:material_ui/material_ui.dart';
 
 import '../theme.dart';
@@ -14,7 +15,10 @@ enum QirshMarkTone {
   mono,
 }
 
-/// The Ledger Q (ADR 0030): four rounded lines like a ledger page and a tail.
+/// Every line fully drawn: the default for both the widget and its painter.
+const wholeLines = [1.0, 1.0, 1.0, 1.0];
+
+/// The Ledger Q (ADR 0029): four rounded lines like a ledger page and a tail.
 /// Drawn on a 100 x 100 box scaled to [size], no image, so the app icon, the
 /// splash and the small top logo share one geometry. Never a Category icon,
 /// never inside a list.
@@ -23,7 +27,7 @@ class QirshMark extends StatelessWidget {
     super.key,
     this.size = 100,
     this.tone,
-    this.lines = const [1, 1, 1, 1],
+    this.lines = wholeLines,
     this.tail = 1,
   });
 
@@ -68,7 +72,7 @@ class QirshMark extends StatelessWidget {
 class QirshMarkPainter extends CustomPainter {
   const QirshMarkPainter(
     this.tone, {
-    this.lines = const [1, 1, 1, 1],
+    this.lines = wholeLines,
     this.tail = 1,
     this.textDirection = TextDirection.ltr,
   });
@@ -139,13 +143,5 @@ class QirshMarkPainter extends CustomPainter {
       old.tone != tone ||
       old.tail != tail ||
       old.textDirection != textDirection ||
-      !_same(old.lines, lines);
-
-  static bool _same(List<double> a, List<double> b) {
-    if (a.length != b.length) return false;
-    for (var i = 0; i < a.length; i++) {
-      if (a[i] != b[i]) return false;
-    }
-    return true;
-  }
+      !listEquals(old.lines, lines);
 }

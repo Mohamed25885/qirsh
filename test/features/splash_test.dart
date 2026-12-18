@@ -159,19 +159,37 @@ void main() {
     expect(_painter(tester).textDirection, TextDirection.ltr);
   });
 
-  testWidgets('Reduce motion: a plain 200 ms fade of the finished frame', (
-    tester,
-  ) async {
+  testWidgets('Reduce motion: the mark at once, the wordmark fades in over '
+      '200 ms, then the 200 ms hand-off', (tester) async {
     tester.platformDispatcher.accessibilityFeaturesTestValue =
         const FakeAccessibilityFeatures(disableAnimations: true);
     addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
-    await _start(tester);
-    expect(find.byKey(_splash), findsOneWidget);
+    final c = await _start(tester, held: true);
+    // The whole mark at once; the wordmark not yet.
     expect(_painter(tester).lines, [1, 1, 1, 1]);
-    await _ms(tester, 10);
+    expect(_painter(tester).tail, 1);
+    double word() => tester
+        .widget<Opacity>(
+          find
+              .ancestor(
+                of: find.text('Qirsh').last,
+                matching: find.byType(Opacity),
+              )
+              .first,
+        )
+        .opacity;
+    expect(word(), lessThan(0.1));
+    await _ms(tester, 100);
+    expect(word(), inExclusiveRange(0.1, 1));
+    await _ms(tester, 150);
+    expect(word(), 1);
+    // Held until the app is ready, however long.
+    await _ms(tester, 3000);
+    expect(find.byKey(_splash), findsOneWidget);
+    c.read(_gate.notifier).open();
     await _ms(tester, 150);
     expect(find.byKey(_splash), findsOneWidget);
-    await _ms(tester, 60);
+    await _ms(tester, 100);
     expect(find.byKey(_splash), findsNothing);
   });
 

@@ -126,7 +126,7 @@ hooks:
       source: sqlcipher
 
 # Launcher icons and the system splash, rendered from QirshMark by
-# test/tool/render_brand_test.dart (ADR 0030). Re-run both generators after it:
+# test/tool/render_brand_test.dart (ADR 0029). Re-run both generators after it:
 #   fvm dart run flutter_launcher_icons
 #   fvm dart run flutter_native_splash:create
 flutter_launcher_icons:

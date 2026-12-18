@@ -1,5 +1,5 @@
 // Renders the launcher icon and splash PNGs from QirshMark's own painter, so
-// icon, splash and in-app mark share one geometry (ADR 0030). Not part of the
+// icon, splash and in-app mark share one geometry (ADR 0029). Not part of the
 // normal run; it rewrites files in assets/brand/:
 //
 //   fvm flutter test test/tool/render_brand_test.dart --dart-define=BRAND=true

@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 /// The 88 quiet circle holding an [icon], on top of App Lock's suggestion
-/// (the logo itself is QirshMark, ADR 0030).
+/// (the logo itself is QirshMark, ADR 0029).
 class CoinMark extends StatelessWidget {
   const CoinMark({super.key, required this.icon});
 
