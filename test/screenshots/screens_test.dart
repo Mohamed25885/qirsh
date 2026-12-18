@@ -352,6 +352,10 @@ void main() {
 
         await open(tester, AddEntryScreen(account: wallet));
         await shoot(tester, '03_add_entry');
+        // A typed amount is grouped as it is typed.
+        await tester.enterText(find.byKey(const Key('amount')), '12500');
+        await shoot(tester, '03_add_entry_amount');
+        await tester.enterText(find.byKey(const Key('amount')), '');
         // The TAGS section with one Tag picked from the suggestions, then its
         // sheet.
         await tester.ensureVisible(find.widgetWithText(TagChip, 'work'));
