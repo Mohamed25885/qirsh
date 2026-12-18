@@ -15,10 +15,10 @@ An Account held at a bank. Debit Cards may be attached to it.
 A card that draws from a Bank Account. It is identified only by a name and the last 4 digits of its number. It is not an Account.
 
 **Credit Card**:
-An Account that represents borrowed money. It has a limit, a Statement Day and a Due Day. Its balance is what is owed.
+An Account that represents borrowed money. It has a limit, a Statement Day and a Due Day, and may keep the last 4 digits of its number. Its balance is what is owed. It starts owing nothing unless the user says "I already owe on it", which sets the amount as its Opening Balance, below zero.
 
 **Opening Balance**:
-What a Bank Account held when the user started tracking it. It counts toward the balance but is not an Entry, so it is never spending or Income. It can be below zero (an overdraft).
+What a Bank Account (or, below zero, a Credit Card that already owes) held when the user started tracking it. It counts toward the balance but is not an Entry, so it is never spending or Income. It can be below zero (an overdraft).
 _Avoid_: Initial deposit, starting amount
 
 **Owed**:
@@ -30,6 +30,12 @@ The day of the month a Credit Card's billing cycle closes. Day 29 to 31 means th
 
 **Due Day**:
 The day of the month by which a Credit Card's owed amount should be paid. Day 29 to 31 means the last day of a shorter month (ADR 0023).
+
+**Account Chooser**:
+The "What are you adding?" screen the Accounts tab's Add Account opens: three large cards (Bank Account, Credit Card, Cash Wallet) and a note that Qirsh never connects to the bank. Bank Account and Credit Card open their form; Cash Wallet asks for a currency and creates that currency's wallet, which has no form.
+
+**Card Preview**:
+The navy card at the top of the Bank Account and Credit Card forms. It shows the name, the number line (the last 4 of a Credit Card, or the Opening Balance of a Bank Account), and the limit and Due Day or the Debit Card count, and it changes as the user types.
 
 **Cash Wallet**:
 An Account holding physical cash in exactly one currency. One is created automatically the first time a currency is used.
