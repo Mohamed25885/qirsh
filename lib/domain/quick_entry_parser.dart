@@ -422,8 +422,9 @@ final class RuleQuickEntryParser implements QuickEntryParser {
   /// Read like [Money.tryParse] reads an amount, but the decimals are counted
   /// after scaling, so `1.25` in `1.25k` isn't refused for a Dong.
   static Money? _amount(String number, String currency, int scale) {
-    final match = RegExp(r'^(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d*))?$')
-        .firstMatch(Money.normaliseDigits(number));
+    final match = RegExp(
+      r'^(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d*))?$',
+    ).firstMatch(Money.normaliseDigits(number));
     if (match == null) return null;
     final fraction = match[2] ?? '';
     // digits / 10^fraction.length is the number; its minor units are that

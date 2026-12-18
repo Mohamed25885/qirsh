@@ -6162,34 +6162,36 @@ typedef $$AppSettingsTableProcessedTableManager =
       AppSetting,
       PrefetchHooks Function()
     >;
-typedef $$AccountsTableCreateCompanionBuilder = AccountsCompanion Function({
-  required String id,
-  required String hlc,
-  Value<bool> deleted,
-  required AccountType type,
-  required String currency,
-  Value<String?> name,
-  Value<int> openingBalance,
-  Value<int?> creditLimit,
-  Value<int?> statementDay,
-  Value<int?> dueDay,
-  Value<String?> last4,
-  Value<int> rowid,
-});
-typedef $$AccountsTableUpdateCompanionBuilder = AccountsCompanion Function({
-  Value<String> id,
-  Value<String> hlc,
-  Value<bool> deleted,
-  Value<AccountType> type,
-  Value<String> currency,
-  Value<String?> name,
-  Value<int> openingBalance,
-  Value<int?> creditLimit,
-  Value<int?> statementDay,
-  Value<int?> dueDay,
-  Value<String?> last4,
-  Value<int> rowid,
-});
+typedef $$AccountsTableCreateCompanionBuilder =
+    AccountsCompanion Function({
+      required String id,
+      required String hlc,
+      Value<bool> deleted,
+      required AccountType type,
+      required String currency,
+      Value<String?> name,
+      Value<int> openingBalance,
+      Value<int?> creditLimit,
+      Value<int?> statementDay,
+      Value<int?> dueDay,
+      Value<String?> last4,
+      Value<int> rowid,
+    });
+typedef $$AccountsTableUpdateCompanionBuilder =
+    AccountsCompanion Function({
+      Value<String> id,
+      Value<String> hlc,
+      Value<bool> deleted,
+      Value<AccountType> type,
+      Value<String> currency,
+      Value<String?> name,
+      Value<int> openingBalance,
+      Value<int?> creditLimit,
+      Value<int?> statementDay,
+      Value<int?> dueDay,
+      Value<String?> last4,
+      Value<int> rowid,
+    });
 
 final class $$AccountsTableReferences
     extends BaseReferences<_$AppDatabase, $AccountsTable, Account> {
@@ -6773,24 +6775,26 @@ typedef $$AccountsTableProcessedTableManager =
         bool legsRefs,
       })
     >;
-typedef $$DebitCardsTableCreateCompanionBuilder = DebitCardsCompanion Function({
-  required String id,
-  required String hlc,
-  Value<bool> deleted,
-  required String bankAccountId,
-  required String name,
-  required String last4,
-  Value<int> rowid,
-});
-typedef $$DebitCardsTableUpdateCompanionBuilder = DebitCardsCompanion Function({
-  Value<String> id,
-  Value<String> hlc,
-  Value<bool> deleted,
-  Value<String> bankAccountId,
-  Value<String> name,
-  Value<String> last4,
-  Value<int> rowid,
-});
+typedef $$DebitCardsTableCreateCompanionBuilder =
+    DebitCardsCompanion Function({
+      required String id,
+      required String hlc,
+      Value<bool> deleted,
+      required String bankAccountId,
+      required String name,
+      required String last4,
+      Value<int> rowid,
+    });
+typedef $$DebitCardsTableUpdateCompanionBuilder =
+    DebitCardsCompanion Function({
+      Value<String> id,
+      Value<String> hlc,
+      Value<bool> deleted,
+      Value<String> bankAccountId,
+      Value<String> name,
+      Value<String> last4,
+      Value<int> rowid,
+    });
 
 final class $$DebitCardsTableReferences
     extends BaseReferences<_$AppDatabase, $DebitCardsTable, DebitCard> {
@@ -7069,15 +7073,17 @@ class $$DebitCardsTableTableManager
                     >
                   >(state) {
                     if (bankAccountId) {
-                      state = state.withJoin(
-                        currentTable: table,
-                        currentColumn: table.bankAccountId,
-                        referencedTable: $$DebitCardsTableReferences
-                            ._bankAccountIdTable(db),
-                        referencedColumn: $$DebitCardsTableReferences
-                            ._bankAccountIdTable(db)
-                            .id,
-                      ) as T;
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.bankAccountId,
+                                referencedTable: $$DebitCardsTableReferences
+                                    ._bankAccountIdTable(db),
+                                referencedColumn: $$DebitCardsTableReferences
+                                    ._bankAccountIdTable(db)
+                                    .id,
+                              )
+                              as T;
                     }
 
                     return state;
@@ -7105,28 +7111,30 @@ typedef $$DebitCardsTableProcessedTableManager =
       DebitCard,
       PrefetchHooks Function({bool bankAccountId})
     >;
-typedef $$CategoriesTableCreateCompanionBuilder = CategoriesCompanion Function({
-  required String id,
-  required String hlc,
-  Value<bool> deleted,
-  Value<String?> builtIn,
-  Value<String?> name,
-  Value<int?> colour,
-  Value<String?> icon,
-  Value<int> sortOrder,
-  Value<int> rowid,
-});
-typedef $$CategoriesTableUpdateCompanionBuilder = CategoriesCompanion Function({
-  Value<String> id,
-  Value<String> hlc,
-  Value<bool> deleted,
-  Value<String?> builtIn,
-  Value<String?> name,
-  Value<int?> colour,
-  Value<String?> icon,
-  Value<int> sortOrder,
-  Value<int> rowid,
-});
+typedef $$CategoriesTableCreateCompanionBuilder =
+    CategoriesCompanion Function({
+      required String id,
+      required String hlc,
+      Value<bool> deleted,
+      Value<String?> builtIn,
+      Value<String?> name,
+      Value<int?> colour,
+      Value<String?> icon,
+      Value<int> sortOrder,
+      Value<int> rowid,
+    });
+typedef $$CategoriesTableUpdateCompanionBuilder =
+    CategoriesCompanion Function({
+      Value<String> id,
+      Value<String> hlc,
+      Value<bool> deleted,
+      Value<String?> builtIn,
+      Value<String?> name,
+      Value<int?> colour,
+      Value<String?> icon,
+      Value<int> sortOrder,
+      Value<int> rowid,
+    });
 
 final class $$CategoriesTableReferences
     extends BaseReferences<_$AppDatabase, $CategoriesTable, Category> {
@@ -7939,15 +7947,17 @@ class $$CategoryRulesTableTableManager
                     >
                   >(state) {
                     if (categoryId) {
-                      state = state.withJoin(
-                        currentTable: table,
-                        currentColumn: table.categoryId,
-                        referencedTable: $$CategoryRulesTableReferences
-                            ._categoryIdTable(db),
-                        referencedColumn: $$CategoryRulesTableReferences
-                            ._categoryIdTable(db)
-                            .id,
-                      ) as T;
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.categoryId,
+                                referencedTable: $$CategoryRulesTableReferences
+                                    ._categoryIdTable(db),
+                                referencedColumn: $$CategoryRulesTableReferences
+                                    ._categoryIdTable(db)
+                                    .id,
+                              )
+                              as T;
                     }
 
                     return state;
@@ -7975,24 +7985,26 @@ typedef $$CategoryRulesTableProcessedTableManager =
       CategoryRule,
       PrefetchHooks Function({bool categoryId})
     >;
-typedef $$TagsTableCreateCompanionBuilder = TagsCompanion Function({
-  required String id,
-  required String hlc,
-  Value<bool> deleted,
-  required String name,
-  Value<int?> colour,
-  Value<int> sortOrder,
-  Value<int> rowid,
-});
-typedef $$TagsTableUpdateCompanionBuilder = TagsCompanion Function({
-  Value<String> id,
-  Value<String> hlc,
-  Value<bool> deleted,
-  Value<String> name,
-  Value<int?> colour,
-  Value<int> sortOrder,
-  Value<int> rowid,
-});
+typedef $$TagsTableCreateCompanionBuilder =
+    TagsCompanion Function({
+      required String id,
+      required String hlc,
+      Value<bool> deleted,
+      required String name,
+      Value<int?> colour,
+      Value<int> sortOrder,
+      Value<int> rowid,
+    });
+typedef $$TagsTableUpdateCompanionBuilder =
+    TagsCompanion Function({
+      Value<String> id,
+      Value<String> hlc,
+      Value<bool> deleted,
+      Value<String> name,
+      Value<int?> colour,
+      Value<int> sortOrder,
+      Value<int> rowid,
+    });
 
 final class $$TagsTableReferences
     extends BaseReferences<_$AppDatabase, $TagsTable, Tag> {
@@ -8288,48 +8300,50 @@ typedef $$TagsTableProcessedTableManager =
       Tag,
       PrefetchHooks Function({bool entryTagsRefs})
     >;
-typedef $$EntriesTableCreateCompanionBuilder = EntriesCompanion Function({
-  required String id,
-  required String hlc,
-  Value<bool> deleted,
-  required EntryType type,
-  Value<String> title,
-  Value<String?> description,
-  Value<EntryStatus> status,
-  Value<String?> categoryId,
-  Value<String?> refundOfEntryId,
-  required String paidDate,
-  Value<String?> coverageStart,
-  Value<String?> coverageEnd,
-  Value<CoverageUnit?> coverageUnit,
-  Value<String?> dayRate,
-  Value<String?> dayRateTo,
-  Value<RateKind?> dayRateKind,
-  Value<String?> recurringRuleId,
-  Value<bool> estimated,
-  Value<int> rowid,
-});
-typedef $$EntriesTableUpdateCompanionBuilder = EntriesCompanion Function({
-  Value<String> id,
-  Value<String> hlc,
-  Value<bool> deleted,
-  Value<EntryType> type,
-  Value<String> title,
-  Value<String?> description,
-  Value<EntryStatus> status,
-  Value<String?> categoryId,
-  Value<String?> refundOfEntryId,
-  Value<String> paidDate,
-  Value<String?> coverageStart,
-  Value<String?> coverageEnd,
-  Value<CoverageUnit?> coverageUnit,
-  Value<String?> dayRate,
-  Value<String?> dayRateTo,
-  Value<RateKind?> dayRateKind,
-  Value<String?> recurringRuleId,
-  Value<bool> estimated,
-  Value<int> rowid,
-});
+typedef $$EntriesTableCreateCompanionBuilder =
+    EntriesCompanion Function({
+      required String id,
+      required String hlc,
+      Value<bool> deleted,
+      required EntryType type,
+      Value<String> title,
+      Value<String?> description,
+      Value<EntryStatus> status,
+      Value<String?> categoryId,
+      Value<String?> refundOfEntryId,
+      required String paidDate,
+      Value<String?> coverageStart,
+      Value<String?> coverageEnd,
+      Value<CoverageUnit?> coverageUnit,
+      Value<String?> dayRate,
+      Value<String?> dayRateTo,
+      Value<RateKind?> dayRateKind,
+      Value<String?> recurringRuleId,
+      Value<bool> estimated,
+      Value<int> rowid,
+    });
+typedef $$EntriesTableUpdateCompanionBuilder =
+    EntriesCompanion Function({
+      Value<String> id,
+      Value<String> hlc,
+      Value<bool> deleted,
+      Value<EntryType> type,
+      Value<String> title,
+      Value<String?> description,
+      Value<EntryStatus> status,
+      Value<String?> categoryId,
+      Value<String?> refundOfEntryId,
+      Value<String> paidDate,
+      Value<String?> coverageStart,
+      Value<String?> coverageEnd,
+      Value<CoverageUnit?> coverageUnit,
+      Value<String?> dayRate,
+      Value<String?> dayRateTo,
+      Value<RateKind?> dayRateKind,
+      Value<String?> recurringRuleId,
+      Value<bool> estimated,
+      Value<int> rowid,
+    });
 
 final class $$EntriesTableReferences
     extends BaseReferences<_$AppDatabase, $EntriesTable, Entry> {
@@ -9054,26 +9068,30 @@ class $$EntriesTableTableManager
                         >
                       >(state) {
                         if (categoryId) {
-                          state = state.withJoin(
-                            currentTable: table,
-                            currentColumn: table.categoryId,
-                            referencedTable: $$EntriesTableReferences
-                                ._categoryIdTable(db),
-                            referencedColumn: $$EntriesTableReferences
-                                ._categoryIdTable(db)
-                                .id,
-                          ) as T;
+                          state =
+                              state.withJoin(
+                                    currentTable: table,
+                                    currentColumn: table.categoryId,
+                                    referencedTable: $$EntriesTableReferences
+                                        ._categoryIdTable(db),
+                                    referencedColumn: $$EntriesTableReferences
+                                        ._categoryIdTable(db)
+                                        .id,
+                                  )
+                                  as T;
                         }
                         if (refundOfEntryId) {
-                          state = state.withJoin(
-                            currentTable: table,
-                            currentColumn: table.refundOfEntryId,
-                            referencedTable: $$EntriesTableReferences
-                                ._refundOfEntryIdTable(db),
-                            referencedColumn: $$EntriesTableReferences
-                                ._refundOfEntryIdTable(db)
-                                .id,
-                          ) as T;
+                          state =
+                              state.withJoin(
+                                    currentTable: table,
+                                    currentColumn: table.refundOfEntryId,
+                                    referencedTable: $$EntriesTableReferences
+                                        ._refundOfEntryIdTable(db),
+                                    referencedColumn: $$EntriesTableReferences
+                                        ._refundOfEntryIdTable(db)
+                                        .id,
+                                  )
+                                  as T;
                         }
 
                         return state;
@@ -9143,16 +9161,18 @@ typedef $$EntriesTableProcessedTableManager =
         bool legsRefs,
       })
     >;
-typedef $$EntryTagsTableCreateCompanionBuilder = EntryTagsCompanion Function({
-  required String entryId,
-  required String tagId,
-  Value<int> rowid,
-});
-typedef $$EntryTagsTableUpdateCompanionBuilder = EntryTagsCompanion Function({
-  Value<String> entryId,
-  Value<String> tagId,
-  Value<int> rowid,
-});
+typedef $$EntryTagsTableCreateCompanionBuilder =
+    EntryTagsCompanion Function({
+      required String entryId,
+      required String tagId,
+      Value<int> rowid,
+    });
+typedef $$EntryTagsTableUpdateCompanionBuilder =
+    EntryTagsCompanion Function({
+      Value<String> entryId,
+      Value<String> tagId,
+      Value<int> rowid,
+    });
 
 final class $$EntryTagsTableReferences
     extends BaseReferences<_$AppDatabase, $EntryTagsTable, EntryTag> {
@@ -9436,27 +9456,30 @@ class $$EntryTagsTableTableManager
                     >
                   >(state) {
                     if (entryId) {
-                      state = state.withJoin(
-                        currentTable: table,
-                        currentColumn: table.entryId,
-                        referencedTable: $$EntryTagsTableReferences
-                            ._entryIdTable(db),
-                        referencedColumn: $$EntryTagsTableReferences
-                            ._entryIdTable(db)
-                            .id,
-                      ) as T;
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.entryId,
+                                referencedTable: $$EntryTagsTableReferences
+                                    ._entryIdTable(db),
+                                referencedColumn: $$EntryTagsTableReferences
+                                    ._entryIdTable(db)
+                                    .id,
+                              )
+                              as T;
                     }
                     if (tagId) {
-                      state = state.withJoin(
-                        currentTable: table,
-                        currentColumn: table.tagId,
-                        referencedTable: $$EntryTagsTableReferences._tagIdTable(
-                          db,
-                        ),
-                        referencedColumn: $$EntryTagsTableReferences
-                            ._tagIdTable(db)
-                            .id,
-                      ) as T;
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.tagId,
+                                referencedTable: $$EntryTagsTableReferences
+                                    ._tagIdTable(db),
+                                referencedColumn: $$EntryTagsTableReferences
+                                    ._tagIdTable(db)
+                                    .id,
+                              )
+                              as T;
                     }
 
                     return state;
@@ -10017,26 +10040,32 @@ class $$RecurringRulesTableTableManager
                     >
                   >(state) {
                     if (accountId) {
-                      state = state.withJoin(
-                        currentTable: table,
-                        currentColumn: table.accountId,
-                        referencedTable: $$RecurringRulesTableReferences
-                            ._accountIdTable(db),
-                        referencedColumn: $$RecurringRulesTableReferences
-                            ._accountIdTable(db)
-                            .id,
-                      ) as T;
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.accountId,
+                                referencedTable: $$RecurringRulesTableReferences
+                                    ._accountIdTable(db),
+                                referencedColumn:
+                                    $$RecurringRulesTableReferences
+                                        ._accountIdTable(db)
+                                        .id,
+                              )
+                              as T;
                     }
                     if (categoryId) {
-                      state = state.withJoin(
-                        currentTable: table,
-                        currentColumn: table.categoryId,
-                        referencedTable: $$RecurringRulesTableReferences
-                            ._categoryIdTable(db),
-                        referencedColumn: $$RecurringRulesTableReferences
-                            ._categoryIdTable(db)
-                            .id,
-                      ) as T;
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.categoryId,
+                                referencedTable: $$RecurringRulesTableReferences
+                                    ._categoryIdTable(db),
+                                referencedColumn:
+                                    $$RecurringRulesTableReferences
+                                        ._categoryIdTable(db)
+                                        .id,
+                              )
+                              as T;
                     }
 
                     return state;
@@ -10064,22 +10093,24 @@ typedef $$RecurringRulesTableProcessedTableManager =
       RuleRow,
       PrefetchHooks Function({bool accountId, bool categoryId})
     >;
-typedef $$LegsTableCreateCompanionBuilder = LegsCompanion Function({
-  required String id,
-  required String entryId,
-  required String accountId,
-  required int amount,
-  required String currency,
-  Value<int> rowid,
-});
-typedef $$LegsTableUpdateCompanionBuilder = LegsCompanion Function({
-  Value<String> id,
-  Value<String> entryId,
-  Value<String> accountId,
-  Value<int> amount,
-  Value<String> currency,
-  Value<int> rowid,
-});
+typedef $$LegsTableCreateCompanionBuilder =
+    LegsCompanion Function({
+      required String id,
+      required String entryId,
+      required String accountId,
+      required int amount,
+      required String currency,
+      Value<int> rowid,
+    });
+typedef $$LegsTableUpdateCompanionBuilder =
+    LegsCompanion Function({
+      Value<String> id,
+      Value<String> entryId,
+      Value<String> accountId,
+      Value<int> amount,
+      Value<String> currency,
+      Value<int> rowid,
+    });
 
 final class $$LegsTableReferences
     extends BaseReferences<_$AppDatabase, $LegsTable, Leg> {
@@ -10412,28 +10443,30 @@ class $$LegsTableTableManager
                     >
                   >(state) {
                     if (entryId) {
-                      state = state.withJoin(
-                        currentTable: table,
-                        currentColumn: table.entryId,
-                        referencedTable: $$LegsTableReferences._entryIdTable(
-                          db,
-                        ),
-                        referencedColumn: $$LegsTableReferences
-                            ._entryIdTable(db)
-                            .id,
-                      ) as T;
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.entryId,
+                                referencedTable: $$LegsTableReferences
+                                    ._entryIdTable(db),
+                                referencedColumn: $$LegsTableReferences
+                                    ._entryIdTable(db)
+                                    .id,
+                              )
+                              as T;
                     }
                     if (accountId) {
-                      state = state.withJoin(
-                        currentTable: table,
-                        currentColumn: table.accountId,
-                        referencedTable: $$LegsTableReferences._accountIdTable(
-                          db,
-                        ),
-                        referencedColumn: $$LegsTableReferences
-                            ._accountIdTable(db)
-                            .id,
-                      ) as T;
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.accountId,
+                                referencedTable: $$LegsTableReferences
+                                    ._accountIdTable(db),
+                                referencedColumn: $$LegsTableReferences
+                                    ._accountIdTable(db)
+                                    .id,
+                              )
+                              as T;
                     }
 
                     return state;

@@ -9,6 +9,7 @@ import 'package:qirsh/domain/rate.dart';
 import 'package:qirsh/domain/reminders.dart';
 import 'package:qirsh/features/reminders/reminders_providers.dart';
 import 'package:qirsh/features/inbox/incoming.dart';
+import 'package:qirsh/features/splash/splash_screen.dart';
 
 const testKey =
     '00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff';
@@ -55,6 +56,9 @@ ProviderContainer makeContainer({
   FakeRateSource? rates,
   IncomingSource? incoming,
   FakeReminderScheduler? reminders,
+
+  /// Tests skip the cold-start splash unless they are about it.
+  bool splash = false,
   List<Override> overrides = const [],
 }) {
   final db = AppDatabase.encrypted(key: testKey);
@@ -68,6 +72,7 @@ ProviderContainer makeContainer({
       reminderSchedulerProvider.overrideWithValue(
         reminders ?? FakeReminderScheduler(),
       ),
+      if (!splash) splashPendingProvider.overrideWith(SplashOff.new),
       ...overrides,
     ],
   );
@@ -114,4 +119,10 @@ class FakeReminderScheduler implements ReminderScheduler {
     replaceCalls++;
     scheduled = reminders;
   }
+}
+
+/// A splash that has already been (cold start over).
+class SplashOff extends SplashPending {
+  @override
+  bool build() => false;
 }

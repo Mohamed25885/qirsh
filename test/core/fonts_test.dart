@@ -9,10 +9,9 @@ void main() {
     for (final family in ['IBM Plex Sans', 'IBM Plex Sans Arabic']) {
       expect(pubspec, contains('- family: $family\n'));
     }
-    final assets = RegExp(r'asset: (assets/fonts/\S+\.ttf)')
-        .allMatches(pubspec)
-        .map((m) => m[1]!)
-        .toList();
+    final assets = RegExp(
+      r'asset: (assets/fonts/\S+\.ttf)',
+    ).allMatches(pubspec).map((m) => m[1]!).toList();
     // Light (the hero figure) up to Bold, for both families.
     expect(assets, hasLength(10));
     for (final path in assets) {

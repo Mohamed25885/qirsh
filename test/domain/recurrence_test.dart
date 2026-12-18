@@ -139,8 +139,9 @@ void main() {
 
   group('occurrences in a window', () {
     test('monthly on the 31st lands on every month end through a year', () {
-      final days = const Recurrence(RecurrenceUnit.months)
-          .between(d(2026, 1, 31), d(2026, 1, 1), d(2026, 12, 31));
+      final days = const Recurrence(
+        RecurrenceUnit.months,
+      ).between(d(2026, 1, 31), d(2026, 1, 1), d(2026, 12, 31));
       expect(
         [for (final x in days) x.toString()],
         [

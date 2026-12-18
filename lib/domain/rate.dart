@@ -42,8 +42,9 @@ final class Rate {
           RegExp('[٠-٩]'),
           (m) => '${m[0]!.codeUnitAt(0) - 0x0660}',
         );
-    final m = RegExp(r'^(\d+)(?:\.(\d+))?(?:[eE]([+-]?\d{1,3}))?$')
-        .firstMatch(text);
+    final m = RegExp(
+      r'^(\d+)(?:\.(\d+))?(?:[eE]([+-]?\d{1,3}))?$',
+    ).firstMatch(text);
     if (m == null) return null;
     final fraction = m[2] ?? '';
     var units = BigInt.parse('${m[1]}$fraction');

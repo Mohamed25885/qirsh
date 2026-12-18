@@ -65,10 +65,9 @@ void main() {
     ProviderContainer c,
     WidgetTester tester,
     String id,
-  ) async =>
-      (await tester.runAsync(() => latest(c, balancesProvider.future)))!
-          .firstWhere((b) => b.account.id == id)
-          .balance;
+  ) async => (await tester.runAsync(
+    () => latest(c, balancesProvider.future),
+  ))!.firstWhere((b) => b.account.id == id).balance;
 
   Future<List<EntryType>> entryTypes(
     ProviderContainer c,

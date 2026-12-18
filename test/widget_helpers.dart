@@ -38,12 +38,22 @@ Future<void> pumpQirsh(
   ProviderContainer container, {
   double textScale = 1,
   Map<String, Object> phoneStorage = const {},
+  // False leaves time alone after the first frame (the splash's tests).
+  bool settleAll = true,
 }) async {
   await _smallPhone(tester, textScale, phoneStorage);
   await tester.pumpWidget(
     UncontrolledProviderScope(container: container, child: const QirshApp()),
   );
-  await settle(tester);
+  if (settleAll) {
+    await settle(tester);
+  } else {
+    // Translations and settings load in real time; no fake time passes.
+    for (var i = 0; i < 3; i++) {
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pump();
+    }
+  }
 }
 
 /// Shows [child] on a page of the real dark theme, in Arabic (right-to-left)

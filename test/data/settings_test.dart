@@ -77,8 +77,9 @@ void main() {
   });
 
   test('AppSettings has no column for a Device preference (ADR 0011)', () {
-    final names = AppDatabase(NativeDatabase.memory()).appSettings.$columns
-        .map((c) => c.name);
+    final names = AppDatabase(
+      NativeDatabase.memory(),
+    ).appSettings.$columns.map((c) => c.name);
     expect(
       names,
       isNot(anyOf(contains('language'), contains('theme'), contains('digits'))),

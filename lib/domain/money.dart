@@ -36,8 +36,9 @@ final class Money {
     final decimals = _decimals[currency];
     if (decimals == null) return null;
     final normalised = normaliseDigits(input.trim());
-    final match = RegExp(r'^(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d*))?$')
-        .firstMatch(normalised);
+    final match = RegExp(
+      r'^(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d*))?$',
+    ).firstMatch(normalised);
     if (match == null) return null;
     final fraction = match[2] ?? '';
     if (fraction.length > decimals) return null;

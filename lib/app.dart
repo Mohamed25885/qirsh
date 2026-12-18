@@ -7,6 +7,7 @@ import 'core/languages.dart';
 import 'core/theme.dart';
 import 'data/providers.dart';
 import 'features/inbox/import_listener.dart';
+import 'features/splash/splash_screen.dart';
 import 'features/shell/main_shell.dart';
 import 'features/onboarding/onboarding_screen.dart';
 
@@ -56,8 +57,10 @@ class _App extends ConsumerWidget {
       // Dark or Light (docs/design/theme.md).
       themeMode: ref.watch(themeModeProvider).value ?? ThemeMode.system,
       // Above onboarding, so a share that starts the app is held, not lost.
-      builder: (context, child) =>
-          ImportListener(child: child ?? const SizedBox.shrink()),
+      // The splash lies over everything on a cold start (never on resume).
+      builder: (context, child) => ImportListener(
+        child: ColdStartSplash(child: child ?? const SizedBox.shrink()),
+      ),
       theme: qirshTheme(Brightness.light),
       darkTheme: qirshTheme(Brightness.dark),
       debugShowCheckedModeBanner: false,

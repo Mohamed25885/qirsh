@@ -407,8 +407,8 @@ void main() {
     test(
       'works between two foreign currencies, e.g. cash for a trip',
       () async {
-        final vnd = (await c.read(accountsRepositoryProvider).cashWallet('VND'))
-            .id;
+        final vnd =
+            (await c.read(accountsRepositoryProvider).cashWallet('VND')).id;
         await repo().logExchange(
           title: 'Test',
           feeTitle: 'Fee',

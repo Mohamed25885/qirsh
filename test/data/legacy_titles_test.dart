@@ -8,9 +8,9 @@ import 'package:qirsh/domain/entry.dart';
 // The v11 migration's English names are a frozen copy of en.json (ADR 0027).
 // This stops the two drifting apart.
 void main() {
-  final en = jsonDecode(
-    File('assets/translations/en.json').readAsStringSync(),
-  ) as Map<String, dynamic>;
+  final en =
+      jsonDecode(File('assets/translations/en.json').readAsStringSync())
+          as Map<String, dynamic>;
 
   test('legacyCategoryTitles match the built-in names in en.json', () {
     final names = (en['categoryName'] as Map).cast<String, String>();
