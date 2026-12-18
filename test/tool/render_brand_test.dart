@@ -57,15 +57,20 @@ void main() {
         );
         QirshMarkPainter(QirshMarkTone.dark).paint(c, const Size(1024, 1024));
       });
-      // Adaptive layers: a 108 dp canvas at xxxhdpi (432 px), the mark at
-      // translate(23.31 18.35) scale(0.62), inside the 66 dp safe zone.
+      // Adaptive layers. flutter_launcher_icons insets them 16% on each side
+      // (68% of the 108 dp canvas), so the image here is that inner square:
+      // the mark lands at translate(23.31 18.35) scale(0.62) on the canvas,
+      // as in ledger_q_adaptive_foreground.svg, inside the 66 dp safe zone.
+      const inset = 108 * 0.16;
+      const inner = 108 * 0.68;
       for (final (name, tone) in [
         ('adaptive_foreground_432.png', QirshMarkTone.dark),
         ('adaptive_monochrome_432.png', QirshMarkTone.mono),
       ]) {
         await _png(name, 432, (c) {
-          c.translate(23.31 * 4, 18.35 * 4);
-          QirshMarkPainter(tone).paint(c, const Size.square(100 * 0.62 * 4));
+          const k = 432 / inner; // px per canvas dp
+          c.translate((23.31 - inset) * k, (18.35 - inset) * k);
+          QirshMarkPainter(tone).paint(c, const Size.square(100 * 0.62 * k));
         });
       }
       for (final (name, tone) in [

@@ -63,6 +63,8 @@ dev_dependencies:
   flutter_lints: ^6.0.0
   drift_dev: ^2.36.0
   build_runner: ^2.17.1
+  flutter_launcher_icons: ^0.14.4
+  flutter_native_splash: ^2.4.8
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
 
@@ -122,3 +124,30 @@ hooks:
     sqlite3:
       # SQLCipher through the sqlite3 build hook (sqlcipher_flutter_libs is end-of-life). See ADR 0008.
       source: sqlcipher
+
+# Launcher icons and the system splash, rendered from QirshMark by
+# test/tool/render_brand_test.dart (ADR 0030). Re-run both generators after it:
+#   fvm dart run flutter_launcher_icons
+#   fvm dart run flutter_native_splash:create
+flutter_launcher_icons:
+  android: true
+  ios: true
+  # Android before 8.0 gets the squircle; iOS a full-bleed opaque square.
+  image_path: assets/brand/app_icon_1024.png
+  image_path_ios: assets/brand/app_icon_ios_1024.png
+  remove_alpha_ios: true
+  adaptive_icon_background: "#032371"
+  adaptive_icon_foreground: assets/brand/adaptive_foreground_432.png
+  adaptive_icon_monochrome: assets/brand/adaptive_monochrome_432.png
+
+flutter_native_splash:
+  color: "#FDFDFD"
+  image: assets/brand/splash_mark_light.png
+  color_dark: "#010C26"
+  image_dark: assets/brand/splash_mark_dark.png
+  android_12:
+    color: "#FDFDFD"
+    image: assets/brand/splash_android12_light.png
+    color_dark: "#010C26"
+    image_dark: assets/brand/splash_android12_dark.png
+  fullscreen: false
