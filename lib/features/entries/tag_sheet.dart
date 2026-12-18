@@ -7,13 +7,19 @@ import '../../core/widgets/qirsh_sheet.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/database.dart';
 import '../../data/providers.dart';
+import '../../data/tables.dart' show swatchColourValues;
+import '../../data/tags_repository.dart' show tagNameKey;
 import '../manage/manage_providers.dart';
 import 'category_display.dart';
 import 'entries_providers.dart';
 
-/// The 4 colours offered for a Tag made in the sheet, all of
-/// `swatchColours`; the first is the default.
-const _newTagColours = [0xFF5B8DEF, 0xFF3FA66B, 0xFFFFB74D, 0xFF26C6DA];
+/// The 4 colours offered for a Tag made in the sheet, picked from
+/// `swatchColourValues` by place (blue, green, amber, cyan); the first is the
+/// default.
+final _newTagColours = [
+  for (final i in const [_blue, _green, _amber, _cyan]) swatchColourValues[i],
+];
+const _blue = 9, _green = 2, _amber = 1, _cyan = 7;
 
 /// Opens a [TagSheet] on [selected] and returns the Tag ids chosen when Done
 /// is pressed; null when closed any other way, which changes nothing.
@@ -61,13 +67,24 @@ class _TagSheetState extends ConsumerState<TagSheet> {
     final tags = ref.watch(tagsProvider).value ?? [];
     final counts = ref.watch(tagEntryCountsProvider).value ?? {};
     final query = _search.text.trim();
-    final shown = [
+    final key = tagNameKey(query);
+    final matches = [
       for (final t in tags)
-        if (t.name.toLowerCase().contains(query.toLowerCase())) t,
+        if (query.isNotEmpty && tagNameKey(t.name).contains(key)) t,
+    ];
+    final rest = [
+      for (final t in tags)
+        if (!matches.contains(t)) t,
     ];
     final canCreate =
-        query.isNotEmpty &&
-        !tags.any((t) => t.name.toLowerCase() == query.toLowerCase());
+        query.isNotEmpty && !tags.any((t) => tagNameKey(t.name) == key);
+    Widget row(Tag t) => _TagRow(
+      tag: t,
+      count: counts[t.id] ?? 0,
+      checked: _picked.contains(t.id),
+      onChanged: (on) =>
+          setState(() => on ? _picked.add(t.id) : _picked.remove(t.id)),
+    );
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -112,23 +129,25 @@ class _TagSheetState extends ConsumerState<TagSheet> {
             shrinkWrap: true,
             padding: const EdgeInsets.symmetric(horizontal: 18),
             children: [
-              if (canCreate)
-                _CreateRow(
-                  name: query,
-                  colour: _newColour,
-                  onColour: (c) => setState(() => _newColour = c),
-                  onCreate: () => _create(query),
+              if (matches.isNotEmpty || canCreate) ...[
+                const SizedBox(height: 12),
+                InsetGroupedRows(
+                  children: [
+                    for (final t in matches) row(t),
+                    if (canCreate)
+                      _CreateRow(
+                        name: query,
+                        colour: _newColour,
+                        onColour: (c) => setState(() => _newColour = c),
+                        onCreate: () => _create(query),
+                      ),
+                  ],
                 ),
-              SectionCaption(context.tr('allTagsHeading')),
-              for (final t in shown)
-                _TagRow(
-                  tag: t,
-                  count: counts[t.id] ?? 0,
-                  checked: _picked.contains(t.id),
-                  onChanged: (on) => setState(
-                    () => on ? _picked.add(t.id) : _picked.remove(t.id),
-                  ),
-                ),
+              ],
+              if (rest.isNotEmpty) ...[
+                SectionCaption(context.tr('allTagsHeading')),
+                InsetGroupedRows(children: [for (final t in rest) row(t)]),
+              ],
             ],
           ),
         ),
@@ -187,7 +206,7 @@ class _CreateRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsetsDirectional.only(start: 16, end: 8),
       child: Row(
         children: [
           Expanded(
@@ -266,42 +285,45 @@ class _TagRow extends StatelessWidget {
         onTap: () => onChanged(!checked),
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 48),
-          child: Row(
-            children: [
-              _Dot(tag.colourValue),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  tag.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodyMedium!.copyWith(
-                    fontWeight: checked ? FontWeight.w600 : null,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Row(
+              children: [
+                _Dot(tag.colourValue),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    tag.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodyMedium!.copyWith(
+                      fontWeight: checked ? FontWeight.w600 : null,
+                    ),
                   ),
                 ),
-              ),
-              Text(
-                '$count',
-                style: theme.textTheme.bodySmall!.copyWith(
-                  color: scheme.onSurfaceVariant,
+                Text(
+                  '$count',
+                  style: theme.textTheme.bodySmall!.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
                 ),
-              ),
-              const SizedBox(width: 12),
-              Container(
-                width: 22,
-                height: 22,
-                decoration: BoxDecoration(
-                  color: checked ? scheme.primary : null,
-                  border: checked
-                      ? null
-                      : Border.all(color: scheme.outline, width: 2),
-                  borderRadius: BorderRadius.circular(6),
+                const SizedBox(width: 12),
+                Container(
+                  width: 22,
+                  height: 22,
+                  decoration: BoxDecoration(
+                    color: checked ? scheme.primary : null,
+                    border: checked
+                        ? null
+                        : Border.all(color: scheme.outline, width: 2),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: checked
+                      ? Icon(Icons.check, size: 14, color: scheme.onPrimary)
+                      : null,
                 ),
-                child: checked
-                    ? Icon(Icons.check, size: 14, color: scheme.onPrimary)
-                    : null,
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
