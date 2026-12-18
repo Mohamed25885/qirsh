@@ -18,11 +18,14 @@ Future<Money?> askRealAmount(
   title: context.tr('realAmount'),
   parse: (t) => Money.tryParse(t, estimate.currency, marks: marks),
   invalidText: context.tr('amountInvalid'),
-  initialText: groupedAmount(plainAmount(estimate, marks: marks), marks: marks),
+  initialText: groupedAmount(
+    plainAmount(estimate, marks: marks),
+    marks: marks.resolve(estimate.currency),
+  ),
   prefix: '${estimate.currency} ',
   confirmLabel: context.tr('confirm'),
   numeric: true,
-  inputFormatters: [MoneyInputFormatter(marks)],
+  inputFormatters: [MoneyInputFormatter.of(marks, estimate.currency)],
   fieldKey: const Key('realAmount'),
   confirmKey: const Key('realAmountOk'),
 );

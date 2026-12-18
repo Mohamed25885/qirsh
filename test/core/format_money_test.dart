@@ -9,7 +9,7 @@ void main() {
   final cases = <(Money, String, String)>[
     (Money(39470, 'EGP'), '394', '.70'),
     (Money(5, 'EGP'), '0', '.05'),
-    (Money(150000000, 'VND'), '150,000,000', ''),
+    (Money(150000000, 'VND'), '150.000.000', ''),
     (Money(1234, 'KWD'), '1', '.234'),
     // Past 2^53 a double would round the last digits.
     (Money(9007199254740993, 'USD'), '90,071,992,547,409', '.93'),
@@ -102,5 +102,26 @@ void main() {
       );
       expect(Money.tryParse(text, 'EGP', marks: marks), money);
     }
+  });
+
+  test('Default writes each currency its own way, "," and "." force one', () {
+    final egp = Money(123456789, 'EGP'), eur = Money(123456789, 'EUR');
+    String line(Money m, NumberMarks marks) {
+      final p = moneyParts(m, marks: marks);
+      return '${p.whole}${p.fraction}';
+    }
+
+    expect(line(egp, NumberMarks.standard), '1,234,567.89');
+    expect(line(eur, NumberMarks.standard), '1.234.567,89');
+    expect(line(eur, NumberMarks.comma), '1,234,567.89');
+    expect(line(egp, NumberMarks.dot), '1.234.567,89');
+    expect(plainAmount(eur), '1234567,89');
+    expect(plainAmount(egp), '1234567.89');
+    expect(plainAmount(egp, marks: NumberMarks.dot), '1234567,89');
+    expect(
+      moneyLine(eur, 'en', marks: NumberMarks.standard),
+      '$ltrIsolateStart'
+      'EUR 1.234.567,89$ltrIsolateEnd',
+    );
   });
 }

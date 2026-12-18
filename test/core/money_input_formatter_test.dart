@@ -9,6 +9,7 @@ TextEditingValue at(String text, [int? cursor]) => TextEditingValue(
 );
 
 void main() {
+  const dotMarks = NumberMarks.dot;
   const standard = MoneyInputFormatter(NumberMarks.standard);
   const dot = MoneyInputFormatter(NumberMarks.dot);
 
@@ -113,5 +114,30 @@ void main() {
     );
     expect(v.text, '12,345');
     expect((v.selection.start, v.selection.end), (1, 5));
+  });
+
+  test('the style comes from the setting and the currency', () {
+    TextEditingValue typeIn(String currency, NumberMarks setting) =>
+        MoneyInputFormatter.of(
+          setting,
+          currency,
+        ).formatEditUpdate(at(''), at('1234567.5'));
+    expect(typeIn('EGP', NumberMarks.standard).text, '1,234,567.5');
+    expect(typeIn('EUR', NumberMarks.standard).text, '12.345.675');
+    expect(typeIn('EUR', NumberMarks.comma).text, '1,234,567.5');
+    expect(typeIn('EGP', NumberMarks.dot).text, '12.345.675');
+  });
+
+  test('restyle keeps the typed value and writes it in the new style', () {
+    const comma = NumberMarks.standard;
+    String re(String t, NumberMarks from, NumberMarks to) =>
+        MoneyInputFormatter.restyle(t, from, to);
+    expect(re('1,234.50', comma, dotMarks), '1.234,50');
+    expect(re('1.234,50', dotMarks, comma), '1,234.50');
+    expect(re('1,234', comma, dotMarks), '1.234');
+    expect(re('1,234.', comma, dotMarks), '1.234,');
+    expect(re('١٬٢٣٤٫٥', comma, dotMarks), '١٬٢٣٤٫٥');
+    expect(re('', comma, dotMarks), '');
+    expect(re('abc', comma, dotMarks), 'abc');
   });
 }

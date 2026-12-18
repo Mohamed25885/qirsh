@@ -8,6 +8,7 @@ import '../../core/format_money.dart';
 import '../../core/motion/motion.dart';
 import '../../core/motion/page_route.dart';
 import '../../core/save_or_show_error.dart';
+import '../../core/widgets/amount_restyler.dart';
 import '../../core/widgets/captioned_field.dart';
 import '../../core/widgets/card_preview.dart';
 import '../../core/widgets/currency_sheet.dart';
@@ -287,21 +288,26 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
   Widget _amountField(
     TextEditingController controller, {
     required String? Function(String?) validator,
-  }) => Focus(
-    // Left to right all through, so the currency code sits on the left in
-    // Arabic too (the digits do already).
-    child: Directionality(
-      textDirection: TextDirection.ltr,
-      child: TextFormField(
-        controller: controller,
-        keyboardType: const TextInputType.numberWithOptions(decimal: true),
-        inputFormatters: [ref.moneyFormatter],
-        textAlign: TextAlign.left,
-        decoration: InputDecoration(
-          hintText: ref.digits('0'),
-          prefixText: _currency == null ? null : '$_currency  ',
+  }) => AmountRestyler(
+    controller: controller,
+    currency: _currency ?? '',
+    onRestyled: () => setState(() {}),
+    child: Focus(
+      // Left to right all through, so the currency code sits on the left in
+      // Arabic too (the digits do already).
+      child: Directionality(
+        textDirection: TextDirection.ltr,
+        child: TextFormField(
+          controller: controller,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          inputFormatters: [ref.moneyFormatter(_currency ?? '')],
+          textAlign: TextAlign.left,
+          decoration: InputDecoration(
+            hintText: ref.digits('0'),
+            prefixText: _currency == null ? null : '$_currency  ',
+          ),
+          validator: validator,
         ),
-        validator: validator,
       ),
     ),
   );

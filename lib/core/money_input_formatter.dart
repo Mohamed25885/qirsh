@@ -10,9 +10,41 @@ import '../domain/number_marks.dart';
 /// Text that is not a number is left alone, so the field's validator can say
 /// so.
 class MoneyInputFormatter extends TextInputFormatter {
+  /// [marks] is the style itself (comma or dot), already resolved.
   const MoneyInputFormatter(this.marks);
 
+  /// The formatter for a field of [currency] under the Number format
+  /// [setting].
+  MoneyInputFormatter.of(NumberMarks setting, String currency)
+    : marks = setting.resolve(currency);
+
   final NumberMarks marks;
+
+  /// [text], typed in the [from] style, written in the [to] style: what a
+  /// field shows again when its currency changes. The value is kept; only the
+  /// marks change. Text that is not a number comes back as it was.
+  static String restyle(String text, NumberMarks from, NumberMarks to) {
+    if (from == to || text.isEmpty) return text;
+    final swapped = [
+      for (final c in text.split(''))
+        if (c == from.group || c == arabicGroupMark)
+          ''
+        else if (c == from.decimal || c == arabicDecimalMark)
+          to.decimal
+        else
+          c,
+    ].join();
+    // The formatter groups it again in the new style (and leaves other text).
+    return MoneyInputFormatter(to)
+        .formatEditUpdate(
+          TextEditingValue.empty,
+          TextEditingValue(
+            text: swapped,
+            selection: TextSelection.collapsed(offset: swapped.length),
+          ),
+        )
+        .text;
+  }
 
   static bool _isDigit(String c) => RegExp('[0-9٠-٩]').hasMatch(c);
 

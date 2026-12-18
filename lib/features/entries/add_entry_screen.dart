@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/digits.dart';
 import '../../core/number_marks.dart';
+import '../../core/widgets/amount_restyler.dart';
 import '../../core/format_day.dart';
 import '../../core/motion/motion.dart';
 import '../../core/save_or_show_error.dart';
@@ -631,27 +632,36 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
                                 ),
                                 const SizedBox(width: 12),
                                 Expanded(
-                                  child: TextFormField(
-                                    key: const Key('received'),
+                                  child: AmountRestyler(
                                     controller: _received,
-                                    keyboardType:
-                                        const TextInputType.numberWithOptions(
-                                          decimal: true,
+                                    currency: to?.currency ?? currency,
+                                    onRestyled: () => setState(() {}),
+                                    child: TextFormField(
+                                      key: const Key('received'),
+                                      controller: _received,
+                                      keyboardType:
+                                          const TextInputType.numberWithOptions(
+                                            decimal: true,
+                                          ),
+                                      inputFormatters: [
+                                        ref.moneyFormatter(
+                                          to?.currency ?? currency,
                                         ),
-                                    inputFormatters: [ref.moneyFormatter],
-                                    textDirection: TextDirection.ltr,
-                                    textAlign: numberAlign(context),
-                                    onChanged: (_) => setState(() {}),
-                                    style: theme.textTheme.titleLarge,
-                                    validator: (text) => to == null
-                                        ? context.tr('chooseCurrency')
-                                        : ref.parseMoney(
-                                                text ?? '',
-                                                to.currency,
-                                              ) ==
-                                              null
-                                        ? context.tr('amountInvalid')
-                                        : null,
+                                      ],
+                                      textDirection: TextDirection.ltr,
+                                      textAlign: numberAlign(context),
+                                      onChanged: (_) => setState(() {}),
+                                      style: theme.textTheme.titleLarge,
+                                      validator: (text) => to == null
+                                          ? context.tr('chooseCurrency')
+                                          : ref.parseMoney(
+                                                  text ?? '',
+                                                  to.currency,
+                                                ) ==
+                                                null
+                                          ? context.tr('amountInvalid')
+                                          : null,
+                                    ),
                                   ),
                                 ),
                               ],
@@ -659,26 +669,31 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
                           ),
                           CaptionedField(
                             caption: context.tr('fee'),
-                            child: TextFormField(
-                              key: const Key('fee'),
+                            child: AmountRestyler(
                               controller: _fee,
-                              onChanged: (_) => setState(() {}),
-                              keyboardType:
-                                  const TextInputType.numberWithOptions(
-                                    decimal: true,
-                                  ),
-                              inputFormatters: [ref.moneyFormatter],
-                              textDirection: TextDirection.ltr,
-                              textAlign: numberAlign(context),
-                              decoration: InputDecoration(
-                                prefixText: '$currency ',
-                                hintText: ref.digits('0'),
+                              currency: currency,
+                              onRestyled: () => setState(() {}),
+                              child: TextFormField(
+                                key: const Key('fee'),
+                                controller: _fee,
+                                onChanged: (_) => setState(() {}),
+                                keyboardType:
+                                    const TextInputType.numberWithOptions(
+                                      decimal: true,
+                                    ),
+                                inputFormatters: [ref.moneyFormatter(currency)],
+                                textDirection: TextDirection.ltr,
+                                textAlign: numberAlign(context),
+                                decoration: InputDecoration(
+                                  prefixText: '$currency ',
+                                  hintText: ref.digits('0'),
+                                ),
+                                validator: (text) =>
+                                    (text ?? '').trim().isEmpty ||
+                                        ref.parseMoney(text!, currency) != null
+                                    ? null
+                                    : context.tr('amountInvalid'),
                               ),
-                              validator: (text) =>
-                                  (text ?? '').trim().isEmpty ||
-                                      ref.parseMoney(text!, currency) != null
-                                  ? null
-                                  : context.tr('amountInvalid'),
                             ),
                           ),
                         ],

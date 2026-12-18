@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../domain/number_marks.dart';
 import '../number_marks.dart';
+import 'amount_restyler.dart';
 
 /// The amount field's controller: the cents after the decimal point show
 /// smaller (22) and muted, as hero money does (docs/design/theme.md).
@@ -76,11 +77,11 @@ class HeroAmountField extends ConsumerWidget {
     const noBorder = OutlineInputBorder(borderSide: BorderSide.none);
     final theme = Theme.of(context);
     final c = controller;
-    if (c is HeroAmountController) c.marks = ref.marks;
+    if (c is HeroAmountController) c.marks = ref.marks.resolve(currency);
     final field = TextFormField(
       controller: controller,
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
-      inputFormatters: [ref.moneyFormatter],
+      inputFormatters: [ref.moneyFormatter(currency)],
       textDirection: TextDirection.ltr,
       // Next to the pill, which is on the right in Arabic.
       textAlign: numberAlign(context),
@@ -148,7 +149,14 @@ class HeroAmountField extends ConsumerWidget {
       children: [
         Semantics(button: onCurrency != null, child: pill),
         const SizedBox(width: 12),
-        Expanded(child: field),
+        Expanded(
+          child: AmountRestyler(
+            controller: controller,
+            currency: currency,
+            onRestyled: () => onChanged?.call(controller.text),
+            child: field,
+          ),
+        ),
       ],
     );
   }

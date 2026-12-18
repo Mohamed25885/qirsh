@@ -32,11 +32,14 @@ extension NumberMarksRef on WidgetRef {
   Money? parseMoney(String text, String currency) =>
       Money.tryParse(text, currency, marks: marksNow);
 
-  /// [money] as a field is filled with it: grouped, with the Number format's
-  /// marks, no sign.
-  String amountText(Money money) =>
-      groupedAmount(plainAmount(money, marks: marksNow), marks: marksNow);
+  /// [money] as a field is filled with it: grouped, in its own currency's
+  /// style under the Number format, no sign.
+  String amountText(Money money) {
+    final style = marksNow.resolve(money.currency);
+    return groupedAmount(plainAmount(money, marks: style), marks: style);
+  }
 
-  /// The formatter every money field carries.
-  MoneyInputFormatter get moneyFormatter => MoneyInputFormatter(marks);
+  /// The formatter a money field of [currency] carries.
+  MoneyInputFormatter moneyFormatter(String currency) =>
+      MoneyInputFormatter.of(marks, currency);
 }

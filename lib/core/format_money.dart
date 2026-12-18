@@ -8,13 +8,15 @@ String groupThousands(String whole, String group) =>
 
 /// [money]'s pieces for display: the sign, the code, the whole number and
 /// the fraction with its decimal mark (empty for currencies without minor
-/// units), written with [marks] (ADR 0030), the same in every language.
+/// units), written as [marks] says for the money's own currency (ADR 0030),
+/// the same in every language.
 /// Integer maths only, so no amount is ever rounded
 /// through a double (ADR 0005).
 ({String sign, String currency, String whole, String fraction}) moneyParts(
   Money money, {
   NumberMarks marks = NumberMarks.standard,
 }) {
+  marks = marks.resolve(money.currency);
   final decimals = Money.decimalsOf(money.currency);
   var unit = 1;
   for (var i = 0; i < decimals; i++) {
@@ -71,6 +73,7 @@ String _same(String s) => s;
 /// [money] as plain digits with no grouping, such as `1200.00`: what an
 /// amount field is filled with, and what [Money.tryParse] reads back.
 String plainAmount(Money money, {NumberMarks marks = NumberMarks.standard}) {
+  marks = marks.resolve(money.currency);
   final decimals = Money.decimalsOf(money.currency);
   final digits = money.minorUnits.abs().toString().padLeft(decimals + 1, '0');
   final cut = digits.length - decimals;
