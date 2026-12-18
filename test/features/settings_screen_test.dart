@@ -233,6 +233,7 @@ void main() {
     ('Theme', 'settingsTheme', const Size(390, 844), true),
     ('Digits', 'settingsDigits', const Size(320, 568), true),
     ('Theme', 'settingsTheme', const Size(320, 568), false),
+    ('Number format', 'settingsNumberFormat', const Size(320, 568), false),
   ]) {
     testWidgets('$label is ${sameLine ? 'on one line' : 'stacked'} at '
         '${size.width.toInt()} wide', (tester) async {
@@ -252,6 +253,37 @@ void main() {
         sameLine,
       );
       if (!sameLine) expect(control.top, greaterThanOrEqualTo(title.bottom));
+    });
+  }
+
+  for (final arabic in [false, true]) {
+    testWidgets('the Number format row fits at 320 wide, text scale 1.3 '
+        '(${arabic ? 'RTL' : 'LTR'})', (tester) async {
+      await start(tester, arabic: arabic, textScale: 1.3);
+      await tester.runAsync(loadRealFonts);
+      await settle(tester);
+      final row = find.byKey(const Key('settingsNumberFormat'));
+      await tester.scrollUntilVisible(row, 150);
+      final control = tester.getRect(
+        find.descendant(
+          of: row,
+          matching: find.byType(SegmentedControl<NumberMarks>),
+        ),
+      );
+      expect(control.left, greaterThanOrEqualTo(0));
+      expect(control.right, lessThanOrEqualTo(320));
+      // On its own line, under the title, with all three samples and the
+      // caption showing.
+      final title = tester.getRect(
+        find.descendant(of: row, matching: find.byType(Text)).first,
+      );
+      expect(control.top, greaterThanOrEqualTo(title.bottom));
+      expect(find.text('1,000.50'), findsOneWidget);
+      expect(find.text('1.000,50'), findsOneWidget);
+      expect(
+        find.text(arabic ? 'لكل عملة طريقتها' : 'Each currency its own way'),
+        findsOneWidget,
+      );
     });
   }
 
@@ -287,20 +319,28 @@ void main() {
     expect((await saved(tester))!.hlc, isNotEmpty);
   });
 
-  testWidgets('Number format is a Device preference: Default, "," and "."', (
-    tester,
-  ) async {
-    await start(tester);
-    expect(c.read(numberMarksProvider).value, NumberMarks.standard);
-    await tap(tester, find.text('.'));
-    expect(c.read(numberMarksProvider).value, NumberMarks.dot);
-    await tap(tester, find.text(','));
-    expect(c.read(numberMarksProvider).value, NumberMarks.comma);
-    await tap(tester, find.text('Default'));
-    expect(c.read(numberMarksProvider).value, NumberMarks.standard);
-    // Never part of the synced settings record (ADR 0011).
-    expect((await saved(tester))!.hlc, isNotEmpty);
-  });
+  testWidgets(
+    'Number format is a Device preference: Default, 1,000.50 and 1.000,50',
+    (tester) async {
+      await start(tester);
+      expect(c.read(numberMarksProvider).value, NumberMarks.standard);
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('settingsNumberFormat')),
+        150,
+      );
+      expect(find.text('Each currency its own way'), findsOneWidget);
+      await tap(tester, find.text('1.000,50'));
+      expect(c.read(numberMarksProvider).value, NumberMarks.dot);
+      // The caption is only for Default.
+      expect(find.text('Each currency its own way'), findsNothing);
+      await tap(tester, find.text('1,000.50'));
+      expect(c.read(numberMarksProvider).value, NumberMarks.comma);
+      await tap(tester, find.text('Default'));
+      expect(c.read(numberMarksProvider).value, NumberMarks.standard);
+      // Never part of the synced settings record (ADR 0011).
+      expect((await saved(tester))!.hlc, isNotEmpty);
+    },
+  );
 
   testWidgets('Reminders off clears them; on asks for permission once', (
     tester,

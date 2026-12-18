@@ -49,6 +49,7 @@
   "description": "الوصف",
   "descriptionHint": "اختياري",
   "numberFormat": "تنسيق الأرقام",
+"numberFormatCaption": "لكل عملة طريقتها",
 "numberFormatDefault": "افتراضي",
 "digits": "الأرقام",
   "owed": "مستحق",

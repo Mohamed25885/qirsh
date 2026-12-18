@@ -211,7 +211,7 @@ Where an Entry waits for 30 days after being deleted, and can be restored. After
 _Avoid_: Trash, bin, archive
 
 **Number format**:
-The Device preference for how numbers are written: Default and "," (`1,000.50`, the same for every currency) or "." (`1.000,50`). It decides what is shown, what a money field groups as you type, and how typed text is read, so `1.000` is one thousand only under ".". The Arabic `٫` and `٬` always work (ADR 0030).
+The Device preference for how numbers are written: **Default** (each currency its own way: `1,000.50` for most, `1.000,50` for EUR, IDR, VND, TRY, BRL, ARS, CLP, COP and DKK), **1,000.50** (that style for every currency) or **1.000,50** (that style for every currency). It decides what is shown, what a money field groups as you type, and how typed text is read, in the style of the money's own currency, so `1.000` is one thousand in EUR under Default but not in EGP. The Arabic `٫` and `٬` always work (ADR 0030).
 _Avoid_: Locale, separators
 
 **Days left**:

@@ -22,6 +22,9 @@ import '../manage/manage_tags_screen.dart';
 import '../recurring/recurring_rules_screen.dart';
 import '../reminders/reminder_permission.dart';
 
+/// The Number format's two forced styles, shown as a sample number.
+const _commaSample = '1,000.50', _dotSample = '1.000,50';
+
 const _themeOptions = [
   (ThemeMode.system, 'themeSystem'),
   (ThemeMode.dark, 'themeDark'),
@@ -252,15 +255,22 @@ class SettingsScreen extends ConsumerWidget {
                 key: const Key('settingsNumberFormat'),
                 icon: Icons.numbers,
                 title: context.tr('numberFormat'),
-                labels: [context.tr('numberFormatDefault'), ',', '.'],
+                labels: [
+                  context.tr('numberFormatDefault'),
+                  _commaSample,
+                  _dotSample,
+                ],
+                caption: ref.marks == NumberMarks.standard
+                    ? context.tr('numberFormatCaption')
+                    : null,
                 child: SegmentedControl<NumberMarks>(
                   options: [
                     SegmentedOption(
                       NumberMarks.standard,
                       context.tr('numberFormatDefault'),
                     ),
-                    const SegmentedOption(NumberMarks.comma, ','),
-                    const SegmentedOption(NumberMarks.dot, '.'),
+                    const SegmentedOption(NumberMarks.comma, _commaSample),
+                    const SegmentedOption(NumberMarks.dot, _dotSample),
                   ],
                   selected: ref.marks,
                   onChanged: (m) =>
@@ -358,6 +368,7 @@ class _ChoiceRow extends StatelessWidget {
     required this.title,
     required this.labels,
     required this.child,
+    this.caption,
   });
 
   final IconData icon;
@@ -366,6 +377,9 @@ class _ChoiceRow extends StatelessWidget {
   /// The segments' labels, to know how wide the control needs to be.
   final List<String> labels;
   final Widget child;
+
+  /// A muted line under the row.
+  final String? caption;
 
   double _width(BuildContext context, String text, TextStyle style) =>
       (TextPainter(
@@ -397,7 +411,7 @@ class _ChoiceRow extends StatelessWidget {
         Expanded(child: Text(title, style: theme.textTheme.bodyLarge)),
       ],
     );
-    return Padding(
+    final row = Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
       child: LayoutBuilder(
         builder: (context, box) {
@@ -419,6 +433,23 @@ class _ChoiceRow extends StatelessWidget {
           );
         },
       ),
+    );
+    final caption = this.caption;
+    if (caption == null) return row;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        row,
+        Padding(
+          padding: const EdgeInsetsDirectional.fromSTEB(50, 0, 16, 10),
+          child: Text(
+            caption,
+            style: theme.textTheme.bodySmall!.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

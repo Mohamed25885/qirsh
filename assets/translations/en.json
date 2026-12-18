@@ -49,6 +49,7 @@
   "description": "Description",
   "descriptionHint": "Optional",
   "numberFormat": "Number format",
+"numberFormatCaption": "Each currency its own way",
 "numberFormatDefault": "Default",
 "digits": "Digits",
   "owed": "owed",

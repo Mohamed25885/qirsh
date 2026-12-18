@@ -109,6 +109,8 @@ Future<void> _seed(ProviderContainer c, FakeClock clock) async {
     ),
   );
   await accounts.addDebitCard(cib, name: 'Debit', last4: '7730');
+  // A EUR Account: Default writes its amounts the European way (1.250,50).
+  await accounts.createBankAccount(name: 'Euro account', currency: 'EUR');
   final cats = {
     for (final x in await latest(c, categoriesProvider.future)) x.builtIn: x.id,
   };
@@ -356,6 +358,19 @@ void main() {
         await tester.enterText(find.byKey(const Key('amount')), '12500');
         await shoot(tester, '03_add_entry_amount');
         await tester.enterText(find.byKey(const Key('amount')), '');
+        await back(tester);
+        // A EUR amount under Default: 1.250,50, not 1,250.50.
+        await open(
+          tester,
+          AddEntryScreen(
+            account: named('Euro account', AccountType.bankAccount),
+          ),
+        );
+        await tester.enterText(find.byKey(const Key('amount')), '1250,5');
+        await shoot(tester, '03_add_entry_amount_eur');
+        await tester.enterText(find.byKey(const Key('amount')), '');
+        await back(tester);
+        await open(tester, AddEntryScreen(account: wallet));
         // The TAGS section with one Tag picked from the suggestions, then its
         // sheet.
         await tester.ensureVisible(find.widgetWithText(TagChip, 'work'));
@@ -502,8 +517,9 @@ void main() {
           alignment: 0.5,
         );
         await _drain(tester);
+        await shoot(tester, '11_settings_number_format_default');
         await tester.tap(
-          find.descendant(of: numberFormat, matching: find.text('.')),
+          find.descendant(of: numberFormat, matching: find.text('1.000,50')),
         );
         await _drain(tester);
         await shoot(tester, '11_settings_number_format');

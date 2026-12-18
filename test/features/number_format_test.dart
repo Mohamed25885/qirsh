@@ -15,12 +15,13 @@ void main() {
     String locale = 'en',
     String marks = 'standard',
     double scale = 1.3,
+    String currency = 'EGP',
   }) async {
     c = makeContainer();
     await tester.runAsync(
       () => c
           .read(settingsRepositoryProvider)
-          .completeOnboarding(defaultCurrency: 'EGP'),
+          .completeOnboarding(defaultCurrency: currency),
     );
     await pumpQirsh(
       tester,
@@ -55,6 +56,28 @@ void main() {
       expect(amountText(tester), '1,000.5');
     });
   }
+
+  testWidgets('Default groups a EUR amount the European way and saves it', (
+    tester,
+  ) async {
+    await openAdd(tester, currency: 'EUR');
+    await tester.enterText(find.byKey(const Key('amount')), '1000,5');
+    expect(amountText(tester), '1.000,5');
+    await tester.enterText(find.byKey(const Key('amount')), '1.000');
+    await tester.enterText(find.byKey(const Key('title')), 'Test');
+    await tester.tap(find.text('Save'));
+    await settle(tester);
+    final balances = await tester.runAsync(
+      () => latest(c, balancesProvider.future),
+    );
+    expect(balances!.single.balance, Money(-100000, 'EUR'));
+  });
+
+  testWidgets('"," forces 1,000.50 on a EUR amount', (tester) async {
+    await openAdd(tester, currency: 'EUR', marks: 'comma');
+    await tester.enterText(find.byKey(const Key('amount')), '1000.5');
+    expect(amountText(tester), '1,000.5');
+  });
 
   testWidgets('Arabic-Indic digits stay Arabic-Indic while typing', (
     tester,
