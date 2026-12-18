@@ -79,6 +79,7 @@ Future<T?> showMotionSheet<T>({
   required WidgetBuilder builder,
   bool isScrollControlled = false,
   bool showDragHandle = false,
+  bool enableDrag = true,
   Color? backgroundColor,
   ShapeBorder? shape,
 }) => showModalBottomSheet<T>(
@@ -86,6 +87,7 @@ Future<T?> showMotionSheet<T>({
   builder: builder,
   isScrollControlled: isScrollControlled,
   showDragHandle: showDragHandle,
+  enableDrag: enableDrag,
   backgroundColor: backgroundColor,
   shape: shape,
   sheetAnimationStyle: Motion.sheet(context),

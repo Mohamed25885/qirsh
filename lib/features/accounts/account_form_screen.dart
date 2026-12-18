@@ -218,6 +218,7 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
                 context,
                 title: caption,
                 selected: day,
+                expanding: true,
                 options: [
                   for (var d = 1; d <= 31; d++)
                     (

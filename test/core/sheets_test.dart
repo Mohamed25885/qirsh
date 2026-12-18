@@ -35,9 +35,8 @@ void main() {
         expect(find.text('Hello sheet'), findsOneWidget);
         expect(find.text('body'), findsOneWidget);
         final sheet = tester.widget<BottomSheet>(find.byType(BottomSheet));
-        final scheme = Theme.of(
-          tester.element(find.byType(BottomSheet)),
-        ).colorScheme;
+        final scheme = Theme.of(tester.element(find.byType(BottomSheet)))
+            .colorScheme;
         expect(
           sheet.shape,
           RoundedRectangleBorder(
@@ -94,6 +93,53 @@ void main() {
         await tester.pumpAndSettle();
         expect(result, isNotNull);
         expect(result!.value, isNull);
+      });
+
+      testWidgets('an expanding PickerSheet opens at half height, grows as it '
+          'scrolls, and the x closes it', (tester) async {
+        ({int value})? result;
+        await pump(
+          tester,
+          Builder(
+            builder: (context) => TextButton(
+              onPressed: () async => result = await showPickerSheet<int>(
+                context,
+                title: 'Statement Day',
+                selected: 5,
+                expanding: true,
+                options: [
+                  for (var d = 1; d <= 31; d++)
+                    (value: d, label: 'Day $d', leading: null),
+                ],
+              ),
+              child: const Text('open'),
+            ),
+          ),
+        );
+        await tester.tap(find.text('open'));
+        await tester.pumpAndSettle();
+        final body = find.byKey(const Key('expandingSheet'));
+        final screen = tester.view.physicalSize.height;
+        expect(tester.getSize(body).height, closeTo(screen / 2, 1));
+        expect(find.text('Statement Day'), findsOneWidget);
+        expect(find.byKey(const Key('sheetClose')), findsOneWidget);
+
+        // Dragging the list up pulls the sheet taller before the list moves.
+        await tester.drag(find.text('Day 3'), const Offset(0, -300));
+        await tester.pumpAndSettle();
+        expect(tester.getSize(body).height, greaterThan(screen * 0.8));
+
+        await tester.tap(find.byKey(const Key('sheetClose')));
+        await tester.pumpAndSettle();
+        expect(body, findsNothing);
+        expect(result, isNull);
+
+        // A pick still returns the day.
+        await tester.tap(find.text('open'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Day 2'));
+        await tester.pumpAndSettle();
+        expect(result!.value, 2);
       });
 
       testWidgets('an ActionSheet lists Edit, Duplicate, Move to Trip, then '

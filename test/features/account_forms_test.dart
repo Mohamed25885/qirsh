@@ -219,6 +219,36 @@ void main() {
     expect(find.byType(AccountFormScreen), findsOneWidget);
   });
 
+  for (final locale in ['en', 'ar']) {
+    testWidgets('the Statement Day and Due Day sheets open at half height '
+        'and close with the x ($locale)', (tester) async {
+      final c = await _onboarded(tester);
+      await pumpQirsh(
+        tester,
+        c,
+        textScale: 1.3,
+        phoneStorage: {'locale': locale},
+      );
+      await _openChooser(tester);
+      await _pick(tester, locale == 'en' ? 'Credit Card' : 'بطاقة ائتمان');
+      await settle(tester);
+      for (final index in [0, 1]) {
+        final field = find.byIcon(Icons.calendar_today_outlined).at(index);
+        await tester.ensureVisible(field);
+        await tester.tap(field);
+        await settle(tester);
+        final sheet = find.byKey(const Key('expandingSheet'));
+        expect(
+          tester.getSize(sheet).height,
+          closeTo(tester.view.physicalSize.height / 2, 1),
+        );
+        await tester.tap(find.byKey(const Key('sheetClose')));
+        await settle(tester);
+        expect(sheet, findsNothing);
+      }
+    });
+  }
+
   testWidgets('the Opening Balance is grouped as it is typed', (tester) async {
     final c = await _onboarded(tester);
     await pumpQirsh(tester, c, phoneStorage: {'locale': 'en'});

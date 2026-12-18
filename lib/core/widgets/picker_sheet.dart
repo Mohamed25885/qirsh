@@ -10,29 +10,51 @@ typedef PickerOption<T> = ({T value, String label, Widget? leading});
 /// round radio rows, the picked one filled. Picking closes the sheet and
 /// returns `(value: …)`; a sheet closed any other way returns null, so a
 /// null [PickerOption.value] ("All") can be told from "nothing picked".
+/// [expanding] is for a long list (the 31 days of a month): it opens at half
+/// height, grows as it scrolls and has an × (see [showExpandingQirshSheet]).
 Future<({T value})?> showPickerSheet<T>(
   BuildContext context, {
   required String title,
   required List<PickerOption<T>> options,
   required T selected,
-}) => showQirshSheet<({T value})>(
-  context,
-  title: title,
-  builder: (_) => PickerSheet<T>(options: options, selected: selected),
-);
+  bool expanding = false,
+}) => expanding
+    ? showExpandingQirshSheet<({T value})>(
+        context,
+        title: title,
+        builder: (_, controller) => PickerSheet<T>(
+          options: options,
+          selected: selected,
+          controller: controller,
+        ),
+      )
+    : showQirshSheet<({T value})>(
+        context,
+        title: title,
+        builder: (_) => PickerSheet<T>(options: options, selected: selected),
+      );
 
 /// The rows [showPickerSheet] shows.
 class PickerSheet<T> extends StatelessWidget {
-  const PickerSheet({super.key, required this.options, required this.selected});
+  const PickerSheet({
+    super.key,
+    required this.options,
+    required this.selected,
+    this.controller,
+  });
 
   final List<PickerOption<T>> options;
   final T selected;
+
+  /// The scroll controller of an expanding sheet, which the list must use.
+  final ScrollController? controller;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return ListView(
-      shrinkWrap: true,
+      controller: controller,
+      shrinkWrap: controller == null,
       padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
       children: [
         for (final o in options)
