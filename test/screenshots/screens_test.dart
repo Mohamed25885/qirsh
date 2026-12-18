@@ -33,6 +33,7 @@ import 'package:qirsh/features/accounts/account_type_screen.dart';
 import 'package:qirsh/features/entries/add_entry_screen.dart';
 import 'package:qirsh/features/entries/edit_entry_screen.dart';
 import 'package:qirsh/features/entries/entries_providers.dart';
+import 'package:qirsh/features/entries/recently_deleted_screen.dart';
 import 'package:qirsh/features/inbox/inbox_screen.dart';
 import 'package:qirsh/features/manage/edit_category_screen.dart';
 import 'package:qirsh/features/manage/edit_tag_screen.dart';
@@ -67,7 +68,11 @@ Future<void> _loadFonts() async {
 
 /// EGP 7,850 spent this month across days and Accounts, a Credit Card that
 /// owes, a Pending Entry and a Recurring Rule.
-Future<void> _seed(ProviderContainer c) async {
+Future<void> _seed(ProviderContainer c, FakeClock clock) async {
+  final today = clock.now;
+  // An Entry deleted a week ago, for Recently deleted ("in 23 days"): made
+  // first, so no later stamp pulls its delete marker forward.
+  clock.now = today.subtract(const Duration(days: 7));
   await c
       .read(settingsRepositoryProvider)
       .completeOnboarding(defaultCurrency: 'EGP');
@@ -75,6 +80,20 @@ Future<void> _seed(ProviderContainer c) async {
   final entries = c.read(entriesRepositoryProvider);
   await accounts.ensureCashWallet('EGP');
   final wallet = AccountsRepository.cashWalletId('EGP');
+  final food = (await latest(
+    c,
+    categoriesProvider.future,
+  )).firstWhere((x) => x.builtIn == 'food').id;
+  await entries.delete(
+    await entries.logExpense(
+      title: 'Old gym pass',
+      accountId: wallet,
+      amount: egp(300),
+      categoryId: food,
+      paidDate: CalendarDay(2026, 12, 6),
+    ),
+  );
+  clock.now = today;
   final cib = await accounts.createBankAccount(
     name: 'CIB',
     currency: 'EGP',
@@ -246,14 +265,15 @@ void main() {
           await EasyLocalization.ensureInitialized();
         });
         DateFormat.useNativeDigitsByDefaultFor('ar', false);
+        final clock = FakeClock()..now = DateTime(2026, 12, 13, 9);
         final c = makeContainer(
-          clock: FakeClock()..now = DateTime(2026, 12, 13, 9),
+          clock: clock,
           rates: FakeRateSource()..rates['EGP>USD'] = '0.0203',
           splash: splash,
           // The splash holds on its finished frame, for the shot.
           overrides: [if (splash) appReadyProvider.overrideWithValue(false)],
         );
-        if (seeded) await tester.runAsync(() => _seed(c));
+        if (seeded) await tester.runAsync(() => _seed(c, clock));
         await tester.pumpWidget(
           RepaintBoundary(
             key: _shot,
@@ -431,6 +451,12 @@ void main() {
         await pickDay(tester, 1, arabic ? '20' : '20th');
         await _drain(tester);
         await shoot(tester, '08_new_credit_card');
+        // A day sheet opens at half height, with an x.
+        await tester.tap(find.byIcon(Icons.calendar_today_outlined).first);
+        await _drain(tester);
+        await shoot(tester, '08_day_sheet');
+        await tester.tap(find.byKey(const Key('sheetClose')));
+        await _drain(tester);
         await back(tester);
         await open(
           tester,
@@ -464,6 +490,26 @@ void main() {
         await tester.tap(find.byKey(const Key('openSettings')));
         await _drain(tester);
         await shoot(tester, '11_settings');
+        // Number format: "." swaps the marks, then back to Default.
+        final numberFormat = find.byKey(const Key('settingsNumberFormat'));
+        await tester.scrollUntilVisible(numberFormat, 200);
+        await Scrollable.ensureVisible(
+          tester.element(numberFormat),
+          alignment: 0.5,
+        );
+        await _drain(tester);
+        await tester.tap(
+          find.descendant(of: numberFormat, matching: find.text('.')),
+        );
+        await _drain(tester);
+        await shoot(tester, '11_settings_number_format');
+        await tester.tap(
+          find.descendant(
+            of: numberFormat,
+            matching: find.text(arabic ? 'افتراضي' : 'Default'),
+          ),
+        );
+        await _drain(tester);
         await tester.scrollUntilVisible(
           find.byKey(const Key('settingsAbout')),
           200,
@@ -474,6 +520,11 @@ void main() {
           find.byKey(const Key('settingsCategories')),
           -200,
         );
+        await Scrollable.ensureVisible(
+          tester.element(find.byKey(const Key('settingsCategories'))),
+          alignment: 0.5,
+        );
+        await _drain(tester);
         await tester.tap(find.byKey(const Key('settingsCategories')));
         await _drain(tester);
         await shoot(tester, '12_categories');
@@ -518,6 +569,11 @@ void main() {
         await shoot(tester, '17_delete_account_confirm');
         await tester.tapAt(const Offset(2, 2));
         await _drain(tester);
+        await back(tester);
+
+        // Recently deleted, with the days left on each row.
+        await open(tester, const RecentlyDeletedScreen());
+        await shoot(tester, '19_recently_deleted');
         await back(tester);
 
         // The Undo snackbar.
