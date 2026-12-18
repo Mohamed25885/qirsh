@@ -146,7 +146,8 @@ class _ColdStartSplashState extends ConsumerState<ColdStartSplash>
     ];
     final bounds = QirshMarkPainter.bounds;
     const box = 100 * _unit;
-    return ColoredBox(
+    // A Material, so text here has a style (this lies above the Navigator).
+    return Material(
       key: const Key('splash'),
       color: scheme.surface,
       child: SafeArea(

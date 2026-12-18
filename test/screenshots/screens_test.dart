@@ -39,6 +39,7 @@ import 'package:qirsh/features/manage/edit_tag_screen.dart';
 import 'package:qirsh/features/manage/manage_tags_screen.dart';
 import 'package:qirsh/features/recurring/recurring_rule_form.dart';
 import 'package:qirsh/features/recurring/recurring_rules_screen.dart';
+import 'package:qirsh/features/splash/splash_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 
@@ -227,6 +228,7 @@ void main() {
       Future<ProviderContainer> start(
         WidgetTester tester, {
         bool seeded = true,
+        bool splash = false,
       }) async {
         tester.view.physicalSize = const Size(780, 1688);
         tester.view.devicePixelRatio = 2;
@@ -247,6 +249,9 @@ void main() {
         final c = makeContainer(
           clock: FakeClock()..now = DateTime(2026, 12, 13, 9),
           rates: FakeRateSource()..rates['EGP>USD'] = '0.0203',
+          splash: splash,
+          // The splash holds on its finished frame, for the shot.
+          overrides: [if (splash) appReadyProvider.overrideWithValue(false)],
         );
         if (seeded) await tester.runAsync(() => _seed(c));
         await tester.pumpWidget(
@@ -296,6 +301,11 @@ void main() {
         );
         await _drain(tester);
       }
+
+      testWidgets('splash $variant', (tester) async {
+        await start(tester, seeded: false, splash: true);
+        await shoot(tester, '00_splash');
+      });
 
       testWidgets('onboarding $variant', (tester) async {
         await start(tester, seeded: false);
