@@ -253,30 +253,33 @@ Widget liftRow(
   int index,
   Animation<double> animation,
 ) {
-  final lifted = DecoratedBox(
+  final primary = Theme.of(context).colorScheme.primary;
+  DecoratedBox outlined(Color colour) => DecoratedBox(
     position: DecorationPosition.foreground,
     decoration: BoxDecoration(
       borderRadius: BorderRadius.circular(12),
-      border: Border.all(
-        color: Theme.of(context).colorScheme.primary,
-        width: 2,
-      ),
+      border: Border.all(color: colour, width: 2),
     ),
     child: child,
   );
-  if (Motion.off(context)) return lifted;
+  if (Motion.off(context)) return outlined(primary);
+  // The list's drag clock runs [_dragClock]; the lift is its first part. On
+  // the drop that clock runs back, so the scale settles to 1 and the outline
+  // fades with it: nothing snaps when the real row takes over.
+  final lift = Interval(
+    0,
+    Motion.lift.inMilliseconds / _dragClock.inMilliseconds,
+    curve: Motion.standard,
+  );
   return ScaleTransition(
-    scale: Tween<double>(begin: 1, end: 1.02).animate(
-      CurvedAnimation(
-        parent: animation,
-        // The list's drag clock runs [_dragClock]; the lift is its first part.
-        curve: Interval(
-          0,
-          Motion.lift.inMilliseconds / _dragClock.inMilliseconds,
-          curve: Motion.standard,
-        ),
-      ),
+    scale: Tween<double>(
+      begin: 1,
+      end: 1.02,
+    ).animate(CurvedAnimation(parent: animation, curve: lift)),
+    child: AnimatedBuilder(
+      animation: animation,
+      builder: (_, _) =>
+          outlined(primary.withValues(alpha: lift.transform(animation.value))),
     ),
-    child: lifted,
   );
 }

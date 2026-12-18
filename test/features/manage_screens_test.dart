@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:drift/drift.dart' show InsertMode, Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qirsh/core/motion/motion.dart';
@@ -8,6 +11,8 @@ import 'package:qirsh/core/widgets/colour_swatch_picker.dart';
 import 'package:qirsh/core/widgets/icon_picker.dart';
 import 'package:qirsh/core/widgets/tag_chip.dart';
 import 'package:qirsh/data/accounts_repository.dart';
+import 'package:qirsh/data/categories_repository.dart';
+import 'package:qirsh/data/tags_repository.dart';
 import 'package:qirsh/data/database.dart';
 import 'package:qirsh/data/providers.dart';
 import 'package:qirsh/data/tables.dart';
@@ -35,6 +40,20 @@ Future<void> drain(WidgetTester tester) async {
   await settle(tester);
 }
 
+/// Repositories whose reorder never answers, as a slow database would not
+/// yet: the screen must keep the order it was dropped in.
+class _SlowCategories extends CategoriesRepository {
+  _SlowCategories(super.db, super.hlc);
+  @override
+  Future<void> reorder(List<String> orderedIds) => Completer<void>().future;
+}
+
+class _SlowTags extends TagsRepository {
+  _SlowTags(super.db, super.hlc);
+  @override
+  Future<void> reorder(List<String> orderedIds) => Completer<void>().future;
+}
+
 void main() {
   late ProviderContainer c;
 
@@ -43,8 +62,12 @@ void main() {
     bool arabic = false,
     double textScale = 1,
     Future<void> Function()? seed,
+    List<Override> overrides = const [],
   }) async {
-    c = makeContainer(clock: FakeClock()..now = DateTime(2026, 12, 12, 8));
+    c = makeContainer(
+      clock: FakeClock()..now = DateTime(2026, 12, 12, 8),
+      overrides: overrides,
+    );
     await tester.runAsync(() async {
       await c
           .read(settingsRepositoryProvider)
@@ -150,6 +173,64 @@ void main() {
     expect(lifted, findsNothing);
   }
 
+  /// Drags the first row's handle down by [dy], lets go and watches [label]'s
+  /// row settle frame by frame, before the database has answered (it never
+  /// does in these frames). The row must travel smoothly, with no jump, and
+  /// stay in the place it was dropped.
+  Future<void> expectDropSettles(
+    WidgetTester tester,
+    String label,
+    double dy,
+  ) async {
+    final text = find.text(label);
+    final startY = tester.getTopLeft(text).dy;
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.byIcon(Icons.drag_handle).first),
+    );
+    await tester.pump(const Duration(milliseconds: 600));
+    await gesture.moveBy(Offset(0, dy / 2));
+    await tester.pump();
+    await gesture.moveBy(Offset(0, dy / 2));
+    await tester.pump(const Duration(milliseconds: 300));
+    final heldY = tester.getTopLeft(text).dy;
+    final outline = find.byWidgetPredicate(
+      (w) =>
+          w is DecoratedBox &&
+          w.position == DecorationPosition.foreground &&
+          (w.decoration as BoxDecoration).border != null,
+    );
+    double outlineAlpha() =>
+        ((tester.widget<DecoratedBox>(outline).decoration as BoxDecoration)
+                    .border!
+                as Border)
+            .top
+            .color
+            .a;
+    expect(outlineAlpha(), 1);
+    await gesture.up();
+    final track = <double>[heldY];
+    final alphas = <double>[];
+    for (var i = 0; i < 30; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      track.add(tester.getTopLeft(text).dy);
+      if (outline.evaluate().isNotEmpty) alphas.add(outlineAlpha());
+    }
+    // The outline fades out over the settle instead of vanishing at the end.
+    expect(alphas.any((a) => a > 0.05 && a < 0.95), isTrue, reason: '$alphas');
+    // Moving down: never back up, and no frame moves more than a row (the
+    // drop is one drag-clock of travel, a few pixels a frame).
+    for (var i = 1; i < track.length; i++) {
+      expect(track[i], greaterThanOrEqualTo(track[i - 1] - 0.5), reason: '$i');
+      expect(track[i] - track[i - 1], lessThan(40), reason: '$i');
+    }
+    // It ends below where it began, in its slot, and is still there once
+    // everything has settled.
+    expect(track.last, greaterThan(startY + 20));
+    expect(track.last, closeTo(track[track.length - 5], 0.5));
+    await tester.pump(const Duration(seconds: 1));
+    expect(tester.getTopLeft(text).dy, closeTo(track.last, 0.5));
+  }
+
   group('Categories', () {
     testWidgets('lists every Category, built-in ones too, with its look', (
       tester,
@@ -189,6 +270,24 @@ void main() {
       expect(after.first.hlc.compareTo(before.first.hlc), greaterThan(0));
     });
 
+    testWidgets('a dropped row settles in its new place with no jump', (
+      tester,
+    ) async {
+      await start(
+        tester,
+        overrides: [
+          categoriesRepositoryProvider.overrideWith(
+            (ref) => _SlowCategories(
+              ref.watch(databaseProvider),
+              ref.watch(hlcClockProvider),
+            ),
+          ),
+        ],
+      );
+      await openFromSettings(tester, 'openCategories');
+      await expectDropSettles(tester, 'Food', 130);
+    });
+
     testWidgets(
       'a lifted row scales to 1.02 with a primary outline, no shadow',
       (tester) async {
@@ -223,9 +322,8 @@ void main() {
       await tap(tester, find.byIcon(categoryIcons['dumbbell']!));
       await tap(tester, find.byType(GestureDetector).at(2));
       await tap(tester, find.byKey(const Key('saveCategory')));
-      final food = (await categories(
-        tester,
-      )).firstWhere((x) => x.builtIn == 'food');
+      final food = (await categories(tester))
+          .firstWhere((x) => x.builtIn == 'food');
       expect(food.name, 'Eating out');
       expect(food.icon, 'dumbbell');
       expect(food.colour, swatchColourValues[2]);
@@ -378,9 +476,8 @@ void main() {
       await tap(tester, find.byKey(const Key('chooseTarget')));
       await tap(tester, find.text('Transport'));
       await tap(tester, find.text('Delete and move 1 Entry'));
-      final transport = (await categories(
-        tester,
-      )).firstWhere((x) => x.builtIn == 'transport');
+      final transport = (await categories(tester))
+          .firstWhere((x) => x.builtIn == 'transport');
       final entries = await db(
         tester,
         () => c.read(entriesRepositoryProvider).watchEntries().first,
@@ -420,6 +517,25 @@ void main() {
       await addExpense(food, tags: {work, trip});
       await addExpense(food, tags: {work});
     }
+
+    testWidgets('a dropped Tag settles in its new place with no jump', (
+      tester,
+    ) async {
+      await start(
+        tester,
+        seed: seedTags,
+        overrides: [
+          tagsRepositoryProvider.overrideWith(
+            (ref) => _SlowTags(
+              ref.watch(databaseProvider),
+              ref.watch(hlcClockProvider),
+            ),
+          ),
+        ],
+      );
+      await openFromSettings(tester, 'openTags');
+      await expectDropSettles(tester, 'work', 60);
+    });
 
     testWidgets('lists coloured chips with counts and handles', (tester) async {
       await start(tester, seed: seedTags);

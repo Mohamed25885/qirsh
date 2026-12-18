@@ -21,18 +21,26 @@ import 'manage_rows.dart';
 /// with a Merge banner when two share a name (ADR 0018).
 // shortcut: reached from Home's overflow menu; moves into Settings → Manage
 // with #39.
-class ManageTagsScreen extends ConsumerWidget {
+class ManageTagsScreen extends ConsumerStatefulWidget {
   const ManageTagsScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final tags = ref.watch(tagsProvider).value ?? [];
+  ConsumerState<ManageTagsScreen> createState() => _ManageTagsScreenState();
+}
+
+class _ManageTagsScreenState extends ConsumerState<ManageTagsScreen> {
+  final _dropped = DroppedOrder();
+
+  @override
+  Widget build(BuildContext context) {
+    final saved = ref.watch(tagsProvider).value ?? [];
+    final tags = _dropped.apply(saved, (t) => t.id);
     final counts = ref.watch(tagEntryCountsProvider).value ?? {};
     final theme = Theme.of(context);
     final muted = theme.textTheme.bodySmall!.copyWith(
       color: theme.colorScheme.onSurfaceVariant,
     );
-    final duplicates = duplicateTags(tags);
+    final duplicates = duplicateTags(saved);
     return Scaffold(
       appBar: AppBar(title: Text(context.tr('tags'))),
       body: Column(
@@ -68,9 +76,11 @@ class ManageTagsScreen extends ConsumerWidget {
                 child: Text(context.tr('tagsHint'), style: muted),
               ),
               itemCount: tags.length,
-              onReorderItem: (from, to) => ref
-                  .read(tagsRepositoryProvider)
-                  .reorder([for (final t in reordered(tags, from, to)) t.id]),
+              onReorderItem: (from, to) {
+                final ids = [for (final t in reordered(tags, from, to)) t.id];
+                setState(() => _dropped.drop(ids));
+                ref.read(tagsRepositoryProvider).reorder(ids);
+              },
               itemBuilder: (context, i) {
                 final t = tags[i];
                 return ManageRow(

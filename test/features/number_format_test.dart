@@ -1,10 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:qirsh/core/widgets/widgets.dart';
 import 'package:qirsh/data/providers.dart';
 import 'package:qirsh/domain/money.dart';
-import 'package:qirsh/features/entries/entries_providers.dart';
 
 import '../helpers.dart';
 import '../widget_helpers.dart';

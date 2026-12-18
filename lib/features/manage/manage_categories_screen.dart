@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/motion/motion.dart';
 import '../../core/motion/page_route.dart';
 import '../../core/widgets/pill_button.dart';
+import '../../data/database.dart' show Category;
 import '../../data/providers.dart';
 import '../entries/category_display.dart';
 import '../entries/entries_providers.dart';
@@ -16,16 +17,27 @@ import 'manage_rows.dart';
 /// reorder the Add Expense grid, tap a row to edit it (ADR 0018).
 // shortcut: reached from Home's overflow menu; moves into Settings → Manage
 // with #39.
-class ManageCategoriesScreen extends ConsumerWidget {
+class ManageCategoriesScreen extends ConsumerStatefulWidget {
   const ManageCategoriesScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final categories = ref.watch(categoriesProvider).value ?? [];
-    final counts = ref.watch(categoryEntryCountsProvider).value ?? {};
-    final muted = Theme.of(context).textTheme.bodySmall!.copyWith(
-      color: Theme.of(context).colorScheme.onSurfaceVariant,
+  ConsumerState<ManageCategoriesScreen> createState() =>
+      _ManageCategoriesScreenState();
+}
+
+class _ManageCategoriesScreenState
+    extends ConsumerState<ManageCategoriesScreen> {
+  final _dropped = DroppedOrder();
+
+  @override
+  Widget build(BuildContext context) {
+    final categories = _dropped.apply<Category>(
+      ref.watch(categoriesProvider).value ?? [],
+      (c) => c.id,
     );
+    final counts = ref.watch(categoryEntryCountsProvider).value ?? {};
+    final muted = Theme.of(context).textTheme.bodySmall!
+        .copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
     return Scaffold(
       appBar: AppBar(title: Text(context.tr('categories'))),
       body: Column(
@@ -50,10 +62,13 @@ class ManageCategoriesScreen extends ConsumerWidget {
                 child: Text(context.tr('manageIdNote'), style: muted),
               ),
               itemCount: categories.length,
-              onReorderItem: (from, to) =>
-                  ref.read(categoriesRepositoryProvider).reorder([
-                    for (final c in reordered(categories, from, to)) c.id,
-                  ]),
+              onReorderItem: (from, to) {
+                final ids = [
+                  for (final c in reordered(categories, from, to)) c.id,
+                ];
+                setState(() => _dropped.drop(ids));
+                ref.read(categoriesRepositoryProvider).reorder(ids);
+              },
               itemBuilder: (context, i) {
                 final c = categories[i];
                 final look = c.look;

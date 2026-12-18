@@ -73,6 +73,39 @@ class ManageRow extends StatelessWidget {
   }
 }
 
+/// An order the user just dropped a row into, held on screen until the saved
+/// order catches up, so the row doesn't spring back to its old place while the
+/// database answers (ADR 0031).
+class DroppedOrder {
+  List<String>? _ids;
+
+  /// Remembers the ids in their new order.
+  void drop(List<String> ids) => _ids = ids;
+
+  /// [items] as the user left them: in the dropped order until the saved one
+  /// is the same (or the list gained or lost a row), then as saved.
+  List<T> apply<T>(List<T> items, String Function(T) id) {
+    final ids = _ids;
+    if (ids == null) return items;
+    final saved = [for (final i in items) id(i)];
+    if (saved.length != ids.length ||
+        saved.toSet().difference(ids.toSet()).isNotEmpty ||
+        _same(saved, ids)) {
+      _ids = null;
+      return items;
+    }
+    final byId = {for (final i in items) id(i): i};
+    return [for (final i in ids) byId[i] as T];
+  }
+
+  static bool _same(List<String> a, List<String> b) {
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
+}
+
 /// The new order after the row at [oldIndex] is dropped at [newIndex], as
 /// [ReorderableListView.onReorderItem] reports it (already adjusted).
 List<T> reordered<T>(List<T> items, int oldIndex, int newIndex) {
