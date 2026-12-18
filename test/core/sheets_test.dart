@@ -35,11 +35,19 @@ void main() {
         expect(find.text('Hello sheet'), findsOneWidget);
         expect(find.text('body'), findsOneWidget);
         final sheet = tester.widget<BottomSheet>(find.byType(BottomSheet));
+        final scheme = Theme.of(
+          tester.element(find.byType(BottomSheet)),
+        ).colorScheme;
         expect(
           sheet.shape,
-          const RoundedRectangleBorder(
-            borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+          RoundedRectangleBorder(
+            side: BorderSide(color: scheme.outlineVariant),
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
           ),
+        );
+        expect(
+          tester.widget<Text>(find.text('Hello sheet')).style!.fontSize,
+          17,
         );
         await tester.drag(
           find.byKey(const Key('sheetHandle')),

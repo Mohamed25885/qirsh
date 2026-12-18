@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../motion/motion.dart';
 
 /// Opens [builder]'s content in a [QirshSheet], the one scaffold every bottom
-/// sheet uses: radius-28 top corners, a drag handle, an optional [title], and
+/// sheet uses: radius-28 top corners with a 1 `outlineVariant` border, a drag handle, an optional [title], and
 /// closing by dragging down. It opens with the motion layer's transition
 /// (300 ms in, 200 ms out, none under Reduce motion).
 Future<T?> showQirshSheet<T>(
@@ -14,8 +14,9 @@ Future<T?> showQirshSheet<T>(
   context: context,
   isScrollControlled: true,
   backgroundColor: Theme.of(context).colorScheme.surfaceContainer,
-  shape: const RoundedRectangleBorder(
-    borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+  shape: RoundedRectangleBorder(
+    side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+    borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
   ),
   builder: (context) => QirshSheet(title: title, child: builder(context)),
 );
