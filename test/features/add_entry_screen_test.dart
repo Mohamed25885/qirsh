@@ -110,19 +110,19 @@ void main() {
     await settle(tester);
     expect(find.text('Pets'), findsOneWidget);
 
-    await tester.ensureVisible(find.byKey(const Key('tags')));
-    await tester.tap(find.byKey(const Key('tags')));
+    await tester.ensureVisible(find.byKey(const Key('addTag')));
+    await tester.tap(find.byKey(const Key('addTag')));
     await settle(tester);
     for (final name in ['work', 'trip']) {
-      await tester.tap(find.text('New Tag'));
-      await settle(tester);
-      await tester.enterText(find.byKey(const Key('nameField')), name);
-      await tester.tap(find.text('OK'));
+      await tester.enterText(find.byKey(const Key('tagSearch')), name);
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('createTag')));
       await settle(tester);
     }
     await tester.tap(find.text('Done'));
     await settle(tester);
-    expect(find.text('work, trip'), findsOneWidget);
+    expect(find.text('work'), findsOneWidget);
+    expect(find.text('trip'), findsOneWidget);
 
     await tester.tap(find.text('Save'));
     await settle(tester);

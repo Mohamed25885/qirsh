@@ -31,7 +31,7 @@ import 'category_display.dart';
 import 'coverage_tile.dart';
 import 'entries_providers.dart';
 import 'rate_dialog.dart';
-import 'tag_picker.dart';
+import 'tags_section.dart';
 import 'title_fields.dart';
 
 /// What the form is adding. A Card Payment is a Transfer whose destination is
@@ -372,15 +372,6 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
     setState(() => _linked = picked is ExpenseSummary ? picked : null);
   }
 
-  Future<void> _pickTags() async {
-    final picked = await showQirshSheet<Set<String>>(
-      context,
-      title: context.tr('tags'),
-      builder: (_) => TagPicker(selected: _tagIds),
-    );
-    if (picked != null) setState(() => _tagIds = picked);
-  }
-
   Future<void> _addCategory() async {
     final id = await addCategoryDialog(context, ref);
     if (id != null && mounted) setState(() => _categoryId = id);
@@ -707,16 +698,6 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
                       SectionCaption(context.tr('details')),
                       InsetGroupedRows(
                         children: [
-                          NavRow(
-                            key: const Key('tags'),
-                            title: context.tr('tags'),
-                            subtitle: tagNames(
-                              context,
-                              ref.watch(tagsProvider).value ?? [],
-                              _tagIds,
-                            ),
-                            onTap: _pickTags,
-                          ),
                           if (_kind == _Kind.expense)
                             CoverageTile(
                               coverage: _coverage,
@@ -768,6 +749,14 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
                             onTap: _pickDate,
                           ),
                         ],
+                      ),
+                      TagsSection(
+                        selected: _tagIds,
+                        category:
+                            (_kind == _Kind.expense || _kind == _Kind.income)
+                            ? categoryById(categories, _categoryId)
+                            : null,
+                        onChanged: (ids) => setState(() => _tagIds = ids),
                       ),
                       const SizedBox(height: kBottomFade + 16),
                     ],

@@ -10,7 +10,6 @@ import '../../core/save_or_show_error.dart';
 import '../../core/widgets/delete_button.dart';
 import '../../core/widgets/hero_amount_field.dart';
 import '../../core/widgets/pill_button.dart';
-import '../../core/widgets/qirsh_sheet.dart';
 import '../../core/widgets/rows.dart';
 import '../../core/widgets/money_text.dart';
 import '../../core/widgets/widgets.dart';
@@ -27,7 +26,7 @@ import 'coverage_tile.dart';
 import 'entries_providers.dart';
 import 'entry_undo.dart';
 import 'rate_dialog.dart';
-import 'tag_picker.dart';
+import 'tags_section.dart';
 import 'title_fields.dart';
 
 /// Edits one Entry: its amount, Category, Account, Paid Date and Tags, and,
@@ -157,15 +156,6 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
     if (picked != null) setState(() => _paidDate = picked);
   }
 
-  Future<void> _pickTags() async {
-    final picked = await showQirshSheet<Set<String>>(
-      context,
-      title: context.tr('tags'),
-      builder: (_) => TagPicker(selected: _tagIds),
-    );
-    if (picked != null) setState(() => _tagIds = picked);
-  }
-
   Future<void> _addCategory() async {
     final id = await addCategoryDialog(context, ref);
     if (id != null && mounted) setState(() => _categoryId = id);
@@ -292,16 +282,6 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
                               ),
                               onTap: _typeRate,
                             ),
-                          NavRow(
-                            key: const Key('tags'),
-                            title: context.tr('tags'),
-                            subtitle: tagNames(
-                              context,
-                              ref.watch(tagsProvider).value ?? [],
-                              _tagIds,
-                            ),
-                            onTap: _pickTags,
-                          ),
                           if (_entry.type == EntryType.expense)
                             CoverageTile(
                               coverage: _coverage,
@@ -323,6 +303,13 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
                             onTap: _pickDate,
                           ),
                         ],
+                      ),
+                      TagsSection(
+                        selected: _tagIds,
+                        category: _hasCategory
+                            ? categoryById(categories, _categoryId)
+                            : null,
+                        onChanged: (ids) => setState(() => _tagIds = ids),
                       ),
                       const SizedBox(height: kBottomFade + 16),
                     ],

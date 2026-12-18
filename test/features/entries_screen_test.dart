@@ -9,6 +9,7 @@ import 'package:qirsh/data/providers.dart';
 import 'package:qirsh/domain/calendar_day.dart';
 import 'package:qirsh/domain/money.dart';
 import 'package:qirsh/features/entries/entries_providers.dart';
+import 'package:qirsh/features/entries/tag_sheet.dart';
 import 'package:qirsh/features/entries/entries_screen.dart';
 
 import '../helpers.dart';
@@ -237,10 +238,12 @@ void main() {
     await settle(tester);
     await tester.ensureVisible(find.text('Pets'));
     await tester.tap(find.text('Pets'));
-    await tester.ensureVisible(find.byKey(const Key('tags')));
-    await tester.tap(find.byKey(const Key('tags')));
+    await tester.ensureVisible(find.byKey(const Key('addTag')));
+    await tester.tap(find.byKey(const Key('addTag')));
     await settle(tester);
-    await tester.tap(find.text('work'));
+    await tester.tap(
+      find.descendant(of: find.byType(TagSheet), matching: find.text('work')),
+    );
     await tester.tap(find.text('Done'));
     await settle(tester);
     await tester.tap(find.text('Save'));
