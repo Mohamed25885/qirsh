@@ -52,7 +52,7 @@ class _CurrencySheetState extends ConsumerState<CurrencySheet> {
   // ones last picked; track picks when that proves too coarse.
   List<String> _recent() {
     final settings = ref.watch(settingsProvider).value;
-    return {
+    return <String>{
           ?settings?.defaultCurrency,
           ?settings?.displayCurrency,
           for (final b in ref.watch(balancesProvider).value ?? [])
