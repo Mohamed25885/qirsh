@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:qirsh/core/digits.dart';
 import 'package:qirsh/core/format_money.dart';
 import 'package:qirsh/domain/money.dart';
+import 'package:qirsh/domain/number_marks.dart';
 import 'package:qirsh/domain/rate.dart';
 
 void main() {
@@ -80,4 +81,26 @@ void main() {
       );
     },
   );
+
+  test('the Number format writes the marks, and plainAmount reads back', () {
+    final money = Money(123456789, 'EGP');
+    final dot = moneyParts(money, 'en', marks: NumberMarks.dot);
+    expect((dot.whole, dot.fraction), ('1.234.567', ',89'));
+    final comma = moneyParts(money, 'ar', marks: NumberMarks.comma);
+    expect((comma.whole, comma.fraction), ('1,234,567', '.89'));
+    expect(
+      moneyLine(money, 'en', marks: NumberMarks.dot),
+      '$ltrIsolateStart'
+      'EGP 1.234.567,89$ltrIsolateEnd',
+    );
+    expect(plainAmount(money, marks: NumberMarks.dot), '1234567,89');
+    expect(groupedAmount('1234567,89', marks: NumberMarks.dot), '1.234.567,89');
+    for (final marks in NumberMarks.values) {
+      final text = groupedAmount(
+        plainAmount(money, marks: marks),
+        marks: marks,
+      );
+      expect(Money.tryParse(text, 'EGP', marks: marks), money);
+    }
+  });
 }
