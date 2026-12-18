@@ -145,7 +145,7 @@ void main() {
             )
             .controller
             .text,
-        '3200.00',
+        '3,200.00',
       );
       await tap(tester, find.text('Save'));
 

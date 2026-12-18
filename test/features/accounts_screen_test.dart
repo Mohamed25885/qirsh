@@ -85,8 +85,12 @@ void main() {
     await tester.ensureVisible(find.text('Add Debit Card'));
     await tester.tap(find.text('Add Debit Card'));
     await settle(tester);
-    await tester.enterText(find.byType(TextFormField).at(0), 'Visa');
-    await tester.enterText(find.byType(TextFormField).at(1), '12');
+    final dialogFields = find.descendant(
+      of: find.byType(QirshDialog),
+      matching: find.byType(TextFormField),
+    );
+    await tester.enterText(dialogFields.at(0), 'Visa');
+    await tester.enterText(dialogFields.at(1), '12');
     final save = find.descendant(
       of: find.byType(QirshDialog),
       matching: find.text('Save'),
@@ -94,7 +98,7 @@ void main() {
     await tester.tap(save);
     await settle(tester);
     expect(find.text('Enter exactly 4 digits'), findsOneWidget);
-    await tester.enterText(find.byType(TextFormField).at(1), '4242');
+    await tester.enterText(dialogFields.at(1), '4242');
     await tester.tap(save);
     await settle(tester);
     expect(find.textContaining('4242'), findsOneWidget);

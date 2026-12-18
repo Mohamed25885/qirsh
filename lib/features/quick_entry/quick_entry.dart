@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/number_marks.dart';
 import '../../core/motion/page_route.dart';
 import '../../core/format_money.dart';
 import '../../core/widgets/snackbars.dart';
@@ -37,10 +38,12 @@ final quickEntryContextProvider = FutureProvider<QuickEntryContext?>((
   final cards = await ref.watch(debitCardsProvider.future);
   final balances = await ref.watch(balancesProvider.future);
   final settings = await ref.watch(settingsProvider.future);
+  final marks = await ref.watch(numberMarksProvider.future);
   if (settings == null) return null;
   final ids = {for (final c in categories) c.id};
   return QuickEntryContext(
     defaultCurrency: settings.defaultCurrency,
+    marks: marks,
     today: CalendarDay.of(ref.read(clockProvider)()),
     categoryIds: {
       for (final c in categories)

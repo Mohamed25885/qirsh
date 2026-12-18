@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/digits.dart';
+import '../../core/number_marks.dart';
 import '../../core/format_day.dart';
 import '../../core/format_money.dart';
 import '../../core/motion/motion.dart';
@@ -18,7 +19,6 @@ import '../../domain/calendar_day.dart';
 import '../../domain/coverage.dart';
 import '../../domain/entry.dart';
 import '../../domain/entry_item.dart';
-import '../../domain/money.dart';
 import '../../domain/rate.dart';
 import '../accounts/account_display.dart';
 import 'category_display.dart';
@@ -44,9 +44,7 @@ class EditEntryScreen extends ConsumerStatefulWidget {
 
 class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
   final _form = GlobalKey<FormState>();
-  late final _amount = HeroAmountController(
-    text: plainAmount(widget.entry.amount),
-  );
+  final _amount = HeroAmountController();
   late final _title = TextEditingController(text: widget.entry.title);
   late final _description = TextEditingController(
     text: widget.entry.description ?? '',
@@ -77,6 +75,12 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
       (_entry.type == EntryType.refund && _entry.refundOfEntryId == null);
 
   @override
+  void initState() {
+    super.initState();
+    _amount.text = ref.amountText(_entry.amount);
+  }
+
+  @override
   void dispose() {
     _amount.dispose();
     _title.dispose();
@@ -98,7 +102,7 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
             title: _title.text,
             // An empty text removes the Description.
             description: _description.text,
-            amount: _exchange ? null : Money.tryParse(_amount.text, currency),
+            amount: _exchange ? null : ref.parseMoney(_amount.text, currency),
             accountId: _singleLeg ? _accountId : null,
             categoryId: _hasCategory ? _categoryId : null,
             paidDate: CalendarDay.of(_paidDate),

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/digits.dart';
 import '../../core/format_money.dart';
 import '../../core/motion/page_route.dart';
+import '../../core/number_marks.dart';
 import '../../core/save_or_show_error.dart';
 import '../../core/widgets/action_sheet.dart';
 import '../../data/providers.dart';
@@ -24,7 +25,7 @@ Future<void> showEntryActions(
     context,
     title:
         '${isolate(e.title)} · '
-        '${moneyLine(e.amount, locale, digits: ref.digits)}',
+        '${moneyLine(e.amount, locale, digits: ref.digits, marks: ref.marksNow)}',
   );
   if (action == null || !context.mounted) return;
   switch (action) {

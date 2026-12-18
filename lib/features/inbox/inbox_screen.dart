@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/motion/page_route.dart';
+import '../../core/number_marks.dart';
 import '../../core/save_or_show_error.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/widgets.dart';
@@ -190,7 +191,7 @@ class _ActionsState extends ConsumerState<_Actions> {
     // An estimate is confirmed only with the real amount (ADR 0023).
     Money? real;
     if (_entry.estimated) {
-      real = await askRealAmount(context, _entry.amount);
+      real = await askRealAmount(context, _entry.amount, ref.marksNow);
       if (real == null || !mounted) return;
     }
     final typed = _typedRate;

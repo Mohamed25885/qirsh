@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:qirsh/data/accounts_repository.dart';
 import 'package:qirsh/core/device_preferences.dart';
 import 'package:qirsh/core/digits.dart';
+import 'package:qirsh/core/number_marks.dart';
+import 'package:qirsh/domain/number_marks.dart';
 import 'package:qirsh/data/providers.dart';
 import 'package:qirsh/domain/calendar_day.dart';
 import 'package:qirsh/domain/money.dart';
@@ -40,6 +42,20 @@ void main() {
     expect(await latest(restarted, remindersEnabledProvider.future), isFalse);
   });
 
+  test(
+    'the Number format is Default until set, then survives a restart',
+    () async {
+      final c = makeContainer();
+      expect(await latest(c, numberMarksProvider.future), NumberMarks.standard);
+      await c.read(numberMarksProvider.notifier).set(NumberMarks.dot);
+      final restarted = makeContainer();
+      expect(
+        await latest(restarted, numberMarksProvider.future),
+        NumberMarks.dot,
+      );
+    },
+  );
+
   test('Device preferences never enter the synced settings record', () async {
     final c = makeContainer();
     await c
@@ -49,6 +65,7 @@ void main() {
     await c.read(themeModeProvider.notifier).set(ThemeMode.light);
     await c.read(remindersEnabledProvider.notifier).set(false);
     await c.read(arabicIndicDigitsProvider.notifier).set(true);
+    await c.read(numberMarksProvider.notifier).set(NumberMarks.dot);
     expect((await latest(c, settingsProvider.future))!.hlc, before.hlc);
   });
 

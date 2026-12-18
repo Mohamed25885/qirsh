@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/digits.dart';
+import '../../core/number_marks.dart';
 import '../../core/format_money.dart';
 import '../../core/motion/motion.dart';
 import '../../core/motion/page_route.dart';
@@ -45,15 +46,11 @@ class AccountFormScreen extends ConsumerStatefulWidget {
 class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
   final _form = GlobalKey<FormState>();
   late final _name = TextEditingController(text: widget.account?.name);
-  late final _amount = TextEditingController(
-    text: groupedAmount(_initialAmount() ?? ''),
-  );
+  late final _amount = TextEditingController(text: _initialAmount() ?? '');
   late int? _statementDay = widget.account?.statementDay;
   late int? _dueDay = widget.account?.dueDay;
   late final _last4 = TextEditingController(text: widget.account?.last4);
-  late final _owed = TextEditingController(
-    text: groupedAmount(_initialOwed() ?? ''),
-  );
+  late final _owed = TextEditingController(text: _initialOwed() ?? '');
   late bool _owes = _isCredit && (widget.account?.openingBalance ?? 0) < 0;
 
   /// Debit Cards added before the Bank Account exists: saved with it.
@@ -74,18 +71,13 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
         ? 0
         : (_isCredit ? a.creditLimit! : a.openingBalance.abs());
     if (minor <= 0) return null;
-    final decimals = Money.decimalsOf(a!.currency);
-    final digits = minor.toString().padLeft(decimals + 1, '0');
-    return decimals == 0
-        ? digits
-        : '${digits.substring(0, digits.length - decimals)}'
-              '.${digits.substring(digits.length - decimals)}';
+    return ref.amountText(Money(minor, a!.currency));
   }
 
   String? _initialOwed() {
     final a = widget.account;
     if (a == null || !_isCredit || a.openingBalance >= 0) return null;
-    return plainAmount(Money(a.openingBalance, a.currency));
+    return ref.amountText(Money(-a.openingBalance, a.currency));
   }
 
   @override
@@ -107,10 +99,10 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
     setState(() => _saving = true);
     final repo = ref.read(accountsRepositoryProvider);
     final currency = _currency!;
-    var amount = Money.tryParse(_amount.text, currency);
+    var amount = ref.parseMoney(_amount.text, currency);
     if (amount != null && _belowZero && !_isCredit) amount = -amount;
     final id = widget.account?.id;
-    final owed = _owes ? Money.tryParse(_owed.text, currency) : null;
+    final owed = _owes ? ref.parseMoney(_owed.text, currency) : null;
     if (_isCredit && _owes && owed == null) {
       // The validator stops this first; never save an owed card as owing none.
       setState(() => _saving = false);
@@ -176,6 +168,7 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
               balance ?? Money(0, account.currency),
               Localizations.localeOf(context).toLanguageTag(),
               digits: ref.digits,
+              marks: ref.marksNow,
             ),
           ],
         ),
@@ -294,10 +287,6 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
     TextEditingController controller, {
     required String? Function(String?) validator,
   }) => Focus(
-    // Grouped (50,000.00) whenever it is not being edited.
-    onFocusChange: (focused) {
-      if (!focused) controller.text = groupedAmount(controller.text);
-    },
     // Left to right all through, so the currency code sits on the left in
     // Arabic too (the digits do already).
     child: Directionality(
@@ -305,6 +294,7 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
       child: TextFormField(
         controller: controller,
         keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        inputFormatters: [ref.moneyFormatter],
         textAlign: TextAlign.left,
         decoration: InputDecoration(
           hintText: ref.digits('0'),
@@ -321,7 +311,7 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
     final name = _name.text.trim();
     final amount = currency == null
         ? null
-        : Money.tryParse(_amount.text, currency);
+        : ref.parseMoney(_amount.text, currency);
     if (_isCredit) {
       final due = _dueDay;
       final last4 = westernDigits(_last4.text);
@@ -336,7 +326,12 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
           args: [
             amount == null
                 ? currency ?? ''
-                : moneyLine(amount, locale, digits: ref.digits),
+                : moneyLine(
+                    amount,
+                    locale,
+                    digits: ref.digits,
+                    marks: ref.marks,
+                  ),
           ],
         ),
         endLine: due == null
@@ -351,7 +346,9 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
     return CardPreview(
       icon: Icons.account_balance_outlined,
       title: name.isEmpty ? context.tr('bankAccount') : name,
-      number: shown == null ? '' : moneyLine(shown, locale, digits: ref.digits),
+      number: shown == null
+          ? ''
+          : moneyLine(shown, locale, digits: ref.digits, marks: ref.marks),
       startLine: context.tr(
         _belowZero ? 'startsBelowZero' : 'openingBalanceShort',
       ),
@@ -446,7 +443,7 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
                           _amount,
                           validator: (t) =>
                               currency == null ||
-                                  Money.tryParse(t ?? '', currency) == null
+                                  ref.parseMoney(t ?? '', currency) == null
                               ? context.tr('amountInvalid')
                               : null,
                         ),
@@ -501,7 +498,7 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
                             validator: (t) =>
                                 !_owes ||
                                     (currency != null &&
-                                        Money.tryParse(t ?? '', currency) !=
+                                        ref.parseMoney(t ?? '', currency) !=
                                             null)
                                 ? null
                                 : context.tr('amountInvalid'),
@@ -517,7 +514,7 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
                           validator: (t) =>
                               (t ?? '').trim().isEmpty ||
                                   (currency != null &&
-                                      Money.tryParse(t!, currency) != null)
+                                      ref.parseMoney(t!, currency) != null)
                               ? null
                               : context.tr('amountInvalid'),
                         ),

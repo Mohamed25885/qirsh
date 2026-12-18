@@ -210,6 +210,10 @@ How a Category is deleted: its Entries first move to the Category the user picks
 Where an Entry waits for 30 days after being deleted, and can be restored. After that it is purged: only a bare Delete Marker is left (ADR 0019).
 _Avoid_: Trash, bin, archive
 
+**Number format**:
+The Device preference for how numbers are written: Default and "," (`1,000.50`, the same for every currency) or "." (`1.000,50`). It decides what is shown, what a money field groups as you type, and how typed text is read, so `1.000` is one thousand only under ".". The Arabic `٫` and `٬` always work (ADR 0030).
+_Avoid_: Locale, separators
+
 **Days left**:
 The whole days before an Entry in **Recently deleted** is deleted for good: 30 days from its Delete Marker, counted down. Each row says it ("Deleted for good in 23 days", "in 1 day", and "today" in the last 24 hours).
 

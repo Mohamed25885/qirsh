@@ -5,6 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qirsh/core/device_preferences.dart';
 import 'package:qirsh/core/digits.dart';
+import 'package:qirsh/core/number_marks.dart';
+import 'package:qirsh/domain/number_marks.dart';
 import 'package:qirsh/core/widgets/rows.dart';
 import 'package:qirsh/core/widgets/segmented_control.dart';
 import 'package:qirsh/data/database.dart';
@@ -93,6 +95,7 @@ void main() {
       'THIS PHONE',
       'Language',
       'Digits',
+      'Number format',
       'Theme',
       'Reminders',
       'SECURITY AND BACKUP',
@@ -281,6 +284,21 @@ void main() {
     await drain(tester);
     expectRtl(tester, SettingsScreen);
     expect(find.text('الإعدادات'), findsOneWidget);
+    expect((await saved(tester))!.hlc, isNotEmpty);
+  });
+
+  testWidgets('Number format is a Device preference: Default, "," and "."', (
+    tester,
+  ) async {
+    await start(tester);
+    expect(c.read(numberMarksProvider).value, NumberMarks.standard);
+    await tap(tester, find.text('.'));
+    expect(c.read(numberMarksProvider).value, NumberMarks.dot);
+    await tap(tester, find.text(','));
+    expect(c.read(numberMarksProvider).value, NumberMarks.comma);
+    await tap(tester, find.text('Default'));
+    expect(c.read(numberMarksProvider).value, NumberMarks.standard);
+    // Never part of the synced settings record (ADR 0011).
     expect((await saved(tester))!.hlc, isNotEmpty);
   });
 

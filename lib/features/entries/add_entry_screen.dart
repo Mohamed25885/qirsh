@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/digits.dart';
+import '../../core/number_marks.dart';
 import '../../core/format_day.dart';
 import '../../core/motion/motion.dart';
 import '../../core/save_or_show_error.dart';
@@ -110,7 +111,7 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
     if (card == null) return;
     _kind = _Kind.transfer;
     _toAccount = card.account;
-    _amount.text = plainAmount(-card.balance);
+    _amount.text = ref.amountText(-card.balance);
     // Paid from an Account in the card's currency, else from External.
     final from = (ref.read(balancesProvider).value ?? [])
         .where(
@@ -159,7 +160,7 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
     final to = _kind == _Kind.exchange ? _exchangeTo(accounts) : _to(accounts);
     final from = _fromExternal ? null : _account;
     final currency = _currency(to);
-    final amount = Money.tryParse(_amount.text, currency)!;
+    final amount = ref.parseMoney(_amount.text, currency)!;
     final day = CalendarDay.of(_paidDate);
     final home = ref.read(settingsProvider).value?.defaultCurrency;
     // The validator has accepted whatever is typed as the Fee, so a typed one
@@ -223,7 +224,7 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
           fromAccountId: _account.id,
           toAccountId: to!.id,
           sent: amount,
-          received: Money.tryParse(_received.text, to.currency)!,
+          received: ref.parseMoney(_received.text, to.currency)!,
           paidDate: day,
           fee: fee,
           // Typed for the Fee: the Exchange itself needs no rate.
@@ -303,7 +304,7 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
 
   /// The Fee typed on an Exchange, in [currency]; null when none is typed or
   /// it isn't a valid amount (the field's validator reports that).
-  Money? _feeAmount(String currency) => Money.tryParse(_fee.text, currency);
+  Money? _feeAmount(String currency) => ref.parseMoney(_fee.text, currency);
 
   /// Whether a Day's Rate is needed: for an Entry in a foreign currency, and
   /// for an Exchange's Fee in one. A Transfer between two Accounts nets to
@@ -391,7 +392,7 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
   Widget _impliedTile(BuildContext context, Account? to, Money? sent) {
     final received = to == null
         ? null
-        : Money.tryParse(_received.text, to.currency);
+        : ref.parseMoney(_received.text, to.currency);
     return NavRow(
       key: const Key('impliedRate'),
       title: context.tr('impliedRate'),
@@ -436,7 +437,7 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
         : typed != null
         ? DayRate(typed, home!, RateKind.manual)
         : lookup?.value;
-    final amountMoney = Money.tryParse(_amount.text, currency);
+    final amountMoney = ref.parseMoney(_amount.text, currency);
     final showCategories =
         _kind == _Kind.expense || (_kind == _Kind.refund && _linked == null);
 
@@ -637,13 +638,14 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
                                         const TextInputType.numberWithOptions(
                                           decimal: true,
                                         ),
+                                    inputFormatters: [ref.moneyFormatter],
                                     textDirection: TextDirection.ltr,
                                     textAlign: numberAlign(context),
                                     onChanged: (_) => setState(() {}),
                                     style: theme.textTheme.titleLarge,
                                     validator: (text) => to == null
                                         ? context.tr('chooseCurrency')
-                                        : Money.tryParse(
+                                        : ref.parseMoney(
                                                 text ?? '',
                                                 to.currency,
                                               ) ==
@@ -665,6 +667,7 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
                                   const TextInputType.numberWithOptions(
                                     decimal: true,
                                   ),
+                              inputFormatters: [ref.moneyFormatter],
                               textDirection: TextDirection.ltr,
                               textAlign: numberAlign(context),
                               decoration: InputDecoration(
@@ -673,7 +676,7 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
                               ),
                               validator: (text) =>
                                   (text ?? '').trim().isEmpty ||
-                                      Money.tryParse(text!, currency) != null
+                                      ref.parseMoney(text!, currency) != null
                                   ? null
                                   : context.tr('amountInvalid'),
                             ),

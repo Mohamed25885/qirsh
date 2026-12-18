@@ -1,27 +1,31 @@
-import 'package:intl/intl.dart';
-
 import '../domain/money.dart';
+import '../domain/number_marks.dart';
 import '../domain/rate.dart';
 
-/// [money]'s pieces for display in [locale]: the sign, the code, the whole
-/// number and the fraction with its decimal mark (empty for currencies
-/// without minor units). Integer maths only, so no amount is ever rounded
+/// [whole] (digits only) grouped in thousands with [group].
+String groupThousands(String whole, String group) =>
+    whole.replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => group);
+
+/// [money]'s pieces for display: the sign, the code, the whole number and
+/// the fraction with its decimal mark (empty for currencies without minor
+/// units), written with [marks] (ADR 0030), the same in every language
+/// ([locale] is not used). Integer maths only, so no amount is ever rounded
 /// through a double (ADR 0005).
 ({String sign, String currency, String whole, String fraction}) moneyParts(
   Money money,
-  String locale,
-) {
+  String locale, {
+  NumberMarks marks = NumberMarks.standard,
+}) {
   final decimals = Money.decimalsOf(money.currency);
-  final format = NumberFormat.decimalPattern(locale);
   var unit = 1;
   for (var i = 0; i < decimals; i++) {
     unit *= 10;
   }
   final abs = money.minorUnits.abs();
-  final whole = format.format(abs ~/ unit);
+  final whole = groupThousands('${abs ~/ unit}', marks.group);
   final fraction = decimals == 0
       ? ''
-      : '${format.symbols.DECIMAL_SEP}${(abs % unit).toString().padLeft(decimals, '0')}';
+      : '${marks.decimal}${(abs % unit).toString().padLeft(decimals, '0')}';
   return (
     sign: money.minorUnits < 0 ? '-' : '',
     currency: money.currency,
@@ -40,8 +44,9 @@ String moneyLine(
   Money money,
   String locale, {
   String Function(String) digits = _same,
+  NumberMarks marks = NumberMarks.standard,
 }) {
-  final p = moneyParts(money, locale);
+  final p = moneyParts(money, locale, marks: marks);
   return '$ltrIsolateStart${p.currency} '
       '${digits(p.whole)}${digits(p.fraction)}$ltrIsolateEnd';
 }
@@ -66,24 +71,22 @@ String _same(String s) => s;
 
 /// [money] as plain digits with no grouping, such as `1200.00`: what an
 /// amount field is filled with, and what [Money.tryParse] reads back.
-String plainAmount(Money money) {
+String plainAmount(Money money, {NumberMarks marks = NumberMarks.standard}) {
   final decimals = Money.decimalsOf(money.currency);
   final digits = money.minorUnits.abs().toString().padLeft(decimals + 1, '0');
   final cut = digits.length - decimals;
   return decimals == 0
       ? digits
-      : '${digits.substring(0, cut)}.${digits.substring(cut)}';
+      : '${digits.substring(0, cut)}${marks.decimal}${digits.substring(cut)}';
 }
 
 /// [text], an amount typed in a field, with its whole part grouped in
 /// thousands ("50000.00" reads "50,000.00"), for when it is not being
-/// edited. Anything that is not a plain amount comes back as it was.
-String groupedAmount(String text) {
-  final m = RegExp(r'^(\d+)(\.\d*)?$').firstMatch(text.trim());
+/// edited (with [marks]). Anything that is not a plain amount comes back as
+/// it was.
+String groupedAmount(String text, {NumberMarks marks = NumberMarks.standard}) {
+  final m = RegExp('^(\\d+)(${RegExp.escape(marks.decimal)}\\d*)?\$')
+      .firstMatch(text.trim());
   if (m == null) return text;
-  final whole = m[1]!.replaceAllMapped(
-    RegExp(r'\B(?=(\d{3})+(?!\d))'),
-    (_) => ',',
-  );
-  return '$whole${m[2] ?? ''}';
+  return '${groupThousands(m[1]!, marks.group)}${m[2] ?? ''}';
 }

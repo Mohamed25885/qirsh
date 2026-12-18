@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../domain/money.dart';
 import '../digits.dart';
 import '../format_money.dart';
+import '../number_marks.dart';
 import '../theme.dart';
 
 /// An amount of money, as docs/design/theme.md shows money: the code before
@@ -45,6 +46,7 @@ class MoneyText extends ConsumerWidget {
     final p = moneyParts(
       money,
       Localizations.localeOf(context).toLanguageTag(),
+      marks: ref.marks,
     );
     // The hero is 52 with the code and cents at 22, as the design canvas.
     var base =

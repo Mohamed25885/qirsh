@@ -7,6 +7,7 @@ import '../../core/device_preferences.dart';
 import '../../core/digits.dart';
 import '../../core/languages.dart';
 import '../../core/motion/page_route.dart';
+import '../../core/number_marks.dart';
 import '../../core/widgets/confirm_sheet.dart';
 import '../../core/widgets/currency_sheet.dart';
 import '../../core/widgets/picker_sheet.dart';
@@ -14,6 +15,7 @@ import '../../core/widgets/rows.dart';
 import '../../core/widgets/segmented_control.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/providers.dart';
+import '../../domain/number_marks.dart';
 import '../entries/entries_providers.dart';
 import '../manage/manage_categories_screen.dart';
 import '../manage/manage_tags_screen.dart';
@@ -244,6 +246,25 @@ class SettingsScreen extends ConsumerWidget {
                   selected: ref.arabicIndic,
                   onChanged: (on) =>
                       ref.read(arabicIndicDigitsProvider.notifier).set(on),
+                ),
+              ),
+              _ChoiceRow(
+                key: const Key('settingsNumberFormat'),
+                icon: Icons.numbers,
+                title: context.tr('numberFormat'),
+                labels: [context.tr('numberFormatDefault'), ',', '.'],
+                child: SegmentedControl<NumberMarks>(
+                  options: [
+                    SegmentedOption(
+                      NumberMarks.standard,
+                      context.tr('numberFormatDefault'),
+                    ),
+                    const SegmentedOption(NumberMarks.comma, ','),
+                    const SegmentedOption(NumberMarks.dot, '.'),
+                  ],
+                  selected: ref.marks,
+                  onChanged: (m) =>
+                      ref.read(numberMarksProvider.notifier).set(m),
                 ),
               ),
               _ChoiceRow(

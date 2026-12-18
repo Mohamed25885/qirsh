@@ -1,12 +1,19 @@
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:material_ui/material_ui.dart';
 
-import '../../domain/money.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../domain/number_marks.dart';
+import '../number_marks.dart';
 
 /// The amount field's controller: the cents after the decimal point show
 /// smaller (22) and muted, as hero money does (docs/design/theme.md).
 class HeroAmountController extends TextEditingController {
   HeroAmountController({super.text});
+
+  /// The Number format, so the cents are told from the thousands marks. The
+  /// field sets it as it builds.
+  NumberMarks marks = NumberMarks.standard;
 
   @override
   TextSpan buildTextSpan({
@@ -14,7 +21,8 @@ class HeroAmountController extends TextEditingController {
     TextStyle? style,
     required bool withComposing,
   }) {
-    final dot = text.lastIndexOf(RegExp('[.٫]'));
+    // A cent mark is the last decimal mark with only digits after it.
+    final dot = text.lastIndexOf(RegExp('[${RegExp.escape(marks.decimal)}٫]'));
     if (dot < 0) return TextSpan(style: style, text: text);
     return TextSpan(
       style: style,
@@ -42,7 +50,7 @@ TextAlign numberAlign(BuildContext context) =>
 /// The big, light-weight number an Entry form is built around: its currency
 /// pill on the leading side, then a borderless amount field whose digits run
 /// left to right in every language (docs/design/theme.md).
-class HeroAmountField extends StatelessWidget {
+class HeroAmountField extends ConsumerWidget {
   const HeroAmountField({
     super.key,
     required this.controller,
@@ -64,12 +72,15 @@ class HeroAmountField extends StatelessWidget {
   final ValueChanged<String>? onChanged;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     const noBorder = OutlineInputBorder(borderSide: BorderSide.none);
     final theme = Theme.of(context);
+    final c = controller;
+    if (c is HeroAmountController) c.marks = ref.marks;
     final field = TextFormField(
       controller: controller,
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      inputFormatters: [ref.moneyFormatter],
       textDirection: TextDirection.ltr,
       // Next to the pill, which is on the right in Arabic.
       textAlign: numberAlign(context),
@@ -89,7 +100,7 @@ class HeroAmountField extends StatelessWidget {
         errorBorder: noBorder,
         focusedErrorBorder: noBorder,
       ),
-      validator: (text) => Money.tryParse(text ?? '', currency) == null
+      validator: (text) => ref.parseMoney(text ?? '', currency) == null
           ? context.tr('amountInvalid')
           : null,
     );

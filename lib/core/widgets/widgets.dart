@@ -7,6 +7,7 @@ import '../../domain/money.dart';
 import '../../domain/rate.dart';
 import '../digits.dart';
 import '../format_money.dart';
+import '../number_marks.dart';
 import '../motion/motion.dart';
 import '../theme.dart';
 import 'money_text.dart';
@@ -162,9 +163,8 @@ class DayGroupHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = Theme.of(context).textTheme.labelLarge!.copyWith(
-      color: Theme.of(context).colorScheme.onSurfaceVariant,
-    );
+    final style = Theme.of(context).textTheme.labelLarge!
+        .copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
     return Padding(
       padding: const EdgeInsetsDirectional.fromSTEB(20, 20, 20, 4),
       child: Row(
@@ -413,11 +413,8 @@ class InboxBanner extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final onNavy = dark ? QirshColours.textOnDark : Colors.white;
-    final strong = Theme.of(context).textTheme.bodyLarge!.copyWith(
-      fontSize: 15,
-      fontWeight: FontWeight.w600,
-      color: onNavy,
-    );
+    final strong = Theme.of(context).textTheme.bodyLarge!
+        .copyWith(fontSize: 15, fontWeight: FontWeight.w600, color: onNavy);
     return Material(
       color: QirshColours.navy06,
       borderRadius: BorderRadius.circular(28),
@@ -654,9 +651,9 @@ class _CategoryCell extends StatelessWidget {
               child: icon != null
                   ? CircleAvatar(
                       radius: 22,
-                      backgroundColor: Theme.of(
-                        context,
-                      ).colorScheme.surfaceContainerHigh,
+                      backgroundColor: Theme.of(context)
+                          .colorScheme
+                          .surfaceContainerHigh,
                       child: Icon(icon, size: 22),
                     )
                   : _CategoryIcon(category, style: style, radius: 22),
@@ -840,6 +837,7 @@ class DisplayCurrencyLine extends ConsumerWidget {
     final p = moneyParts(
       whole,
       Localizations.localeOf(context).toLanguageTag(),
+      marks: ref.marks,
     );
     // "below zero" only if a whole unit is left to be below zero.
     final below = converted.minorUnits < 0 && whole.minorUnits != 0

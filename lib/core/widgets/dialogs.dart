@@ -1,4 +1,5 @@
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
+import 'package:flutter/services.dart' show TextInputFormatter;
 import 'package:material_ui/material_ui.dart';
 
 import '../motion/motion.dart';
@@ -100,9 +101,8 @@ class DialogAction extends StatelessWidget {
       style: TextButton.styleFrom(
         foregroundColor: destructive ? scheme.error : scheme.primary,
         minimumSize: const Size(64, 40),
-        textStyle: Theme.of(
-          context,
-        ).textTheme.labelLarge!.copyWith(fontWeight: FontWeight.w600),
+        textStyle: Theme.of(context).textTheme.labelLarge!
+            .copyWith(fontWeight: FontWeight.w600),
       ),
       onPressed: onPressed,
       child: Text(label),
@@ -189,6 +189,7 @@ Future<T?> showInputDialog<T extends Object>(
   String? label,
   String? confirmLabel,
   bool numeric = false,
+  List<TextInputFormatter> inputFormatters = const [],
   Key? fieldKey,
   Key? confirmKey,
 }) => showMotionDialog<T>(
@@ -204,6 +205,7 @@ Future<T?> showInputDialog<T extends Object>(
     label: label,
     confirmLabel: confirmLabel,
     numeric: numeric,
+    inputFormatters: inputFormatters,
     fieldKey: fieldKey,
     confirmKey: confirmKey,
   ),
@@ -222,6 +224,7 @@ class InputDialog<T extends Object> extends StatefulWidget {
     this.label,
     this.confirmLabel,
     this.numeric = false,
+    this.inputFormatters = const [],
     this.fieldKey,
     this.confirmKey,
   });
@@ -240,6 +243,9 @@ class InputDialog<T extends Object> extends StatefulWidget {
 
   /// Digits and a point, run left to right.
   final bool numeric;
+
+  /// Shapes what is typed, such as a money field's thousands marks.
+  final List<TextInputFormatter> inputFormatters;
   final Key? fieldKey;
   final Key? confirmKey;
 
@@ -287,6 +293,7 @@ class _InputDialogState<T extends Object> extends State<InputDialog<T>> {
           TextField(
             key: widget.fieldKey,
             controller: _text,
+            inputFormatters: widget.inputFormatters,
             keyboardType: widget.numeric
                 ? const TextInputType.numberWithOptions(decimal: true)
                 : null,

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/digits.dart';
+import '../../core/number_marks.dart';
 import '../../core/format_day.dart';
 import '../../core/save_or_show_error.dart';
 import '../../core/widgets/captioned_field.dart';
@@ -14,7 +15,6 @@ import '../../data/accounts_repository.dart';
 import '../../data/providers.dart';
 import '../../domain/calendar_day.dart';
 import '../../domain/entry.dart';
-import '../../domain/money.dart';
 import '../../domain/recurrence.dart';
 import '../../domain/recurring_rule.dart';
 import '../accounts/account_display.dart';
@@ -81,7 +81,7 @@ class _RecurringRuleFormState extends ConsumerState<RecurringRuleForm> {
           kind: _kind,
           name: _name.text,
           accountId: _accountId!,
-          amount: Money.tryParse(_amount.text, currency)!,
+          amount: ref.parseMoney(_amount.text, currency)!,
           categoryId: _kind == EntryType.expense ? _categoryId : null,
           recurrence: Recurrence(_unit, parseWholeNumber(_every.text)!),
           start: CalendarDay.of(_start),
