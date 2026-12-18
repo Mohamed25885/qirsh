@@ -281,6 +281,29 @@ void main() {
     expect(tester.getCenter(prefix).dx, lessThan(tester.getCenter(digits).dx));
   });
 
+  testWidgets('the pinned button clears the last row and the reminder note '
+      'scrolls fully into view', (tester) async {
+    final c = await _onboarded(tester);
+    await pumpQirsh(tester, c, textScale: 1.3, phoneStorage: {'locale': 'en'});
+    await _openChooser(tester);
+    await _pick(tester, 'Credit Card');
+    await settle(tester);
+    await pickDay(tester, 1, '20th');
+    final scroll = find.byType(SingleChildScrollView).first;
+    await tester.drag(scroll, const Offset(0, -2000));
+    await settle(tester);
+    final button = tester.getTopLeft(find.byType(PillButton).last).dy;
+    expect(
+      tester.getBottomLeft(find.byType(ToggleRow).last).dy,
+      lessThanOrEqualTo(button),
+    );
+    final note = find.byType(InfoBanner);
+    await tester.ensureVisible(note);
+    await settle(tester);
+    expect(tester.getBottomLeft(note).dy, lessThanOrEqualTo(button));
+    expect(tester.getTopLeft(note).dy, greaterThanOrEqualTo(0));
+  });
+
   testWidgets('a zero owed amount is refused too, and nothing is saved', (
     tester,
   ) async {
