@@ -859,6 +859,41 @@ class EntriesRepository {
     }
   });
 
+  /// Copies the live Entry [id] as a new Confirmed one paid today: a fresh id
+  /// and stamp, the same title, amount, Category, Tags, Accounts and Coverage.
+  /// A foreign one gets today's Day's Rate (an Exchange keeps its own).
+  /// Returns the new id.
+  Future<String> duplicate(String id) async {
+    final e = await (_db.select(
+      _db.entries,
+    )..where((e) => e.id.equals(id) & e.deleted.not())).getSingleOrNull();
+    if (e == null) throw ArgumentError.value(id, 'id');
+    final legs = [
+      for (final l in await (_db.select(
+        _db.legs,
+      )..where((l) => l.entryId.equals(id))).get())
+        LegDraft(l.accountId, Money(l.amount, l.currency)),
+    ];
+    final tags = {
+      for (final t in await (_db.select(
+        _db.entryTags,
+      )..where((t) => t.entryId.equals(id))).get())
+        t.tagId,
+    };
+    return _record(
+      e.type,
+      legs,
+      CalendarDay.of(_hlc.now),
+      title: e.title,
+      description: e.description,
+      categoryId: e.categoryId,
+      refundOfEntryId: e.refundOfEntryId,
+      dayRate: e.type == EntryType.exchange ? _storedRate(e) : null,
+      tagIds: tags,
+      coverage: _storedCoverage(e),
+    );
+  }
+
   /// Every live Confirmed Entry, newest Paid Date first. Pending ones are in
   /// [watchPending].
   // shortcut: loads every Entry into memory and filters there; page it (and
