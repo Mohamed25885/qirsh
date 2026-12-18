@@ -352,6 +352,18 @@ void main() {
         await shoot(tester, '06_edit_entry');
         await back(tester);
 
+        // The ActionSheet (a long-press on a row) and a PickerSheet (a filter).
+        await tester.longPress(find.text('Weekly groceries'));
+        await _drain(tester);
+        await shoot(tester, '19_action_sheet');
+        await tester.tapAt(const Offset(2, 2));
+        await _drain(tester);
+        await tester.tap(find.byKey(const Key('filter.category')));
+        await _drain(tester);
+        await shoot(tester, '20_picker_sheet');
+        await tester.tapAt(const Offset(2, 2));
+        await _drain(tester);
+
         await tab(tester, 2);
         await shoot(tester, '07_accounts');
         await open(
