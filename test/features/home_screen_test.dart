@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:qirsh/core/widgets/qirsh_mark.dart';
 import 'package:qirsh/core/widgets/widgets.dart';
 import 'package:qirsh/data/accounts_repository.dart';
 import 'package:qirsh/data/providers.dart';
@@ -276,4 +277,32 @@ void main() {
     expect(find.byType(BottomFade), findsOneWidget);
     expect(last.bottom, lessThanOrEqualTo(view.bottom - kBottomFade));
   });
+
+  for (final language in ['en', 'ar']) {
+    testWidgets('Home shows the 26 logo next to the title ($language, 1.3x)', (
+      tester,
+    ) async {
+      final c = makeContainer();
+      await tester.runAsync(
+        () => c
+            .read(settingsRepositoryProvider)
+            .completeOnboarding(defaultCurrency: 'EGP'),
+      );
+      await pumpQirsh(
+        tester,
+        c,
+        textScale: 1.3,
+        phoneStorage: {'locale': language},
+      );
+      final logo = find.byKey(const Key('homeLogo'));
+      expect(tester.getSize(logo), const Size(26, 26));
+      expect(
+        find.descendant(
+          of: find.byType(AppBar),
+          matching: find.byType(QirshMark),
+        ),
+        findsOneWidget,
+      );
+    });
+  }
 }

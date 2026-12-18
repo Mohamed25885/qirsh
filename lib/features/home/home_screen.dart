@@ -6,6 +6,7 @@ import '../../core/digits.dart';
 import '../../core/motion/page_route.dart';
 import '../../core/widgets/big_money.dart';
 import '../../core/widgets/money_text.dart';
+import '../../core/widgets/qirsh_mark.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/accounts_repository.dart';
 import '../../data/rates_repository.dart';
@@ -50,7 +51,15 @@ class HomeScreen extends ConsumerWidget {
     final wallet = balances.where((b) => b.account.id == walletId).firstOrNull;
     return Scaffold(
       appBar: AppBar(
-        title: Text(context.tr('appTitle')),
+        // The logo, 26 px, next to the title (ADR 0030).
+        title: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const QirshMark(key: Key('homeLogo'), size: 26),
+            const SizedBox(width: 8),
+            Flexible(child: Text(context.tr('appTitle'))),
+          ],
+        ),
         actions: [
           IconButton(
             key: const Key('openRecurring'),

@@ -122,28 +122,15 @@ void main() {
         );
       });
 
-      testWidgets('CoinMark: the 88 navy-06 coin with the drawn glyph, or a '
-          'quiet circle with an icon', (tester) async {
-        await pump(tester, const CoinMark());
+      testWidgets('CoinMark: a quiet 88 circle holding an icon', (
+        tester,
+      ) async {
+        await pump(tester, const CoinMark(icon: Icons.shield_outlined));
         final disc = find.descendant(
           of: find.byType(CoinMark),
           matching: find.byType(Container),
         );
         expect(tester.getSize(disc), const Size(88, 88));
-        final coin = tester.widget<Container>(disc);
-        expect((coin.decoration! as BoxDecoration).color, QirshColours.navy06);
-        expect(
-          tester.getSize(
-            find.descendant(
-              of: find.byType(CoinMark),
-              matching: find.byType(CustomPaint),
-            ),
-          ),
-          const Size.square(44),
-        );
-        expect(find.byType(Icon), findsNothing);
-
-        await pump(tester, const CoinMark(icon: Icons.shield_outlined));
         expect(find.byIcon(Icons.shield_outlined), findsOneWidget);
       });
 

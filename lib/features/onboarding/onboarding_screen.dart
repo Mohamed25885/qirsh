@@ -12,6 +12,7 @@ import '../../core/save_or_show_error.dart';
 import '../../core/widgets/big_money.dart';
 import '../../core/widgets/captioned_field.dart';
 import '../../core/widgets/coin_mark.dart';
+import '../../core/widgets/qirsh_mark.dart';
 import '../../core/widgets/currency_sheet.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/radio_option.dart';
@@ -146,7 +147,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SizedBox(height: _topGap(context, 96)),
-        const CoinMark(),
+        const Center(child: QirshMark(size: 88)),
         const SizedBox(height: 24),
         Text(
           context.tr('appTitle'),

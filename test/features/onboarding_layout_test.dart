@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qirsh/core/widgets/coin_mark.dart';
+import 'package:qirsh/core/widgets/qirsh_mark.dart';
 import 'package:qirsh/core/widgets/rows.dart';
 
 import '../helpers.dart';
@@ -54,6 +55,9 @@ void main() {
     });
   }
 
+  double markTop(WidgetTester tester) =>
+      tester.getTopLeft(find.byType(QirshMark)).dy;
+
   double coinTop(WidgetTester tester) => tester
       .getTopLeft(
         find.descendant(
@@ -63,10 +67,10 @@ void main() {
       )
       .dy;
 
-  testWidgets('the coin sits 96 from the screen top on step 1 and 120 on '
+  testWidgets('the mark sits 96 from the screen top on step 1, the coin 120 on '
       'step 3, as the canvas', (tester) async {
     await _pump(tester, 'en', const Size(390, 844));
-    expect(coinTop(tester), 96);
+    expect(markTop(tester), 96);
     await _next(tester);
     await _next(tester);
     expect(coinTop(tester), 120);
@@ -76,7 +80,7 @@ void main() {
     tester,
   ) async {
     await _pump(tester, 'en', const Size(320, 568));
-    expect(coinTop(tester), allOf(lessThan(96), greaterThanOrEqualTo(32)));
+    expect(markTop(tester), allOf(lessThan(96), greaterThanOrEqualTo(32)));
     final button = tester.getRect(find.byType(FilledButton));
     expect(button.bottom, lessThanOrEqualTo(568));
     expect(button.height, 52);
