@@ -22,7 +22,9 @@ void main() {
   );
 
   test('every bottom sheet in lib/ opens through showQirshSheet', () {
-    final raw = RegExp(r'showModalBottomSheet|showMotionSheet\(');
+    final raw = RegExp(
+      r'showModalBottomSheet|showMotionSheet\(|showBottomSheet\(|showCupertinoModalPopup\(',
+    );
     final found = <String>[];
     for (final file in Directory('lib').listSync(recursive: true)) {
       if (file is! File || !file.path.endsWith('.dart')) continue;
@@ -31,7 +33,9 @@ void main() {
           path == 'lib/core/motion/motion.dart') {
         continue;
       }
-      if (raw.hasMatch(file.readAsStringSync())) found.add(path);
+      // A mention in a // comment is not a call.
+      final code = file.readAsStringSync().replaceAll(RegExp(r'//.*'), '');
+      if (raw.hasMatch(code)) found.add(path);
     }
     expect(found, isEmpty);
   });
