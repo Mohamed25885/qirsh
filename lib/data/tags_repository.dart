@@ -4,6 +4,7 @@ import 'package:uuid/uuid.dart';
 import '../domain/hlc.dart';
 import 'database.dart';
 import 'ordered_records.dart';
+import 'tables.dart' show confirmedStatusSql;
 
 /// The Tags in the user's own order (ADR 0018). A Tag has a name and a colour,
 /// no icon. Every change stamps it with a new HLC.
@@ -34,6 +35,23 @@ class TagsRepository {
     'GROUP BY et.tag_id',
     {_db.entries, _db.entryTags},
   );
+
+  /// The ids of the (up to [limit]) Tags most often used on the confirmed,
+  /// live Entries of [categoryId], most used first; ties keep the user's
+  /// order. Pending and deleted Entries and deleted Tags count for nothing.
+  Stream<List<String>> watchTopTagIds(String categoryId, {int limit = 4}) => _db
+      .customSelect(
+        'SELECT et.tag_id AS id FROM entry_tags et '
+        'JOIN entries e ON e.id = et.entry_id '
+        'JOIN tags t ON t.id = et.tag_id '
+        'WHERE e.category_id = ? AND e.deleted = 0 AND t.deleted = 0 '
+        'AND e.status = $confirmedStatusSql '
+        'GROUP BY et.tag_id ORDER BY count(*) DESC, t.sort_order, t.id LIMIT ?',
+        variables: [Variable.withString(categoryId), Variable.withInt(limit)],
+        readsFrom: {_db.entries, _db.entryTags, _db.tags},
+      )
+      .watch()
+      .map((rows) => [for (final r in rows) r.read<String>('id')]);
 
   /// Adds a Tag at the end of the order and returns its id: a random UUID,
   /// never derived from the name. A name this phone already has (ignoring

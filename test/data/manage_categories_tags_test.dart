@@ -324,6 +324,52 @@ void main() {
     });
   });
 
+  group('Tag suggestions', () {
+    test('rank Tags by how often they are used with the Category', () async {
+      final food = (await cat('food')).id;
+      final other = (await cat('transport')).id;
+      final work = await tags().add('work');
+      final trip = await tags().add('trip');
+      final home = await tags().add('home');
+      final gone = await tags().add('gone');
+      await expense(food, tags: {work, trip});
+      await expense(food, tags: {work});
+      await expense(food, tags: {work, gone});
+      await expense(food, tags: {trip});
+      await expense(other, tags: {home});
+      await expense(other, tags: {home});
+      await expense(other, tags: {home});
+      await tags().delete(gone);
+      // A deleted Entry and a Pending one count for nothing.
+      await c
+          .read(entriesRepositoryProvider)
+          .delete(await expense(food, tags: {home}));
+      final pending = await c
+          .read(entriesRepositoryProvider)
+          .logPendingExpense(
+            title: 'p',
+            accountId: wallet,
+            amount: Money(100, 'EGP'),
+            categoryId: food,
+            paidDate: CalendarDay(2026, 12, 12),
+          );
+      for (final t in [home, home, trip]) {
+        // The same link twice is refused, so each goes on its own Entry.
+        final e = await expense(food);
+        await db()
+            .into(db().entryTags)
+            .insert(EntryTagsCompanion.insert(entryId: e, tagId: t));
+        await c.read(entriesRepositoryProvider).delete(e);
+      }
+      await db()
+          .into(db().entryTags)
+          .insert(EntryTagsCompanion.insert(entryId: pending, tagId: home));
+      expect(await tags().watchTopTagIds(food).first, [work, trip]);
+      expect(await tags().watchTopTagIds(food, limit: 1).first, [work]);
+      expect(await tags().watchTopTagIds(other).first, [home]);
+    });
+  });
+
   test('every change is a new stamp, never an old one reused', () async {
     final food = await cat('food');
     final stamps = <String>{food.hlc};
