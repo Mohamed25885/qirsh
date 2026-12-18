@@ -60,7 +60,7 @@ class TagsSection extends ConsumerWidget {
           children: [
             Expanded(child: SectionCaption(context.tr('tags'))),
             Padding(
-              padding: const EdgeInsetsDirectional.only(end: 4, bottom: 8),
+              padding: const EdgeInsetsDirectional.only(end: 4, bottom: 4),
               child: InkWell(
                 key: const Key('allTags'),
                 onTap: open,

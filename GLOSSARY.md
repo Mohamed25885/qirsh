@@ -185,6 +185,12 @@ What an Expense was for. Each Expense has exactly one. The built-in ones are nam
 **Tag**:
 A free label for context that cuts across Categories, such as `work` or `reimbursable`. An Entry can have any number. A Tag has a name and a colour, never an icon, and can be renamed, recoloured, reordered and deleted. Deleting one takes it off its Entries, which stay. Two phones that each add the same name get two Tags until the user merges them (ADR 0018).
 
+**Suggested Tags**:
+The up to 4 Tags shown under the TAGS section of an Expense, the ones most often used on confirmed, live Entries of the picked Category and not yet picked. Pending and deleted Entries count for nothing. They follow the Category when it changes.
+
+**TagSheet**:
+The bottom sheet opened by "+ Add" or "All Tags" on an Expense: search, "Create “…”" with a choice of 4 colours when the text is not yet a Tag, and every Tag with its Entry count and a checkbox. A Tag made there gets a random id and the chosen colour (ADR 0018). Replaces the old Tag picker.
+
 **Merge Tags**:
 Moving every Entry of one Tag onto another with the same name and deleting the first, offered by a banner on the Tags screen. Not the same as **Merge** of two phones' data (ADR 0018).
 

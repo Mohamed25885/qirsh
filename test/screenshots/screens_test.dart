@@ -18,6 +18,7 @@ import 'package:qirsh/app.dart';
 import 'package:qirsh/core/widgets/delete_button.dart';
 import 'package:qirsh/core/widgets/snackbars.dart';
 import 'package:qirsh/core/widgets/widgets.dart';
+import 'package:qirsh/core/widgets/tag_chip.dart';
 import 'package:qirsh/data/accounts_repository.dart';
 import 'package:qirsh/data/database.dart';
 import 'package:qirsh/data/providers.dart';
@@ -321,6 +322,21 @@ void main() {
 
         await open(tester, AddEntryScreen(account: wallet));
         await shoot(tester, '03_add_entry');
+        // The TAGS section with one Tag picked from the suggestions, then its
+        // sheet.
+        await tester.ensureVisible(find.widgetWithText(TagChip, 'work'));
+        await tester.tap(find.widgetWithText(TagChip, 'work'));
+        await _drain(tester);
+        await tester.ensureVisible(find.byKey(const Key('addTag')));
+        await _drain(tester);
+        await shoot(tester, '03_add_entry_tags');
+        await tester.tap(find.byKey(const Key('addTag')));
+        await _drain(tester);
+        await tester.enterText(find.byKey(const Key('tagSearch')), 'reimb');
+        await _drain(tester);
+        await shoot(tester, '03_tag_sheet');
+        await tester.tapAt(const Offset(2, 2));
+        await _drain(tester);
         await back(tester);
 
         await tester.enterText(
