@@ -7,6 +7,7 @@ import '../domain/entry.dart';
 import '../domain/hlc.dart';
 import '../domain/money.dart';
 import '../domain/recurrence.dart';
+import '../domain/recurring_edit.dart';
 import '../domain/recurring_rule.dart';
 import 'database.dart';
 import 'entries_repository.dart';
@@ -39,64 +40,77 @@ class RecurringRepository {
     final id = const Uuid().v4();
     await _db
         .into(_db.recurringRules)
-        .insert(_row(draft, id).copyWith(hlc: Value(_hlc.stamp())));
+        .insert(
+          _fields(draft).copyWith(id: Value(id), hlc: Value(_hlc.stamp())),
+        );
     return id;
   }
 
-  /// Saves the changes to [rule], checked as [add] checks a new one. What it
-  /// made and the user confirmed stays as it was. A Pending occurrence still
-  /// on the schedule takes the new values and a new stamp, so the edit wins
-  /// on Merge. When the start or the schedule changes, every Entry the rule
-  /// made stands for the new date nearest it: a Pending one off the schedule
-  /// is deleted and its new date is made in its place, and a confirmed one
-  /// gets a Delete Marker on its new date, so that date is never made again.
-  /// A discarded Pending one stands for nothing (ADR 0023). Run
-  /// [generateDue] after it.
-  Future<void> update(RecurringRule rule) async {
-    await _check(rule);
-    await _db.transaction(() async {
+  /// Gives the rule [id] the values of [draft], checked as [add] checks a new
+  /// one, on [today], then makes what is due. Returns how many Pending
+  /// occurrences the edit discarded, so the screen can say so.
+  ///
+  /// Confirmed occurrences never change. Each live Pending one takes the new
+  /// values and a new stamp, so the edit wins on Merge, and keeps its id; it
+  /// moves as [planRuleEdit] says. Nothing is made for a period before
+  /// today's, and no Delete Marker is written (ADR 0023).
+  Future<int> update(String id, RecurringRule draft, CalendarDay today) async {
+    await _check(draft);
+    final rule = RecurringRule(
+      id: id,
+      kind: draft.kind,
+      name: draft.name,
+      accountId: draft.accountId,
+      amount: draft.amount,
+      recurrence: draft.recurrence,
+      start: draft.start,
+      categoryId: draft.categoryId,
+      estimated: draft.estimated,
+      remindDaysBefore: draft.remindDaysBefore,
+    );
+    final discarded = await _db.transaction(() async {
       final changed =
-          await (_db.update(_db.recurringRules)
-                ..where((r) => r.id.equals(rule.id) & r.deleted.not()))
-              .write(_row(rule, rule.id).copyWith(hlc: Value(_hlc.stamp())));
-      if (changed == 0) throw ArgumentError.value(rule.id, 'id');
+          await (_db.update(
+            _db.recurringRules,
+          )..where((r) => r.id.equals(id) & r.deleted.not())).write(
+            _fields(rule).copyWith(
+              hlc: Value(_hlc.stamp()),
+              editedOn: Value(today.toString()),
+            ),
+          );
+      if (changed == 0) throw ArgumentError.value(id, 'id');
       final made = await (_db.select(
         _db.entries,
-      )..where((e) => e.recurringRuleId.equals(rule.id))).get();
-      for (final e in made) {
-        final day = CalendarDay.parse(e.paidDate);
-        final near = rule.recurrence.nearest(rule.start, day);
-        final onSchedule = near == day && day >= rule.start;
-        final pending = !e.deleted && e.status == EntryStatus.pending;
-        if (pending && onSchedule) {
+      )..where((e) => e.recurringRuleId.equals(id))).get();
+      final plan = planRuleEdit(rule, today, [
+        for (final e in made)
+          (
+            id: e.id,
+            day: CalendarDay.parse(e.paidDate),
+            pending: e.status == EntryStatus.pending,
+            deleted: e.deleted,
+          ),
+      ]);
+      for (final (:id, :to) in plan) {
+        if (to == null) {
+          await _entries.discard(id);
+        } else {
           await _entries.rewritePendingOccurrence(
-            e.id,
+            id,
             type: rule.kind,
             title: rule.name,
             accountId: rule.accountId,
             amount: rule.amount,
             categoryId: rule.categoryId,
             estimated: rule.estimated,
+            paidDate: to,
           );
-        } else if (pending) {
-          // generateDue makes its nearest date, unless that is taken.
-          await _entries.delete(e.id);
-        } else if (e.status == EntryStatus.confirmed &&
-            !onSchedule &&
-            near >= rule.start) {
-          await _db
-              .into(_db.deleteMarkers)
-              .insert(
-                DeleteMarkersCompanion.insert(
-                  id: occurrenceId(rule.id, near),
-                  hlc: _hlc.stamp(),
-                  deleted: const Value(true),
-                ),
-                mode: InsertMode.insertOrIgnore,
-              );
         }
       }
+      return plan.where((c) => c.to == null).length;
     });
+    await generateDue(today);
+    return discarded;
   }
 
   Future<void> _check(RecurringRule rule) async {
@@ -130,19 +144,18 @@ class RecurringRepository {
     }
   }
 
-  static RecurringRulesCompanion _row(RecurringRule r, String id) =>
-      RecurringRulesCompanion.insert(
-        id: id,
-        hlc: '',
-        kind: r.kind,
-        name: r.name.trim(),
-        accountId: r.accountId,
-        amount: r.amount.minorUnits,
-        currency: r.amount.currency,
+  /// The rule's own values, without its id and stamp.
+  static RecurringRulesCompanion _fields(RecurringRule r) =>
+      RecurringRulesCompanion(
+        kind: Value(r.kind),
+        name: Value(r.name.trim()),
+        accountId: Value(r.accountId),
+        amount: Value(r.amount.minorUnits),
+        currency: Value(r.amount.currency),
         categoryId: Value(r.categoryId),
-        unit: r.recurrence.unit,
+        unit: Value(r.recurrence.unit),
         every: Value(r.recurrence.every),
-        startDate: r.start.toString(),
+        startDate: Value(r.start.toString()),
         estimated: Value(r.estimated),
         remindDaysBefore: Value(r.remindDaysBefore),
       );
@@ -190,11 +203,24 @@ class RecurringRepository {
     )..where((r) => r.deleted.not())).get();
     for (final r in rules) {
       final rule = _rule(r);
+      int period(CalendarDay day) => rule.recurrence.periodOf(rule.start, day);
       final oldest = today.plusDays(-catchUp);
       final from = rule.start > today
           ? today
           : (rule.start > oldest ? rule.start : oldest);
+      // One occurrence a period, whatever became of it (ADR 0023).
+      final taken = {
+        for (final e in await (_db.select(
+          _db.entries,
+        )..where((e) => e.recurringRuleId.equals(rule.id))).get())
+          period(CalendarDay.parse(e.paidDate)),
+      };
+      final edited = r.editedOn == null
+          ? null
+          : period(CalendarDay.parse(r.editedOn!));
       for (final day in rule.recurrence.between(rule.start, from, today)) {
+        if (edited != null && period(day) < edited) continue;
+        if (!taken.add(period(day))) continue;
         try {
           if (await _entries.logPendingOccurrence(
             title: rule.name,

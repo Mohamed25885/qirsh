@@ -72,7 +72,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 14;
+  int get schemaVersion => 15;
 
   /// Gives each Entry saved before Titles existed its Category's name, else
   /// its type's. A built-in Category's or a type's name is fixed English text,
@@ -225,6 +225,12 @@ class AppDatabase extends _$AppDatabase {
       }
       // v14 (ADR 0015): a Credit Card may keep its last 4 digits.
       if (from < 14) await m.addColumn(accounts, accounts.last4);
+      // v15 (ADR 0023): an edited Recurring Rule makes nothing before the
+      // period it was edited in.
+      // A table created above (from < 10) already has it.
+      if (from >= 10 && from < 15) {
+        await m.addColumn(recurringRules, recurringRules.editedOn);
+      }
     },
     onCreate: (m) async {
       await m.createAll();

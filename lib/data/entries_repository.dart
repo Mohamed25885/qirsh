@@ -143,8 +143,9 @@ class EntriesRepository {
     });
   }
 
-  /// Gives the Pending occurrence [id] its Recurring Rule's new values and a
-  /// new stamp, keeping its id, Paid Date and Tags (ADR 0023). Its Legs are
+  /// Gives the Pending occurrence [id] its Recurring Rule's new values, the
+  /// Paid Date [paidDate] and a new stamp, keeping its id and Tags
+  /// (ADR 0023). Its Legs are
   /// written again. A Day's Rate it has stays only while the currency does;
   /// otherwise Confirm settles a new one.
   Future<void> rewritePendingOccurrence(
@@ -153,6 +154,7 @@ class EntriesRepository {
     required String title,
     required String accountId,
     required Money amount,
+    required CalendarDay paidDate,
     String? categoryId,
     bool estimated = false,
   }) => _db.transaction(() async {
@@ -171,6 +173,7 @@ class EntriesRepository {
         title: Value(_requireTitle(title)),
         categoryId: Value(categoryId),
         estimated: Value(estimated),
+        paidDate: Value(paidDate.toString()),
         dayRate: sameCurrency ? Value(entry.dayRate) : const Value(null),
         dayRateTo: sameCurrency ? Value(entry.dayRateTo) : const Value(null),
         dayRateKind: sameCurrency

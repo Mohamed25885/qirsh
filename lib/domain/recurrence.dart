@@ -57,18 +57,24 @@ class Recurrence {
     }
   }
 
-  /// The occurrence closest to [day], the earlier one on a tie. It can fall
-  /// before [start]. A rule whose schedule changes keeps what it made on the
-  /// old dates by mapping each to its nearest new date (ADR 0023).
-  CalendarDay nearest(CalendarDay start, CalendarDay day) {
-    var k = _firstIndexNear(start, day);
-    while (occurrence(start, k) < day) {
-      k++;
-    }
-    final after = occurrence(start, k);
-    final before = occurrence(start, k - 1);
-    return day.daysUntil(after) < before.daysUntil(day) ? after : before;
+  /// Which period [day] falls in, counted from the start's: 0 is the start's
+  /// own, negative before it. A period is [every] calendar days, ISO weeks
+  /// (Monday to Sunday), calendar months or calendar years, and occurrence k
+  /// falls in period k. A rule makes at most one occurrence a period
+  /// (ADR 0023).
+  int periodOf(CalendarDay start, CalendarDay day) {
+    final units = switch (unit) {
+      RecurrenceUnit.days => start.daysUntil(day),
+      RecurrenceUnit.weeks => _monday(start).daysUntil(_monday(day)) ~/ 7,
+      RecurrenceUnit.months =>
+        (day.year - start.year) * 12 + day.month - start.month,
+      RecurrenceUnit.years => day.year - start.year,
+    };
+    return (units - units % every) ~/ every; // rounds down below zero too
   }
+
+  static CalendarDay _monday(CalendarDay day) =>
+      day.plusDays(1 - DateTime.utc(day.year, day.month, day.day).weekday);
 
   /// An index at or just before the first occurrence on or after [from], so
   /// a window long after the start doesn't walk from the start.

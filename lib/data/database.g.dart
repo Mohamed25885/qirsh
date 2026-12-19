@@ -4286,6 +4286,17 @@ class $RecurringRulesTable extends RecurringRules
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _editedOnMeta = const VerificationMeta(
+    'editedOn',
+  );
+  @override
+  late final GeneratedColumn<String> editedOn = GeneratedColumn<String>(
+    'edited_on',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -4302,6 +4313,7 @@ class $RecurringRulesTable extends RecurringRules
     startDate,
     estimated,
     remindDaysBefore,
+    editedOn,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -4401,6 +4413,12 @@ class $RecurringRulesTable extends RecurringRules
         ),
       );
     }
+    if (data.containsKey('edited_on')) {
+      context.handle(
+        _editedOnMeta,
+        editedOn.isAcceptableOrUnknown(data['edited_on']!, _editedOnMeta),
+      );
+    }
     return context;
   }
 
@@ -4470,6 +4488,10 @@ class $RecurringRulesTable extends RecurringRules
         DriftSqlType.int,
         data['${effectivePrefix}remind_days_before'],
       ),
+      editedOn: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}edited_on'],
+      ),
     );
   }
 
@@ -4510,6 +4532,10 @@ class RuleRow extends DataClass implements Insertable<RuleRow> {
 
   /// How many days before an occurrence the reminder fires; null for none.
   final int? remindDaysBefore;
+
+  /// The day the rule was last edited, as `yyyy-mm-dd`; null if never. No
+  /// occurrence is made for a period before that day's (ADR 0023).
+  final String? editedOn;
   const RuleRow({
     required this.id,
     required this.hlc,
@@ -4525,6 +4551,7 @@ class RuleRow extends DataClass implements Insertable<RuleRow> {
     required this.startDate,
     required this.estimated,
     this.remindDaysBefore,
+    this.editedOn,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -4555,6 +4582,9 @@ class RuleRow extends DataClass implements Insertable<RuleRow> {
     if (!nullToAbsent || remindDaysBefore != null) {
       map['remind_days_before'] = Variable<int>(remindDaysBefore);
     }
+    if (!nullToAbsent || editedOn != null) {
+      map['edited_on'] = Variable<String>(editedOn);
+    }
     return map;
   }
 
@@ -4578,6 +4608,9 @@ class RuleRow extends DataClass implements Insertable<RuleRow> {
       remindDaysBefore: remindDaysBefore == null && nullToAbsent
           ? const Value.absent()
           : Value(remindDaysBefore),
+      editedOn: editedOn == null && nullToAbsent
+          ? const Value.absent()
+          : Value(editedOn),
     );
   }
 
@@ -4605,6 +4638,7 @@ class RuleRow extends DataClass implements Insertable<RuleRow> {
       startDate: serializer.fromJson<String>(json['startDate']),
       estimated: serializer.fromJson<bool>(json['estimated']),
       remindDaysBefore: serializer.fromJson<int?>(json['remindDaysBefore']),
+      editedOn: serializer.fromJson<String?>(json['editedOn']),
     );
   }
   @override
@@ -4629,6 +4663,7 @@ class RuleRow extends DataClass implements Insertable<RuleRow> {
       'startDate': serializer.toJson<String>(startDate),
       'estimated': serializer.toJson<bool>(estimated),
       'remindDaysBefore': serializer.toJson<int?>(remindDaysBefore),
+      'editedOn': serializer.toJson<String?>(editedOn),
     };
   }
 
@@ -4647,6 +4682,7 @@ class RuleRow extends DataClass implements Insertable<RuleRow> {
     String? startDate,
     bool? estimated,
     Value<int?> remindDaysBefore = const Value.absent(),
+    Value<String?> editedOn = const Value.absent(),
   }) => RuleRow(
     id: id ?? this.id,
     hlc: hlc ?? this.hlc,
@@ -4664,6 +4700,7 @@ class RuleRow extends DataClass implements Insertable<RuleRow> {
     remindDaysBefore: remindDaysBefore.present
         ? remindDaysBefore.value
         : this.remindDaysBefore,
+    editedOn: editedOn.present ? editedOn.value : this.editedOn,
   );
   RuleRow copyWithCompanion(RecurringRulesCompanion data) {
     return RuleRow(
@@ -4685,6 +4722,7 @@ class RuleRow extends DataClass implements Insertable<RuleRow> {
       remindDaysBefore: data.remindDaysBefore.present
           ? data.remindDaysBefore.value
           : this.remindDaysBefore,
+      editedOn: data.editedOn.present ? data.editedOn.value : this.editedOn,
     );
   }
 
@@ -4704,7 +4742,8 @@ class RuleRow extends DataClass implements Insertable<RuleRow> {
           ..write('every: $every, ')
           ..write('startDate: $startDate, ')
           ..write('estimated: $estimated, ')
-          ..write('remindDaysBefore: $remindDaysBefore')
+          ..write('remindDaysBefore: $remindDaysBefore, ')
+          ..write('editedOn: $editedOn')
           ..write(')'))
         .toString();
   }
@@ -4725,6 +4764,7 @@ class RuleRow extends DataClass implements Insertable<RuleRow> {
     startDate,
     estimated,
     remindDaysBefore,
+    editedOn,
   );
   @override
   bool operator ==(Object other) =>
@@ -4743,7 +4783,8 @@ class RuleRow extends DataClass implements Insertable<RuleRow> {
           other.every == this.every &&
           other.startDate == this.startDate &&
           other.estimated == this.estimated &&
-          other.remindDaysBefore == this.remindDaysBefore);
+          other.remindDaysBefore == this.remindDaysBefore &&
+          other.editedOn == this.editedOn);
 }
 
 class RecurringRulesCompanion extends UpdateCompanion<RuleRow> {
@@ -4761,6 +4802,7 @@ class RecurringRulesCompanion extends UpdateCompanion<RuleRow> {
   final Value<String> startDate;
   final Value<bool> estimated;
   final Value<int?> remindDaysBefore;
+  final Value<String?> editedOn;
   final Value<int> rowid;
   const RecurringRulesCompanion({
     this.id = const Value.absent(),
@@ -4777,6 +4819,7 @@ class RecurringRulesCompanion extends UpdateCompanion<RuleRow> {
     this.startDate = const Value.absent(),
     this.estimated = const Value.absent(),
     this.remindDaysBefore = const Value.absent(),
+    this.editedOn = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   RecurringRulesCompanion.insert({
@@ -4794,6 +4837,7 @@ class RecurringRulesCompanion extends UpdateCompanion<RuleRow> {
     required String startDate,
     this.estimated = const Value.absent(),
     this.remindDaysBefore = const Value.absent(),
+    this.editedOn = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        hlc = Value(hlc),
@@ -4819,6 +4863,7 @@ class RecurringRulesCompanion extends UpdateCompanion<RuleRow> {
     Expression<String>? startDate,
     Expression<bool>? estimated,
     Expression<int>? remindDaysBefore,
+    Expression<String>? editedOn,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -4836,6 +4881,7 @@ class RecurringRulesCompanion extends UpdateCompanion<RuleRow> {
       if (startDate != null) 'start_date': startDate,
       if (estimated != null) 'estimated': estimated,
       if (remindDaysBefore != null) 'remind_days_before': remindDaysBefore,
+      if (editedOn != null) 'edited_on': editedOn,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -4855,6 +4901,7 @@ class RecurringRulesCompanion extends UpdateCompanion<RuleRow> {
     Value<String>? startDate,
     Value<bool>? estimated,
     Value<int?>? remindDaysBefore,
+    Value<String?>? editedOn,
     Value<int>? rowid,
   }) {
     return RecurringRulesCompanion(
@@ -4872,6 +4919,7 @@ class RecurringRulesCompanion extends UpdateCompanion<RuleRow> {
       startDate: startDate ?? this.startDate,
       estimated: estimated ?? this.estimated,
       remindDaysBefore: remindDaysBefore ?? this.remindDaysBefore,
+      editedOn: editedOn ?? this.editedOn,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -4925,6 +4973,9 @@ class RecurringRulesCompanion extends UpdateCompanion<RuleRow> {
     if (remindDaysBefore.present) {
       map['remind_days_before'] = Variable<int>(remindDaysBefore.value);
     }
+    if (editedOn.present) {
+      map['edited_on'] = Variable<String>(editedOn.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -4948,6 +4999,7 @@ class RecurringRulesCompanion extends UpdateCompanion<RuleRow> {
           ..write('startDate: $startDate, ')
           ..write('estimated: $estimated, ')
           ..write('remindDaysBefore: $remindDaysBefore, ')
+          ..write('editedOn: $editedOn, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -9500,6 +9552,7 @@ typedef $$RecurringRulesTableCreateCompanionBuilder =
       required String startDate,
       Value<bool> estimated,
       Value<int?> remindDaysBefore,
+      Value<String?> editedOn,
       Value<int> rowid,
     });
 typedef $$RecurringRulesTableUpdateCompanionBuilder =
@@ -9518,6 +9571,7 @@ typedef $$RecurringRulesTableUpdateCompanionBuilder =
       Value<String> startDate,
       Value<bool> estimated,
       Value<int?> remindDaysBefore,
+      Value<String?> editedOn,
       Value<int> rowid,
     });
 
@@ -9632,6 +9686,11 @@ class $$RecurringRulesTableFilterComposer
 
   ColumnFilters<int> get remindDaysBefore => $composableBuilder(
     column: $table.remindDaysBefore,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get editedOn => $composableBuilder(
+    column: $table.editedOn,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -9751,6 +9810,11 @@ class $$RecurringRulesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get editedOn => $composableBuilder(
+    column: $table.editedOn,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$AccountsTableOrderingComposer get accountId {
     final $$AccountsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -9845,6 +9909,9 @@ class $$RecurringRulesTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get editedOn =>
+      $composableBuilder(column: $table.editedOn, builder: (column) => column);
+
   $$AccountsTableAnnotationComposer get accountId {
     final $$AccountsTableAnnotationComposer composer = $composerBuilder(
       composer: this,
@@ -9936,6 +10003,7 @@ class $$RecurringRulesTableTableManager
                 Value<String> startDate = const Value.absent(),
                 Value<bool> estimated = const Value.absent(),
                 Value<int?> remindDaysBefore = const Value.absent(),
+                Value<String?> editedOn = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => RecurringRulesCompanion(
                 id: id,
@@ -9952,6 +10020,7 @@ class $$RecurringRulesTableTableManager
                 startDate: startDate,
                 estimated: estimated,
                 remindDaysBefore: remindDaysBefore,
+                editedOn: editedOn,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -9970,6 +10039,7 @@ class $$RecurringRulesTableTableManager
                 required String startDate,
                 Value<bool> estimated = const Value.absent(),
                 Value<int?> remindDaysBefore = const Value.absent(),
+                Value<String?> editedOn = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => RecurringRulesCompanion.insert(
                 id: id,
@@ -9986,6 +10056,7 @@ class $$RecurringRulesTableTableManager
                 startDate: startDate,
                 estimated: estimated,
                 remindDaysBefore: remindDaysBefore,
+                editedOn: editedOn,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

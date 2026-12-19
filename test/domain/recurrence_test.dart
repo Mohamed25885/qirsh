@@ -208,34 +208,51 @@ void main() {
     );
   });
 
-  group('the nearest occurrence to a day', () {
-    const monthly = Recurrence(RecurrenceUnit.months);
-    test('is the day itself when the day is one', () {
-      expect(monthly.nearest(d(2026, 1, 15), d(2026, 11, 15)), d(2026, 11, 15));
+  group('periods', () {
+    test('a monthly rule has one per calendar month, from the start', () {
+      const r = Recurrence(RecurrenceUnit.months);
+      expect(r.periodOf(d(2026, 10, 15), d(2026, 10, 1)), 0);
+      expect(r.periodOf(d(2026, 10, 15), d(2026, 11, 30)), 1);
+      expect(r.periodOf(d(2026, 10, 15), d(2026, 9, 30)), -1);
     });
-    test('is the closer of the one before and the one after', () {
-      expect(monthly.nearest(d(2026, 1, 15), d(2026, 11, 1)), d(2026, 11, 15));
-      expect(monthly.nearest(d(2026, 1, 1), d(2026, 12, 15)), d(2026, 12, 1));
+    test('every 2 months makes a period two months long', () {
+      const r = Recurrence(RecurrenceUnit.months, 2);
+      expect(r.periodOf(d(2026, 10, 15), d(2026, 11, 30)), 0);
+      expect(r.periodOf(d(2026, 10, 15), d(2026, 12, 1)), 1);
+      expect(r.periodOf(d(2026, 10, 15), d(2026, 8, 1)), -1);
     });
-    test('can fall before the start', () {
-      expect(
-        monthly.nearest(d(2026, 12, 15), d(2026, 11, 20)),
-        d(2026, 11, 15),
-      );
+    test('a weekly rule counts ISO weeks, Monday to Sunday', () {
+      const r = Recurrence(RecurrenceUnit.weeks);
+      // 2 December 2026 is a Wednesday; its week runs 30 Nov to 6 Dec.
+      expect(r.periodOf(d(2026, 12, 2), d(2026, 11, 30)), 0);
+      expect(r.periodOf(d(2026, 12, 2), d(2026, 12, 6)), 0);
+      expect(r.periodOf(d(2026, 12, 2), d(2026, 12, 7)), 1);
+      expect(r.periodOf(d(2026, 12, 2), d(2026, 11, 29)), -1);
     });
-    test('takes the one before on a tie', () {
-      const everyOther = Recurrence(RecurrenceUnit.days, 2);
-      expect(
-        everyOther.nearest(d(2026, 12, 1), d(2026, 12, 4)),
-        d(2026, 12, 3),
-      );
+    test('daily and yearly rules count days and calendar years', () {
       expect(
         const Recurrence(
           RecurrenceUnit.days,
-          4,
-        ).nearest(d(2026, 12, 1), d(2026, 12, 3)),
-        d(2026, 12, 1),
+          3,
+        ).periodOf(d(2026, 12, 1), d(2026, 12, 7)),
+        2,
       );
+      expect(
+        const Recurrence(RecurrenceUnit.years)
+            .periodOf(d(2026, 6, 1), d(2027, 1, 1)),
+        1,
+      );
+    });
+    test('occurrence k falls in period k', () {
+      for (final unit in RecurrenceUnit.values) {
+        for (final every in [1, 2, 3]) {
+          final r = Recurrence(unit, every);
+          for (var k = 0; k < 30; k++) {
+            final start = d(2026, 1, 31);
+            expect(r.periodOf(start, r.occurrence(start, k)), k);
+          }
+        }
+      }
     });
   });
 }

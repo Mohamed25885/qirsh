@@ -34,6 +34,18 @@ const accountsTableV2To13 =
     'credit_limit INTEGER NULL, statement_day INTEGER NULL, '
     'due_day INTEGER NULL)';
 
+/// The `recurring_rules` table as versions 10 to 14 created it.
+const recurringRulesTableV10To14 =
+    'CREATE TABLE recurring_rules (id TEXT NOT NULL PRIMARY KEY, '
+    'hlc TEXT NOT NULL, deleted INTEGER NOT NULL DEFAULT 0 '
+    'CHECK ("deleted" IN (0, 1)), kind TEXT NOT NULL, '
+    'name TEXT NOT NULL, account_id TEXT NOT NULL, '
+    'amount INTEGER NOT NULL, currency TEXT NOT NULL, '
+    'category_id TEXT NULL, unit TEXT NOT NULL, '
+    'every INTEGER NOT NULL DEFAULT 1, start_date TEXT NOT NULL, '
+    'estimated INTEGER NOT NULL DEFAULT 0, '
+    'remind_days_before INTEGER NULL)';
+
 void main() {
   test('a version 1 database upgrades and keeps its Cash Wallet', () async {
     // The accounts table as version 1 created it.
@@ -395,6 +407,7 @@ void main() {
           );
           raw.execute(appSettingsTableV4To12);
           raw.execute(accountsTableV2To13);
+          raw.execute(recurringRulesTableV10To14);
           raw.execute('PRAGMA user_version = 11');
         },
       ),
@@ -451,6 +464,7 @@ void main() {
           );
           raw.execute(appSettingsTableV4To12);
           raw.execute(accountsTableV2To13);
+          raw.execute(recurringRulesTableV10To14);
           raw.execute('PRAGMA user_version = 11');
         },
       ),
@@ -491,6 +505,7 @@ void main() {
             "VALUES ('s', 'h', 'EGP')",
           );
           raw.execute(accountsTableV2To13);
+          raw.execute(recurringRulesTableV10To14);
           raw.execute('PRAGMA user_version = 12');
         },
       ),
@@ -511,6 +526,7 @@ void main() {
             "credit_limit, statement_day, due_day) "
             "VALUES ('c', 'h', 'creditCard', 'EGP', 'Visa', 5000000, 5, 20)",
           );
+          raw.execute(recurringRulesTableV10To14);
           raw.execute('PRAGMA user_version = 13');
         },
       ),
@@ -521,5 +537,26 @@ void main() {
     expect(a.name, 'Visa');
     expect(a.dueDay, 20);
     expect(a.hlc, 'h');
+  });
+  test('a version 14 database upgrades to 15: a Recurring Rule gets no '
+      'edit day and keeps its details', () async {
+    final db = AppDatabase(
+      NativeDatabase.memory(
+        setup: (raw) {
+          raw.execute(recurringRulesTableV10To14);
+          raw.execute(
+            "INSERT INTO recurring_rules (id, hlc, kind, name, account_id, "
+            "amount, currency, unit, start_date) VALUES ('r', 'h', 'income', "
+            "'Salary', 'w', 100, 'EGP', 'months', '2026-12-01')",
+          );
+          raw.execute('PRAGMA user_version = 14');
+        },
+      ),
+    );
+    addTearDown(db.close);
+    final r = await db.select(db.recurringRules).getSingle();
+    expect(r.editedOn, isNull);
+    expect(r.name, 'Salary');
+    expect(r.hlc, 'h');
   });
 }

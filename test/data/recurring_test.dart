@@ -243,30 +243,35 @@ void main() {
   });
 
   group('editing a rule', () {
+    AppDatabase db() => c.read(databaseProvider);
     Future<Entry> row(String id) =>
-        (c.read(databaseProvider).select(c.read(databaseProvider).entries)
-              ..where((e) => e.id.equals(id)))
-            .getSingle();
+        (db().select(db().entries)..where((e) => e.id.equals(id))).getSingle();
     Future<List<Entry>> live() =>
-        (c.read(databaseProvider).select(c.read(databaseProvider).entries)
-              ..where((e) => e.deleted.not()))
-            .get();
+        (db().select(db().entries)..where((e) => e.deleted.not())).get();
+    Future<List<Entry>> all() => db().select(db().entries).get();
 
-    RecurringRule edited(
-      String id, {
+    RecurringRule edited({
       CalendarDay? start,
       int amount = 7000,
       EntryType kind = EntryType.expense,
-    }) => RecurringRule(
-      id: id,
+      RecurrenceUnit unit = RecurrenceUnit.months,
+    }) => RecurringRule.draft(
       kind: kind,
       name: 'Flat',
       accountId: wallet,
       amount: egp(amount),
       categoryId: kind == EntryType.expense ? bills : null,
-      recurrence: const Recurrence(RecurrenceUnit.months),
+      recurrence: Recurrence(unit),
       start: start ?? d(2026, 12, 1),
     );
+
+    Future<void> confirmAllBut(CalendarDay day) async {
+      for (final e in await pending()) {
+        if (e.paidDate != day) {
+          await c.read(entriesRepositoryProvider).confirm(e.id);
+        }
+      }
+    }
 
     test('never changes a confirmed occurrence', () async {
       final id = await monthly(d(2026, 12, 1));
@@ -275,7 +280,7 @@ void main() {
       await c.read(entriesRepositoryProvider).confirm(entryId);
       final before = await row(entryId);
       clock.now = DateTime.utc(2026, 12, 13);
-      await rules().update(edited(id));
+      await rules().update(id, edited(), d(2026, 12, 13));
       final after = await row(entryId);
       expect(after.hlc, before.hlc);
       expect(after.title, 'Rent');
@@ -288,7 +293,7 @@ void main() {
       final entryId = (await pending()).single.id;
       final before = await row(entryId);
       clock.now = DateTime.utc(2026, 12, 13);
-      await rules().update(edited(id));
+      await rules().update(id, edited(), d(2026, 12, 13));
       final p = (await pending()).single;
       expect(p.id, entryId);
       expect(p.title, 'Flat');
@@ -299,7 +304,7 @@ void main() {
     test('turns a Pending Expense into Income when the kind changes', () async {
       final id = await monthly(d(2026, 12, 1));
       await rules().generateDue(d(2026, 12, 12));
-      await rules().update(edited(id, kind: EntryType.income));
+      await rules().update(id, edited(kind: EntryType.income), d(2026, 12, 12));
       final p = (await pending()).single;
       expect(p.type, EntryType.income);
       expect(p.categoryId, isNull);
@@ -310,7 +315,7 @@ void main() {
     test('makes the next occurrences with the new values', () async {
       final id = await monthly(d(2026, 12, 1));
       await rules().generateDue(d(2026, 12, 12));
-      await rules().update(edited(id));
+      await rules().update(id, edited(), d(2026, 12, 12));
       await rules().generateDue(d(2027, 1, 12));
       final jan = (await pending()).firstWhere(
         (e) => e.paidDate == d(2027, 1, 1),
@@ -319,51 +324,143 @@ void main() {
       expect(jan.title, 'Flat');
     });
 
-    test('moving the start later does not make the months again', () async {
+    test('moved to the 28th: December\'s Pending moves, November is left '
+        'alone', () async {
+      final id = await monthly(d(2026, 11, 1));
+      await rules().generateDue(d(2026, 12, 19));
+      await confirmAllBut(d(2026, 12, 1));
+      final nov = (await live()).firstWhere((e) => e.paidDate == '2026-11-01');
+      final dec = (await pending()).single;
+      final decStamp = (await row(dec.id)).hlc;
+      clock.now = DateTime.utc(2026, 12, 19, 10);
+      final discarded = await rules().update(
+        id,
+        edited(start: d(2026, 11, 28)),
+        d(2026, 12, 19),
+      );
+      expect(discarded, 0);
+      final moved = (await pending()).single;
+      expect(moved.id, dec.id);
+      expect(moved.paidDate, d(2026, 12, 28));
+      expect((await row(dec.id)).hlc.compareTo(decStamp), greaterThan(0));
+      expect((await row(nov.id)).hlc, nov.hlc);
+      expect(await live(), hasLength(2));
+      await rules().generateDue(d(2026, 12, 30));
+      expect(await live(), hasLength(2));
+    });
+
+    test('start moved to 28 November with 1 November confirmed: no second '
+        'November', () async {
+      final id = await monthly(d(2026, 11, 1));
+      await rules().generateDue(d(2026, 11, 30));
+      await confirmAllBut(d(2000, 1, 1));
+      await rules().update(id, edited(start: d(2026, 11, 28)), d(2026, 11, 30));
+      expect(await live(), hasLength(1));
+      await rules().generateDue(d(2026, 12, 28));
+      expect((await pending()).single.paidDate, d(2026, 12, 28));
+    });
+
+    test('monthly to weekly makes no weeks before the current one', () async {
       final id = await monthly(d(2026, 10, 1));
-      await rules().generateDue(d(2026, 12, 12));
-      final entries = c.read(entriesRepositoryProvider);
-      for (final e in await pending()) {
-        if (e.paidDate != d(2026, 12, 1)) await entries.confirm(e.id);
-      }
-      // Moved to the 15th: October and November are paid, December's waits.
-      await rules().update(edited(id, start: d(2026, 10, 15)));
-      expect(await rules().generateDue(d(2026, 12, 12)), 0);
-      expect(await pending(), isEmpty);
-      expect(await rules().generateDue(d(2026, 12, 20)), 1);
-      expect((await pending()).single.paidDate, d(2026, 12, 15));
-      expect(await live(), hasLength(3));
+      await rules().generateDue(d(2026, 12, 19));
+      await confirmAllBut(d(2000, 1, 1));
+      // Saturday 19 December; its week started on Monday the 14th.
+      await rules().update(
+        id,
+        edited(start: d(2026, 10, 1), unit: RecurrenceUnit.weeks),
+        d(2026, 12, 19),
+      );
+      await rules().generateDue(d(2026, 12, 19));
+      // 1 October is a Thursday: this week's is the 17th.
+      expect((await pending()).single.paidDate, d(2026, 12, 17));
+      expect(await live(), hasLength(4));
     });
 
-    test('moving the day earlier keeps this month\'s occurrence', () async {
-      final id = await monthly(d(2026, 10, 15));
-      await rules().generateDue(d(2026, 12, 19));
-      final entries = c.read(entriesRepositoryProvider);
-      for (final e in await pending()) {
-        if (e.paidDate != d(2026, 12, 15)) await entries.confirm(e.id);
-      }
-      await rules().update(edited(id, start: d(2026, 10, 1)));
-      await rules().generateDue(d(2026, 12, 19));
-      expect((await pending()).single.paidDate, d(2026, 12, 1));
-      expect(await live(), hasLength(3));
-    });
-
-    test('a second move in the same month still leaves one', () async {
+    test('moved and moved back blocks nothing', () async {
       final id = await monthly(d(2026, 12, 1));
-      await rules().generateDue(d(2026, 12, 21));
-      await rules().update(edited(id, start: d(2026, 12, 15)));
-      await rules().generateDue(d(2026, 12, 21));
-      await rules().update(edited(id, start: d(2026, 12, 20)));
-      await rules().generateDue(d(2026, 12, 21));
-      expect((await pending()).single.paidDate, d(2026, 12, 20));
+      await rules().generateDue(d(2026, 12, 12));
+      final dec = (await pending()).single.id;
+      await rules().update(id, edited(start: d(2026, 12, 15)), d(2026, 12, 12));
+      await rules().update(id, edited(start: d(2026, 12, 1)), d(2026, 12, 12));
+      final back = (await pending()).single;
+      expect(back.id, dec);
+      expect(back.paidDate, d(2026, 12, 1));
+      await rules().generateDue(d(2027, 1, 2));
+      expect((await pending()).map((e) => e.paidDate), contains(d(2027, 1, 1)));
     });
 
-    test('a Pending occurrence before a later start goes', () async {
+    test('a discarded December is not made again after an edit', () async {
+      final id = await monthly(d(2026, 12, 1));
+      await rules().generateDue(d(2026, 12, 12));
+      await c
+          .read(entriesRepositoryProvider)
+          .discard((await pending()).single.id);
+      await rules().update(id, edited(start: d(2026, 12, 10)), d(2026, 12, 12));
+      expect(await pending(), isEmpty);
+    });
+
+    test('daily to weekly: no marker, no duplicate', () async {
+      final id = await rules().add(
+        RecurringRule.draft(
+          kind: EntryType.expense,
+          name: 'Bus',
+          accountId: wallet,
+          amount: egp(100),
+          categoryId: bills,
+          recurrence: const Recurrence(RecurrenceUnit.days),
+          start: d(2026, 12, 1),
+        ),
+      );
+      await rules().generateDue(d(2026, 12, 7));
+      final entries = c.read(entriesRepositoryProvider);
+      final day5 = (await pending()).firstWhere(
+        (e) => e.paidDate == d(2026, 12, 5),
+      );
+      await entries.confirm(day5.id);
+      for (final e in await pending()) {
+        if (e.paidDate != d(2026, 12, 7)) await entries.discard(e.id);
+      }
+      // Monday 7 December starts a new week, so day 7 waits there.
+      await rules().update(
+        id,
+        edited(start: d(2026, 12, 1), unit: RecurrenceUnit.weeks),
+        d(2026, 12, 7),
+      );
+      expect((await pending()).single.paidDate, d(2026, 12, 8));
+      expect(await live(), hasLength(2));
+      expect(await db().select(db().deleteMarkers).get(), isEmpty);
+    });
+
+    test('a second Pending in a period is discarded and counted', () async {
+      final id = await rules().add(
+        RecurringRule.draft(
+          kind: EntryType.expense,
+          name: 'Bus',
+          accountId: wallet,
+          amount: egp(100),
+          categoryId: bills,
+          recurrence: const Recurrence(RecurrenceUnit.days),
+          start: d(2026, 12, 7),
+        ),
+      );
+      await rules().generateDue(d(2026, 12, 9));
+      final discarded = await rules().update(
+        id,
+        edited(start: d(2026, 12, 7), unit: RecurrenceUnit.weeks),
+        d(2026, 12, 9),
+      );
+      expect(discarded, 2);
+      expect((await pending()).single.paidDate, d(2026, 12, 7));
+    });
+
+    test('an edit writes no Delete Markers', () async {
       final id = await monthly(d(2026, 10, 1));
       await rules().generateDue(d(2026, 12, 12));
-      await rules().update(edited(id, start: d(2027, 1, 1)));
-      await rules().generateDue(d(2026, 12, 12));
-      expect(await pending(), isEmpty);
+      await confirmAllBut(d(2026, 12, 1));
+      await rules().update(id, edited(start: d(2027, 1, 1)), d(2026, 12, 12));
+      await rules().update(id, edited(start: d(2026, 10, 20)), d(2026, 12, 12));
+      expect(await db().select(db().deleteMarkers).get(), isEmpty);
+      expect((await all()).length, 3);
     });
   });
 }

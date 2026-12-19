@@ -293,6 +293,10 @@ class RecurringRules extends Table with SyncRecord {
 
   /// How many days before an occurrence the reminder fires; null for none.
   IntColumn get remindDaysBefore => integer().nullable()();
+
+  /// The day the rule was last edited, as `yyyy-mm-dd`; null if never. No
+  /// occurrence is made for a period before that day's (ADR 0023).
+  TextColumn get editedOn => text().nullable()();
 }
 
 /// What is left of an Entry after it is purged (ADR 0019): its id, its last
