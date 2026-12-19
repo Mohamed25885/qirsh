@@ -207,4 +207,35 @@ void main() {
       throwsA(isA<AssertionError>()),
     );
   });
+
+  group('the nearest occurrence to a day', () {
+    const monthly = Recurrence(RecurrenceUnit.months);
+    test('is the day itself when the day is one', () {
+      expect(monthly.nearest(d(2026, 1, 15), d(2026, 11, 15)), d(2026, 11, 15));
+    });
+    test('is the closer of the one before and the one after', () {
+      expect(monthly.nearest(d(2026, 1, 15), d(2026, 11, 1)), d(2026, 11, 15));
+      expect(monthly.nearest(d(2026, 1, 1), d(2026, 12, 15)), d(2026, 12, 1));
+    });
+    test('can fall before the start', () {
+      expect(
+        monthly.nearest(d(2026, 12, 15), d(2026, 11, 20)),
+        d(2026, 11, 15),
+      );
+    });
+    test('takes the one before on a tie', () {
+      const everyOther = Recurrence(RecurrenceUnit.days, 2);
+      expect(
+        everyOther.nearest(d(2026, 12, 1), d(2026, 12, 4)),
+        d(2026, 12, 3),
+      );
+      expect(
+        const Recurrence(
+          RecurrenceUnit.days,
+          4,
+        ).nearest(d(2026, 12, 1), d(2026, 12, 3)),
+        d(2026, 12, 1),
+      );
+    });
+  });
 }

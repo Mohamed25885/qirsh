@@ -57,6 +57,19 @@ class Recurrence {
     }
   }
 
+  /// The occurrence closest to [day], the earlier one on a tie. It can fall
+  /// before [start]. A rule whose schedule changes keeps what it made on the
+  /// old dates by mapping each to its nearest new date (ADR 0023).
+  CalendarDay nearest(CalendarDay start, CalendarDay day) {
+    var k = _firstIndexNear(start, day);
+    while (occurrence(start, k) < day) {
+      k++;
+    }
+    final after = occurrence(start, k);
+    final before = occurrence(start, k - 1);
+    return day.daysUntil(after) < before.daysUntil(day) ? after : before;
+  }
+
   /// An index at or just before the first occurrence on or after [from], so
   /// a window long after the start doesn't walk from the start.
   int _firstIndexNear(CalendarDay start, CalendarDay from) {
