@@ -8,11 +8,14 @@ import '../../core/motion/entry_row_motion.dart';
 import '../../core/motion/motion.dart';
 import '../../core/widgets/delete_button.dart';
 import '../../core/widgets/widgets.dart';
+import '../../data/database.dart';
 import '../../data/providers.dart';
 import '../../domain/calendar_day.dart';
 import '../../domain/entry_item.dart';
 import '../../domain/ledger.dart';
+import '../accounts/accounts_providers.dart';
 import 'category_display.dart';
+import 'debit_card_chips.dart';
 import 'entries_providers.dart';
 
 /// Entries grouped by day, newest first: a [DayGroupHeader] with what was
@@ -61,6 +64,11 @@ class _SliverEntriesFeedState extends ConsumerState<SliverEntriesFeed> {
     if (home == null) return const SliverToBoxAdapter();
     final categories = ref.watch(categoriesProvider).value ?? [];
     final tags = ref.watch(tagsProvider).value ?? [];
+    // A card since deleted isn't here, so its Entries show no card.
+    final cards = {
+      for (final d in ref.watch(debitCardsProvider).value ?? <DebitCard>[])
+        d.id: d.last4,
+    };
     final changes = ref.watch(entryChangesProvider);
     final clock = ref.watch(clockProvider);
     final now = clock();
@@ -124,7 +132,15 @@ class _SliverEntriesFeedState extends ConsumerState<SliverEntriesFeed> {
           category: category?.builtIn,
           style: category?.look,
           title: e.title,
-          subtitle: entrySubtitle(context, e, categories, tags),
+          subtitle: entrySubtitle(
+            context,
+            e,
+            categories,
+            tags,
+            card: cards[e.debitCardId] == null
+                ? null
+                : cardTag(cards[e.debitCardId]!, arabicIndic: ref.arabicIndic),
+          ),
           amount: shown.amount,
           original: shown.original,
           income: e.raisesBalance,

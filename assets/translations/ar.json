@@ -57,6 +57,7 @@
   "bankAccount": "حساب بنكي",
   "creditCard": "بطاقة ائتمان",
   "debitCard": "بطاقة خصم",
+  "debitCardOptional": "بطاقة الخصم (اختياري)",
   "bankAccounts": "حسابات بنكية",
   "creditCards": "بطاقات الائتمان",
   "debitCards": "بطاقات الخصم",

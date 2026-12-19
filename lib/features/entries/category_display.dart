@@ -31,13 +31,15 @@ extension TagLook on Tag {
 }
 
 /// The small line under an Entry's Title: its Category, then its Tags, as
-/// "Food · Birthday, Trip". Null when it has neither.
+/// "Food · Birthday, Trip", then the Debit Card as "••1234" if it has one
+/// ([card], already formatted). Null when it has none of them.
 String? entrySubtitle(
   BuildContext context,
   EntryItem e,
   List<Category> categories,
-  List<Tag> tags,
-) {
+  List<Tag> tags, {
+  String? card,
+}) {
   final category = categoryById(categories, e.categoryId);
   final names = [
     for (final t in tags)
@@ -46,6 +48,7 @@ String? entrySubtitle(
   final parts = [
     if (category != null) categoryLabel(context, category),
     if (names.isNotEmpty) names.join(', '),
+    ?card,
   ];
   return parts.isEmpty ? null : parts.join(' \u00b7 ');
 }

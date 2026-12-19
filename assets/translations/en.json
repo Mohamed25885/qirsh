@@ -57,6 +57,7 @@
   "bankAccount": "Bank Account",
   "creditCard": "Credit Card",
   "debitCard": "Debit Card",
+  "debitCardOptional": "Debit Card (optional)",
   "bankAccounts": "Bank Accounts",
   "creditCards": "Credit Cards",
   "debitCards": "Debit Cards",

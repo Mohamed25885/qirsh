@@ -21,8 +21,10 @@ import '../../domain/entry.dart';
 import '../../domain/entry_item.dart';
 import '../../domain/rate.dart';
 import '../accounts/account_display.dart';
+import '../accounts/accounts_providers.dart';
 import 'category_display.dart';
 import 'coverage_tile.dart';
+import 'debit_card_chips.dart';
 import 'entries_providers.dart';
 import 'entry_undo.dart';
 import 'rate_dialog.dart';
@@ -51,6 +53,7 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
   );
   late String? _categoryId = widget.entry.categoryId;
   late String? _accountId = widget.entry.legs.first.accountId;
+  late String? _debitCardId = widget.entry.debitCardId;
   late Set<String> _tagIds = {...widget.entry.tagIds};
   late DateTime _paidDate = DateTime(
     widget.entry.paidDate.year,
@@ -70,6 +73,7 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
         EntryType.income,
         EntryType.refund,
       ].contains(_entry.type);
+  bool get _expense => _entry.type == EntryType.expense;
   bool get _hasCategory =>
       _entry.type == EntryType.expense ||
       (_entry.type == EntryType.refund && _entry.refundOfEntryId == null);
@@ -93,6 +97,13 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
     setState(() => _saving = true);
     final currency = _entry.amount.currency;
     final rate = _typedRate;
+    final card =
+        _expense &&
+            ref
+                .read(debitCardsFor(_accountId ?? ''))
+                .any((d) => d.id == _debitCardId)
+        ? _debitCardId
+        : null;
     final saved = await saveOrShowError(
       context,
       () => ref
@@ -110,6 +121,9 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
             coverage: _coverage,
             clearCoverage:
                 _entry.type == EntryType.expense && _coverage == null,
+            // A card since deleted, or of another Account, is dropped.
+            debitCardId: card,
+            clearDebitCard: _expense && card == null,
             dayRate: rate == null
                 ? null
                 : DayRate(rate, _entry.dayRate!.to, RateKind.manual),
@@ -254,11 +268,22 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
                                   icon: accountIcon(b.account.type),
                                   name: accountName(context, b.account),
                                   selected: b.account.id == _accountId,
-                                  onPressed: () =>
-                                      setState(() => _accountId = b.account.id),
+                                  onPressed: () => setState(() {
+                                    if (b.account.id != _accountId) {
+                                      _debitCardId = null;
+                                    }
+                                    _accountId = b.account.id;
+                                  }),
                                 ),
                           ],
                         ),
+                        if (_expense && _accountId != null)
+                          DebitCardChips(
+                            accountId: _accountId!,
+                            selectedId: _debitCardId,
+                            onChanged: (id) =>
+                                setState(() => _debitCardId = id),
+                          ),
                       ],
                       SectionCaption(context.tr('details')),
                       InsetGroupedRows(

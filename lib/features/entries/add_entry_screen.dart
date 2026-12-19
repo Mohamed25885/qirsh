@@ -29,8 +29,10 @@ import '../../domain/coverage.dart';
 import '../../domain/money.dart';
 import '../../domain/rate.dart';
 import '../accounts/account_display.dart';
+import '../accounts/accounts_providers.dart';
 import 'category_display.dart';
 import 'coverage_tile.dart';
+import 'debit_card_chips.dart';
 import 'entries_providers.dart';
 import 'rate_dialog.dart';
 import 'tags_section.dart';
@@ -95,6 +97,10 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
   String? _categoryId;
   Set<String> _tagIds = {};
   Coverage? _coverage;
+
+  /// The Debit Card an Expense was paid with, if picked. Cleared when the
+  /// Account changes.
+  String? _debitCardId;
 
   /// A rate the user typed, and the currency and day it was typed for: it
   /// stops applying when either changes.
@@ -197,6 +203,13 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
           dayRate: typed,
           tagIds: _tagIds,
           coverage: _coverage,
+          // Only a card of the Account still picked.
+          debitCardId:
+              ref
+                  .read(debitCardsFor(_account.id))
+                  .any((d) => d.id == _debitCardId)
+              ? _debitCardId
+              : null,
         ),
         _Kind.income => repo.logIncome(
           title: title,
@@ -340,6 +353,7 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
         if (code != _account.currency) _toAccount = wallet;
       } else {
         _account = wallet;
+        _debitCardId = null;
         _linked = null;
       }
     });
@@ -581,6 +595,7 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
                           selectedId: _account.id,
                           choices: all,
                           onAccount: (a) => setState(() {
+                            if (a.id != _account.id) _debitCardId = null;
                             _account = a;
                             // A Refund's Expense is in one currency.
                             if (_linked?.amount.currency != a.currency) {
@@ -588,6 +603,13 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
                             }
                           }),
                         ),
+                        if (_kind == _Kind.expense)
+                          DebitCardChips(
+                            accountId: _account.id,
+                            selectedId: _debitCardId,
+                            onChanged: (id) =>
+                                setState(() => _debitCardId = id),
+                          ),
                       ] else ...[
                         SectionCaption(context.tr('from')),
                         accountRow(
