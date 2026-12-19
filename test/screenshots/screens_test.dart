@@ -519,7 +519,7 @@ void main() {
         await _drain(tester);
         await shoot(tester, '11_settings_number_format_default');
         await tester.tap(
-          find.descendant(of: numberFormat, matching: find.text('1.000,50')),
+          find.descendant(of: numberFormat, matching: find.textContaining('1.000,50')),
         );
         await _drain(tester);
         await shoot(tester, '11_settings_number_format');
