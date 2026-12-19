@@ -20,6 +20,9 @@ import '../helpers.dart';
 import '../widget_helpers.dart';
 import 'manage_screens_test.dart' show drain;
 
+/// A sample number label: one left-to-right run.
+String isolated(String number) => '\u2066$number\u2069';
+
 void main() {
   late ProviderContainer c;
   late FakeReminderScheduler scheduler;
@@ -278,8 +281,8 @@ void main() {
         find.descendant(of: row, matching: find.byType(Text)).first,
       );
       expect(control.top, greaterThanOrEqualTo(title.bottom));
-      expect(find.text('1,000.50'), findsOneWidget);
-      expect(find.text('1.000,50'), findsOneWidget);
+      expect(find.text(isolated('1,000.50')), findsOneWidget);
+      expect(find.text(isolated('1.000,50')), findsOneWidget);
       expect(
         find.text(arabic ? 'لكل عملة طريقتها' : 'Each currency its own way'),
         findsOneWidget,
@@ -329,11 +332,11 @@ void main() {
         150,
       );
       expect(find.text('Each currency its own way'), findsOneWidget);
-      await tap(tester, find.text('1.000,50'));
+      await tap(tester, find.text(isolated('1.000,50')));
       expect(c.read(numberMarksProvider).value, NumberMarks.dot);
       // The caption is only for Default.
       expect(find.text('Each currency its own way'), findsNothing);
-      await tap(tester, find.text('1,000.50'));
+      await tap(tester, find.text(isolated('1,000.50')));
       expect(c.read(numberMarksProvider).value, NumberMarks.comma);
       await tap(tester, find.text('Default'));
       expect(c.read(numberMarksProvider).value, NumberMarks.standard);
@@ -341,6 +344,18 @@ void main() {
       expect((await saved(tester))!.hlc, isNotEmpty);
     },
   );
+
+  testWidgets('the Number format samples follow the digits setting', (
+    tester,
+  ) async {
+    await start(tester, phone: {'arabicIndicDigits': true});
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('settingsNumberFormat')),
+      150,
+    );
+    expect(find.text(isolated('١٬٠٠٠٫٥٠')), findsOneWidget);
+    expect(find.text(isolated('١٫٠٠٠٬٥٠')), findsOneWidget);
+  });
 
   testWidgets('Reminders off clears them; on asks for permission once', (
     tester,

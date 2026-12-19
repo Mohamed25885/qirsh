@@ -204,28 +204,15 @@ final class RuleQuickEntryParser implements QuickEntryParser {
 
   @override
   ParsedExpense? parse(String text, QuickEntryContext context) {
-    final read = _parse(text, context);
-    // Under Default a line in a dot-style currency that can't be read that
-    // way ("12.5 pho" with the shorthand) is read once more in the comma
-    // style, so what people already type keeps working. A forced format is
-    // never second-guessed.
-    return read == null && context.marks == NumberMarks.standard
-        ? _parse(text, context.copyWith(marks: NumberMarks.comma))
-        : read;
-  }
-
-  ParsedExpense? _parse(String text, QuickEntryContext context) {
     final tokens = _tokenise(text);
-    // The amount is read in the style of the currency the line names, or else
-    // of the Default Currency (the Number format, ADR 0030).
-    final line = _readTokens(
-      tokens,
-      context.marks.resolve(_namedCurrency(tokens) ?? context.defaultCurrency),
-    );
+    final line = _readTokens(tokens);
     if (line == null || !_currencyNextToAmount(line, tokens)) return null;
     final found = _findAccount(line, context);
     if (found == null) return null;
     final currency = _currency(line, found.account, context);
+    // Only now is the currency settled, so only now can the amount be read in
+    // its style (the Number format, ADR 0030).
+    _readNumber(line, context.marks, currency);
     final amount = _amount(
       line.number,
       currency,
@@ -250,27 +237,12 @@ final class RuleQuickEntryParser implements QuickEntryParser {
       t.replaceAll(RegExp(r'^[,;:!?،؛]+|[,;:!?،؛]+$'), ''),
   ].where((t) => t.isNotEmpty).toList();
 
-  /// The currency a line names by a code or a symbol, if any, before the
-  /// amount is read. Currency words and an Account's currency are not looked
-  /// for: such a line is read in the Default Currency's style.
-  static String? _namedCurrency(List<String> tokens) {
-    for (final t in tokens) {
-      final code = RegExp(r'^(?:[\d.,٠-٩٫٬]+[km]?)?([A-Za-z]{3})$')
-          .firstMatch(t)?[1]
-          ?.toUpperCase();
-      if (code != null && Money.currencies.contains(code)) return code;
-      final symbol = _symbols[t[0]] ?? _symbols[t[t.length - 1]];
-      if (symbol != null) return symbol;
-    }
-    return null;
-  }
-
   /// First pass: what each token is, and so the amount. Null when a token
   /// that looks like a number isn't one, or there is a second amount.
-  static _Line? _readTokens(List<String> tokens, NumberMarks marks) {
+  static _Line? _readTokens(List<String> tokens) {
     final line = _Line();
     for (final (i, raw) in tokens.indexed) {
-      var t = Money.normaliseDigits(raw, marks: marks);
+      var t = Money.normaliseDigits(raw);
       // A currency symbol stuck to the front or the back of a number.
       final symbol = _symbols[t[0]] ?? _symbols[t[t.length - 1]];
       if (symbol != null && RegExp(r'\d').hasMatch(t)) {
@@ -293,6 +265,7 @@ final class RuleQuickEntryParser implements QuickEntryParser {
         }
         if (line.numberAt < 0) {
           line.number = m[1]!;
+          line.numberRaw = RegExp(r'[\d.,٠-٩٫٬]+').firstMatch(raw)![0]!;
           line.suffix = m[2]!;
           line.numberAt = i;
         } else if (m[2]!.isEmpty && code == null && m[1]!.length == 4) {
@@ -405,11 +378,30 @@ final class RuleQuickEntryParser implements QuickEntryParser {
     return explicit ?? account?.currency ?? context.defaultCurrency;
   }
 
+  /// Reads the typed number in the style the Number format gives [currency].
+  /// Under Default a dot-style currency still reads "12.5" as 12.5: a lone
+  /// "." with one or two digits after it can only be a decimal, so it is not
+  /// refused. A mark is never read as a group that way.
+  static void _readNumber(_Line line, NumberMarks setting, String currency) {
+    var marks = setting.resolve(currency);
+    if (setting == NumberMarks.standard &&
+        marks == NumberMarks.dot &&
+        RegExp(r'^[0-9٠-٩]+\.[0-9٠-٩]{1,2}$').hasMatch(line.numberRaw)) {
+      marks = NumberMarks.standard;
+    }
+    line.number = Money.normaliseDigits(line.numberRaw, marks: marks);
+    // A grouped dot-style number is a whole amount, not shorthand.
+    line.grouped = marks == NumberMarks.dot && line.number.contains(',');
+  }
+
   static int _scale(_Line line, String currency, QuickEntryContext context) =>
       switch (line.suffix) {
         'k' => 1000,
         'm' => 1000000,
-        _ => context.thousandsShorthand.contains(currency) ? 1000 : 1,
+        _ =>
+          !line.grouped && context.thousandsShorthand.contains(currency)
+              ? 1000
+              : 1,
       };
 
   /// The Category: the user's corrections first, then the built-in words;
@@ -487,6 +479,10 @@ class _Line {
 
   /// Where the amount is; -1 until one is found.
   int numberAt = -1;
+  String numberRaw = '';
+
+  /// The number was written with group marks in the dot style.
+  bool grouped = false;
   final currencies = <String>{};
 
   /// The 4-digit numbers after the amount: the last digits of a card.

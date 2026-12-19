@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/app_info.dart';
 import '../../core/device_preferences.dart';
 import '../../core/digits.dart';
+import '../../core/format_money.dart' show ltrIsolateEnd, ltrIsolateStart;
 import '../../core/languages.dart';
 import '../../core/motion/page_route.dart';
 import '../../core/number_marks.dart';
@@ -24,6 +25,11 @@ import '../reminders/reminder_permission.dart';
 
 /// The Number format's two forced styles, shown as a sample number.
 const _commaSample = '1,000.50', _dotSample = '1.000,50';
+
+/// A sample number as a label: in the phone's digits, and one left-to-right
+/// run so it reads the same in Arabic.
+String _sample(WidgetRef ref, String number) =>
+    '$ltrIsolateStart${ref.digits(number)}$ltrIsolateEnd';
 
 const _themeOptions = [
   (ThemeMode.system, 'themeSystem'),
@@ -257,8 +263,8 @@ class SettingsScreen extends ConsumerWidget {
                 title: context.tr('numberFormat'),
                 labels: [
                   context.tr('numberFormatDefault'),
-                  _commaSample,
-                  _dotSample,
+                  _sample(ref, _commaSample),
+                  _sample(ref, _dotSample),
                 ],
                 caption: ref.marks == NumberMarks.standard
                     ? context.tr('numberFormatCaption')
@@ -269,8 +275,11 @@ class SettingsScreen extends ConsumerWidget {
                       NumberMarks.standard,
                       context.tr('numberFormatDefault'),
                     ),
-                    const SegmentedOption(NumberMarks.comma, _commaSample),
-                    const SegmentedOption(NumberMarks.dot, _dotSample),
+                    SegmentedOption(
+                      NumberMarks.comma,
+                      _sample(ref, _commaSample),
+                    ),
+                    SegmentedOption(NumberMarks.dot, _sample(ref, _dotSample)),
                   ],
                   selected: ref.marks,
                   onChanged: (m) =>

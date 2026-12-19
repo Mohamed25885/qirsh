@@ -640,6 +640,37 @@ void main() {
       expect(amountOf('1.000 coffee', NumberMarks.standard), Money(100, 'EGP'));
     });
 
+    group('Default reads in the style of the currency the Entry gets', () {
+      const pho = ParserAccount(id: 'pho', currency: 'VND', names: ['pho']);
+      Money? read(String line, String currency) => parser
+          .parse(line, context(currency: currency, accounts: const [cib, pho]))
+          ?.amount;
+
+      test('an Account\'s currency, not the Default Currency\'s', () {
+        // CIB is an EGP account: comma rule, so 12.346 has too many decimals.
+        expect(read('12.346 cib bank', 'EUR'), isNull);
+        expect(read('1.500 pho', 'EGP'), Money(1500, 'VND'));
+      });
+
+      test('an Arabic currency word', () {
+        expect(read('1.500 يورو', 'EGP'), Money(150000, 'EUR'));
+      });
+
+      test('a lowercase word that is also a code is only a word', () {
+        expect(read('try coffee 1.250', 'EGP'), Money(125, 'EGP'));
+        expect(read('cop coffee 12.5', 'EGP'), Money(1250, 'EGP'));
+        expect(read('try coffee 1.500', 'EUR'), Money(150000, 'EUR'));
+      });
+
+      test('a mark is only retried as a decimal, never as a group', () {
+        expect(read('1,234 eur', 'EGP'), isNull);
+        expect(read('1,234 EUR', 'EGP'), isNull);
+        expect(read('12.500 pho', 'EGP'), Money(12500, 'VND'));
+        expect(read('12.5 pho', 'EGP'), Money(12500, 'VND'));
+        expect(read('12.5 eur', 'EGP'), Money(1250, 'EUR'));
+      });
+    });
+
     test('Default reads in the style of the named or the default currency', () {
       Money? read(String line, String currency) => parser
           .parse(line, context(currency: currency, accounts: const []))
