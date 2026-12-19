@@ -141,7 +141,7 @@ _Avoid_: Draft, unconfirmed, soft-saved
 The state of an Entry the user has accepted. Only Confirmed Entries count.
 
 **Inbox**:
-Where Pending Entries wait for the user to confirm them, edit them or discard them. Its badge is the number of Pending Entries. Nothing in it confirms or expires by itself (ADR 0022).
+Where Pending Entries wait for the user to confirm them, edit them or discard them, once their Paid Date has come (one an edit of its Recurring Rule moved ahead waits until its day, ADR 0023). Its badge is the number of Pending Entries in it. Nothing in it confirms or expires by itself (ADR 0022).
 
 **Import**:
 Turning text from outside Qirsh into a Pending Expense with the parser. There are three ways in: sharing text to Qirsh, opening a `qirsh://import?text=...` link (what an iOS Shortcut does), and pasting into the Inbox. Imported text is untrusted: it is length-capped, and one that can't be read clearly saves nothing (ADR 0022).
