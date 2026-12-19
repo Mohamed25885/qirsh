@@ -14,6 +14,9 @@ An Account held at a bank. Debit Cards may be attached to it.
 **Debit Card**:
 A card that draws from a Bank Account. It is identified only by a name and the last 4 digits of its number. It is not an Account.
 
+**Debit Card on an Entry**:
+An Expense paid from a Bank Account may say which of its Debit Cards was used (`entries.debit_card_id`, optional). It is a detail only: the money still leaves the Bank Account and the Legs are unchanged (ADR 0005). Picking another Account clears it. Duplicate keeps it (if the card still exists). The Entry row's second line ends with it as "••1234", always left to right. A Debit Card that was deleted leaves its Entries readable: the row shows no card and Edit shows none selected (the stale id is dropped on the next save). Only an Expense has one: a Refund goes back into an Account, and the card it was first paid with is not asked again. Quick entry, Pending Entries and Recurring Rules set none. Backup, Merge and sync must carry `debit_card_id` once that code exists.
+
 **Credit Card**:
 An Account that represents borrowed money. It has a limit, a Statement Day and a Due Day, and may keep the last 4 digits of its number. Its balance is what is owed. It starts owing nothing unless the user says "I already owe on it", which sets the amount as its Opening Balance, below zero.
 
