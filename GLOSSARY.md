@@ -416,6 +416,20 @@ A sender or app the user picks so that only its Bank Messages are read. With non
 **Possible Duplicate**:
 A Pending Entry that looks like another Entry (the same bank and amount close in time, or a Confirmed Entry it matches). The Inbox flags it with a Drop button; Qirsh never merges or deletes it by itself (ADR 0033).
 
+## Splitting a bill (v2)
+
+**Bill Split**:
+Working out who pays what on a shared bill, by dish, with tax, service, discount, tip, delivery and a deposit. If the user paid, only their own share is their Expense; the rest goes to External and comes back as Paybacks (ADR 0034).
+_Avoid_: Split (on its own; a **Spread** is something else), split bill
+
+**Person**:
+Someone the user splits bills with: a name kept in Qirsh, never a contact the app reads. A Person has no Account.
+_Avoid_: Friend, contact, member
+
+**Payback**:
+The money a Person owes the user from a Bill Split: a Pending Transfer from External into the Account the user expects it in, confirmed when it really arrives. Never Income (ADR 0034).
+_Avoid_: Debt, IOU, loan, refund
+
 ## Relationships
 
 - An **Expense** has exactly one **Category**, any number of **Tags**, and is paid from one **Account**.
