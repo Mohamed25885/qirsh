@@ -242,23 +242,36 @@ An optional limit on all spending in Home Mode for one calendar month.
 **Category Limit**:
 An optional monthly limit on one Category, or on one Tag (e.g. "takeaway" inside Food). Both show the same bar, which turns amber when over (decided 2026-12-13).
 
-## Goals (next phase, ADR 0026)
+## Goals (v2, ADR 0026)
 
 **Goal**:
-A target amount to reach by a target date, e.g. "EGP 20,000 by 20 March". It has its own **Goal Account**, and its progress is that Account's balance.
+Something the user saves toward: an amount by a date, or an amount every week or month. It has its own **Goal Account**, and its progress is that Account's balance, shown in the Goal's currency (with ≈ when converted).
 _Avoid_: Savings target, pot
 
+**Date Goal**:
+A Goal with a target amount and a target date, e.g. "EGP 20,000 by 12 January". It is **Reached** when the Goal Account holds the target.
+
+**Weekly Goal** / **Monthly Goal**:
+A Goal with an amount per week or per month and no finish line, e.g. "EGP 500 a week". Each period is checked on its own; a missed period is not carried over. The user stops it when they like.
+
 **Goal Account**:
-A sub-account that belongs to a Goal. Money reaches it only by a **Transfer** from another Account, so saving for a Goal is never spending or Income.
+A sub-account that belongs to a Goal, optionally under a real Account (its **parent**). Money reaches it or leaves it only by a **Transfer** (or an Exchange when another currency is really bought), so saving for a Goal is never spending or Income. It can't be picked on an Expense.
 
 **Affordable monthly amount**:
-The optional amount per month the user says they can put toward a Goal. Qirsh checks it against the **needed monthly amount**.
+The optional amount per month the user says they can put toward a Date Goal. Qirsh checks it against the **needed monthly amount**.
 
 **Needed monthly amount**:
 (target − Goal Account balance) ÷ months left until the target date.
 
 **On track / Behind**:
-A Goal is on track (green) when this month's Transfers reach the needed monthly amount, and behind (amber) when they don't. A Goal that is behind, or a plan whose affordable amount is below the needed one, always offers two fixes: move the target date to when the plan really finishes, or raise the monthly amount. It never suggests spending less elsewhere unless asked.
+A Date Goal is on track (green) when this month's Transfers reach the needed monthly amount; a Weekly or Monthly Goal is on track once this period's amount has arrived. Otherwise it is behind (amber). A Date Goal that is behind, or a plan whose affordable amount is below the needed one, always offers two fixes: move the target date to when the plan really finishes, or raise the monthly amount. It never suggests spending less elsewhere unless asked.
+
+**Use**:
+Ending a Goal by Transferring its whole balance to an Account, a Cash Wallet or External the user picks. The Goal then moves to **Past Goals**. A linked Trip's start is a Use.
+_Avoid_: Withdraw, cash out
+
+**Put into Goals**:
+The Reports line for money moved into Goal Accounts in a period, shown apart from spending and Income.
 
 ## Security
 
