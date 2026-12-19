@@ -72,7 +72,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 15;
+  int get schemaVersion => 16;
 
   /// Gives each Entry saved before Titles existed its Category's name, else
   /// its type's. A built-in Category's or a type's name is fixed English text,
@@ -231,6 +231,8 @@ class AppDatabase extends _$AppDatabase {
       if (from >= 10 && from < 15) {
         await m.addColumn(recurringRules, recurringRules.editedOn);
       }
+      // v16 (GLOSSARY, Debit Card): an Expense may say which card paid it.
+      if (from < 16) await m.addColumn(entries, entries.debitCardId);
     },
     onCreate: (m) async {
       await m.createAll();

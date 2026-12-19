@@ -3025,6 +3025,17 @@ class $EntriesTable extends Entries with TableInfo<$EntriesTable, Entry> {
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _debitCardIdMeta = const VerificationMeta(
+    'debitCardId',
+  );
+  @override
+  late final GeneratedColumn<String> debitCardId = GeneratedColumn<String>(
+    'debit_card_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -3045,6 +3056,7 @@ class $EntriesTable extends Entries with TableInfo<$EntriesTable, Entry> {
     dayRateKind,
     recurringRuleId,
     estimated,
+    debitCardId,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -3160,6 +3172,15 @@ class $EntriesTable extends Entries with TableInfo<$EntriesTable, Entry> {
         estimated.isAcceptableOrUnknown(data['estimated']!, _estimatedMeta),
       );
     }
+    if (data.containsKey('debit_card_id')) {
+      context.handle(
+        _debitCardIdMeta,
+        debitCardId.isAcceptableOrUnknown(
+          data['debit_card_id']!,
+          _debitCardIdMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -3249,6 +3270,10 @@ class $EntriesTable extends Entries with TableInfo<$EntriesTable, Entry> {
         DriftSqlType.bool,
         data['${effectivePrefix}estimated'],
       )!,
+      debitCardId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}debit_card_id'],
+      ),
     );
   }
 
@@ -3320,6 +3345,11 @@ class Entry extends DataClass implements Insertable<Entry> {
   /// A Pending Entry whose amount is a guess: Confirm asks for the real one
   /// (ADR 0023).
   final bool estimated;
+
+  /// The Debit Card an Expense was paid with, if the user said (GLOSSARY).
+  /// A detail only: the money still leaves the Bank Account. Never a foreign
+  /// key: a deleted card leaves the Entry readable.
+  final String? debitCardId;
   const Entry({
     required this.id,
     required this.hlc,
@@ -3339,6 +3369,7 @@ class Entry extends DataClass implements Insertable<Entry> {
     this.dayRateKind,
     this.recurringRuleId,
     required this.estimated,
+    this.debitCardId,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -3391,6 +3422,9 @@ class Entry extends DataClass implements Insertable<Entry> {
       map['recurring_rule_id'] = Variable<String>(recurringRuleId);
     }
     map['estimated'] = Variable<bool>(estimated);
+    if (!nullToAbsent || debitCardId != null) {
+      map['debit_card_id'] = Variable<String>(debitCardId);
+    }
     return map;
   }
 
@@ -3434,6 +3468,9 @@ class Entry extends DataClass implements Insertable<Entry> {
           ? const Value.absent()
           : Value(recurringRuleId),
       estimated: Value(estimated),
+      debitCardId: debitCardId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(debitCardId),
     );
   }
 
@@ -3469,6 +3506,7 @@ class Entry extends DataClass implements Insertable<Entry> {
       ),
       recurringRuleId: serializer.fromJson<String?>(json['recurringRuleId']),
       estimated: serializer.fromJson<bool>(json['estimated']),
+      debitCardId: serializer.fromJson<String?>(json['debitCardId']),
     );
   }
   @override
@@ -3501,6 +3539,7 @@ class Entry extends DataClass implements Insertable<Entry> {
       ),
       'recurringRuleId': serializer.toJson<String?>(recurringRuleId),
       'estimated': serializer.toJson<bool>(estimated),
+      'debitCardId': serializer.toJson<String?>(debitCardId),
     };
   }
 
@@ -3523,6 +3562,7 @@ class Entry extends DataClass implements Insertable<Entry> {
     Value<RateKind?> dayRateKind = const Value.absent(),
     Value<String?> recurringRuleId = const Value.absent(),
     bool? estimated,
+    Value<String?> debitCardId = const Value.absent(),
   }) => Entry(
     id: id ?? this.id,
     hlc: hlc ?? this.hlc,
@@ -3548,6 +3588,7 @@ class Entry extends DataClass implements Insertable<Entry> {
         ? recurringRuleId.value
         : this.recurringRuleId,
     estimated: estimated ?? this.estimated,
+    debitCardId: debitCardId.present ? debitCardId.value : this.debitCardId,
   );
   Entry copyWithCompanion(EntriesCompanion data) {
     return Entry(
@@ -3585,6 +3626,9 @@ class Entry extends DataClass implements Insertable<Entry> {
           ? data.recurringRuleId.value
           : this.recurringRuleId,
       estimated: data.estimated.present ? data.estimated.value : this.estimated,
+      debitCardId: data.debitCardId.present
+          ? data.debitCardId.value
+          : this.debitCardId,
     );
   }
 
@@ -3608,7 +3652,8 @@ class Entry extends DataClass implements Insertable<Entry> {
           ..write('dayRateTo: $dayRateTo, ')
           ..write('dayRateKind: $dayRateKind, ')
           ..write('recurringRuleId: $recurringRuleId, ')
-          ..write('estimated: $estimated')
+          ..write('estimated: $estimated, ')
+          ..write('debitCardId: $debitCardId')
           ..write(')'))
         .toString();
   }
@@ -3633,6 +3678,7 @@ class Entry extends DataClass implements Insertable<Entry> {
     dayRateKind,
     recurringRuleId,
     estimated,
+    debitCardId,
   );
   @override
   bool operator ==(Object other) =>
@@ -3655,7 +3701,8 @@ class Entry extends DataClass implements Insertable<Entry> {
           other.dayRateTo == this.dayRateTo &&
           other.dayRateKind == this.dayRateKind &&
           other.recurringRuleId == this.recurringRuleId &&
-          other.estimated == this.estimated);
+          other.estimated == this.estimated &&
+          other.debitCardId == this.debitCardId);
 }
 
 class EntriesCompanion extends UpdateCompanion<Entry> {
@@ -3677,6 +3724,7 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
   final Value<RateKind?> dayRateKind;
   final Value<String?> recurringRuleId;
   final Value<bool> estimated;
+  final Value<String?> debitCardId;
   final Value<int> rowid;
   const EntriesCompanion({
     this.id = const Value.absent(),
@@ -3697,6 +3745,7 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
     this.dayRateKind = const Value.absent(),
     this.recurringRuleId = const Value.absent(),
     this.estimated = const Value.absent(),
+    this.debitCardId = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   EntriesCompanion.insert({
@@ -3718,6 +3767,7 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
     this.dayRateKind = const Value.absent(),
     this.recurringRuleId = const Value.absent(),
     this.estimated = const Value.absent(),
+    this.debitCardId = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        hlc = Value(hlc),
@@ -3742,6 +3792,7 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
     Expression<String>? dayRateKind,
     Expression<String>? recurringRuleId,
     Expression<bool>? estimated,
+    Expression<String>? debitCardId,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -3763,6 +3814,7 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
       if (dayRateKind != null) 'day_rate_kind': dayRateKind,
       if (recurringRuleId != null) 'recurring_rule_id': recurringRuleId,
       if (estimated != null) 'estimated': estimated,
+      if (debitCardId != null) 'debit_card_id': debitCardId,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -3786,6 +3838,7 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
     Value<RateKind?>? dayRateKind,
     Value<String?>? recurringRuleId,
     Value<bool>? estimated,
+    Value<String?>? debitCardId,
     Value<int>? rowid,
   }) {
     return EntriesCompanion(
@@ -3807,6 +3860,7 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
       dayRateKind: dayRateKind ?? this.dayRateKind,
       recurringRuleId: recurringRuleId ?? this.recurringRuleId,
       estimated: estimated ?? this.estimated,
+      debitCardId: debitCardId ?? this.debitCardId,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -3876,6 +3930,9 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
     if (estimated.present) {
       map['estimated'] = Variable<bool>(estimated.value);
     }
+    if (debitCardId.present) {
+      map['debit_card_id'] = Variable<String>(debitCardId.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -3903,6 +3960,7 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
           ..write('dayRateKind: $dayRateKind, ')
           ..write('recurringRuleId: $recurringRuleId, ')
           ..write('estimated: $estimated, ')
+          ..write('debitCardId: $debitCardId, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -8359,6 +8417,7 @@ typedef $$EntriesTableCreateCompanionBuilder = EntriesCompanion Function({
   Value<RateKind?> dayRateKind,
   Value<String?> recurringRuleId,
   Value<bool> estimated,
+  Value<String?> debitCardId,
   Value<int> rowid,
 });
 typedef $$EntriesTableUpdateCompanionBuilder = EntriesCompanion Function({
@@ -8380,6 +8439,7 @@ typedef $$EntriesTableUpdateCompanionBuilder = EntriesCompanion Function({
   Value<RateKind?> dayRateKind,
   Value<String?> recurringRuleId,
   Value<bool> estimated,
+  Value<String?> debitCardId,
   Value<int> rowid,
 });
 
@@ -8549,6 +8609,11 @@ class $$EntriesTableFilterComposer
 
   ColumnFilters<bool> get estimated => $composableBuilder(
     column: $table.estimated,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get debitCardId => $composableBuilder(
+    column: $table.debitCardId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -8738,6 +8803,11 @@ class $$EntriesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get debitCardId => $composableBuilder(
+    column: $table.debitCardId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$CategoriesTableOrderingComposer get categoryId {
     final $$CategoriesTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -8855,6 +8925,11 @@ class $$EntriesTableAnnotationComposer
 
   GeneratedColumn<bool> get estimated =>
       $composableBuilder(column: $table.estimated, builder: (column) => column);
+
+  GeneratedColumn<String> get debitCardId => $composableBuilder(
+    column: $table.debitCardId,
+    builder: (column) => column,
+  );
 
   $$CategoriesTableAnnotationComposer get categoryId {
     final $$CategoriesTableAnnotationComposer composer = $composerBuilder(
@@ -9004,6 +9079,7 @@ class $$EntriesTableTableManager
                 Value<RateKind?> dayRateKind = const Value.absent(),
                 Value<String?> recurringRuleId = const Value.absent(),
                 Value<bool> estimated = const Value.absent(),
+                Value<String?> debitCardId = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => EntriesCompanion(
                 id: id,
@@ -9024,6 +9100,7 @@ class $$EntriesTableTableManager
                 dayRateKind: dayRateKind,
                 recurringRuleId: recurringRuleId,
                 estimated: estimated,
+                debitCardId: debitCardId,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -9046,6 +9123,7 @@ class $$EntriesTableTableManager
                 Value<RateKind?> dayRateKind = const Value.absent(),
                 Value<String?> recurringRuleId = const Value.absent(),
                 Value<bool> estimated = const Value.absent(),
+                Value<String?> debitCardId = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => EntriesCompanion.insert(
                 id: id,
@@ -9066,6 +9144,7 @@ class $$EntriesTableTableManager
                 dayRateKind: dayRateKind,
                 recurringRuleId: recurringRuleId,
                 estimated: estimated,
+                debitCardId: debitCardId,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

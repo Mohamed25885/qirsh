@@ -265,6 +265,11 @@ class Entries extends Table with SyncRecord {
   /// A Pending Entry whose amount is a guess: Confirm asks for the real one
   /// (ADR 0023).
   BoolColumn get estimated => boolean().withDefault(const Constant(false))();
+
+  /// The Debit Card an Expense was paid with, if the user said (GLOSSARY).
+  /// A detail only: the money still leaves the Bank Account. Never a foreign
+  /// key: a deleted card leaves the Entry readable.
+  TextColumn get debitCardId => text().nullable()();
 }
 
 /// A schedule that makes a Pending Expense or Income on each occurrence

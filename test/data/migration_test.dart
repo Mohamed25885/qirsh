@@ -46,6 +46,17 @@ const recurringRulesTableV10To14 =
     'estimated INTEGER NOT NULL DEFAULT 0, '
     'remind_days_before INTEGER NULL)';
 
+/// The `entries` table as versions 11 to 15 created it (before
+/// `debit_card_id`).
+final entriesTableV11To15 = entriesTable(
+  "title TEXT NOT NULL DEFAULT '', description TEXT NULL, "
+  "status TEXT NOT NULL DEFAULT 'confirmed', category_id TEXT NULL, "
+  'refund_of_entry_id TEXT NULL, paid_date TEXT NOT NULL, '
+  'coverage_start TEXT NULL, coverage_end TEXT NULL, coverage_unit TEXT NULL, '
+  'day_rate TEXT NULL, day_rate_to TEXT NULL, day_rate_kind TEXT NULL, '
+  'recurring_rule_id TEXT NULL, estimated INTEGER NOT NULL DEFAULT 0',
+);
+
 void main() {
   test('a version 1 database upgrades and keeps its Cash Wallet', () async {
     // The accounts table as version 1 created it.
@@ -408,6 +419,7 @@ void main() {
           raw.execute(appSettingsTableV4To12);
           raw.execute(accountsTableV2To13);
           raw.execute(recurringRulesTableV10To14);
+          raw.execute(entriesTableV11To15);
           raw.execute('PRAGMA user_version = 11');
         },
       ),
@@ -465,6 +477,7 @@ void main() {
           raw.execute(appSettingsTableV4To12);
           raw.execute(accountsTableV2To13);
           raw.execute(recurringRulesTableV10To14);
+          raw.execute(entriesTableV11To15);
           raw.execute('PRAGMA user_version = 11');
         },
       ),
@@ -506,6 +519,7 @@ void main() {
           );
           raw.execute(accountsTableV2To13);
           raw.execute(recurringRulesTableV10To14);
+          raw.execute(entriesTableV11To15);
           raw.execute('PRAGMA user_version = 12');
         },
       ),
@@ -527,6 +541,7 @@ void main() {
             "VALUES ('c', 'h', 'creditCard', 'EGP', 'Visa', 5000000, 5, 20)",
           );
           raw.execute(recurringRulesTableV10To14);
+          raw.execute(entriesTableV11To15);
           raw.execute('PRAGMA user_version = 13');
         },
       ),
@@ -544,6 +559,7 @@ void main() {
       NativeDatabase.memory(
         setup: (raw) {
           raw.execute(recurringRulesTableV10To14);
+          raw.execute(entriesTableV11To15);
           raw.execute(
             "INSERT INTO recurring_rules (id, hlc, kind, name, account_id, "
             "amount, currency, unit, start_date) VALUES ('r', 'h', 'income', "
@@ -558,5 +574,27 @@ void main() {
     expect(r.editedOn, isNull);
     expect(r.name, 'Salary');
     expect(r.hlc, 'h');
+  });
+  test('a version 15 database upgrades to 16: an Entry has no Debit Card and '
+      'keeps its details', () async {
+    final db = AppDatabase(
+      NativeDatabase.memory(
+        setup: (raw) {
+          raw.execute(entriesTableV11To15);
+          raw.execute(
+            "INSERT INTO entries (id, hlc, type, title, paid_date) "
+            "VALUES ('e', 'h', 'expense', 'Lunch', '2026-12-12')",
+          );
+          raw.execute(recurringRulesTableV10To14);
+          raw.execute('ALTER TABLE recurring_rules ADD COLUMN edited_on TEXT');
+          raw.execute('PRAGMA user_version = 15');
+        },
+      ),
+    );
+    addTearDown(db.close);
+    final e = await db.select(db.entries).getSingle();
+    expect(e.debitCardId, isNull);
+    expect(e.title, 'Lunch');
+    expect(e.hlc, 'h');
   });
 }
