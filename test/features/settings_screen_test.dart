@@ -345,17 +345,18 @@ void main() {
     },
   );
 
-  testWidgets('the Number format samples follow the digits setting', (
-    tester,
-  ) async {
-    await start(tester, phone: {'arabicIndicDigits': true});
-    await tester.scrollUntilVisible(
-      find.byKey(const Key('settingsNumberFormat')),
-      150,
-    );
-    expect(find.text(isolated('١٬٠٠٠٫٥٠')), findsOneWidget);
-    expect(find.text(isolated('١٫٠٠٠٬٥٠')), findsOneWidget);
-  });
+  testWidgets(
+    'the Number format samples stay Western whatever the digits setting',
+    (tester) async {
+      await start(tester, phone: {'arabicIndicDigits': true});
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('settingsNumberFormat')),
+        150,
+      );
+      expect(find.text(isolated('1,000.50')), findsOneWidget);
+      expect(find.text(isolated('1.000,50')), findsOneWidget);
+    },
+  );
 
   testWidgets('Reminders off clears them; on asks for permission once', (
     tester,

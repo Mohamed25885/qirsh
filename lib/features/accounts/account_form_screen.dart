@@ -168,7 +168,7 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
             moneyLine(
               balance ?? Money(0, account.currency),
               Localizations.localeOf(context).toLanguageTag(),
-              digits: ref.digits,
+              arabicIndic: ref.arabicIndic,
               marks: ref.marksNow,
             ),
           ],
@@ -336,7 +336,7 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
                 : moneyLine(
                     amount,
                     locale,
-                    digits: ref.digits,
+                    arabicIndic: ref.arabicIndic,
                     marks: ref.marks,
                   ),
           ],
@@ -355,7 +355,12 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
       title: name.isEmpty ? context.tr('bankAccount') : name,
       number: shown == null
           ? ''
-          : moneyLine(shown, locale, digits: ref.digits, marks: ref.marks),
+          : moneyLine(
+              shown,
+              locale,
+              arabicIndic: ref.arabicIndic,
+              marks: ref.marks,
+            ),
       startLine: context.tr(
         _belowZero ? 'startsBelowZero' : 'openingBalanceShort',
       ),

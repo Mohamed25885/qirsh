@@ -43,7 +43,7 @@ class MoneyText extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final p = moneyParts(money, marks: ref.marks);
+    final p = moneyParts(money, marks: ref.marks, arabicIndic: ref.arabicIndic);
     // The hero is 52 with the code and cents at 22, as the design canvas.
     var base =
         style ??
@@ -65,8 +65,8 @@ class MoneyText extends ConsumerWidget {
         children: [
           TextSpan(text: '$ltrIsolateStart${income ? '+' : ''}'),
           TextSpan(text: '${p.currency} ', style: small),
-          TextSpan(text: ref.digits(p.whole)),
-          TextSpan(text: ref.digits(p.fraction), style: small),
+          TextSpan(text: p.whole),
+          TextSpan(text: p.fraction, style: small),
           const TextSpan(text: ltrIsolateEnd),
           if (p.sign.isNotEmpty)
             TextSpan(

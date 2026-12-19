@@ -25,7 +25,7 @@ Future<void> showEntryActions(
     context,
     title:
         '${isolate(e.title)} · '
-        '${moneyLine(e.amount, locale, digits: ref.digits, marks: ref.marksNow)}',
+        '${moneyLine(e.amount, locale, arabicIndic: ref.arabicIndic, marks: ref.marksNow)}',
   );
   if (action == null || !context.mounted) return;
   switch (action) {

@@ -75,7 +75,7 @@ void main() {
         'EGP 38,900.00$ltrIsolateEnd',
       );
       expect(
-        moneyLine(Money(-5000, 'EGP'), 'en', digits: toArabicIndic),
+        moneyLine(Money(-5000, 'EGP'), 'en', arabicIndic: true),
         '$ltrIsolateStart'
         'EGP \u0665\u0660\u066B\u0660\u0660$ltrIsolateEnd',
       );
@@ -123,5 +123,30 @@ void main() {
       '$ltrIsolateStart'
       'EUR 1.234.567,89$ltrIsolateEnd',
     );
+  });
+
+  test('with Arabic-Indic digits the marks are always ٬ and ٫', () {
+    String shown(Money m, NumberMarks marks) {
+      final p = moneyParts(m, marks: marks, arabicIndic: true);
+      return '${p.whole}${p.fraction}';
+    }
+
+    // EUR under Default is dot style, EGP under "." is too: same reading.
+    expect(shown(Money(100050, 'EUR'), NumberMarks.standard), '١٬٠٠٠٫٥٠');
+    expect(shown(Money(100050, 'EGP'), NumberMarks.dot), '١٬٠٠٠٫٥٠');
+    expect(shown(Money(100050, 'EGP'), NumberMarks.standard), '١٬٠٠٠٫٥٠');
+    expect(shown(Money(100050, 'EUR'), NumberMarks.comma), '١٬٠٠٠٫٥٠');
+    expect(
+      moneyLine(Money(100050, 'EUR'), 'ar', arabicIndic: true),
+      '$ltrIsolateStart'
+      'EUR ١٬٠٠٠٫٥٠$ltrIsolateEnd',
+    );
+    // Western digits keep the style's own marks.
+    expect(moneyParts(Money(100050, 'EUR')).whole, '1.000');
+  });
+
+  test('a rate never carries a comma, so its digits need no style', () {
+    expect(Rate.tryParse('54.2')!.toString(), '54.2');
+    expect(Rate.tryParse('54,2'), isNull);
   });
 }

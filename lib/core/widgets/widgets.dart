@@ -834,14 +834,14 @@ class DisplayCurrencyLine extends ConsumerWidget {
     // Whole units, half away from zero: an equivalent, not a figure to add up.
     final abs = converted.minorUnits.abs();
     final whole = Money((abs + unit ~/ 2) ~/ unit * unit, currency);
-    final p = moneyParts(whole, marks: ref.marks);
+    final p = moneyParts(whole, marks: ref.marks, arabicIndic: ref.arabicIndic);
     // "below zero" only if a whole unit is left to be below zero.
     final below = converted.minorUnits < 0 && whole.minorUnits != 0
         ? ' ${context.tr('belowZero')}'
         : '';
     final base = style ?? theme.textTheme.bodyMedium!.copyWith(fontSize: 13);
     return Text(
-      '≈ $ltrIsolateStart${p.currency} ${ref.digits(p.whole)}$ltrIsolateEnd$below',
+      '≈ $ltrIsolateStart${p.currency} ${p.whole}$ltrIsolateEnd$below',
       style: base.copyWith(color: theme.colorScheme.onSurfaceVariant),
     );
   }

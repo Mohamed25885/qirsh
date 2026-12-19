@@ -1,6 +1,7 @@
 import '../domain/money.dart';
 import '../domain/number_marks.dart';
 import '../domain/rate.dart';
+import 'digits.dart';
 
 /// [whole] (digits only) grouped in thousands with [group].
 String groupThousands(String whole, String group) =>
@@ -9,24 +10,32 @@ String groupThousands(String whole, String group) =>
 /// [money]'s pieces for display: the sign, the code, the whole number and
 /// the fraction with its decimal mark (empty for currencies without minor
 /// units), written as [marks] says for the money's own currency (ADR 0030),
-/// the same in every language.
+/// the same in every language. With [arabicIndic] the digits are
+/// Arabic-Indic and the marks are always `٬` (group) and `٫` (decimal),
+/// whatever the style, so they never read the other way round.
 /// Integer maths only, so no amount is ever rounded
 /// through a double (ADR 0005).
 ({String sign, String currency, String whole, String fraction}) moneyParts(
   Money money, {
   NumberMarks marks = NumberMarks.standard,
+  bool arabicIndic = false,
 }) {
   marks = marks.resolve(money.currency);
+  final group = arabicIndic ? arabicGroupMark : marks.group;
+  final point = arabicIndic ? arabicDecimalMark : marks.decimal;
+  String shown(String text) => arabicIndic
+      ? text.replaceAllMapped(RegExp('[0-9]'), (m) => toArabicIndic(m[0]!))
+      : text;
   final decimals = Money.decimalsOf(money.currency);
   var unit = 1;
   for (var i = 0; i < decimals; i++) {
     unit *= 10;
   }
   final abs = money.minorUnits.abs();
-  final whole = groupThousands('${abs ~/ unit}', marks.group);
+  final whole = shown(groupThousands('${abs ~/ unit}', group));
   final fraction = decimals == 0
       ? ''
-      : '${marks.decimal}${(abs % unit).toString().padLeft(decimals, '0')}';
+      : '$point${shown((abs % unit).toString().padLeft(decimals, '0'))}';
   return (
     sign: money.minorUnits < 0 ? '-' : '',
     currency: money.currency,
@@ -39,17 +48,16 @@ String groupThousands(String whole, String group) =>
 const ltrIsolateStart = '\u2066', ltrIsolateEnd = '\u2069';
 
 /// [money] as one left-to-right run, "EGP 38,900.00", for a sentence. No
-/// sign: the words around it say which side of zero it is. [digits] turns the
-/// numbers into the phone's digits (`ref.digits`).
+/// sign: the words around it say which side of zero it is. [arabicIndic] is
+/// the phone's digits setting (`ref.arabicIndic`).
 String moneyLine(
   Money money,
   String locale, {
-  String Function(String) digits = _same,
+  bool arabicIndic = false,
   NumberMarks marks = NumberMarks.standard,
 }) {
-  final p = moneyParts(money, marks: marks);
-  return '$ltrIsolateStart${p.currency} '
-      '${digits(p.whole)}${digits(p.fraction)}$ltrIsolateEnd';
+  final p = moneyParts(money, marks: marks, arabicIndic: arabicIndic);
+  return '$ltrIsolateStart${p.currency} ${p.whole}${p.fraction}$ltrIsolateEnd';
 }
 
 /// [text] in a first-strong isolate, so a name the user typed (in either
