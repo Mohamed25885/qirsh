@@ -1,6 +1,6 @@
 # Recurring Rules make Pending Entries with fixed ids, counted from the start day
 
-A **Recurring Rule** (`recurring_rules`, schema version 10) is a name, an Account, an amount, a Category (Expenses only), a recurrence (every N days, weeks, months or years, counted from a **start day**), whether the amount is **estimated**, and how many days before each occurrence to remind. Salary is a rule whose kind is Income. A rule has no end date: the user deletes it to stop it (a Delete Marker, ADR 0003). Deleting a rule keeps what it already made. A rule can't be edited yet: delete it and add another.
+A **Recurring Rule** (`recurring_rules`, schema version 10) is a name, an Account, an amount, a Category (Expenses only), a recurrence (every N days, weeks, months or years, counted from a **start day**), whether the amount is **estimated**, and how many days before each occurrence to remind. Salary is a rule whose kind is Income. A rule has no end date: the user deletes it to stop it (a Delete Marker, ADR 0003). Deleting a rule keeps what it already made. A rule can be edited (see Editing, added for #62).
 
 ## Dates
 
@@ -28,3 +28,20 @@ Recurring Entries are never tagged to a Trip. Nothing in the rule has a Trip, an
 
 - `entries.recurring_rule_id` says which rule made an Entry. It is not a foreign key: the Entry outlives its rule.
 - Generation runs on start, on return to the foreground (app lifecycle resumed) and when a rule is added, not in the background: an app left open across midnight makes the new day's occurrence when the user next comes back to it. Reminders (ADR 0024) don't depend on it.
+
+## Editing (amended for #62, 2026-12-19)
+
+Every field of a rule can be changed: kind, name, amount, estimated, Account, Category, how often, start day and reminder. The rule gets a new HLC stamp. What it already made is handled so that no Entry changes behind the user's back and no date is made twice:
+
+- **A Confirmed Entry never changes.** Its values, its stamp and its Paid Date stay.
+- **A Pending occurrence still on the schedule takes the new values** (kind, title, amount, Account, Category, estimated) and a new HLC stamp, so the edit wins on Merge. It keeps its id, Paid Date and Tags. Its Legs are written again; a Day's Rate stays only if the currency does, else Confirm settles one.
+- **Ids stay as they are:** `stableId('recurring/<rule id>/<yyyy-mm-dd>')`. An occurrence is the rule and a date, so a new date is a new id.
+
+When the start day or the schedule changes, each Entry the rule made stands for the **nearest date on the new schedule** (`Recurrence.nearest`, the earlier one on a tie):
+
+- A Pending occurrence whose date is no longer on the schedule, or comes before the new start, is **deleted** (to Recently deleted, then a Delete Marker once purged, as a discard is). `generateDue` then makes its nearest new date in its place, when that date has come round and isn't taken. So moving rent from the 1st to the 15th turns December's Pending Entry on the 1st into one on the 15th.
+- A Confirmed occurrence off the new schedule puts a **Delete Marker on the id of its nearest new date**, so that date is never made: rent paid on 1 November isn't asked for again on 15 November. The marker syncs, so another phone doesn't make it either.
+- A discarded Pending occurrence stands for nothing, so an edit that moves the schedule twice doesn't lose the month.
+- A date the new schedule adds that no Entry stands for (weekly instead of monthly, or a start moved earlier) is made as for a new rule, back to the 366-day limit.
+
+We chose this over alternatives that kept a "made through" date on the rule (a new synced column and migration) or that stopped an edit from reaching back at all (which loses this month's occurrence when the day moves earlier). Its limit: a Delete Marker it writes is permanent, so a schedule later moved back to that date leaves it out; the user adds that one by hand.

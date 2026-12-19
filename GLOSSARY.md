@@ -148,11 +148,11 @@ Turning text from outside Qirsh into a Pending Expense with the parser. There ar
 _Avoid_: Share import (that is one way in), sync
 
 **Recurring Rule**:
-A schedule that creates a Pending Expense or Income on each occurrence, with a reminder before it. It repeats every N days, weeks, months or years, counted from its start day, and clamps to a short month's last day. Its amount is either fixed or estimated. Salary is a Recurring Rule for Income. It is never tagged to a Trip (ADR 0023).
+A schedule that creates a Pending Expense or Income on each occurrence, with a reminder before it. It repeats every N days, weeks, months or years, counted from its start day, and clamps to a short month's last day. Its amount is either fixed or estimated. Salary is a Recurring Rule for Income. Tapping one in the list edits it, every field included. It is never tagged to a Trip (ADR 0023).
 _Avoid_: Subscription (that is one use of a Recurring Rule), repeating transaction
 
 **Occurrence**:
-One date on which a Recurring Rule is due. Each one that has come round becomes one Pending Entry, with an id fixed by the rule and the date, so it is made once (ADR 0023).
+One date on which a Recurring Rule is due. Each one that has come round becomes one Pending Entry, with an id fixed by the rule and the date, so it is made once. Editing the rule never changes a Confirmed one; a Pending one takes the new values, and when the schedule moves, each one stands for the nearest new date so none is made twice (ADR 0023).
 
 **Estimated amount**:
 An amount that is a guess, such as an electricity bill. A Pending Entry made from it can't be confirmed until the user enters the real amount (ADR 0023).
