@@ -406,6 +406,16 @@ _Avoid_: AI, assistant, LLM (in the app's words), parser (in v2)
 The model that reads a receipt photo on the phone. It is set only after a Reading Model, and may be the same model; then it reads the photo straight into a draft Expense (ADR 0031).
 _Avoid_: OCR (in the app's words), scanner, camera model
 
+**Bank Message**:
+A bank's SMS or a banking app's notification that Qirsh reads on the phone into a Pending Entry. It is never kept: one that isn't a transaction is dropped without a trace (ADR 0033).
+_Avoid_: SMS import (it can be a notification), alert
+
+**Watched Sender**:
+A sender or app the user picks so that only its Bank Messages are read. With none picked, every message passes a quick money check first (ADR 0033).
+
+**Possible Duplicate**:
+A Pending Entry that looks like another Entry (the same bank and amount close in time, or a Confirmed Entry it matches). The Inbox flags it with a Drop button; Qirsh never merges or deletes it by itself (ADR 0033).
+
 ## Relationships
 
 - An **Expense** has exactly one **Category**, any number of **Tags**, and is paid from one **Account**.
