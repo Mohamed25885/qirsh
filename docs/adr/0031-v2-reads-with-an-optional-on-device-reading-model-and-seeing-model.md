@@ -1,0 +1,30 @@
+# v2 reads with an optional on-device Reading Model and Seeing Model
+
+**Status:** accepted (2026-12-19), for v2. Nothing is built yet. Research: docs/research/0002-on-device-receipt-reading.md. It amends ADR 0021.
+
+In v2 a small model runs **on the phone** and reads what the user types, dictates, imports or photographs. No receipt, line or name ever leaves the phone.
+
+- **Two slots.** The **Reading Model** turns text into a draft Expense: typed quick entry, keyboard dictation, and the Inbox imports (share, `qirsh://import`, paste). The **Seeing Model** reads a receipt photo from the camera or the gallery, one receipt per photo. Both start as **Qwen3.5-0.8B** (Apache-2.0, reads images and text). A Seeing Model can only be set once a Reading Model is.
+- **Optional, downloaded after install, picked from a list.** Settings has a list of models for each slot. Each shows its name, download size, a plain line on languages and its licence, with a note when the licence limits use (LiquidAI's LFM Open License allows commercial use only under US$10M a year; Gemma 3n uses Google's Gemma Terms). Any licence may be listed; the user decided that. A model too big for the phone's memory is greyed out. One model per slot is active; others can be deleted to free space. When both slots name the same model it is downloaded once and loaded once. Onboarding gets a skippable step offering the download.
+- **No model, no reading.** Without a Reading Model there is no quick entry, voice or Inbox import, and no camera without a Seeing Model. The quick-entry bar becomes a one-line "Set up" card that opens the list. A share or a `qirsh://` link opens "Set up the model" and the text is not kept. The Add Expense form always works. This replaces the rule parser in v2; v1 keeps the rules (ADR 0021) until then.
+- **The model only proposes.** What it reads fills the confirm screen or, for imports, a Pending Entry (ADR 0022 is unchanged). The user always confirms. Small models misread totals and take a subtotal for the total, and an import is untrusted.
+- **One receipt, one Expense.** The total is the amount; the line items go into the Description (ADR 0027). The photo is thrown away after reading; attachments are not in v2.
+- **A smart pipeline.** The screen asks one question: read this text, or read this photo. When the Seeing Model and the Reading Model are the same model and it takes images, the photo goes to it once and comes back as the draft. When they differ, the Seeing Model turns the photo into text and the Reading Model turns the text into the draft. This keeps any pair of models working, including a plain OCR engine (PaddleOCR, about 25 MB, reads Arabic and Thai) as a Seeing Model later.
+- **The model fills fields; our code keeps the rules.** The model returns the amount as written and the currency, plus Account, Category, Tags, title and date hints, as JSON forced to a schema. Then the existing tested domain code applies Thousands Shorthand, the Number format (ADR 0030), Arabic-Indic digits and the user's Category rules. The model never does arithmetic.
+- **What the model is told.** The prompt carries the names of the user's Accounts and the last 4 digits of their Debit Cards, the Category names and the Tag names, so it can match `cash`, `4521` or `CIB` directly. Never balances or past Entries. They go in the prompt, not through a tool, because the runtime can't force a JSON schema and call tools in the same reply (ADR 0032), and the lists are short.
+- **When it fails.** If the model read some fields, the form opens with them and a quiet note that it couldn't read all of it. If it read nothing, the user sees "Sorry, unable to read it" and nothing opens.
+- **Download.** Plain HTTPS from Hugging Face, Wi-Fi only by default, started by the user. The app ships each model's address and SHA-256 and refuses a file that doesn't match. Hugging Face sees the phone's address once, never any data. This may move to another host later.
+- **Updates.** The model list ships with the app. When an update lists a newer model, Qirsh offers it with its size and never downloads it by itself; the old one works until the user switches.
+- **Memory.** A model loads when needed and unloads when the app goes to the background or after about a minute unused. When the slots hold different models, only one is in memory at a time.
+
+## Before any v2 ticket
+
+A throwaway prototype runs the candidate models on a real mid-range Android phone with the user's own receipts (Egyptian Arabic, English, travel) and about 50 typed lines (`٨٥ قهوة كاش`, `150k pho cash`), and reports accuracy and time. No small model publishes receipt or Arabic results, so the default model is only confirmed after that.
+
+## Alternatives not taken
+
+- **Keep the rule parser as a fallback without a model.** Rejected by the user: v2 reading is the model or nothing.
+- **Let the model save the Expense directly.** Rejected: a misread total would be saved without anyone looking.
+- **The phone's built-in models (Gemini Nano, Apple Foundation Models).** Skipped for now: neither covers Arabic, and both run only on recent phones.
+- **Always OCR first, then the text model.** Two passes even when one model can do both, so slower for the default setup.
+- **Keep the photo with the Entry.** It would need attachments in Backup and Merge; left for later.
