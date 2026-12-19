@@ -1,10 +1,15 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:qirsh/data/database.dart';
 import 'package:qirsh/data/providers.dart';
 import 'package:qirsh/domain/calendar_day.dart';
 import 'package:qirsh/domain/entry_item.dart';
 import 'package:qirsh/domain/money.dart';
+import 'package:qirsh/features/accounts/accounts_providers.dart';
 import 'package:qirsh/features/entries/entries_providers.dart';
 import 'package:qirsh/features/entries/edit_entry_screen.dart';
 
@@ -15,8 +20,12 @@ void main() {
   late ProviderContainer c;
   late String bank, visa, meeza, food;
 
-  Future<void> seed(WidgetTester tester, {bool paid = false}) async {
-    c = makeContainer();
+  Future<void> seed(
+    WidgetTester tester, {
+    bool paid = false,
+    List<Override> overrides = const [],
+  }) async {
+    c = makeContainer(overrides: overrides);
     await tester.runAsync(() async {
       await c
           .read(settingsRepositoryProvider)
@@ -163,4 +172,73 @@ void main() {
     await settle(tester);
     expect(find.byType(EditEntryScreen), findsNothing);
   });
+
+  testWidgets('saving an edit before the cards have loaded keeps the card', (
+    tester,
+  ) async {
+    // The cards never arrive: the form shows no chips.
+    final never = StreamController<List<DebitCard>>();
+    addTearDown(never.close);
+    await seed(
+      tester,
+      paid: true,
+      overrides: [debitCardsProvider.overrideWith((ref) => never.stream)],
+    );
+    await pumpQirsh(tester, c, textScale: 1.3, phoneStorage: {'locale': 'en'});
+    await tester.tap(find.byTooltip('Entries'));
+    await settle(tester);
+    await tester.tap(find.text('Lunch'));
+    await settle(tester);
+    expect(find.byType(EditEntryScreen), findsOneWidget);
+    expect(chip(visa), findsNothing);
+    await tester.tap(find.byType(FilledButton));
+    await settle(tester);
+    expect(find.byType(EditEntryScreen), findsNothing);
+    final items = await tester.runAsync(
+      () => latest(c, entryItemsProvider.future),
+    );
+    expect(items!.single.debitCardId, visa);
+  });
+
+  for (final locale in ['en', 'ar']) {
+    testWidgets('a long Category and many Tags ellipsize after the card, '
+        'without overflow ($locale, 1.3x)', (tester) async {
+      await seed(tester);
+      await tester.runAsync(() async {
+        final category = await c
+            .read(categoriesRepositoryProvider)
+            .add('A very long Category name that goes on and on');
+        final tags = c.read(tagsRepositoryProvider);
+        await c
+            .read(entriesRepositoryProvider)
+            .logExpense(
+              title: 'Lunch',
+              accountId: bank,
+              amount: Money(8500, 'EGP'),
+              categoryId: category,
+              paidDate: CalendarDay(2026, 12, 12),
+              debitCardId: visa,
+              tagIds: {
+                for (final n in ['reimbursable', 'family', 'subscriptions'])
+                  await tags.add(n),
+              },
+            );
+      });
+      await pumpQirsh(
+        tester,
+        c,
+        textScale: 1.3,
+        phoneStorage: {'locale': locale},
+      );
+      await tester.tap(find.byTooltip(locale == 'en' ? 'Entries' : 'القيود'));
+      await settle(tester);
+      // The card comes before the Tags, so it is the Tags that are cut.
+      final line = tester
+          .widgetList<Text>(find.textContaining('••1234'))
+          .single
+          .data!;
+      expect(line.indexOf('••1234') < line.indexOf('family'), isTrue);
+      expect(tester.takeException(), isNull);
+    });
+  }
 }

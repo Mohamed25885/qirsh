@@ -12,6 +12,10 @@ import '../accounts/accounts_providers.dart';
 String cardTag(String last4, {bool arabicIndic = false}) =>
     '\u2066\u2022\u2022${arabicIndic ? toArabicIndic(last4) : last4}\u2069';
 
+/// [id] if it is a live Debit Card of [accountId], else null.
+String? liveCardId(WidgetRef ref, String accountId, String? id) =>
+    ref.read(debitCardsFor(accountId)).any((d) => d.id == id) ? id : null;
+
 /// The optional Debit Card of an Expense: a row of chips for the cards of
 /// the Bank Account [accountId], with nothing shown when it has none (a Cash
 /// Wallet, a Credit Card). Tapping the selected chip clears it.

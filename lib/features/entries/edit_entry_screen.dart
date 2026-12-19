@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -21,7 +22,6 @@ import '../../domain/entry.dart';
 import '../../domain/entry_item.dart';
 import '../../domain/rate.dart';
 import '../accounts/account_display.dart';
-import '../accounts/accounts_providers.dart';
 import 'category_display.dart';
 import 'coverage_tile.dart';
 import 'debit_card_chips.dart';
@@ -97,13 +97,10 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
     setState(() => _saving = true);
     final currency = _entry.amount.currency;
     final rate = _typedRate;
-    final card =
-        _expense &&
-            ref
-                .read(debitCardsFor(_accountId ?? ''))
-                .any((d) => d.id == _debitCardId)
-        ? _debitCardId
-        : null;
+    // Only a change the user made is sent: the cards may not have loaded.
+    final card = _expense && _debitCardId != _entry.debitCardId
+        ? Value(_debitCardId)
+        : const Value<String?>.absent();
     final saved = await saveOrShowError(
       context,
       () => ref
@@ -121,9 +118,7 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
             coverage: _coverage,
             clearCoverage:
                 _entry.type == EntryType.expense && _coverage == null,
-            // A card since deleted, or of another Account, is dropped.
-            debitCardId: card,
-            clearDebitCard: _expense && card == null,
+            debitCard: card,
             dayRate: rate == null
                 ? null
                 : DayRate(rate, _entry.dayRate!.to, RateKind.manual),

@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qirsh/data/providers.dart';
@@ -62,11 +63,11 @@ void main() {
   test('edit sets, changes and clears the card', () async {
     final repo = c.read(entriesRepositoryProvider);
     final id = await log();
-    await repo.update(id, debitCardId: cardId);
+    await repo.update(id, debitCard: Value(cardId));
     expect((await item(id)).debitCardId, cardId);
     await repo.update(id, title: 'Dinner');
     expect((await item(id)).debitCardId, cardId, reason: 'left alone');
-    await repo.update(id, clearDebitCard: true);
+    await repo.update(id, debitCard: const Value(null));
     expect((await item(id)).debitCardId, isNull);
   });
 
@@ -75,7 +76,7 @@ void main() {
     final id = await log(card: cardId);
     await repo.update(id, accountId: otherBankId);
     expect((await item(id)).debitCardId, isNull);
-    await repo.update(id, accountId: bankId, debitCardId: cardId);
+    await repo.update(id, accountId: bankId, debitCard: Value(cardId));
     expect((await item(id)).debitCardId, cardId);
   });
 
@@ -87,7 +88,7 @@ void main() {
       amount: Money(100, 'EGP'),
       paidDate: CalendarDay(2026, 12, 12),
     );
-    expect(repo.update(income, debitCardId: cardId), throwsArgumentError);
+    expect(repo.update(income, debitCard: Value(cardId)), throwsArgumentError);
   });
 
   test('Duplicate keeps the card', () async {

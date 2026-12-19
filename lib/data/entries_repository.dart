@@ -571,7 +571,7 @@ class EntriesRepository {
   }) async {
     final cleanTitle = _requireTitle(title);
     if (debitCardId != null) {
-      await _requireCardOf(debitCardId, legs.first.accountId, type);
+      await _checkCardBelongsTo(debitCardId, legs.first.accountId, type);
     }
     for (final leg in legs) {
       final account = await _liveOrNewWallet(leg);
@@ -610,9 +610,20 @@ class EntriesRepository {
     );
   }
 
+  /// Whether [cardId] is a live Debit Card of the Bank Account [accountId].
+  Future<bool> _isLiveCardOf(String cardId, String accountId) async =>
+      await (_db.select(_db.debitCards)..where(
+            (d) =>
+                d.id.equals(cardId) &
+                d.bankAccountId.equals(accountId) &
+                d.deleted.not(),
+          ))
+          .getSingleOrNull() !=
+      null;
+
   /// A Debit Card goes on an Expense, and is one of its Bank Account's live
   /// cards. Throws [ArgumentError] otherwise.
-  Future<void> _requireCardOf(
+  Future<void> _checkCardBelongsTo(
     String cardId,
     String accountId,
     EntryType type,
@@ -620,15 +631,7 @@ class EntriesRepository {
     if (type != EntryType.expense) {
       throw ArgumentError('Only an Expense has a Debit Card');
     }
-    final card =
-        await (_db.select(_db.debitCards)..where(
-              (d) =>
-                  d.id.equals(cardId) &
-                  d.bankAccountId.equals(accountId) &
-                  d.deleted.not(),
-            ))
-            .getSingleOrNull();
-    if (card == null) {
+    if (!await _isLiveCardOf(cardId, accountId)) {
       throw ArgumentError.value(cardId, 'debitCardId', 'Not a card of it');
     }
   }
@@ -802,8 +805,9 @@ class EntriesRepository {
   /// (and then only to an Account in the same currency), and [dayRate] on an
   /// Entry that has none. [coverage] sets an Expense's Coverage and
   /// [clearCoverage] removes it (ADR 0020); other types have none.
-  /// [debitCardId] sets an Expense's Debit Card and [clearDebitCard] removes
-  /// it; moving the Expense to another Account removes it too.
+  /// [debitCard] sets an Expense's Debit Card (`Value(id)`) or removes it
+  /// (`Value(null)`); absent leaves it. Moving the Expense to another Account
+  /// removes it too.
   Future<void> update(
     String id, {
     String? title,
@@ -816,8 +820,7 @@ class EntriesRepository {
     DayRate? dayRate,
     Coverage? coverage,
     bool clearCoverage = false,
-    String? debitCardId,
-    bool clearDebitCard = false,
+    Value<String?> debitCard = const Value.absent(),
   }) => _db.transaction(() async {
     final newTitle = title == null ? null : _requireTitle(title);
     final entry = await (_db.select(
@@ -881,12 +884,11 @@ class EntriesRepository {
     }
     // The card stays only on the Account it was picked for.
     final newAccount = accountId ?? legs.first.accountId;
-    if (debitCardId != null) {
-      await _requireCardOf(debitCardId, newAccount, entry.type);
+    final newCard = debitCard.present ? debitCard.value : null;
+    if (newCard != null) {
+      await _checkCardBelongsTo(newCard, newAccount, entry.type);
     }
-    final dropCard =
-        clearDebitCard ||
-        (debitCardId == null && newAccount != legs.first.accountId);
+    final movedAway = newAccount != legs.first.accountId;
     if (dayRate != null) {
       // A Pending foreign Entry may have none yet: typing one gives it its
       // first (ADR 0022). Any other Entry keeps the rate it has.
@@ -926,9 +928,9 @@ class EntriesRepository {
         coverageStart: change(coverage?.start.toString()),
         coverageEnd: change(coverage?.end.toString()),
         coverageUnit: change(coverage?.unit),
-        debitCardId: debitCardId != null
-            ? Value(debitCardId)
-            : dropCard
+        debitCardId: debitCard.present
+            ? debitCard
+            : movedAway
             ? const Value(null)
             : const Value.absent(),
         dayRate: dayRate == null
@@ -990,11 +992,7 @@ class EntriesRepository {
     // A card since deleted isn't copied.
     final card = e.debitCardId;
     final keepCard =
-        card != null &&
-        await (_db.select(_db.debitCards)
-                  ..where((d) => d.id.equals(card) & d.deleted.not()))
-                .getSingleOrNull() !=
-            null;
+        card != null && await _isLiveCardOf(card, legs.first.accountId);
     return _record(
       e.type,
       legs,

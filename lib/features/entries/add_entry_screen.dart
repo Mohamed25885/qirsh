@@ -29,7 +29,6 @@ import '../../domain/coverage.dart';
 import '../../domain/money.dart';
 import '../../domain/rate.dart';
 import '../accounts/account_display.dart';
-import '../accounts/accounts_providers.dart';
 import 'category_display.dart';
 import 'coverage_tile.dart';
 import 'debit_card_chips.dart';
@@ -204,12 +203,7 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
           tagIds: _tagIds,
           coverage: _coverage,
           // Only a card of the Account still picked.
-          debitCardId:
-              ref
-                  .read(debitCardsFor(_account.id))
-                  .any((d) => d.id == _debitCardId)
-              ? _debitCardId
-              : null,
+          debitCardId: liveCardId(ref, _account.id, _debitCardId),
         ),
         _Kind.income => repo.logIncome(
           title: title,
