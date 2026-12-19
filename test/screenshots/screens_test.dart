@@ -409,6 +409,15 @@ void main() {
         await tester.tap(find.textContaining('Rent').last);
         await _drain(tester);
         await shoot(tester, '11_recurring_edit');
+        // The lower half: Account, Every N, Remind me and the First date.
+        await tester.scrollUntilVisible(
+          find.byKey(const Key('unit.years')),
+          200,
+          scrollable: find.byType(Scrollable).last,
+        );
+        await tester.drag(find.byType(Scrollable).last, const Offset(0, -400));
+        await _drain(tester);
+        await shoot(tester, '11_recurring_edit_end');
         await back(tester);
         await back(tester);
 
