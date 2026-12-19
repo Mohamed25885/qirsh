@@ -131,7 +131,7 @@ Typing one line such as `150k pho cash` in the bar at the bottom of Home. The pa
 _Avoid_: Quick add, smart entry
 
 **Parser**:
-The code that reads a quick-entry line, using fixed rules, not a model. It sits behind one interface so a phone's built-in model can replace it in v2. A line it can't read clearly gives nothing (ADR 0021).
+The code that reads a quick-entry line, using fixed rules, not a model. In v2 the Reading Model replaces it (ADR 0031). A line it can't read clearly gives nothing (ADR 0021).
 
 **Category rule**:
 A remembered correction: a keyword and the Category the user chose for it. Quick entry suggests that Category the next time the keyword appears, before the built-in words (ADR 0021).
@@ -436,6 +436,40 @@ The row of dots at the foot of Onboarding, one per step, the current one wider.
 The phone's own accessibility setting to cut animation. When it is on, Qirsh's motion is off: screens, sheets, dialogs, pills and numbers change at once, with no sliding or fading (docs/design/theme.md, "Motion").
 _Avoid_: Animations off, low-motion mode
 
+## On-device models (v2)
+
+**Reading Model**:
+The small language model, downloaded by the user after install, that runs on the phone and turns typed, dictated or imported text into a draft Expense for the user to confirm. Without one there is no quick entry, voice or Inbox import (ADR 0031).
+_Avoid_: AI, assistant, LLM (in the app's words), parser (in v2)
+
+**Seeing Model**:
+The model that reads a receipt photo on the phone. It is set only after a Reading Model, and may be the same model; then it reads the photo straight into a draft Expense (ADR 0031).
+_Avoid_: OCR (in the app's words), scanner, camera model
+
+**Bank Message**:
+A bank's SMS or a banking app's notification that Qirsh reads on the phone into a Pending Entry. It is never kept: one that isn't a transaction is dropped without a trace (ADR 0033).
+_Avoid_: SMS import (it can be a notification), alert
+
+**Watched Sender**:
+A sender or app the user picks so that only its Bank Messages are read. With none picked, every message passes a quick money check first (ADR 0033).
+
+**Possible Duplicate**:
+A Pending Entry that looks like another Entry (the same bank and amount close in time, or a Confirmed Entry it matches). The Inbox flags it with a Drop button; Qirsh never merges or deletes it by itself (ADR 0033).
+
+## Splitting a bill (v2)
+
+**Bill Split**:
+Working out who pays what on a shared bill, by dish, with tax, service, discount, tip, delivery and a deposit. If the user paid, only their own share is their Expense; the rest goes to External and comes back as Paybacks (ADR 0034).
+_Avoid_: Split (on its own; a **Spread** is something else), split bill
+
+**Person**:
+Someone the user splits bills with: a name kept in Qirsh, never a contact the app reads. A Person has no Account.
+_Avoid_: Friend, contact, member
+
+**Payback**:
+The money a Person owes the user from a Bill Split: a Pending Transfer from External into the Account the user expects it in, confirmed when it really arrives. Never Income (ADR 0034).
+_Avoid_: Debt, IOU, loan, refund
+
 ## Relationships
 
 - An **Expense** has exactly one **Category**, any number of **Tags**, and is paid from one **Account**.
@@ -470,6 +504,7 @@ The app starting as a new process. Coming back to it from the background is a re
 
 ## Flagged ambiguities
 
+- "LLM" and "OCR model" were used for what are now the **Reading Model** and the **Seeing Model**. Arabic names are not agreed yet.
 - "Backed currency" was used to mean what is now the **Display Currency**.
 - "Payment" was used for both **Paid Date** and **Card Payment**. As a type, only Card Payment is used.
 - "Tombstone" (spec, Backup format) means a **Delete Marker**.

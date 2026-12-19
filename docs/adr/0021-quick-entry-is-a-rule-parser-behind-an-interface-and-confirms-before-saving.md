@@ -1,5 +1,7 @@
 # Quick entry is a rule parser behind an interface, and confirms before saving
 
+**Amended 2026-12-19:** in v2 the rules are replaced by an on-device Reading Model, with no rule fallback (ADR 0031). Thousands Shorthand, the Number format, Arabic-Indic digits and Category rules stay as code applied to what the model returns. v1 keeps everything below.
+
 Quick entry turns one typed line (`150k pho cash`, `20 usd taxi 4521`, `٨٥ قهوة كاش`) into a draft Expense. **The parser is deterministic rules in `domain/`, not a model.** We chose regex-style rules over a small language model because they are free, offline, instant, explainable and testable with a table of inputs; a model would add size, latency and answers that change between runs. A built-in phone model can replace the rules in v2, because everything reads the parser through one interface, `QuickEntryParser`, and nothing else touches the rules.
 
 **Nothing is guessed.** A line the parser can't read in one clear way (no amount, two amounts, two currencies, an Account that doesn't hold the currency, two Accounts, an unreadable number) gives null, and the user sees "couldn't read that". An unknown word is not an error: the Category falls back to Other.
