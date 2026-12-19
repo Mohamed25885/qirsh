@@ -73,6 +73,17 @@ class Recurrence {
     return (units - units % every) ~/ every; // rounds down below zero too
   }
 
+  /// The first day of period [p] (see [periodOf]).
+  CalendarDay periodStart(CalendarDay start, int p) => switch (unit) {
+    RecurrenceUnit.days => start.plusDays(p * every),
+    RecurrenceUnit.weeks => _monday(start).plusDays(p * every * 7),
+    RecurrenceUnit.months => () {
+      final months = start.year * 12 + start.month - 1 + p * every;
+      return CalendarDay(months ~/ 12, months % 12 + 1, 1);
+    }(),
+    RecurrenceUnit.years => CalendarDay(start.year + p * every, 1, 1),
+  };
+
   static CalendarDay _monday(CalendarDay day) =>
       day.plusDays(1 - DateTime.utc(day.year, day.month, day.day).weekday);
 

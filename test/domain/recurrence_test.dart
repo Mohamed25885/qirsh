@@ -253,6 +253,19 @@ void main() {
         1,
       );
     });
+    test('a period starts on its first day', () {
+      for (final unit in RecurrenceUnit.values) {
+        for (final every in [1, 2, 3]) {
+          final r = Recurrence(unit, every);
+          final start = d(2026, 12, 30);
+          for (var p = -3; p < 10; p++) {
+            final first = r.periodStart(start, p);
+            expect(r.periodOf(start, first), p, reason: '$unit $every $p');
+            expect(r.periodOf(start, first.plusDays(-1)), p - 1);
+          }
+        }
+      }
+    });
     test('occurrence k falls in period k', () {
       for (final unit in RecurrenceUnit.values) {
         for (final every in [1, 2, 3]) {
