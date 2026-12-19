@@ -143,6 +143,57 @@ class EntriesRepository {
     });
   }
 
+  /// Gives the Pending occurrence [id] its Recurring Rule's new values and a
+  /// new stamp, keeping its id, Paid Date and Tags (ADR 0023). Its Legs are
+  /// written again. A Day's Rate it has stays only while the currency does;
+  /// otherwise Confirm settles a new one.
+  Future<void> rewritePendingOccurrence(
+    String id, {
+    required EntryType type,
+    required String title,
+    required String accountId,
+    required Money amount,
+    String? categoryId,
+    bool estimated = false,
+  }) => _db.transaction(() async {
+    final entry = await requirePending(id);
+    final legs = type == EntryType.income
+        ? incomeLegs(into: accountId, amount: amount)
+        : expenseLegs(from: accountId, amount: amount);
+    final old = await (_db.select(
+      _db.legs,
+    )..where((l) => l.entryId.equals(id))).get();
+    final sameCurrency = old.every((l) => l.currency == amount.currency);
+    await (_db.update(_db.entries)..where((e) => e.id.equals(id))).write(
+      EntriesCompanion(
+        hlc: Value(_hlc.stamp()),
+        type: Value(type),
+        title: Value(_requireTitle(title)),
+        categoryId: Value(categoryId),
+        estimated: Value(estimated),
+        dayRate: sameCurrency ? Value(entry.dayRate) : const Value(null),
+        dayRateTo: sameCurrency ? Value(entry.dayRateTo) : const Value(null),
+        dayRateKind: sameCurrency
+            ? Value(entry.dayRateKind)
+            : const Value(null),
+      ),
+    );
+    await (_db.delete(_db.legs)..where((l) => l.entryId.equals(id))).go();
+    for (final leg in legs) {
+      await _db
+          .into(_db.legs)
+          .insert(
+            LegsCompanion.insert(
+              id: _uuid.v4(),
+              entryId: id,
+              accountId: leg.accountId,
+              amount: leg.amount.minorUnits,
+              currency: leg.amount.currency,
+            ),
+          );
+    }
+  });
+
   Future<bool> _occurrenceExists(String id) async =>
       (await _db
               .customSelect(

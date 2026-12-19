@@ -35,17 +35,80 @@ class RecurringRepository {
   /// needs a Category, Income has none, and the amount must be above zero, in
   /// the Account's currency.
   Future<String> add(RecurringRule draft) async {
+    await _check(draft);
+    final id = const Uuid().v4();
+    await _db
+        .into(_db.recurringRules)
+        .insert(_row(draft, id).copyWith(hlc: Value(_hlc.stamp())));
+    return id;
+  }
+
+  /// Saves the changes to [rule], checked as [add] checks a new one. What it
+  /// made and the user confirmed stays as it was. A Pending occurrence still
+  /// on the schedule takes the new values and a new stamp, so the edit wins
+  /// on Merge. When the start or the schedule changes, every Entry the rule
+  /// made stands for the new date nearest it: a Pending one off the schedule
+  /// is deleted and its new date is made in its place, and a confirmed one
+  /// gets a Delete Marker on its new date, so that date is never made again.
+  /// A discarded Pending one stands for nothing (ADR 0023). Run
+  /// [generateDue] after it.
+  Future<void> update(RecurringRule rule) async {
+    await _check(rule);
+    await _db.transaction(() async {
+      final changed =
+          await (_db.update(_db.recurringRules)
+                ..where((r) => r.id.equals(rule.id) & r.deleted.not()))
+              .write(_row(rule, rule.id).copyWith(hlc: Value(_hlc.stamp())));
+      if (changed == 0) throw ArgumentError.value(rule.id, 'id');
+      final made = await (_db.select(
+        _db.entries,
+      )..where((e) => e.recurringRuleId.equals(rule.id))).get();
+      for (final e in made) {
+        final day = CalendarDay.parse(e.paidDate);
+        final near = rule.recurrence.nearest(rule.start, day);
+        final onSchedule = near == day && day >= rule.start;
+        final pending = !e.deleted && e.status == EntryStatus.pending;
+        if (pending && onSchedule) {
+          await _entries.rewritePendingOccurrence(
+            e.id,
+            type: rule.kind,
+            title: rule.name,
+            accountId: rule.accountId,
+            amount: rule.amount,
+            categoryId: rule.categoryId,
+            estimated: rule.estimated,
+          );
+        } else if (pending) {
+          // generateDue makes its nearest date, unless that is taken.
+          await _entries.delete(e.id);
+        } else if (e.status == EntryStatus.confirmed &&
+            !onSchedule &&
+            near >= rule.start) {
+          await _db
+              .into(_db.deleteMarkers)
+              .insert(
+                DeleteMarkersCompanion.insert(
+                  id: occurrenceId(rule.id, near),
+                  hlc: _hlc.stamp(),
+                  deleted: const Value(true),
+                ),
+                mode: InsertMode.insertOrIgnore,
+              );
+        }
+      }
+    });
+  }
+
+  Future<void> _check(RecurringRule rule) async {
     final RecurringRule(
       :kind,
       :name,
       :accountId,
       :amount,
       :recurrence,
-      :start,
       :categoryId,
-      :estimated,
       :remindDaysBefore,
-    ) = draft;
+    ) = rule;
     if (kind != EntryType.expense && kind != EntryType.income) {
       throw ArgumentError.value(kind, 'kind');
     }
@@ -65,28 +128,24 @@ class RecurringRepository {
     if (account == null || account.currency != amount.currency) {
       throw ArgumentError.value(accountId, 'accountId');
     }
-    final id = const Uuid().v4();
-    await _db
-        .into(_db.recurringRules)
-        .insert(
-          RecurringRulesCompanion.insert(
-            id: id,
-            hlc: _hlc.stamp(),
-            kind: kind,
-            name: name.trim(),
-            accountId: accountId,
-            amount: amount.minorUnits,
-            currency: amount.currency,
-            categoryId: Value(categoryId),
-            unit: recurrence.unit,
-            every: Value(recurrence.every),
-            startDate: start.toString(),
-            estimated: Value(estimated),
-            remindDaysBefore: Value(remindDaysBefore),
-          ),
-        );
-    return id;
   }
+
+  static RecurringRulesCompanion _row(RecurringRule r, String id) =>
+      RecurringRulesCompanion.insert(
+        id: id,
+        hlc: '',
+        kind: r.kind,
+        name: r.name.trim(),
+        accountId: r.accountId,
+        amount: r.amount.minorUnits,
+        currency: r.amount.currency,
+        categoryId: Value(r.categoryId),
+        unit: r.recurrence.unit,
+        every: Value(r.recurrence.every),
+        startDate: r.start.toString(),
+        estimated: Value(r.estimated),
+        remindDaysBefore: Value(r.remindDaysBefore),
+      );
 
   /// Stops a rule. What it already made stays, in the Inbox or confirmed.
   Future<void> delete(String id) =>

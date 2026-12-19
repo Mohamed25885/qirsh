@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:drift/drift.dart' hide isNull;
 import 'package:qirsh/data/accounts_repository.dart';
+import 'package:qirsh/data/database.dart';
 import 'package:qirsh/data/entries_repository.dart';
 import 'package:qirsh/data/providers.dart';
 import 'package:qirsh/data/recurring_repository.dart';
@@ -238,5 +240,130 @@ void main() {
       ),
       throwsArgumentError,
     );
+  });
+
+  group('editing a rule', () {
+    Future<Entry> row(String id) =>
+        (c.read(databaseProvider).select(c.read(databaseProvider).entries)
+              ..where((e) => e.id.equals(id)))
+            .getSingle();
+    Future<List<Entry>> live() =>
+        (c.read(databaseProvider).select(c.read(databaseProvider).entries)
+              ..where((e) => e.deleted.not()))
+            .get();
+
+    RecurringRule edited(
+      String id, {
+      CalendarDay? start,
+      int amount = 7000,
+      EntryType kind = EntryType.expense,
+    }) => RecurringRule(
+      id: id,
+      kind: kind,
+      name: 'Flat',
+      accountId: wallet,
+      amount: egp(amount),
+      categoryId: kind == EntryType.expense ? bills : null,
+      recurrence: const Recurrence(RecurrenceUnit.months),
+      start: start ?? d(2026, 12, 1),
+    );
+
+    test('never changes a confirmed occurrence', () async {
+      final id = await monthly(d(2026, 12, 1));
+      await rules().generateDue(d(2026, 12, 12));
+      final entryId = (await pending()).single.id;
+      await c.read(entriesRepositoryProvider).confirm(entryId);
+      final before = await row(entryId);
+      clock.now = DateTime.utc(2026, 12, 13);
+      await rules().update(edited(id));
+      final after = await row(entryId);
+      expect(after.hlc, before.hlc);
+      expect(after.title, 'Rent');
+      expect(await balance(), egp(-5000));
+    });
+
+    test('gives a Pending occurrence the new values and a new stamp', () async {
+      final id = await monthly(d(2026, 12, 1));
+      await rules().generateDue(d(2026, 12, 12));
+      final entryId = (await pending()).single.id;
+      final before = await row(entryId);
+      clock.now = DateTime.utc(2026, 12, 13);
+      await rules().update(edited(id));
+      final p = (await pending()).single;
+      expect(p.id, entryId);
+      expect(p.title, 'Flat');
+      expect(p.amount, egp(7000));
+      expect((await row(entryId)).hlc.compareTo(before.hlc), greaterThan(0));
+    });
+
+    test('turns a Pending Expense into Income when the kind changes', () async {
+      final id = await monthly(d(2026, 12, 1));
+      await rules().generateDue(d(2026, 12, 12));
+      await rules().update(edited(id, kind: EntryType.income));
+      final p = (await pending()).single;
+      expect(p.type, EntryType.income);
+      expect(p.categoryId, isNull);
+      await c.read(entriesRepositoryProvider).confirm(p.id);
+      expect(await balance(), egp(7000));
+    });
+
+    test('makes the next occurrences with the new values', () async {
+      final id = await monthly(d(2026, 12, 1));
+      await rules().generateDue(d(2026, 12, 12));
+      await rules().update(edited(id));
+      await rules().generateDue(d(2027, 1, 12));
+      final jan = (await pending()).firstWhere(
+        (e) => e.paidDate == d(2027, 1, 1),
+      );
+      expect(jan.amount, egp(7000));
+      expect(jan.title, 'Flat');
+    });
+
+    test('moving the start later does not make the months again', () async {
+      final id = await monthly(d(2026, 10, 1));
+      await rules().generateDue(d(2026, 12, 12));
+      final entries = c.read(entriesRepositoryProvider);
+      for (final e in await pending()) {
+        if (e.paidDate != d(2026, 12, 1)) await entries.confirm(e.id);
+      }
+      // Moved to the 15th: October and November are paid, December's waits.
+      await rules().update(edited(id, start: d(2026, 10, 15)));
+      expect(await rules().generateDue(d(2026, 12, 12)), 0);
+      expect(await pending(), isEmpty);
+      expect(await rules().generateDue(d(2026, 12, 20)), 1);
+      expect((await pending()).single.paidDate, d(2026, 12, 15));
+      expect(await live(), hasLength(3));
+    });
+
+    test('moving the day earlier keeps this month\'s occurrence', () async {
+      final id = await monthly(d(2026, 10, 15));
+      await rules().generateDue(d(2026, 12, 19));
+      final entries = c.read(entriesRepositoryProvider);
+      for (final e in await pending()) {
+        if (e.paidDate != d(2026, 12, 15)) await entries.confirm(e.id);
+      }
+      await rules().update(edited(id, start: d(2026, 10, 1)));
+      await rules().generateDue(d(2026, 12, 19));
+      expect((await pending()).single.paidDate, d(2026, 12, 1));
+      expect(await live(), hasLength(3));
+    });
+
+    test('a second move in the same month still leaves one', () async {
+      final id = await monthly(d(2026, 12, 1));
+      await rules().generateDue(d(2026, 12, 21));
+      await rules().update(edited(id, start: d(2026, 12, 15)));
+      await rules().generateDue(d(2026, 12, 21));
+      await rules().update(edited(id, start: d(2026, 12, 20)));
+      await rules().generateDue(d(2026, 12, 21));
+      expect((await pending()).single.paidDate, d(2026, 12, 20));
+    });
+
+    test('a Pending occurrence before a later start goes', () async {
+      final id = await monthly(d(2026, 10, 1));
+      await rules().generateDue(d(2026, 12, 12));
+      await rules().update(edited(id, start: d(2027, 1, 1)));
+      await rules().generateDue(d(2026, 12, 12));
+      expect(await pending(), isEmpty);
+    });
   });
 }
