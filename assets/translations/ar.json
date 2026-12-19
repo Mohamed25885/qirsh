@@ -274,6 +274,7 @@
   "upcoming": "القادم",
   "recurringRules": "القواعد المتكررة",
   "addRecurringRule": "إضافة قاعدة متكررة",
+  "editRecurringRule": "تعديل القاعدة المتكررة",
   "noRecurringRules": "لا توجد قواعد متكررة بعد. أضف راتبك أو فاتورة، وستنتظر كل مرة في صندوق الوارد عند استحقاقها.",
   "ruleName": "الاسم",
   "ruleNameRequired": "أدخل اسمًا",

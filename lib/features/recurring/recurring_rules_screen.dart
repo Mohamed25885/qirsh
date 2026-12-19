@@ -6,9 +6,7 @@ import '../../core/digits.dart';
 import '../../core/format_day.dart';
 import '../../core/format_money.dart';
 import '../../core/motion/page_route.dart';
-import '../../core/save_or_show_error.dart';
 import '../../core/widgets/delete_button.dart';
-import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/providers.dart';
@@ -91,68 +89,60 @@ class _RuleRow extends ConsumerWidget {
       arabicIndicDigits: ref.arabicIndic,
     );
     // As an Upcoming row: icon, semi-bold name, muted schedule, then the
-    // amount on the trailing side. Delete is the swipe; its edit screen will
-    // carry the bin once Rules can be edited.
+    // amount on the trailing side. Tapping it edits it; delete is the swipe,
+    // or the bin on the edit screen.
     return SwipeToDelete(
       dismissKey: rule.id,
-      onDelete: () => _delete(context, ref),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Row(
-          children: [
-            Icon(
-              Icons.event_repeat_outlined,
-              size: 20,
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    isolate(rule.name),
-                    style: theme.textTheme.bodyLarge!.copyWith(
-                      fontWeight: FontWeight.w600,
+      onDelete: () => deleteRule(context, ref, rule),
+      child: InkWell(
+        onTap: () => Navigator.of(context).push(
+          MotionPageRoute<void>(builder: (_) => RecurringRuleForm(rule: rule)),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              Icon(
+                Icons.event_repeat_outlined,
+                size: 20,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      isolate(rule.name),
+                      style: theme.textTheme.bodyLarge!.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
+                    const SizedBox(height: 2),
+                    Text(
+                      repeatSummary(context, rule.recurrence, ref),
+                      style: muted,
+                    ),
+                    Text(context.tr('nextOn', args: [nextText]), style: muted),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  OneLineMoney(
+                    rule.amount,
+                    income: rule.kind == EntryType.income,
+                    style: theme.textTheme.bodyLarge,
                   ),
-                  const SizedBox(height: 2),
-                  Text(
-                    repeatSummary(context, rule.recurrence, ref),
-                    style: muted,
-                  ),
-                  Text(context.tr('nextOn', args: [nextText]), style: muted),
+                  if (rule.estimated) Text(context.tr('about'), style: muted),
                 ],
               ),
-            ),
-            const SizedBox(width: 12),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                OneLineMoney(
-                  rule.amount,
-                  income: rule.kind == EntryType.income,
-                  style: theme.textTheme.bodyLarge,
-                ),
-                if (rule.estimated) Text(context.tr('about'), style: muted),
-              ],
-            ),
-          ],
+            ],
+          ),
         ),
       ),
-    );
-  }
-
-  Future<void> _delete(BuildContext context, WidgetRef ref) async {
-    final sure = await showConfirmDialog(
-      context,
-      title: context.tr('deleteRule'),
-      message: context.tr('deleteRuleBody'),
-    );
-    if (!sure || !context.mounted) return;
-    await saveOrShowError(
-      context,
-      () => ref.read(recurringRepositoryProvider).delete(rule.id),
     );
   }
 }

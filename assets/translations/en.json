@@ -274,6 +274,7 @@
   "upcoming": "Upcoming",
   "recurringRules": "Recurring Rules",
   "addRecurringRule": "Add Recurring Rule",
+  "editRecurringRule": "Edit Recurring Rule",
   "noRecurringRules": "No Recurring Rules yet. Add your salary or a bill, and each one waits in the Inbox when it is due.",
   "ruleName": "Name",
   "ruleNameRequired": "Enter a name",

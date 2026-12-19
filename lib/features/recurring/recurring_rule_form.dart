@@ -7,6 +7,8 @@ import '../../core/number_marks.dart';
 import '../../core/format_day.dart';
 import '../../core/save_or_show_error.dart';
 import '../../core/widgets/captioned_field.dart';
+import '../../core/widgets/delete_button.dart';
+import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/hero_amount_field.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/rows.dart';
@@ -22,13 +24,17 @@ import '../entries/category_display.dart';
 import '../entries/entries_providers.dart';
 import '../reminders/reminder_permission.dart';
 
-/// Adds a Recurring Rule (ADR 0023): Expense or Income (salary), a name, the
+/// Adds a Recurring Rule (ADR 0023), or, given [rule], edits it with every
+/// field prefilled and a bin to delete it: Expense or Income (salary), a name, the
 /// amount (fixed or an estimate), the Account, the Category of an Expense, how
 /// often, from when, and how long before to remind. Saving also makes any
 /// occurrence already due, and, when a reminder is wanted, asks the phone's
 /// permission to show it (ADR 0024).
 class RecurringRuleForm extends ConsumerStatefulWidget {
-  const RecurringRuleForm({super.key});
+  const RecurringRuleForm({super.key, this.rule});
+
+  /// The rule to edit; null adds one.
+  final RecurringRule? rule;
 
   @override
   ConsumerState<RecurringRuleForm> createState() => _RecurringRuleFormState();
@@ -50,6 +56,23 @@ class _RecurringRuleFormState extends ConsumerState<RecurringRuleForm> {
 
   /// What "N days before" can be.
   static const _remindChoices = [null, 0, 1, 3, 7];
+
+  @override
+  void initState() {
+    super.initState();
+    final r = widget.rule;
+    if (r == null) return;
+    _name.text = r.name;
+    _amount.text = ref.amountText(r.amount);
+    _every.text = '${r.recurrence.every}';
+    _kind = r.kind;
+    _unit = r.recurrence.unit;
+    _estimated = r.estimated;
+    _accountId = r.accountId;
+    _categoryId = r.categoryId;
+    _remind = r.remindDaysBefore;
+    _start = DateTime(r.start.year, r.start.month, r.start.day);
+  }
 
   @override
   void dispose() {
@@ -76,19 +99,23 @@ class _RecurringRuleFormState extends ConsumerState<RecurringRuleForm> {
     final repo = ref.read(recurringRepositoryProvider);
     final today = CalendarDay.of(ref.read(clockProvider)());
     final saved = await saveOrShowError(context, () async {
-      await repo.add(
-        RecurringRule.draft(
-          kind: _kind,
-          name: _name.text,
-          accountId: _accountId!,
-          amount: ref.parseMoney(_amount.text, currency)!,
-          categoryId: _kind == EntryType.expense ? _categoryId : null,
-          recurrence: Recurrence(_unit, parseWholeNumber(_every.text)!),
-          start: CalendarDay.of(_start),
-          estimated: _estimated,
-          remindDaysBefore: _remind,
-        ),
+      final rule = RecurringRule(
+        id: widget.rule?.id ?? '',
+        kind: _kind,
+        name: _name.text,
+        accountId: _accountId!,
+        amount: ref.parseMoney(_amount.text, currency)!,
+        categoryId: _kind == EntryType.expense ? _categoryId : null,
+        recurrence: Recurrence(_unit, parseWholeNumber(_every.text)!),
+        start: CalendarDay.of(_start),
+        estimated: _estimated,
+        remindDaysBefore: _remind,
       );
+      if (widget.rule == null) {
+        await repo.add(rule);
+      } else {
+        await repo.update(rule);
+      }
       // What is already due appears in the Inbox now, not at the next start.
       await repo.generateDue(today);
     });
@@ -126,7 +153,23 @@ class _RecurringRuleFormState extends ConsumerState<RecurringRuleForm> {
     final currency = account?.currency ?? home ?? 'EGP';
     final locale = Localizations.localeOf(context).toLanguageTag();
     return Scaffold(
-      appBar: AppBar(title: Text(context.tr('addRecurringRule'))),
+      appBar: AppBar(
+        title: Text(
+          context.tr(
+            widget.rule == null ? 'addRecurringRule' : 'editRecurringRule',
+          ),
+        ),
+        actions: [
+          if (widget.rule case final rule?)
+            DeleteBinButton(
+              onPressed: () async {
+                if (await deleteRule(context, ref, rule) && context.mounted) {
+                  Navigator.of(context).pop();
+                }
+              },
+            ),
+        ],
+      ),
       body: Form(
         key: _form,
         child: Column(
@@ -312,4 +355,22 @@ class _RecurringRuleFormState extends ConsumerState<RecurringRuleForm> {
       ),
     );
   }
+}
+
+/// Asks, then stops [rule]. True when it was deleted.
+Future<bool> deleteRule(
+  BuildContext context,
+  WidgetRef ref,
+  RecurringRule rule,
+) async {
+  final sure = await showConfirmDialog(
+    context,
+    title: context.tr('deleteRule'),
+    message: context.tr('deleteRuleBody'),
+  );
+  if (!sure || !context.mounted) return false;
+  return saveOrShowError(
+    context,
+    () => ref.read(recurringRepositoryProvider).delete(rule.id),
+  );
 }
