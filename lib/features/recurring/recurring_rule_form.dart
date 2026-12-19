@@ -8,7 +8,7 @@ import '../../core/format_day.dart';
 import '../../core/save_or_show_error.dart';
 import '../../core/widgets/captioned_field.dart';
 import '../../core/widgets/delete_button.dart';
-import '../../core/widgets/dialogs.dart';
+import '../../core/widgets/snackbars.dart';
 import '../../core/widgets/hero_amount_field.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/rows.dart';
@@ -23,6 +23,7 @@ import '../accounts/account_display.dart';
 import '../entries/category_display.dart';
 import '../entries/entries_providers.dart';
 import '../reminders/reminder_permission.dart';
+import 'delete_rule.dart';
 
 /// Adds a Recurring Rule (ADR 0023), or, given [rule], edits it with every
 /// field prefilled and a bin to delete it: Expense or Income (salary), a name, the
@@ -98,9 +99,10 @@ class _RecurringRuleFormState extends ConsumerState<RecurringRuleForm> {
     setState(() => _saving = true);
     final repo = ref.read(recurringRepositoryProvider);
     final today = CalendarDay.of(ref.read(clockProvider)());
+    var discarded = 0;
+    final messenger = ScaffoldMessenger.of(context);
     final saved = await saveOrShowError(context, () async {
-      final rule = RecurringRule(
-        id: widget.rule?.id ?? '',
+      final draft = RecurringRule.draft(
         kind: _kind,
         name: _name.text,
         accountId: _accountId!,
@@ -111,13 +113,13 @@ class _RecurringRuleFormState extends ConsumerState<RecurringRuleForm> {
         estimated: _estimated,
         remindDaysBefore: _remind,
       );
-      if (widget.rule == null) {
-        await repo.add(rule);
+      if (widget.rule case final rule?) {
+        discarded = await repo.update(rule.id, draft, today);
       } else {
-        await repo.update(rule);
+        await repo.add(draft);
+        // What is already due appears in the Inbox now, not at the next start.
+        await repo.generateDue(today);
       }
-      // What is already due appears in the Inbox now, not at the next start.
-      await repo.generateDue(today);
     });
     if (!mounted) return;
     if (!saved) {
@@ -126,6 +128,13 @@ class _RecurringRuleFormState extends ConsumerState<RecurringRuleForm> {
     }
     // Asked only now, because the user wants a reminder. A "no" doesn't undo
     // the rule: it says Reminders are off (ADR 0024).
+    // An edit that had to discard a Pending one says so (ADR 0023).
+    if (discarded > 0) {
+      showInfoSnackbar(
+        messenger,
+        ref.digits(context.plural('ruleEditDiscarded', discarded)),
+      );
+    }
     if (_remind != null) await askToRemindOnce(context, ref);
     if (mounted) Navigator.of(context).pop();
   }
@@ -355,22 +364,4 @@ class _RecurringRuleFormState extends ConsumerState<RecurringRuleForm> {
       ),
     );
   }
-}
-
-/// Asks, then stops [rule]. True when it was deleted.
-Future<bool> deleteRule(
-  BuildContext context,
-  WidgetRef ref,
-  RecurringRule rule,
-) async {
-  final sure = await showConfirmDialog(
-    context,
-    title: context.tr('deleteRule'),
-    message: context.tr('deleteRuleBody'),
-  );
-  if (!sure || !context.mounted) return false;
-  return saveOrShowError(
-    context,
-    () => ref.read(recurringRepositoryProvider).delete(rule.id),
-  );
 }

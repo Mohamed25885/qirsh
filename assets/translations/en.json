@@ -275,6 +275,14 @@
   "recurringRules": "Recurring Rules",
   "addRecurringRule": "Add Recurring Rule",
   "editRecurringRule": "Edit Recurring Rule",
+  "ruleEditDiscarded": {
+    "zero": "No Pending Entry discarded",
+    "one": "{} Pending Entry discarded · in Recently deleted",
+    "two": "{} Pending Entries discarded · in Recently deleted",
+    "few": "{} Pending Entries discarded · in Recently deleted",
+    "many": "{} Pending Entries discarded · in Recently deleted",
+    "other": "{} Pending Entries discarded · in Recently deleted"
+  },
   "noRecurringRules": "No Recurring Rules yet. Add your salary or a bill, and each one waits in the Inbox when it is due.",
   "ruleName": "Name",
   "ruleNameRequired": "Enter a name",

@@ -15,6 +15,7 @@ import '../../domain/entry.dart';
 import '../../domain/recurrence.dart';
 import '../../domain/recurring_rule.dart';
 import '../entries/entries_feed.dart';
+import 'delete_rule.dart';
 import 'recurring_rule_form.dart';
 
 /// "Every month", "Every 2 weeks".

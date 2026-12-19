@@ -19,8 +19,13 @@ import 'manage_screens_test.dart' show drain;
 void main() {
   late ProviderContainer c;
 
-  /// A monthly "Rent" rule of EGP 5,000, then the Recurring Rules list.
-  Future<void> start(WidgetTester tester, {bool arabic = false}) async {
+  /// A monthly "Rent" rule of EGP 5,000 (or a daily one from 10 December,
+  /// with its three Pending Entries), then the Recurring Rules list.
+  Future<void> start(
+    WidgetTester tester, {
+    bool arabic = false,
+    bool daily = false,
+  }) async {
     c = makeContainer();
     await tester.runAsync(() async {
       await c
@@ -40,10 +45,16 @@ void main() {
               accountId: AccountsRepository.cashWalletId('EGP'),
               amount: Money(500000, 'EGP'),
               categoryId: bills,
-              recurrence: const Recurrence(RecurrenceUnit.months),
-              start: CalendarDay(2026, 12, 1),
+              recurrence: Recurrence(
+                daily ? RecurrenceUnit.days : RecurrenceUnit.months,
+              ),
+              start: CalendarDay(2026, 12, daily ? 10 : 1),
             ),
           );
+      // The fake clock's today.
+      await c
+          .read(recurringRepositoryProvider)
+          .generateDue(CalendarDay(2026, 12, 12));
     });
     await pumpQirsh(
       tester,
@@ -127,6 +138,31 @@ void main() {
       await drain(tester);
       expect(find.byType(RecurringRuleForm), findsNothing);
       expect(await saved(tester), isEmpty);
+    });
+
+    testWidgets('$lang: an edit that discards Pending Entries says so', (
+      tester,
+    ) async {
+      await start(tester, arabic: arabic, daily: true);
+      await tester.tap(find.textContaining('Rent'));
+      await drain(tester);
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('unit.weeks')),
+        100,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.tap(find.byKey(const Key('unit.weeks')));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('saveRule')));
+      await drain(tester);
+      // 10 December keeps this week's place; the 11th and 12th go.
+      expect(find.byType(SnackBar), findsOneWidget);
+      if (!arabic) {
+        expect(
+          find.text('2 Pending Entries discarded · in Recently deleted'),
+          findsOneWidget,
+        );
+      }
     });
   }
 }
