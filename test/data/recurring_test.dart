@@ -40,7 +40,10 @@ void main() {
   });
 
   RecurringRepository rules() => c.read(recurringRepositoryProvider);
-  Future<List<EntryItem>> pending() => latest(c, pendingEntriesProvider.future);
+  // Every Pending Entry, dated ahead or not; the Inbox hides those ahead.
+  Future<List<EntryItem>> pending() =>
+      c.read(entriesRepositoryProvider).watchPending().first;
+  Future<List<EntryItem>> inbox() => latest(c, pendingEntriesProvider.future);
   Future<Money> balance() async => (await latest(
     c,
     balancesProvider.future,
@@ -339,9 +342,9 @@ void main() {
         d(2026, 12, 19),
       );
       expect(discarded, 0);
-      final moved = (await pending()).single;
-      expect(moved.id, dec.id);
-      expect(moved.paidDate, d(2026, 12, 28));
+      final moved = await row(dec.id);
+      expect(moved.status, EntryStatus.pending);
+      expect(moved.paidDate, '2026-12-28');
       expect((await row(dec.id)).hlc.compareTo(decStamp), greaterThan(0));
       expect((await row(nov.id)).hlc, nov.hlc);
       expect(await live(), hasLength(2));
@@ -525,5 +528,34 @@ void main() {
       await rules().update(id, on(8), d(2026, 12, 12));
       expect(await pending(), isEmpty);
     });
+  });
+
+  test('a Pending one moved ahead of today waits out of the Inbox until its '
+      'day', () async {
+    final id = await monthly(d(2026, 12, 1));
+    clock.now = DateTime(2026, 12, 19, 10);
+    await rules().generateDue(d(2026, 12, 19));
+    await rules().update(
+      id,
+      RecurringRule.draft(
+        kind: EntryType.expense,
+        name: 'Rent',
+        accountId: wallet,
+        amount: egp(5000),
+        categoryId: bills,
+        recurrence: const Recurrence(RecurrenceUnit.months),
+        start: d(2026, 12, 28),
+      ),
+      d(2026, 12, 19),
+    );
+    expect(await pending(), hasLength(1));
+    expect(await inbox(), isEmpty);
+    expect(await latest(c, pendingCountProvider.future), 0);
+    // The day comes; the app refreshes the Inbox as it comes back.
+    clock.now = DateTime(2026, 12, 28, 8);
+    c.invalidate(pendingEntriesProvider);
+    c.invalidate(pendingCountProvider);
+    expect((await inbox()).single.paidDate, d(2026, 12, 28));
+    expect(await latest(c, pendingCountProvider.future), 1);
   });
 }

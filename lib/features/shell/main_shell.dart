@@ -5,6 +5,7 @@ import '../../core/motion/motion.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/providers.dart';
 import '../../domain/calendar_day.dart';
+import '../inbox/inbox_providers.dart';
 import '../reminders/reminders_providers.dart';
 import '../accounts/accounts_screen.dart';
 import '../entries/entries_providers.dart';
@@ -55,6 +56,9 @@ class _MainShellState extends ConsumerState<MainShell>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state != AppLifecycleState.resumed) return;
     _generate();
+    // A Pending Entry dated ahead joins the Inbox once its day comes (ADR 0023).
+    ref.invalidate(pendingEntriesProvider);
+    ref.invalidate(pendingCountProvider);
     // Plan again from the new day (ADR 0024); an unchanged plan isn't resent.
     ref.invalidate(reminderPlanProvider);
   }

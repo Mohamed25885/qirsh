@@ -281,6 +281,8 @@ void main() {
   ) async {
     final (c, _) = await start(
       tester,
+      // The day the occurrence came round: the Inbox shows nothing dated ahead.
+      clock: FakeClock()..now = DateTime(2026, 12, 26, 8),
       seed: (c) async {
         await c.read(accountsRepositoryProvider).ensureCashWallet('EGP');
         await seedRule(c, estimated: true);
@@ -322,6 +324,7 @@ void main() {
         tester,
         arabic: true,
         textScale: scale,
+        clock: FakeClock()..now = DateTime(2026, 12, 26, 8),
         seed: (c) async {
           await c.read(accountsRepositoryProvider).ensureCashWallet('EGP');
           await seedCard(c);

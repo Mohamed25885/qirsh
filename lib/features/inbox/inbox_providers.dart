@@ -13,18 +13,26 @@ import '../entries/category_display.dart';
 import '../entries/entries_providers.dart';
 import '../quick_entry/quick_entry.dart';
 
-/// The Inbox: Pending Entries, live (ADR 0022).
+/// The Inbox: Pending Entries, live (ADR 0022), whose Paid Date has come.
+/// A Pending one an edit moved ahead of today waits until its day
+/// (ADR 0023); the app refreshes this when it comes back to the foreground.
 final pendingEntriesProvider = StreamProvider<List<EntryItem>>(
-  (ref) => ref.watch(entriesRepositoryProvider).watchPending(),
+  (ref) => _dueNow(ref),
 );
 
-/// How many Entries are Pending: the Inbox badge.
+/// How many Entries are in the Inbox: its badge and Home's banner.
 final pendingCountProvider = StreamProvider<int>(
-  (ref) => ref
-      .watch(entriesRepositoryProvider)
-      .watchPending()
-      .map((items) => items.length),
+  (ref) => _dueNow(ref).map((items) => items.length),
 );
+
+Stream<List<EntryItem>> _dueNow(Ref ref) =>
+    ref.watch(entriesRepositoryProvider).watchPending().map((items) {
+      final today = CalendarDay.of(ref.read(clockProvider)());
+      return [
+        for (final e in items)
+          if (e.paidDate <= today) e,
+      ];
+    });
 
 /// What came of an import. Only [added] changes anything.
 enum ImportResult { added, unreadable, notReady, failed }
