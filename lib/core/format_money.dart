@@ -79,7 +79,8 @@ String rateLine(
 String _same(String s) => s;
 
 /// `1 USD = EGP 49.30`: [from] bought [to] at [rate], in the money style
-/// (the quote's code first, two decimals at least, the Number format's marks,
+/// (the quote's code first, a rate of 1 or more to 2 decimals and a smaller
+/// one to 4 significant digits, both rounded half up, the Number format's marks,
 /// or Arabic-Indic digits and marks), as one left-to-right run.
 String rateMoneyLine(
   String from,
@@ -89,15 +90,14 @@ String rateMoneyLine(
   bool arabicIndic = false,
 }) {
   marks = marks.resolve(to);
-  final parts = rate.toString().split('.');
-  final fraction = (parts.length > 1 ? parts[1] : '').padRight(2, '0');
+  final (whole, fraction) = _roundedRate(rate);
   final group = arabicIndic ? arabicGroupMark : marks.group;
   final point = arabicIndic ? arabicDecimalMark : marks.decimal;
   String shown(String t) => arabicIndic
       ? t.replaceAllMapped(RegExp('[0-9]'), (m) => toArabicIndic(m[0]!))
       : t;
   return '$ltrIsolateStart${shown('1')} $from = $to '
-      '${shown(groupThousands(parts[0], group))}$point${shown(fraction)}'
+      '${shown(groupThousands(whole, group))}$point${shown(fraction)}'
       '$ltrIsolateEnd';
 }
 
@@ -118,8 +118,31 @@ String plainAmount(Money money, {NumberMarks marks = NumberMarks.standard}) {
 /// edited (with [marks]). Anything that is not a plain amount comes back as
 /// it was.
 String groupedAmount(String text, {NumberMarks marks = NumberMarks.standard}) {
-  final m = RegExp('^(\\d+)(${RegExp.escape(marks.decimal)}\\d*)?\$')
-      .firstMatch(text.trim());
+  final m = RegExp(
+    '^(\\d+)(${RegExp.escape(marks.decimal)}\\d*)?\$',
+  ).firstMatch(text.trim());
   if (m == null) return text;
   return '${groupThousands(m[1]!, marks.group)}${m[2] ?? ''}';
+}
+
+/// [rate] as (whole, fraction) text: 2 decimals from 1 up, else 4 significant
+/// digits with trailing zeros trimmed down to 2 decimals. Integer maths only.
+(String, String) _roundedRate(Rate rate) {
+  final parts = rate.toString().split('.');
+  final frac = parts.length > 1 ? parts[1] : '';
+  final n = BigInt.parse('${parts[0]}$frac');
+  final big = parts[0] != '0';
+  final zeros = big
+      ? 0
+      : frac.length - frac.replaceFirst(RegExp('^0+'), '').length;
+  final target = big ? 2 : zeros + 4;
+  final ten = BigInt.from(10);
+  final rounded = frac.length > target
+      ? (n + BigInt.from(5) * ten.pow(frac.length - target - 1)) ~/
+            ten.pow(frac.length - target)
+      : n * ten.pow(target - frac.length);
+  final text = rounded.toString().padLeft(target + 1, '0');
+  var f = text.substring(text.length - target);
+  if (!big) f = f.replaceFirst(RegExp(r'0+$'), '').padRight(2, '0');
+  return (text.substring(0, text.length - target), f);
 }

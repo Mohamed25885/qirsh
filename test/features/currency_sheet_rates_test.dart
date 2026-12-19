@@ -113,4 +113,35 @@ void main() {
     await search(tester, 'USD');
     expect(find.text('\u2066١ USD = EGP ٤٩٫٣٠\u2069'), findsOneWidget);
   });
+
+  testWidgets('a currency with no rate can still be picked', (tester) async {
+    await open(tester, language: 'en');
+    await search(tester, 'GBP');
+    await tester.tap(find.byKey(const Key('currency.GBP')));
+    await settle(tester);
+    expect(find.byType(CurrencySheet), findsNothing);
+  });
+
+  testWidgets('ar at 1.3: an older rate keeps its LTR run and fits', (
+    tester,
+  ) async {
+    await open(tester, language: 'ar');
+    await search(tester, 'EUR');
+    final row = find.byKey(const Key('currency.EUR'));
+    expect(
+      find.descendant(of: row, matching: find.byIcon(Icons.schedule)),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: row, matching: find.text('من 1 ديسمبر')),
+      findsOneWidget,
+    );
+    final text = tester.widget<Text>(
+      find.descendant(of: row, matching: find.textContaining('= EGP')),
+    );
+    expect(text.data, startsWith('\u2066'));
+    expect(text.data, endsWith('\u2069'));
+    expect(tester.getSize(row).width, lessThanOrEqualTo(320));
+    expect(tester.takeException(), isNull);
+  });
 }

@@ -161,11 +161,26 @@ void rateMoneyLineTests() {
         '\u20661 USD = EGP 49.30\u2069',
       );
     });
-    test('keeps every decimal of a small rate', () {
-      expect(
-        rateMoneyLine('EGP', Rate.tryParse('0.0185')!, 'USD'),
-        '\u20661 EGP = USD 0.0185\u2069',
-      );
+    String line(String rate, {NumberMarks m = NumberMarks.standard, bool ai = false}) =>
+        rateMoneyLine('USD', Rate.tryParse(rate)!, 'EGP', marks: m, arabicIndic: ai);
+    test('a rate from 1 up is rounded to 2 decimals', () {
+      expect(line('49.3012345678'), '\u20661 USD = EGP 49.30\u2069');
+      expect(line('49.3961'), '\u20661 USD = EGP 49.40\u2069');
+      expect(line('1000'), '\u20661 USD = EGP 1,000.00\u2069');
+      expect(line('1234.5'), '\u20661 USD = EGP 1,234.50\u2069');
+      expect(line('1234.5', m: NumberMarks.dot),
+          '\u20661 USD = EGP 1.234,50\u2069');
+      expect(line('1234.5678', ai: true), '\u2066١ USD = EGP ١٬٢٣٤٫٥٧\u2069');
+    });
+    test('a rate below 1 shows 4 significant digits', () {
+      expect(line('0.0185312'), '\u20661 USD = EGP 0.01853\u2069');
+      expect(line('0.0000412345'), '\u20661 USD = EGP 0.00004123\u2069');
+      expect(line('0.0185'), '\u20661 USD = EGP 0.0185\u2069');
+      expect(line('0.5'), '\u20661 USD = EGP 0.50\u2069');
+      expect(line('0.99999'), '\u20661 USD = EGP 1.00\u2069');
+      expect(line('0.0000412345', m: NumberMarks.dot),
+          '\u20661 USD = EGP 0,00004123\u2069');
+      expect(line('0.0185312', ai: true), '\u2066١ USD = EGP ٠٫٠١٨٥٣\u2069');
     });
     test('follows the Number format and Arabic-Indic digits', () {
       expect(
