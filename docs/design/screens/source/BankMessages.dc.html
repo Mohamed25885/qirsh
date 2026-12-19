@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<title>Bank Messages</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600&amp;family=IBM+Plex+Sans+Arabic:wght@300;400;500;600&amp;family=IBM+Plex+Mono&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#010717}
+a{color:#86A0FA}a:hover{color:#ABB6D0}
+.cap{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#7B8085;font-weight:500;margin:0}
+.grp{background:#021239;border-radius:16px;overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;padding:14px 16px;min-height:24px}
+.row+.row{border-top:1px solid #031D5E}
+.mut{color:#7B8085}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 14px;border:1px solid #ABB6D0;border-radius:12px;font-size:14px;color:#F5F5F5;background:transparent;font-family:inherit;white-space:nowrap;box-sizing:border-box}
+.chip.on{background:#031D5E;border-color:#031D5E;color:#F5F5F5;font-weight:600}
+.pill{display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;border-radius:26px;background:#86A0FA;color:#010C26;font-weight:600;font-size:16px;border:0;font-family:inherit;width:100%;text-decoration:none;box-sizing:border-box}
+.ghost{background:transparent;color:#86A0FA;border:1px solid #ABB6D0}
+.ib{width:44px;height:44px;border-radius:22px;border:0;background:transparent;color:#F5F5F5;display:flex;align-items:center;justify-content:center;flex:none}
+.bar{height:6px;border-radius:3px;background:#031D5E;overflow:hidden;display:flex}
+.field{display:flex;align-items:center;gap:10px;min-height:52px;padding:0 16px;border:1px solid #ABB6D0;border-radius:12px;font-size:16px;box-sizing:border-box}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+button{cursor:pointer}
+</style>
+</helmet>
+<div dir="ltr" style="width:390px;height:844px;box-sizing:border-box;background:#010C26;color:#F5F5F5;font-family:'IBM Plex Sans',system-ui,sans-serif;font-size:15px;position:relative;overflow:hidden">
+<div style="display:flex;align-items:center;gap:4px;padding:8px 8px 4px"><button class="ib" aria-label="Back"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"></path></svg></button><div style="flex:1;min-width:0"><div style="font-size:20px;font-weight:500">Bank Messages</div><div class="mut" style="font-size:13px">Settings · Android</div></div></div>
+<div style="padding:4px 20px 0;font-size:14px;line-height:1.55">Qirsh can read your bank's messages on this phone and add each payment to the Inbox as Pending. You confirm every one.</div>
+<div class="grp" style="margin:18px 16px 0">
+<div class="row" style="align-items:flex-start"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#86A0FA" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v12H7l-3 3z"></path></svg><span style="flex:1"><span style="display:block">Read bank SMS</span><span class="mut" style="font-size:12px">Asks for permission to read SMS</span></span><span role="switch" aria-checked="true" style="width:52px;height:32px;border-radius:16px;background:#86A0FA;border:2px solid #86A0FA;box-sizing:border-box;position:relative;flex:none;display:inline-block"><span style="position:absolute;inset-inline-end:2px;width:24px;height:24px;border-radius:12px;background:#010C26;top:2px"></span></span></div>
+<div class="row" style="align-items:flex-start"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#86A0FA" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0"></path></svg><span style="flex:1"><span style="display:block">Read banking-app notifications</span><span class="mut" style="font-size:12px">Opens Android's Notification access</span></span><span role="switch" aria-checked="false" style="width:52px;height:32px;border-radius:16px;background:transparent;border:2px solid #ABB6D0;box-sizing:border-box;position:relative;flex:none;display:inline-block"><span style="position:absolute;inset-inline-start:6px;width:16px;height:16px;border-radius:8px;background:#7B8085;top:6px"></span></span></div>
+<a href="WatchedSenders.dc.html" class="row" style="color:#F5F5F5;text-decoration:none"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#86A0FA" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2H2v10l10 10 10-10ZM7 7h.01"></path></svg><span style="flex:1"><span style="display:block">Watched Senders</span><span class="mut" style="font-size:12px">2 picked · CIB, NBE</span></span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7B8085" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"></path></svg></a></div>
+<div style="margin:16px 16px 0"><div style="padding:14px 16px;border-radius:20px;background:#02174B;display:flex;gap:12px;font-size:13px;line-height:1.5"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#86A0FA" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3v2M15 3v2M9 19v2M15 19v2M3 9h2M3 15h2M19 9h2M19 15h2M6 6h12v12H6zM10 10h4v4h-4z"></path></svg><span>Both need a Reading Model. Messages are read on this phone and never sent anywhere.</span></div></div>
+<div style="padding:24px 20px 8px"><p class="cap">Last 7 days</p></div>
+<div class="grp" style="margin:0 16px"><div class="row"><span style="flex:1">Payments found</span><span>9</span></div><div class="row"><span style="flex:1">Possible duplicates</span><span>1</span></div></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 390, "height": 844}}'>
+class Component extends DCLogic {
+renderVals() {
+{}
+}
+}
+</script>
+</body>
+</html>

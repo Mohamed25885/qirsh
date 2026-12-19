@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>أعد الرمز</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600&amp;family=IBM+Plex+Sans+Arabic:wght@300;400;500;600&amp;family=IBM+Plex+Mono&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#010717}
+a{color:#86A0FA}a:hover{color:#ABB6D0}
+.cap{font-size:11px;letter-spacing:0;text-transform:uppercase;color:#7B8085;font-weight:600;margin:0}
+.grp{background:#021239;border-radius:16px;overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;padding:14px 16px;min-height:24px}
+.row+.row{border-top:1px solid #031D5E}
+.mut{color:#7B8085}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 14px;border:1px solid #ABB6D0;border-radius:12px;font-size:14px;color:#F5F5F5;background:transparent;font-family:inherit;white-space:nowrap;box-sizing:border-box}
+.chip.on{background:#031D5E;border-color:#031D5E;color:#F5F5F5;font-weight:600}
+.pill{display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;border-radius:26px;background:#86A0FA;color:#010C26;font-weight:600;font-size:16px;border:0;font-family:inherit;width:100%;text-decoration:none;box-sizing:border-box}
+.ghost{background:transparent;color:#86A0FA;border:1px solid #ABB6D0}
+.ib{width:44px;height:44px;border-radius:22px;border:0;background:transparent;color:#F5F5F5;display:flex;align-items:center;justify-content:center;flex:none}
+.bar{height:6px;border-radius:3px;background:#031D5E;overflow:hidden;display:flex}
+.field{display:flex;align-items:center;gap:10px;min-height:52px;padding:0 16px;border:1px solid #ABB6D0;border-radius:12px;font-size:16px;box-sizing:border-box}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+button{cursor:pointer}
+</style>
+</helmet>
+<div dir="rtl" style="width:390px;height:844px;box-sizing:border-box;background:#010C26;color:#F5F5F5;font-family:'IBM Plex Sans Arabic','IBM Plex Sans',system-ui,sans-serif;font-size:15px;position:relative;overflow:hidden">
+<div style="display:flex;align-items:center;gap:4px;padding:8px 8px 4px"><button class="ib" aria-label="إغلاق"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"></path></svg></button><div style="flex:1;min-width:0"><div style="font-size:20px;font-weight:500"></div></div></div>
+<div style="display:flex;flex-direction:column;align-items:center;padding-top:28px">
+<div style="width:64px;height:64px;border-radius:32px;background:#032371;color:#F5F5F5;display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4"></path></svg></div>
+<div style="font-size:22px;font-weight:500;margin-top:18px">أعد إدخال رمزك</div>
+<div class="mut" style="font-size:14px;margin-top:6px;text-align:center;max-width:300px">أدخل الأرقام نفسها مرة أخرى.</div>
+<div dir="ltr" style="display:flex;gap:18px;margin-top:28px"><span style="width:14px;height:14px;border-radius:7px;background:#E0A23B;box-sizing:border-box"></span><span style="width:14px;height:14px;border-radius:7px;background:#E0A23B;box-sizing:border-box"></span><span style="width:14px;height:14px;border-radius:7px;background:#E0A23B;box-sizing:border-box"></span><span style="width:14px;height:14px;border-radius:7px;background:#E0A23B;box-sizing:border-box"></span></div><div style="margin-top:18px;font-size:14px;color:#E0A23B;display:flex;gap:8px;align-items:center"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#E0A23B" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"></path></svg>الرمزان غير متطابقين. ابدأ من جديد.</div></div>
+<div dir="ltr" style="position:absolute;left:44px;right:44px;bottom:44px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 22px"><button  style="height:60px;border-radius:30px;border:0;background:#021239;color:#F5F5F5;font-family:inherit;font-size:26px;font-weight:300;display:flex;align-items:center;justify-content:center">1</button><button  style="height:60px;border-radius:30px;border:0;background:#021239;color:#F5F5F5;font-family:inherit;font-size:26px;font-weight:300;display:flex;align-items:center;justify-content:center">2</button><button  style="height:60px;border-radius:30px;border:0;background:#021239;color:#F5F5F5;font-family:inherit;font-size:26px;font-weight:300;display:flex;align-items:center;justify-content:center">3</button><button  style="height:60px;border-radius:30px;border:0;background:#021239;color:#F5F5F5;font-family:inherit;font-size:26px;font-weight:300;display:flex;align-items:center;justify-content:center">4</button><button  style="height:60px;border-radius:30px;border:0;background:#021239;color:#F5F5F5;font-family:inherit;font-size:26px;font-weight:300;display:flex;align-items:center;justify-content:center">5</button><button  style="height:60px;border-radius:30px;border:0;background:#021239;color:#F5F5F5;font-family:inherit;font-size:26px;font-weight:300;display:flex;align-items:center;justify-content:center">6</button><button  style="height:60px;border-radius:30px;border:0;background:#021239;color:#F5F5F5;font-family:inherit;font-size:26px;font-weight:300;display:flex;align-items:center;justify-content:center">7</button><button  style="height:60px;border-radius:30px;border:0;background:#021239;color:#F5F5F5;font-family:inherit;font-size:26px;font-weight:300;display:flex;align-items:center;justify-content:center">8</button><button  style="height:60px;border-radius:30px;border:0;background:#021239;color:#F5F5F5;font-family:inherit;font-size:26px;font-weight:300;display:flex;align-items:center;justify-content:center">9</button><button aria-hidden="true" style="height:60px;border-radius:30px;border:0;background:transparent;color:#F5F5F5;font-family:inherit;font-size:26px;font-weight:300;display:flex;align-items:center;justify-content:center"></button><button  style="height:60px;border-radius:30px;border:0;background:#021239;color:#F5F5F5;font-family:inherit;font-size:26px;font-weight:300;display:flex;align-items:center;justify-content:center">0</button><button aria-label="حذف رقم" style="height:60px;border-radius:30px;border:0;background:transparent;color:#F5F5F5;font-family:inherit;font-size:26px;font-weight:300;display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M15 18l-6-6 6-6"></path></svg></button></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 390, "height": 844}}'>
+class Component extends DCLogic {
+renderVals() {
+{}
+}
+}
+</script>
+</body>
+</html>

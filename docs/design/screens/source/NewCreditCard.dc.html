@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<title>New Credit Card</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600&amp;family=IBM+Plex+Sans+Arabic:wght@300;400;500;600&amp;family=IBM+Plex+Mono&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#010717}
+a{color:#86A0FA}a:hover{color:#ABB6D0}
+.cap{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#7B8085;font-weight:500;margin:0}
+.grp{background:#021239;border-radius:16px;overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;padding:14px 16px;min-height:24px}
+.row+.row{border-top:1px solid #031D5E}
+.mut{color:#7B8085}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 14px;border:1px solid #ABB6D0;border-radius:12px;font-size:14px;color:#F5F5F5;background:transparent;font-family:inherit;white-space:nowrap;box-sizing:border-box}
+.chip.on{background:#031D5E;border-color:#031D5E;color:#F5F5F5;font-weight:600}
+.pill{display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;border-radius:26px;background:#86A0FA;color:#010C26;font-weight:600;font-size:16px;border:0;font-family:inherit;width:100%;text-decoration:none;box-sizing:border-box}
+.ghost{background:transparent;color:#86A0FA;border:1px solid #ABB6D0}
+.ib{width:44px;height:44px;border-radius:22px;border:0;background:transparent;color:#F5F5F5;display:flex;align-items:center;justify-content:center;flex:none}
+.bar{height:6px;border-radius:3px;background:#031D5E;overflow:hidden;display:flex}
+.field{display:flex;align-items:center;gap:10px;min-height:52px;padding:0 16px;border:1px solid #ABB6D0;border-radius:12px;font-size:16px;box-sizing:border-box}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+button{cursor:pointer}
+</style>
+</helmet>
+<div dir="ltr" style="width:390px;height:1080px;box-sizing:border-box;background:#010C26;color:#F5F5F5;font-family:'IBM Plex Sans',system-ui,sans-serif;font-size:15px;position:relative;overflow:hidden">
+<div style="display:flex;align-items:center;gap:4px;padding:8px 8px 4px"><button class="ib" aria-label="Close"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"></path></svg></button><div style="flex:1;min-width:0"><div style="font-size:20px;font-weight:500">New Credit Card</div></div></div>
+<div style="position:relative;margin:8px 20px 0;height:196px;border-radius:24px;background:linear-gradient(135deg,#032371,#2D4889 60%,#576CA0);color:#F5F5F5;padding:20px 22px;box-sizing:border-box;overflow:hidden"><div style="position:absolute;inset-inline-end:-40px;top:-60px;width:200px;height:200px;border-radius:100px;border:1.5px solid #FFFFFF22"></div><div style="position:absolute;inset-inline-end:20px;top:-90px;width:200px;height:200px;border-radius:100px;border:1.5px solid #FFFFFF18"></div><div style="display:flex;align-items:center;justify-content:space-between"><span style="font-size:18px;font-weight:600">Visa</span><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#CDD3E3" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5h20v14H2zM2 10h20"></path></svg></div><div dir="ltr" style="font-family:'IBM Plex Mono',monospace;font-size:20px;letter-spacing:.12em;margin-top:34px;text-align:start">•••• •••• •••• 4521</div><div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:22px;font-size:12px;color:#CDD3E3"><span>Limit EGP 50,000</span><span>Due on the 20th</span></div></div>
+<div style="padding:22px 20px 0;display:flex;flex-direction:column;gap:16px">
+<p class="cap">The card</p>
+<div style="display:flex;gap:10px"><label style="flex:2;display:flex;flex-direction:column;gap:8px"><span class="mut" style="font-size:12px">Name</span><span class="field">Visa</span></label><label style="flex:1;display:flex;flex-direction:column;gap:8px"><span class="mut" style="font-size:12px">Last 4</span><span class="field" dir="ltr">4521</span></label></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="chip on">EGP</button><button class="chip">USD</button><button class="chip">EUR</button><button class="chip"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16ZM21 21l-4.3-4.3"></path></svg>More</button></div>
+<p class="cap" style="margin-top:8px">Limit and billing</p>
+<label style="display:flex;flex-direction:column;gap:8px"><span class="mut" style="font-size:12px">Limit</span><span class="field" dir="ltr"><span class="mut">EGP</span>50,000</span></label>
+<div style="display:flex;gap:10px"><label style="flex:1;display:flex;flex-direction:column;gap:8px"><span class="mut" style="font-size:12px">Statement Day</span><span class="field"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#7B8085" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v16H3zM3 10h18M8 3v4M16 3v4"></path></svg>5th</span></label><label style="flex:1;display:flex;flex-direction:column;gap:8px"><span class="mut" style="font-size:12px">Due Day</span><span class="field"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#7B8085" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v16H3zM3 10h18M8 3v4M16 3v4"></path></svg>20th</span></label></div>
+<div style="padding:14px 16px;border-radius:20px;background:#02174B;display:flex;gap:12px;font-size:13px"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#86A0FA" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0"></path></svg><span>While it owes money, Qirsh reminds you 3 days before the 20th.</span></div>
+<div class="grp"><div class="row" style="align-items:flex-start"><span style="flex:1"><span style="display:block">I already owe on it</span><span class="mut" style="font-size:12px">Start from what the card owes today</span></span><span role="switch" aria-checked="false" style="width:52px;height:32px;border-radius:16px;background:transparent;border:2px solid #ABB6D0;box-sizing:border-box;position:relative;flex:none;display:inline-block"><span style="position:absolute;inset-inline-start:6px;width:16px;height:16px;border-radius:8px;background:#7B8085;top:6px"></span></span></div></div>
+</div>
+<div style="position:absolute;left:0;right:0;bottom:0;padding:24px 16px 20px;background:linear-gradient(to bottom,#010C2600,#010C26 30%)"><button class="pill">Add Credit Card</button></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 390, "height": 1080}}'>
+class Component extends DCLogic {
+renderVals() {
+{}
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>رحلة جديدة</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600&amp;family=IBM+Plex+Sans+Arabic:wght@300;400;500;600&amp;family=IBM+Plex+Mono&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F0F1F5}
+a{color:#032371}a:hover{color:#ABB6D0}
+.cap{font-size:11px;letter-spacing:0;text-transform:uppercase;color:#666666;font-weight:600;margin:0}
+.grp{background:#F5F5F5;border-radius:16px;overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;padding:14px 16px;min-height:24px}
+.row+.row{border-top:1px solid #CDD3E3}
+.mut{color:#666666}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 14px;border:1px solid #ABB6D0;border-radius:12px;font-size:14px;color:#0A0A0A;background:transparent;font-family:inherit;white-space:nowrap;box-sizing:border-box}
+.chip.on{background:#CDD3E3;border-color:#CDD3E3;color:#021239;font-weight:600}
+.pill{display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;border-radius:26px;background:#032371;color:#FFFFFF;font-weight:600;font-size:16px;border:0;font-family:inherit;width:100%;text-decoration:none;box-sizing:border-box}
+.ghost{background:transparent;color:#032371;border:1px solid #ABB6D0}
+.ib{width:44px;height:44px;border-radius:22px;border:0;background:transparent;color:#0A0A0A;display:flex;align-items:center;justify-content:center;flex:none}
+.bar{height:6px;border-radius:3px;background:#E9EBF2;overflow:hidden;display:flex}
+.field{display:flex;align-items:center;gap:10px;min-height:52px;padding:0 16px;border:1px solid #ABB6D0;border-radius:12px;font-size:16px;box-sizing:border-box}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+button{cursor:pointer}
+</style>
+</helmet>
+<div dir="rtl" style="width:390px;height:1040px;box-sizing:border-box;background:#FDFDFD;color:#0A0A0A;font-family:'IBM Plex Sans Arabic','IBM Plex Sans',system-ui,sans-serif;font-size:15px;position:relative;overflow:hidden">
+<div style="display:flex;align-items:center;gap:4px;padding:8px 8px 4px"><button class="ib" aria-label="إغلاق"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"></path></svg></button><div style="flex:1;min-width:0"><div style="font-size:20px;font-weight:500">رحلة جديدة</div></div></div>
+<div style="padding:8px 20px 0;display:flex;flex-direction:column;gap:18px">
+<label style="display:flex;flex-direction:column;gap:8px"><span class="cap">اسم الرحلة</span><span class="field">فيتنام</span></label>
+<div style="display:flex;gap:10px">
+<label style="flex:1;display:flex;flex-direction:column;gap:8px"><span class="cap">تبدأ</span><span class="field"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#666666" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v16H3zM3 10h18M8 3v4M16 3v4"></path></svg>الأربعاء 16 ديسمبر</span></label>
+<label style="flex:1;display:flex;flex-direction:column;gap:8px"><span class="cap">تنتهي</span><span class="field"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#666666" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v16H3zM3 10h18M8 3v4M16 3v4"></path></svg>السبت 9 يناير</span></label></div>
+<div class="mut" style="font-size:13px;margin-top:-8px">25 يومًا</div>
+<div style="display:flex;flex-direction:column;gap:8px"><span class="cap">ميزانية الرحلة</span>
+<div style="display:flex;align-items:center;gap:12px"><button class="chip on" style="height:40px">USD ▾</button><div dir="ltr" style="font-weight:300;line-height:1.05;white-space:nowrap;unicode-bidi:isolate;display:inline-block"><span style="font-size:44px">1,500</span></div></div>
+<div class="mut" style="font-size:13px">≈ <bdi dir="ltr">EGP 74,100</bdi> بسعر اليوم</div></div>
+<div style="display:flex;flex-direction:column;gap:8px"><span class="cap">العملات التي ستستخدمها</span>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="chip on"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg>VND</button><button class="chip on"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg>USD</button><button class="chip">KHR</button><button class="chip"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"></path></svg>إضافة</button></div></div>
+</div>
+<div style="padding:24px 20px 8px"><p class="cap">مصروفات قبل الرحلة</p></div>
+<div class="mut" style="font-size:13px;padding:0 20px 10px">أنفقت قبل السفر؟ ضع عليه وسم الرحلة. يُحسب في إجمالي الرحلة لا في الميزانية اليومية.</div>
+<div class="grp" style="margin:0 16px">
+<label class="row"><div style="width:36px;height:36px;border-radius:18px;background:#2F80ED2E;color:#2F80ED;display:flex;align-items:center;justify-content:center;flex:none"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v11M4 11h16M4 17h16M7 20v-3M17 20v-3"></path></svg></div><span style="flex:1"><span style="display:block">طيران القاهرة – هانوي</span><span class="mut" style="font-size:12px">الثلاثاء 1 ديسمبر · <bdi dir="ltr">EGP 20,750</bdi></span></span><span><bdi dir="ltr">USD 420</bdi></span><input type="checkbox" checked="" aria-label="وسم للرحلة" style="width:20px;height:20px;accent-color:#032371"></label>
+<label class="row"><div style="width:36px;height:36px;border-radius:18px;background:#78909C2E;color:#78909C;display:flex;align-items:center;justify-content:center;flex:none"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 5 5 19M6.5 6.5h.01M17.5 17.5h.01"></path></svg></div><span style="flex:1"><span style="display:block">تأشيرة فيتنام الإلكترونية</span><span class="mut" style="font-size:12px">الخميس 3 ديسمبر</span></span><span><bdi dir="ltr">USD 25</bdi></span><input type="checkbox" checked="" aria-label="وسم للرحلة" style="width:20px;height:20px;accent-color:#032371"></label>
+<label class="row"><div style="width:36px;height:36px;border-radius:18px;background:#4DB6AC2E;color:#4DB6AC;display:flex;align-items:center;justify-content:center;flex:none"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4ZM3 6h18M16 10a4 4 0 0 1-8 0"></path></svg></div><span style="flex:1"><span style="display:block">حقيبة ظهر</span><span class="mut" style="font-size:12px">السبت 5 ديسمبر · <bdi dir="ltr">EGP 1,450</bdi></span></span><span><bdi dir="ltr">USD 29</bdi></span><input type="checkbox" aria-label="وسم للرحلة" style="width:20px;height:20px;accent-color:#032371"></label>
+</div>
+<div style="padding:16px 20px 0" class="mut"><span style="font-size:13px">المصروفات الكبيرة في الرحلة، كرحلة بحرية، يمكن جعلها لمرة واحدة من نموذج الإضافة، فتخرج من الميزانية اليومية أيضًا.</span></div>
+<div style="position:absolute;left:16px;right:16px;bottom:20px"><a class="pill" href="Trip_ar_light.dc.html">إنشاء الرحلة</a></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 390, "height": 1040}}'>
+class Component extends DCLogic {
+renderVals() {
+{}
+}
+}
+</script>
+</body>
+</html>

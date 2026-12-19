@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<title>Installment Plan</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600&amp;family=IBM+Plex+Sans+Arabic:wght@300;400;500;600&amp;family=IBM+Plex+Mono&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#010717}
+a{color:#86A0FA}a:hover{color:#ABB6D0}
+.cap{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#7B8085;font-weight:500;margin:0}
+.grp{background:#021239;border-radius:16px;overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;padding:14px 16px;min-height:24px}
+.row+.row{border-top:1px solid #031D5E}
+.mut{color:#7B8085}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 14px;border:1px solid #ABB6D0;border-radius:12px;font-size:14px;color:#F5F5F5;background:transparent;font-family:inherit;white-space:nowrap;box-sizing:border-box}
+.chip.on{background:#031D5E;border-color:#031D5E;color:#F5F5F5;font-weight:600}
+.pill{display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;border-radius:26px;background:#86A0FA;color:#010C26;font-weight:600;font-size:16px;border:0;font-family:inherit;width:100%;text-decoration:none;box-sizing:border-box}
+.ghost{background:transparent;color:#86A0FA;border:1px solid #ABB6D0}
+.ib{width:44px;height:44px;border-radius:22px;border:0;background:transparent;color:#F5F5F5;display:flex;align-items:center;justify-content:center;flex:none}
+.bar{height:6px;border-radius:3px;background:#031D5E;overflow:hidden;display:flex}
+.field{display:flex;align-items:center;gap:10px;min-height:52px;padding:0 16px;border:1px solid #ABB6D0;border-radius:12px;font-size:16px;box-sizing:border-box}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+button{cursor:pointer}
+</style>
+</helmet>
+<div dir="ltr" style="width:390px;height:1120px;box-sizing:border-box;background:#010C26;color:#F5F5F5;font-family:'IBM Plex Sans',system-ui,sans-serif;font-size:15px;position:relative;overflow:hidden">
+<div style="display:flex;align-items:center;gap:4px;padding:8px 8px 4px"><button class="ib" aria-label="Back"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"></path></svg></button><div style="flex:1;min-width:0"><div style="font-size:20px;font-weight:500">Laptop · Valu</div><div class="mut" style="font-size:13px">Installment Plan · Visa ••4521</div></div><button class="ib" aria-label="More"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5h.01M12 12h.01M12 19h.01"></path></svg></button></div>
+<div style="padding:12px 20px 0"><p class="cap">Still owed</p><div style="margin-top:6px"><div dir="ltr" style="font-weight:300;line-height:1.05;white-space:nowrap;unicode-bidi:isolate;display:inline-block"><span style="font-size:20px;color:#7B8085">EGP </span><span style="font-size:48px">33,400</span><span style="font-size:20px;color:#7B8085">.00</span></div></div>
+<div class="mut" style="font-size:14px;margin-top:4px">of EGP 42,480 · 10 of 12 Installments left</div>
+<div class="bar" style="margin-top:12px;height:8px;border-radius:4px"><i style="display:block;width:21.4%;background:#86A0FA;border-radius:4px"></i></div></div>
+<div style="margin:20px 16px 0;padding:18px 20px;border-radius:28px;background:#032371;color:#F5F5F5">
+<div class="cap" style="color:#ABB6D0">True Cost</div>
+<div style="display:flex;align-items:baseline;gap:10px;margin-top:6px"><span dir="ltr" style="font-size:36px;font-weight:300">31.7%</span><span style="color:#ABB6D0;font-size:14px">a year</span></div>
+<div style="font-size:14px;margin-top:6px;line-height:1.5">Quoted as <b style="font-weight:600">18% flat</b>. A flat rate charges interest on the whole EGP 36,000 every month, even as you pay it down, so the real yearly cost is almost double.</div>
+<div style="display:flex;gap:16px;margin-top:12px;font-size:13px;color:#ABB6D0;flex-wrap:wrap"><span>Interest EGP 6,480</span><span>Total EGP 42,480</span></div></div>
+<div class="grp" style="margin:16px 16px 0">
+<div class="row"><span class="mut" style="flex:1">Principal</span><span>EGP 36,000</span></div>
+<div class="row"><span class="mut" style="flex:1">Rate</span><span>18% · Flat</span></div>
+<div class="row"><span class="mut" style="flex:1">Period</span><span>12 months, from 25 Oct</span></div>
+<div class="row"><span class="mut" style="flex:1">Each Installment</span><span>EGP 3,540</span></div></div>
+<div style="padding:24px 20px 8px"><p class="cap">Installments</p></div>
+<div class="grp" style="margin:0 16px">
+<div class="row"><span class="mut" style="width:22px;font-size:13px">1</span><div style="flex:1"><div>Sat 25 Oct</div></div><div style="text-align:end"><div>EGP 3,540</div><span style="color:#5DB95D;display:flex;align-items:center;gap:4px;font-size:13px;justify-content:flex-end"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg>Paid</span></div></div>
+<div class="row"><span class="mut" style="width:22px;font-size:13px">2</span><div style="flex:1"><div>Tue 25 Nov</div></div><div style="text-align:end"><div>EGP 3,540</div><span style="color:#5DB95D;display:flex;align-items:center;gap:4px;font-size:13px;justify-content:flex-end"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg>Paid</span></div></div>
+<div class="row"><span class="mut" style="width:22px;font-size:13px">3</span><div style="flex:1"><div>Fri 25 Dec</div><div class="mut" style="font-size:12px">EGP 2,000 paid from CIB</div><a href="#" style="font-size:13px;font-weight:600;text-decoration:none;display:inline-block;margin-top:6px">Pay the rest</a></div><div style="text-align:end"><div>EGP 3,540</div><span style="color:#E0A23B;font-size:13px">EGP 1,540 owed</span></div></div>
+<div class="row"><span class="mut" style="width:22px;font-size:13px">4</span><div style="flex:1"><div>Mon 25 Jan</div></div><div style="text-align:end"><div>EGP 3,540</div><span class="mut" style="font-size:13px">Scheduled</span></div></div>
+<div class="row"><span class="mut" style="width:22px;font-size:13px">5</span><div style="flex:1"><div>Thu 25 Feb</div></div><div style="text-align:end"><div>EGP 3,540</div><span class="mut" style="font-size:13px">Scheduled</span></div></div>
+</div>
+<div style="text-align:center;padding:12px 0 0"><a href="#" style="font-size:14px;text-decoration:none">Show all 12</a></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 390, "height": 1120}}'>
+class Component extends DCLogic {
+renderVals() {
+{}
+}
+}
+</script>
+</body>
+</html>

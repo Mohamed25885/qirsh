@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<title>Trip Mode</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600&amp;family=IBM+Plex+Sans+Arabic:wght@300;400;500;600&amp;family=IBM+Plex+Mono&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F0F1F5}
+a{color:#032371}a:hover{color:#ABB6D0}
+.cap{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#666666;font-weight:500;margin:0}
+.grp{background:#F5F5F5;border-radius:16px;overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;padding:14px 16px;min-height:24px}
+.row+.row{border-top:1px solid #CDD3E3}
+.mut{color:#666666}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 14px;border:1px solid #ABB6D0;border-radius:12px;font-size:14px;color:#0A0A0A;background:transparent;font-family:inherit;white-space:nowrap;box-sizing:border-box}
+.chip.on{background:#CDD3E3;border-color:#CDD3E3;color:#021239;font-weight:600}
+.pill{display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;border-radius:26px;background:#032371;color:#FFFFFF;font-weight:600;font-size:16px;border:0;font-family:inherit;width:100%;text-decoration:none;box-sizing:border-box}
+.ghost{background:transparent;color:#032371;border:1px solid #ABB6D0}
+.ib{width:44px;height:44px;border-radius:22px;border:0;background:transparent;color:#0A0A0A;display:flex;align-items:center;justify-content:center;flex:none}
+.bar{height:6px;border-radius:3px;background:#E9EBF2;overflow:hidden;display:flex}
+.field{display:flex;align-items:center;gap:10px;min-height:52px;padding:0 16px;border:1px solid #ABB6D0;border-radius:12px;font-size:16px;box-sizing:border-box}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+button{cursor:pointer}
+</style>
+</helmet>
+<div dir="ltr" style="width:390px;height:1140px;box-sizing:border-box;background:#FDFDFD;color:#0A0A0A;font-family:'IBM Plex Sans',system-ui,sans-serif;font-size:15px;position:relative;overflow:hidden">
+<div style="display:flex;align-items:center;gap:4px;padding:8px 8px 4px">
+<a href="Main_light.dc.html" class="ib" aria-label="Home Mode" style="color:#0A0A0A"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"></path></svg></a>
+<div style="flex:1;display:flex;align-items:center;gap:8px"><span style="color:#032371"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"></path></svg></span><div><div style="font-size:20px;font-weight:500">Vietnam</div><div class="mut" style="font-size:13px">Day 4 of 25 · Hanoi</div></div></div>
+<button class="ib" aria-label="Trip menu: Pause Trip mode, End trip now"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5h.01M12 12h.01M12 19h.01"></path></svg></button></div>
+<div style="padding:4px 16px 0"><button class="chip"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6h20v12H2zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"></path></svg>Cash Wallet <span style="font-weight:600">VND 2,350,000</span></button></div>
+<div style="display:flex;align-items:center;gap:20px;padding:20px 20px 8px">
+<div style="position:relative;width:144px;height:144px;flex:none"><svg aria-hidden="true" width="144" height="144" viewBox="0 0 144 144" style="position:absolute;inset:0"><circle cx="72" cy="72" r="64" fill="none" stroke="#E9EBF2" stroke-width="8"></circle><circle cx="72" cy="72" r="64" fill="none" stroke="{{ringColor}}" stroke-width="8" stroke-linecap="round" stroke-dasharray="{{ringDash}}" transform="rotate(-90 72 72)"></circle></svg>
+<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center"><div dir="ltr" style="font-weight:300;line-height:1.05;white-space:nowrap;unicode-bidi:isolate;display:inline-block"><span style="font-size:14px;color:#666666">USD </span><span style="font-size:34px">{{leftWhole}}</span><span style="font-size:14px;color:#666666">{{leftCents}}</span></div><div class="mut" style="font-size:12px">{{leftLabel}}</div></div></div>
+<div style="flex:1;font-size:14px"><div>USD {{todaySpent}} of USD 41 Daily Budget</div>
+<sc-if value="{{under}}" hint-placeholder-val="{{ true }}"><div style="margin-top:8px;color:#177A17;font-weight:500">USD 18 saved so far · on track</div></sc-if>
+<sc-if value="{{over}}" hint-placeholder-val="{{ false }}"><div style="margin-top:8px;color:#8F5F00;font-weight:500">USD 36 over · spend about USD 32/day for the next 4 days to get back on track</div><button class="chip" style="margin-top:8px;font-size:13px;min-height:32px">Over 4 days ▾</button></sc-if>
+</div></div>
+<div style="padding:16px 20px 0"><div style="position:relative;height:110px;display:flex;align-items:flex-end;gap:3px"><div style="flex:1;height:65px;background:#03237173;border-radius:3px"></div><div style="flex:1;height:96px;background:#03237173;border-radius:3px"></div><div style="flex:1;height:71px;background:#03237173;border-radius:3px"></div><div style="flex:1;height:43px;background:#032371;border-radius:3px"></div><div style="flex:1;height:4px;background:#E9EBF2;border-radius:3px"></div><div style="flex:1;height:4px;background:#E9EBF2;border-radius:3px"></div><div style="flex:1;height:4px;background:#E9EBF2;border-radius:3px"></div><div style="flex:1;height:4px;background:#E9EBF2;border-radius:3px"></div><div style="flex:1;height:4px;background:#E9EBF2;border-radius:3px"></div><div style="flex:1;height:4px;background:#E9EBF2;border-radius:3px"></div><div style="flex:1;height:4px;background:#E9EBF2;border-radius:3px"></div><div style="flex:1;height:4px;background:#E9EBF2;border-radius:3px"></div><div style="flex:1;height:4px;background:#E9EBF2;border-radius:3px"></div><div style="flex:1;height:4px;background:#E9EBF2;border-radius:3px"></div><div style="flex:1;height:4px;background:#E9EBF2;border-radius:3px"></div><div style="flex:1;height:4px;background:#E9EBF2;border-radius:3px"></div><div style="flex:1;height:4px;background:#E9EBF2;border-radius:3px"></div><div style="flex:1;height:4px;background:#E9EBF2;border-radius:3px"></div><div style="flex:1;height:4px;background:#E9EBF2;border-radius:3px"></div><div style="flex:1;height:4px;background:#E9EBF2;border-radius:3px"></div><div style="flex:1;height:4px;background:#E9EBF2;border-radius:3px"></div><div style="flex:1;height:4px;background:#E9EBF2;border-radius:3px"></div><div style="flex:1;height:4px;background:#E9EBF2;border-radius:3px"></div><div style="flex:1;height:4px;background:#E9EBF2;border-radius:3px"></div><div style="flex:1;height:4px;background:#E9EBF2;border-radius:3px"></div>
+<div style="position:absolute;left:0;right:0;bottom:75px;border-top:1.5px dashed #666666"></div></div>
+<div class="mut" style="font-size:12px;margin-top:6px">- - Daily Budget USD 41 · Hostel spread over 4 nights</div></div>
+<div style="display:flex;justify-content:space-between;padding:20px 20px 4px" class="mut"><span style="font-size:13px">Today · day 4</span><span style="font-size:13px">USD {{todaySpent}}</span></div>
+<div class="row" style="padding:10px 20px"><div style="width:40px;height:40px;border-radius:20px;background:#E0A23B2E;color:#E0A23B;display:flex;align-items:center;justify-content:center;flex:none"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 8h1a4 4 0 1 1 0 8h-1M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"></path></svg></div><div style="flex:1"><div>Phở Thìn</div><div class="mut" style="font-size:12px">08:10 · Cash Wallet</div></div><div style="text-align:end"><div>USD 2.40</div><div class="mut" style="font-size:12px">VND 60,000</div></div></div>
+<div class="row" style="padding:10px 20px"><div style="width:40px;height:40px;border-radius:20px;background:#2F80ED2E;color:#2F80ED;display:flex;align-items:center;justify-content:center;flex:none"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v11M4 11h16M4 17h16M7 20v-3M17 20v-3"></path></svg></div><div style="flex:1"><div>Grab to Old Quarter</div><div class="mut" style="font-size:12px">11:35 · Visa ••4521</div></div><div style="text-align:end"><div>USD 4.10</div><div class="mut" style="font-size:12px">VND 104,000</div></div></div>
+<div class="row" style="padding:10px 20px"><div style="width:40px;height:40px;border-radius:20px;background:#00897B2E;color:#00897B;display:flex;align-items:center;justify-content:center;flex:none"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22V4M4 4h13l-2 4 2 4H4"></path></svg></div><div style="flex:1"><div>Water puppet show</div><div class="mut" style="font-size:12px">19:00 · Cash Wallet</div></div><div style="text-align:end"><div>USD {{showUsd}}</div><div class="mut" style="font-size:12px">VND {{showVnd}}</div></div></div>
+<div style="background:#F5F5F5;border-radius:28px;margin:16px 16px 0;padding:18px 20px;font-size:14px;display:flex;flex-direction:column;gap:9px">
+<div style="display:flex;justify-content:space-between"><span class="mut">Daily Pool</span><span>USD 1,025</span></div>
+<div class="mut" style="font-size:12px;margin-top:-6px">Trip Budget USD 1,500 − Pre-trip and One-offs USD 475</div>
+<div style="display:flex;justify-content:space-between"><span class="mut">Left in the pool</span><span>USD {{poolLeft}}</span></div>
+<div class="bar"><i style="display:block;width:{{poolPct}};background:#032371;border-radius:3px"></i></div>
+<div style="display:flex;justify-content:space-between"><span class="mut">Total to date</span><span>USD {{total}}</span></div>
+<div style="display:flex;justify-content:space-between"><span class="mut">Daily average</span><span>USD {{avg}}</span></div>
+</div>
+<div style="position:absolute;left:0;right:0;bottom:0;padding:12px 16px 18px;background:linear-gradient(to bottom,#FDFDFD00,#FDFDFD 25%);display:flex;align-items:center;gap:8px"><label style="flex:1;min-width:0;display:flex;align-items:center;gap:8px;height:48px;padding-inline:8px 6px;border-radius:24px;background:#F0F1F5;color:#666666"><span style="font-size:12px;font-weight:600;padding:4px 8px;border-radius:10px;background:#CDD3E3;color:#021239">VND</span><span class="sr">Quick entry</span><input placeholder="150k pho cash" style="flex:1;min-width:0;background:transparent;border:0;color:#0A0A0A;font:inherit;font-size:15px;outline:none"><button class="ib" aria-label="Dictate" style="color:#666666"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3ZM19 10v2a7 7 0 0 1-14 0v-2M12 19v3"></path></svg></button></label><button aria-label="Add Expense" style="width:48px;height:48px;border-radius:24px;border:0;background:#032371;color:#FFFFFF;display:flex;align-items:center;justify-content:center;flex:none"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"></path></svg></button></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 390, "height": 1140}, "overBudget": {"editor": "boolean", "default": false}}'>
+class Component extends DCLogic {
+renderVals() {
+const over = !!this.props.overBudget;
+return {
+over, under: !over,
+leftWhole: over ? '0' : '17', leftCents: over ? '.00' : '.60', leftLabel: over ? 'USD 18.60 over today' : 'left today',
+todaySpent: over ? '59.60' : '23.40',
+ringDash: over ? '402 402' : '229 402',
+ringColor: over ? '#E0A23B' : '#032371',
+showUsd: over ? '53.10' : '16.90', showVnd: over ? '1,354,000' : '431,000',
+poolLeft: over ? '853' : '879', poolPct: over ? '83%' : '86%', total: over ? '172' : '146', avg: over ? '43' : '36.50'
+};
+}
+}
+</script>
+</body>
+</html>

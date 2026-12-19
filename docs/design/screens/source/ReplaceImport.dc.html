@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<title>Replace Import warning</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600&amp;family=IBM+Plex+Sans+Arabic:wght@300;400;500;600&amp;family=IBM+Plex+Mono&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#010717}
+a{color:#86A0FA}a:hover{color:#ABB6D0}
+.cap{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#7B8085;font-weight:500;margin:0}
+.grp{background:#021239;border-radius:16px;overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;padding:14px 16px;min-height:24px}
+.row+.row{border-top:1px solid #031D5E}
+.mut{color:#7B8085}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 14px;border:1px solid #ABB6D0;border-radius:12px;font-size:14px;color:#F5F5F5;background:transparent;font-family:inherit;white-space:nowrap;box-sizing:border-box}
+.chip.on{background:#031D5E;border-color:#031D5E;color:#F5F5F5;font-weight:600}
+.pill{display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;border-radius:26px;background:#86A0FA;color:#010C26;font-weight:600;font-size:16px;border:0;font-family:inherit;width:100%;text-decoration:none;box-sizing:border-box}
+.ghost{background:transparent;color:#86A0FA;border:1px solid #ABB6D0}
+.ib{width:44px;height:44px;border-radius:22px;border:0;background:transparent;color:#F5F5F5;display:flex;align-items:center;justify-content:center;flex:none}
+.bar{height:6px;border-radius:3px;background:#031D5E;overflow:hidden;display:flex}
+.field{display:flex;align-items:center;gap:10px;min-height:52px;padding:0 16px;border:1px solid #ABB6D0;border-radius:12px;font-size:16px;box-sizing:border-box}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+button{cursor:pointer}
+</style>
+</helmet>
+<div dir="ltr" style="width:390px;height:860px;box-sizing:border-box;background:#010C26;color:#F5F5F5;font-family:'IBM Plex Sans',system-ui,sans-serif;font-size:15px;position:relative;overflow:hidden">
+<div style="position:absolute;inset:0;background:#01071799"></div>
+<div style="position:absolute;left:0;right:0;bottom:0;background:#02174B;border-radius:28px 28px 0 0;padding:12px 20px 24px">
+<div style="width:36px;height:4px;border-radius:2px;background:#ABB6D0;margin:0 auto 18px"></div>
+<div style="width:52px;height:52px;border-radius:26px;background:#E0A23B2E;display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#E0A23B" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"></path></svg></div>
+<div style="font-size:22px;font-weight:500;margin-top:16px">Replace everything on this phone?</div>
+<div style="font-size:15px;line-height:1.55;margin-top:10px">Every Entry, Account and Trip on this phone will be wiped and replaced by the Backup from <b style="font-weight:600">Sun 6 Dec</b>.</div>
+<div class="grp" style="margin-top:16px;background:#021239">
+<div class="row"><span class="mut" style="flex:1">On this phone now</span><span>2,431 records</span></div>
+<div class="row"><span class="mut" style="flex:1">In the Backup</span><span>2,418 records</span></div></div>
+<div class="mut" style="font-size:13px;margin-top:10px">To keep both, use Merge Import instead.</div>
+<label style="display:flex;flex-direction:column;gap:8px;margin-top:18px"><span class="cap">Backup Passphrase</span><span class="field" style="letter-spacing:.3em">••••••••••</span></label>
+<a href="#" style="display:block;font-size:13px;margin-top:8px;text-decoration:none">Use Recovery Code instead</a>
+<button class="pill" style="margin-top:20px;background:#E0A23B;color:#0A0A0A">Wipe and restore</button>
+<button class="pill ghost" style="margin-top:10px;border:0">Cancel</button></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 390, "height": 860}}'>
+class Component extends DCLogic {
+renderVals() {
+{}
+}
+}
+</script>
+</body>
+</html>

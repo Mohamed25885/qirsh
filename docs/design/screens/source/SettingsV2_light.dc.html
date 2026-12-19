@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<title>Settings</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600&amp;family=IBM+Plex+Sans+Arabic:wght@300;400;500;600&amp;family=IBM+Plex+Mono&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F0F1F5}
+a{color:#032371}a:hover{color:#ABB6D0}
+.cap{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#666666;font-weight:500;margin:0}
+.grp{background:#F5F5F5;border-radius:16px;overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;padding:14px 16px;min-height:24px}
+.row+.row{border-top:1px solid #CDD3E3}
+.mut{color:#666666}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 14px;border:1px solid #ABB6D0;border-radius:12px;font-size:14px;color:#0A0A0A;background:transparent;font-family:inherit;white-space:nowrap;box-sizing:border-box}
+.chip.on{background:#CDD3E3;border-color:#CDD3E3;color:#021239;font-weight:600}
+.pill{display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;border-radius:26px;background:#032371;color:#FFFFFF;font-weight:600;font-size:16px;border:0;font-family:inherit;width:100%;text-decoration:none;box-sizing:border-box}
+.ghost{background:transparent;color:#032371;border:1px solid #ABB6D0}
+.ib{width:44px;height:44px;border-radius:22px;border:0;background:transparent;color:#0A0A0A;display:flex;align-items:center;justify-content:center;flex:none}
+.bar{height:6px;border-radius:3px;background:#E9EBF2;overflow:hidden;display:flex}
+.field{display:flex;align-items:center;gap:10px;min-height:52px;padding:0 16px;border:1px solid #ABB6D0;border-radius:12px;font-size:16px;box-sizing:border-box}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+button{cursor:pointer}
+</style>
+</helmet>
+<div dir="ltr" style="width:390px;height:1300px;box-sizing:border-box;background:#FDFDFD;color:#0A0A0A;font-family:'IBM Plex Sans',system-ui,sans-serif;font-size:15px;position:relative;overflow:hidden">
+<div style="display:flex;align-items:center;gap:4px;padding:8px 8px 4px"><button class="ib" aria-label="Back"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"></path></svg></button><div style="flex:1;min-width:0"><div style="font-size:20px;font-weight:500">Settings</div></div></div>
+<div style="padding:22px 20px 8px"><p class="cap">Money settings</p><div class="mut" style="font-size:12px;margin-top:4px">Shared by all your phones, and saved in every Backup.</div></div>
+<div class="grp" style="margin:0 16px">
+<a href="#" class="row" style="color:#0A0A0A;text-decoration:none"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#032371" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 14a6 6 0 1 0 0-12 6 6 0 0 0 0 12ZM18.1 10.4A6 6 0 1 1 10.3 18M7 6h1v4"></path></svg><span style="flex:1;min-width:0"><span style="display:block">Default Currency</span></span><span class="mut" style="font-size:14px">EGP</span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#666666" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"></path></svg></a>
+<a href="#" class="row" style="color:#0A0A0A;text-decoration:none"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#032371" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"></path></svg><span style="flex:1;min-width:0"><span style="display:block">Display Currency</span></span><span class="mut" style="font-size:14px">USD</span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#666666" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"></path></svg></a>
+<a href="BudgetSet_light.dc.html" class="row" style="color:#0A0A0A;text-decoration:none"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#032371" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0ZM13 12a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z"></path></svg><span style="flex:1;min-width:0"><span style="display:block">Budgets<span style="font-size:10px;font-weight:600;padding:2px 7px;border-radius:999px;background:#032371;color:#FFFFFF;margin-inline-start:6px">New</span></span><span class="mut" style="font-size:12px;display:block">Monthly Budget and limits</span></span><span class="mut" style="font-size:14px">EGP 12,000</span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#666666" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"></path></svg></a>
+</div>
+<div style="padding:22px 20px 8px"><p class="cap">Manage</p></div>
+<div class="grp" style="margin:0 16px">
+<a href="Categories_light.dc.html" class="row" style="color:#0A0A0A;text-decoration:none"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#032371" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h.01M12 12h.01M19 12h.01"></path></svg><span style="flex:1;min-width:0"><span style="display:block">Categories</span></span><span class="mut" style="font-size:14px">14</span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#666666" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"></path></svg></a>
+<a href="Tags_light.dc.html" class="row" style="color:#0A0A0A;text-decoration:none"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#032371" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2H2v10l10 10 10-10ZM7 7h.01"></path></svg><span style="flex:1;min-width:0"><span style="display:block">Tags</span></span><span class="mut" style="font-size:14px">6</span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#666666" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"></path></svg></a>
+<a href="#" class="row" style="color:#0A0A0A;text-decoration:none"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#032371" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l4 4-4 4M3 11V9a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 13v2a4 4 0 0 1-4 4H3"></path></svg><span style="flex:1;min-width:0"><span style="display:block">Recurring Rules</span></span><span class="mut" style="font-size:14px">4</span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#666666" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"></path></svg></a>
+<a href="Installment_light.dc.html" class="row" style="color:#0A0A0A;text-decoration:none"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#032371" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 5 5 19M6.5 6.5h.01M17.5 17.5h.01"></path></svg><span style="flex:1;min-width:0"><span style="display:block">Installment Plans<span style="font-size:10px;font-weight:600;padding:2px 7px;border-radius:999px;background:#032371;color:#FFFFFF;margin-inline-start:6px">New</span></span></span><span class="mut" style="font-size:14px">1</span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#666666" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"></path></svg></a>
+<a href="PeopleView_light.dc.html" class="row" style="color:#0A0A0A;text-decoration:none"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#032371" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"></path></svg><span style="flex:1;min-width:0"><span style="display:block">People<span style="font-size:10px;font-weight:600;padding:2px 7px;border-radius:999px;background:#032371;color:#FFFFFF;margin-inline-start:6px">New</span></span><span class="mut" style="font-size:12px;display:block">Paybacks to come back</span></span><span class="mut" style="font-size:14px">EGP 496</span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#666666" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"></path></svg></a>
+</div>
+<div style="padding:22px 20px 8px"><p class="cap">Reading</p><div class="mut" style="font-size:12px;margin-top:4px">Runs on this phone. Nothing is sent anywhere.</div></div>
+<div class="grp" style="margin:0 16px">
+<a href="Models_light.dc.html" class="row" style="color:#0A0A0A;text-decoration:none"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#032371" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3v2M15 3v2M9 19v2M15 19v2M3 9h2M3 15h2M19 9h2M19 15h2M6 6h12v12H6zM10 10h4v4h-4z"></path></svg><span style="flex:1;min-width:0"><span style="display:block">On-device models<span style="font-size:10px;font-weight:600;padding:2px 7px;border-radius:999px;background:#032371;color:#FFFFFF;margin-inline-start:6px">New</span></span><span class="mut" style="font-size:12px;display:block">Reading Model · Seeing Model</span></span><span class="mut" style="font-size:14px">Ready</span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#666666" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"></path></svg></a>
+<a href="BankMessages_light.dc.html" class="row" style="color:#0A0A0A;text-decoration:none"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#032371" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v12H7l-3 3z"></path></svg><span style="flex:1;min-width:0"><span style="display:block">Bank Messages<span style="font-size:10px;font-weight:600;padding:2px 7px;border-radius:999px;background:#032371;color:#FFFFFF;margin-inline-start:6px">New</span></span><span class="mut" style="font-size:12px;display:block">SMS and banking-app notifications</span></span><span class="mut" style="font-size:14px">On</span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#666666" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"></path></svg></a>
+</div>
+<div style="padding:22px 20px 8px"><p class="cap">This phone</p></div>
+<div class="grp" style="margin:0 16px">
+<a href="#" class="row" style="color:#0A0A0A;text-decoration:none"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#032371" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8l6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6"></path></svg><span style="flex:1;min-width:0"><span style="display:block">Language, digits and theme</span></span><span class="mut" style="font-size:14px">English</span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#666666" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"></path></svg></a>
+<a href="#" class="row" style="color:#0A0A0A;text-decoration:none"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#032371" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0"></path></svg><span style="flex:1;min-width:0"><span style="display:block">Reminders</span></span><span class="mut" style="font-size:14px">On</span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#666666" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"></path></svg></a>
+</div>
+<div style="padding:22px 20px 8px"><p class="cap">Security and backup</p></div>
+<div class="grp" style="margin:0 16px 24px">
+<a href="Security_light.dc.html" class="row" style="color:#0A0A0A;text-decoration:none"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#032371" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4"></path></svg><span style="flex:1;min-width:0"><span style="display:block">App Lock</span></span><span class="mut" style="font-size:14px">On</span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#666666" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"></path></svg></a>
+<a href="Security_light.dc.html" class="row" style="color:#0A0A0A;text-decoration:none"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#032371" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"></path></svg><span style="flex:1;min-width:0"><span style="display:block">Backup</span><span class="mut" style="font-size:12px;display:block">Passphrase · Recovery Code · Import</span></span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#666666" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"></path></svg></a>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 390, "height": 1300}}'>
+class Component extends DCLogic {
+renderVals() {
+{}
+}
+}
+</script>
+</body>
+</html>
