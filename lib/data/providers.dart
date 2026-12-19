@@ -1,7 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 
+import '../domain/calendar_day.dart';
 import '../domain/hlc.dart';
+import '../domain/rate.dart';
 import '../domain/recurring_rule.dart';
 import 'accounts_repository.dart';
 import 'categories_repository.dart';
@@ -56,6 +58,13 @@ final ratesRepositoryProvider = Provider(
     ref.watch(clockProvider),
   ),
 );
+
+/// The cached rates into [to] by currency, for the CurrencySheet. Cache only:
+/// it never fetches.
+final cachedRatesToProvider = FutureProvider.autoDispose
+    .family<Map<String, ({Rate rate, CalendarDay day})>, String>(
+      (ref, to) => ref.watch(ratesRepositoryProvider).cachedLatestTo(to),
+    );
 
 final accountsRepositoryProvider = Provider(
   (ref) => AccountsRepository(

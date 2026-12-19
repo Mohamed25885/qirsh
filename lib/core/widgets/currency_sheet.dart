@@ -3,8 +3,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/providers.dart';
+import '../../domain/calendar_day.dart';
+import '../../domain/currency_symbols.dart';
 import '../../domain/money.dart';
+import '../../domain/rate.dart';
 import '../currency_names.dart';
+import '../digits.dart';
+import '../format_day.dart';
+import '../format_money.dart';
+import '../number_marks.dart';
 import 'qirsh_sheet.dart';
 import 'widgets.dart';
 
@@ -76,16 +83,78 @@ class _CurrencySheetState extends ConsumerState<CurrencySheet> {
             !(showRecent && recent.contains(c)))
           c,
     ];
-    Widget tile(String code) => ListTile(
-      title: Text(code),
-      subtitle: currencyName(code, language) == null
-          ? null
-          : Text(currencyName(code, language)!),
-      trailing: code == widget.selected
-          ? Icon(Icons.check, color: scheme.primary, size: 20)
-          : null,
-      onTap: () => Navigator.of(context).pop(code),
+    final defaultCurrency = ref.watch(settingsProvider).value?.defaultCurrency;
+    // Cache only: the sheet never fetches (#64).
+    final rates = defaultCurrency == null
+        ? const <String, ({Rate rate, CalendarDay day})>{}
+        : ref.watch(cachedRatesToProvider(defaultCurrency)).value ?? const {};
+    final today = CalendarDay.of(ref.watch(clockProvider)());
+    final muted = Theme.of(context).textTheme.bodySmall?.copyWith(
+      color: scheme.onSurfaceVariant,
     );
+    Widget tile(String code) {
+      final symbol = currencySymbol(code);
+      final name = currencyName(code, language);
+      final cached = code == defaultCurrency ? null : rates[code];
+      final older = cached != null && cached.day != today;
+      return ListTile(
+        title: Text(symbol == null ? code : '$code · $symbol'),
+        subtitle: name == null && cached == null
+            ? null
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (name != null) Text(name),
+                  if (cached != null)
+                    Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 4,
+                      children: [
+                        if (older)
+                          Icon(
+                            Icons.schedule,
+                            size: 14,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        Text(
+                          rateMoneyLine(
+                            code,
+                            cached.rate,
+                            defaultCurrency!,
+                            marks: ref.marks,
+                            arabicIndic: ref.arabicIndic,
+                          ),
+                          style: muted,
+                        ),
+                        if (older)
+                          Text(
+                            context.tr(
+                              'rateFrom',
+                              args: [
+                                formatShortDay(
+                                  DateTime(
+                                    cached.day.year,
+                                    cached.day.month,
+                                    cached.day.day,
+                                  ),
+                                  language,
+                                  arabicIndicDigits: ref.arabicIndic,
+                                ),
+                              ],
+                            ),
+                            style: muted,
+                          ),
+                      ],
+                    ),
+                ],
+              ),
+        trailing: code == widget.selected
+            ? Icon(Icons.check, color: scheme.primary, size: 20)
+            : null,
+        onTap: () => Navigator.of(context).pop(code),
+      );
+    }
+
     return FractionallySizedBox(
       heightFactor: 0.8,
       child: Column(

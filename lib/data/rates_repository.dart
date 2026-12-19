@@ -106,4 +106,24 @@ class RatesRepository {
             lookup.stale ? RateKind.stale : RateKind.fetched,
           );
   }
+
+  /// The newest cached rate of each currency into [to], with the day it is
+  /// for. Reads the cache only and never fetches, so a list can show rates
+  /// offline and instantly.
+  Future<Map<String, ({Rate rate, CalendarDay day})>> cachedLatestTo(
+    String to,
+  ) async {
+    final rows =
+        await (_db.select(_db.cachedRates)
+              ..where((r) => r.quote.equals(to))
+              ..orderBy([(r) => OrderingTerm.asc(r.day)]))
+            .get();
+    final out = <String, ({Rate rate, CalendarDay day})>{};
+    for (final r in rows) {
+      final rate = Rate.tryParse(r.rate);
+      // Oldest first, so a newer row replaces an older one; a bad row is a miss.
+      if (rate != null) out[r.base] = (rate: rate, day: CalendarDay.parse(r.day));
+    }
+    return out;
+  }
 }

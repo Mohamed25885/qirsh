@@ -78,6 +78,29 @@ String rateLine(
 
 String _same(String s) => s;
 
+/// `1 USD = EGP 49.30`: [from] bought [to] at [rate], in the money style
+/// (the quote's code first, two decimals at least, the Number format's marks,
+/// or Arabic-Indic digits and marks), as one left-to-right run.
+String rateMoneyLine(
+  String from,
+  Rate rate,
+  String to, {
+  NumberMarks marks = NumberMarks.standard,
+  bool arabicIndic = false,
+}) {
+  marks = marks.resolve(to);
+  final parts = rate.toString().split('.');
+  final fraction = (parts.length > 1 ? parts[1] : '').padRight(2, '0');
+  final group = arabicIndic ? arabicGroupMark : marks.group;
+  final point = arabicIndic ? arabicDecimalMark : marks.decimal;
+  String shown(String t) => arabicIndic
+      ? t.replaceAllMapped(RegExp('[0-9]'), (m) => toArabicIndic(m[0]!))
+      : t;
+  return '$ltrIsolateStart${shown('1')} $from = $to '
+      '${shown(groupThousands(parts[0], group))}$point${shown(fraction)}'
+      '$ltrIsolateEnd';
+}
+
 /// [money] as plain digits with no grouping, such as `1200.00`: what an
 /// amount field is filled with, and what [Money.tryParse] reads back.
 String plainAmount(Money money, {NumberMarks marks = NumberMarks.standard}) {

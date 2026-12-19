@@ -15,3 +15,16 @@ String formatDay(
       ? text.replaceAllMapped(RegExp('[0-9]+'), (m) => toArabicIndic(m[0]!))
       : text;
 }
+
+/// [day] without the weekday, such as `Dec 15`, for a line that says where a
+/// value comes from.
+String formatShortDay(
+  DateTime day,
+  String locale, {
+  bool arabicIndicDigits = false,
+}) {
+  final text = (DateFormat.MMMd(locale)..useNativeDigits = false).format(day);
+  return arabicIndicDigits
+      ? text.replaceAllMapped(RegExp('[0-9]+'), (m) => toArabicIndic(m[0]!))
+      : text;
+}

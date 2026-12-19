@@ -6,6 +6,7 @@ import 'package:qirsh/domain/number_marks.dart';
 import 'package:qirsh/domain/rate.dart';
 
 void main() {
+  rateMoneyLineTests();
   final cases = <(Money, String, String)>[
     (Money(39470, 'EGP'), '394', '.70'),
     (Money(5, 'EGP'), '0', '.05'),
@@ -148,5 +149,34 @@ void main() {
   test('a rate never carries a comma, so its digits need no style', () {
     expect(Rate.tryParse('54.2')!.toString(), '54.2');
     expect(Rate.tryParse('54,2'), isNull);
+  });
+}
+
+void rateMoneyLineTests() {
+  group('rateMoneyLine', () {
+    final r = Rate.tryParse('49.3')!;
+    test('pads to two decimals and puts the quote code first', () {
+      expect(
+        rateMoneyLine('USD', r, 'EGP'),
+        '\u20661 USD = EGP 49.30\u2069',
+      );
+    });
+    test('keeps every decimal of a small rate', () {
+      expect(
+        rateMoneyLine('EGP', Rate.tryParse('0.0185')!, 'USD'),
+        '\u20661 EGP = USD 0.0185\u2069',
+      );
+    });
+    test('follows the Number format and Arabic-Indic digits', () {
+      expect(
+        rateMoneyLine('USD', Rate.tryParse('1234.5')!, 'EGP',
+            marks: NumberMarks.dot),
+        '\u20661 USD = EGP 1.234,50\u2069',
+      );
+      expect(
+        rateMoneyLine('USD', r, 'EGP', arabicIndic: true),
+        '\u2066١ USD = EGP ٤٩٫٣٠\u2069',
+      );
+    });
   });
 }

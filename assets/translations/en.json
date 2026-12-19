@@ -438,6 +438,7 @@
   "edit": "Edit",
   "duplicate": "Duplicate",
   "moveToTrip": "Move to Trip",
+  "rateFrom": "from {}",
   "recentCurrencies": "Recent",
   "allCurrencies": "All currencies",
   "entryType": "Type"

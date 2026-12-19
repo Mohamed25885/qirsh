@@ -252,6 +252,9 @@ Swiping a row toward the start (left in English, right in Arabic) over an amber 
 **Default Currency**:
 The currency the user thinks in. Totals are reported in it. The user can change it in Settings: they pick the new currency first, then Qirsh says totals switch to it and old Entries keep their stored rate. Changing it creates that currency's Cash Wallet if it is missing (the old wallet stays), and clears the Display Currency if that was the new one, as the two must differ. The settings record is written once, with one HLC stamp (ADR 0011).
 
+**Older rate (in the CurrencySheet)**:
+A cached rate whose day is not today. The CurrencySheet shows each currency's newest cached rate against the Default Currency, never fetches, and marks an older one with a clock and "from 15 Dec". "Today" is the phone's calendar day; the 6-hour freshness window of ADR 0017 belongs to fetching and doesn't apply to a list that never fetches. A currency with no cached rate shows no rate line and is still pickable.
+
 **Location-Based Currency**:
 A Money setting, synced, that turns on suggesting the currency of the country the phone's network is in (ADR 0012). Stored now; #21 makes it work.
 
