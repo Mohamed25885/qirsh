@@ -29,19 +29,24 @@ Recurring Entries are never tagged to a Trip. Nothing in the rule has a Trip, an
 - `entries.recurring_rule_id` says which rule made an Entry. It is not a foreign key: the Entry outlives its rule.
 - Generation runs on start, on return to the foreground (app lifecycle resumed) and when a rule is added, not in the background: an app left open across midnight makes the new day's occurrence when the user next comes back to it. Reminders (ADR 0024) don't depend on it.
 
-## Editing (amended for #62, 2026-12-19)
+## Editing: once per period (amended for #62, 2026-12-19)
 
-Every field of a rule can be changed: kind, name, amount, estimated, Account, Category, how often, start day and reminder. The rule gets a new HLC stamp. What it already made is handled so that no Entry changes behind the user's back and no date is made twice:
+Every field of a rule can be changed: kind, name, amount, estimated, Account, Category, how often, start day and reminder. The rule gets a new HLC stamp and remembers the day it was edited (`recurring_rules.edited_on`, schema version 15).
 
-- **A Confirmed Entry never changes.** Its values, its stamp and its Paid Date stay.
-- **A Pending occurrence still on the schedule takes the new values** (kind, title, amount, Account, Category, estimated) and a new HLC stamp, so the edit wins on Merge. It keeps its id, Paid Date and Tags. Its Legs are written again; a Day's Rate stays only if the currency does, else Confirm settles one.
-- **Ids stay as they are:** `stableId('recurring/<rule id>/<yyyy-mm-dd>')`. An occurrence is the rule and a date, so a new date is a new id.
+**Periods.** A rule's timeline is cut into periods by its unit: calendar days for daily, ISO weeks (Monday to Sunday) for weekly, calendar months for monthly, calendar years for yearly. With "every N" above 1 a period is N units, counted from the start day's own unit, so occurrence *k* falls in period *k* (`Recurrence.periodOf`). **A rule makes at most one occurrence a period.**
 
-When the start day or the schedule changes, each Entry the rule made stands for the **nearest date on the new schedule** (`Recurrence.nearest`, the earlier one on a tie):
+**What counts.** Any Entry the rule made counts for the period its Paid Date falls in: Confirmed, Pending, or discarded and deleted. `generateDue` never makes a second occurrence in a period that has one, and a Delete Marker still blocks the id it names.
 
-- A Pending occurrence whose date is no longer on the schedule, or comes before the new start, is **deleted** (to Recently deleted, then a Delete Marker once purged, as a discard is). `generateDue` then makes its nearest new date in its place, when that date has come round and isn't taken. So moving rent from the 1st to the 15th turns December's Pending Entry on the 1st into one on the 15th.
-- A Confirmed occurrence off the new schedule puts a **Delete Marker on the id of its nearest new date**, so that date is never made: rent paid on 1 November isn't asked for again on 15 November. The marker syncs, so another phone doesn't make it either.
-- A discarded Pending occurrence stands for nothing, so an edit that moves the schedule twice doesn't lose the month.
-- A date the new schedule adds that no Entry stands for (weekly instead of monthly, or a start moved earlier) is made as for a new rule, back to the 366-day limit.
+**Editing** (`planRuleEdit`, then `RecurringRepository.update`, which runs `generateDue` itself so no caller can skip it):
 
-We chose this over alternatives that kept a "made through" date on the rule (a new synced column and migration) or that stopped an edit from reaching back at all (which loses this month's occurrence when the day moves earlier). Its limit: a Delete Marker it writes is permanent, so a schedule later moved back to that date leaves it out; the user adds that one by hand.
+- A Confirmed Entry never changes: values, stamp and Paid Date stay.
+- A live Pending occurrence takes the new values (kind, title, amount, Account, Category, estimated) and a new HLC stamp, so the edit wins on Merge. **It keeps its id**, so ids stay stable: `stableId('recurring/<rule id>/<yyyy-mm-dd>')` names the date an occurrence was first made for, and after an edit an Entry's Paid Date can differ from the date in its id. Its Legs are written again; a Day's Rate stays only if the currency does, else Confirm settles one.
+- One in the period of the edit day or later moves to the new schedule's date in its own period: rent moved from the 1st to the 28th moves December's Pending Entry to 28 December, which may be ahead of today.
+- One in an earlier period keeps its date.
+- It is discarded (to Recently deleted, as a discard is) when its period has no date under the new schedule (before a later start), or already has an occurrence (a Confirmed one, or an older Pending one that kept its place). The form then says how many were discarded, in one line.
+
+**Edits apply from the current period on.** Once a rule is edited, `generateDue` makes nothing for a period before the edit day's. Monthly turned weekly, or a start moved earlier, makes no back-dated occurrences. A rule never edited behaves as before.
+
+**No Delete Markers.** The edit writes none, so moving a schedule and moving it back blocks no date: the next period is made as usual.
+
+We first mapped each Entry to the nearest date on the new schedule and wrote Delete Markers for dates taken by Confirmed Entries. Review found that it lost or doubled occurrences in some moves and that its markers blocked a schedule from moving back, so the user chose this rule.

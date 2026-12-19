@@ -152,7 +152,10 @@ A schedule that creates a Pending Expense or Income on each occurrence, with a r
 _Avoid_: Subscription (that is one use of a Recurring Rule), repeating transaction
 
 **Occurrence**:
-One date on which a Recurring Rule is due. Each one that has come round becomes one Pending Entry, with an id fixed by the rule and the date, so it is made once. Editing the rule never changes a Confirmed one; a Pending one takes the new values, and when the schedule moves, each one stands for the nearest new date so none is made twice (ADR 0023).
+One date on which a Recurring Rule is due. Each one that has come round becomes one Pending Entry, with an id fixed by the rule and the date, so it is made once. A rule makes at most one a Period. Editing the rule never changes a Confirmed one; a Pending one takes the new values and keeps its id, and one in the current Period or later moves to the new date in its Period (ADR 0023).
+
+**Period**:
+The stretch of time a Recurring Rule makes at most one Occurrence in: a calendar day, ISO week (Monday to Sunday), calendar month or calendar year by its unit, or N of them for "every N", counted from its start day. Any Entry the rule made counts for its Period, whether confirmed, Pending or discarded. An edited rule makes nothing for a Period before the edit (ADR 0023).
 
 **Estimated amount**:
 An amount that is a guess, such as an electricity bill. A Pending Entry made from it can't be confirmed until the user enters the real amount (ADR 0023).
