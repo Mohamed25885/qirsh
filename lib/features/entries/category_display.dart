@@ -30,9 +30,8 @@ extension TagLook on Tag {
   Color get colourValue => colour == null ? defaultTagColour : Color(colour!);
 }
 
-/// The small line under an Entry's Title: its Category, then its Tags, as
-/// "Food · Birthday, Trip", then the Debit Card as "••1234" if it has one
-/// ([card], already formatted). Null when it has none of them.
+/// The small line under an Entry's Title: its Category, then the Debit Card as "••1234" if it has one ([card], already
+/// formatted), then its Tags: "Food · ••1234 · Birthday, Trip". Null when it has none of them.
 String? entrySubtitle(
   BuildContext context,
   EntryItem e,
@@ -47,8 +46,9 @@ String? entrySubtitle(
   ];
   final parts = [
     if (category != null) categoryLabel(context, category),
-    if (names.isNotEmpty) names.join(', '),
+    // Before the Tags: the line is cut at the end, and a card is short.
     ?card,
+    if (names.isNotEmpty) names.join(', '),
   ];
   return parts.isEmpty ? null : parts.join(' \u00b7 ');
 }
