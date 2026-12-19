@@ -18,7 +18,8 @@ typedef PendingChange = ({String id, CalendarDay? to});
 /// Pending one in an earlier period than today's keeps its date. One in
 /// today's period or later moves to the new schedule's date in its period,
 /// unless that period has none (before a later start) or already has an
-/// occurrence, and then it is discarded.
+/// occurrence (a Confirmed one, a discarded one, or an older Pending one that
+/// kept its place), and then it is discarded.
 List<PendingChange> planRuleEdit(
   RecurringRule rule,
   CalendarDay today,
@@ -28,7 +29,7 @@ List<PendingChange> planRuleEdit(
   final now = period(today);
   final taken = {
     for (final m in made)
-      if (!m.pending) period(m.day),
+      if (!m.pending || m.deleted) period(m.day),
   };
   final waiting = [
     for (final m in made)

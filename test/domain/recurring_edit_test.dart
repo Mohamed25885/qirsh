@@ -65,4 +65,16 @@ void main() {
     ]);
     expect(plan, isEmpty);
   });
+
+  test('a discarded Pending counts for its period', () {
+    // Weekly to monthly: week 1's was discarded, weeks 2 to 4 wait.
+    final plan = planRuleEdit(rule(d(2026, 12, 1)), d(2026, 12, 28), [
+      pending('w1', d(2026, 12, 1), deleted: true),
+      pending('w2', d(2026, 12, 8)),
+      pending('w3', d(2026, 12, 15)),
+      pending('w4', d(2026, 12, 22)),
+    ]);
+    expect(plan.where((c) => c.to != null), isEmpty);
+    expect(plan, hasLength(3));
+  });
 }
