@@ -32,6 +32,7 @@ import 'package:qirsh/features/accounts/account_form_screen.dart';
 import 'package:qirsh/features/accounts/account_type_screen.dart';
 import 'package:qirsh/features/entries/add_entry_screen.dart';
 import 'package:qirsh/features/entries/edit_entry_screen.dart';
+import 'package:qirsh/features/entries/debit_card_chips.dart';
 import 'package:qirsh/features/entries/entries_providers.dart';
 import 'package:qirsh/features/entries/recently_deleted_screen.dart';
 import 'package:qirsh/features/inbox/inbox_screen.dart';
@@ -108,7 +109,8 @@ Future<void> _seed(ProviderContainer c, FakeClock clock) async {
       last4: '4521',
     ),
   );
-  await accounts.addDebitCard(cib, name: 'Debit', last4: '7730');
+  final debit = await accounts.addDebitCard(cib, name: 'Debit', last4: '7730');
+  await accounts.addDebitCard(cib, name: 'Travel', last4: '2048');
   // A EUR Account: Default writes its amounts the European way (1.250,50).
   await accounts.createBankAccount(name: 'Euro account', currency: 'EUR');
   final cats = {
@@ -162,6 +164,7 @@ Future<void> _seed(ProviderContainer c, FakeClock clock) async {
       amount: egp(pounds),
       categoryId: cats[cat]!,
       paidDate: d(day),
+      debitCardId: title == 'Internet bill' ? debit : null,
     );
   }
   await c.read(settingsRepositoryProvider).setDisplayCurrency('USD');
@@ -370,6 +373,19 @@ void main() {
         await shoot(tester, '03_add_entry_amount_eur');
         await tester.enterText(find.byKey(const Key('amount')), '');
         await back(tester);
+        // A Bank Account with Debit Cards: its chips, one picked.
+        await open(
+          tester,
+          AddEntryScreen(account: named('CIB', AccountType.bankAccount)),
+        );
+        final cards = find.byType(DebitCardChips);
+        await tester.ensureVisible(cards);
+        await tester.tap(
+          find.descendant(of: cards, matching: find.byType(ChoiceChip)).first,
+        );
+        await _drain(tester);
+        await shoot(tester, '03_add_entry_debit_card');
+        await back(tester);
         await open(tester, AddEntryScreen(account: wallet));
         // The TAGS section with one Tag picked from the suggestions, then its
         // sheet.
@@ -423,6 +439,20 @@ void main() {
 
         await tab(tester, 1);
         await shoot(tester, '05_entries');
+        // An Entry paid with a Debit Card: its row ends with ••7730.
+        await tester.dragUntilVisible(
+          find.text('Internet bill'),
+          find.byType(CustomScrollView),
+          const Offset(0, -150),
+        );
+        await _drain(tester);
+        await shoot(tester, '05_entries_debit_card');
+        await tester.dragUntilVisible(
+          find.byKey(const Key('filter.category')),
+          find.byType(CustomScrollView),
+          const Offset(0, 300),
+        );
+        await _drain(tester);
         final items = await tester.runAsync(
           () => latest(c, entryItemsProvider.future),
         );
