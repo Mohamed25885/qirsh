@@ -46,9 +46,9 @@ const recurringRulesTableV10To14 =
     'estimated INTEGER NOT NULL DEFAULT 0, '
     'remind_days_before INTEGER NULL)';
 
-/// The `entries` table as versions 11 to 15 created it (before
+/// The `entries` table as versions 11 to 15 had it (before
 /// `debit_card_id`).
-final entriesTableV11To15 = entriesTable(
+final entriesTableBeforeDebitCard = entriesTable(
   "title TEXT NOT NULL DEFAULT '', description TEXT NULL, "
   "status TEXT NOT NULL DEFAULT 'confirmed', category_id TEXT NULL, "
   'refund_of_entry_id TEXT NULL, paid_date TEXT NOT NULL, '
@@ -419,7 +419,7 @@ void main() {
           raw.execute(appSettingsTableV4To12);
           raw.execute(accountsTableV2To13);
           raw.execute(recurringRulesTableV10To14);
-          raw.execute(entriesTableV11To15);
+          raw.execute(entriesTableBeforeDebitCard);
           raw.execute('PRAGMA user_version = 11');
         },
       ),
@@ -477,7 +477,7 @@ void main() {
           raw.execute(appSettingsTableV4To12);
           raw.execute(accountsTableV2To13);
           raw.execute(recurringRulesTableV10To14);
-          raw.execute(entriesTableV11To15);
+          raw.execute(entriesTableBeforeDebitCard);
           raw.execute('PRAGMA user_version = 11');
         },
       ),
@@ -519,7 +519,7 @@ void main() {
           );
           raw.execute(accountsTableV2To13);
           raw.execute(recurringRulesTableV10To14);
-          raw.execute(entriesTableV11To15);
+          raw.execute(entriesTableBeforeDebitCard);
           raw.execute('PRAGMA user_version = 12');
         },
       ),
@@ -541,7 +541,7 @@ void main() {
             "VALUES ('c', 'h', 'creditCard', 'EGP', 'Visa', 5000000, 5, 20)",
           );
           raw.execute(recurringRulesTableV10To14);
-          raw.execute(entriesTableV11To15);
+          raw.execute(entriesTableBeforeDebitCard);
           raw.execute('PRAGMA user_version = 13');
         },
       ),
@@ -559,7 +559,7 @@ void main() {
       NativeDatabase.memory(
         setup: (raw) {
           raw.execute(recurringRulesTableV10To14);
-          raw.execute(entriesTableV11To15);
+          raw.execute(entriesTableBeforeDebitCard);
           raw.execute(
             "INSERT INTO recurring_rules (id, hlc, kind, name, account_id, "
             "amount, currency, unit, start_date) VALUES ('r', 'h', 'income', "
@@ -580,7 +580,7 @@ void main() {
     final db = AppDatabase(
       NativeDatabase.memory(
         setup: (raw) {
-          raw.execute(entriesTableV11To15);
+          raw.execute(entriesTableBeforeDebitCard);
           raw.execute(
             "INSERT INTO entries (id, hlc, type, title, paid_date) "
             "VALUES ('e', 'h', 'expense', 'Lunch', '2026-12-12')",
