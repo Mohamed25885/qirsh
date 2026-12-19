@@ -44,7 +44,7 @@ Home already shows the budget bars; design where they are **set**.
 
 ### A2. New Installment Plan (#11)
 The canvas shows an existing plan ("Still owed" hero, True Cost card, Installments list); design **creating** one.
-- Fields: the item or name, principal, the rate as quoted (e.g. 18% flat), the period in months, the first due date, and the Account or Credit Card it's paid from.
+- Fields: a name, principal, the rate as quoted (e.g. 18%), the **rate type** (flat or reducing balance, a SegmentedControl), the period in months, the first due date, and the Account it's charged to. A 0% plan must look normal, not like an error.
 - A live preview of each installment and the True Cost ("18% flat quoted → 31.7% a year") as the user types.
 - States: incomplete form, invalid rate (amber error).
 
