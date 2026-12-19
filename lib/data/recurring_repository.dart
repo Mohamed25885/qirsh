@@ -32,6 +32,50 @@ class RecurringRepository {
   static String occurrenceId(String ruleId, CalendarDay day) =>
       stableId('recurring/$ruleId/$day');
 
+  /// Reads occurrence ids back: every id [occurrenceId] gives [ruleId] on a
+  /// day from [from] to [to], with its day. The ids are UUID v5 hashes, so
+  /// they are read back by working out each candidate.
+  static Map<String, CalendarDay> occurrenceIds(
+    String ruleId,
+    CalendarDay from,
+    CalendarDay to,
+  ) => {
+    for (var day = from; day <= to; day = day.plusDays(1))
+      occurrenceId(ruleId, day): day,
+  };
+
+  /// The days from [from] to [to] whose occurrence of [ruleId] was purged
+  /// down to a bare Delete Marker. Its period stays taken (ADR 0023).
+  Future<List<CalendarDay>> _purgedDays(
+    String ruleId,
+    CalendarDay from,
+    CalendarDay to,
+  ) async {
+    final ids = occurrenceIds(ruleId, from, to);
+    final keys = ids.keys.toList();
+    final days = <CalendarDay>[];
+    // In chunks, under SQLite's limit on variables.
+    for (var i = 0; i < keys.length; i += 500) {
+      final chunk = keys.sublist(
+        i,
+        i + 500 > keys.length ? keys.length : i + 500,
+      );
+      final found = await (_db.select(
+        _db.deleteMarkers,
+      )..where((m) => m.id.isIn(chunk))).get();
+      days.addAll([for (final m in found) ids[m.id]!]);
+    }
+    return days;
+  }
+
+  /// The first day [_purgedDays] looks at for a period starting on [first].
+  // shortcut: a period longer than two years (every N years) is only searched
+  // back two years for purged occurrences; search all of it if that matters.
+  CalendarDay _purgeSearchFrom(CalendarDay first, CalendarDay today) {
+    final limit = today.plusDays(-2 * catchUp);
+    return first > limit ? first : limit;
+  }
+
   /// Saves [draft] (`RecurringRule.draft`) and returns its id. An Expense
   /// needs a Category, Income has none, and the amount must be above zero, in
   /// the Account's currency.
@@ -82,6 +126,23 @@ class RecurringRepository {
       final made = await (_db.select(
         _db.entries,
       )..where((e) => e.recurringRuleId.equals(id))).get();
+      final waiting = [
+        for (final e in made)
+          if (!e.deleted && e.status == EntryStatus.pending)
+            rule.recurrence.periodOf(rule.start, CalendarDay.parse(e.paidDate)),
+      ]..sort();
+      final purged = waiting.isEmpty
+          ? const <CalendarDay>[]
+          : await _purgedDays(
+              id,
+              _purgeSearchFrom(
+                rule.recurrence.periodStart(rule.start, waiting.first),
+                today,
+              ),
+              rule.recurrence
+                  .periodStart(rule.start, waiting.last + 1)
+                  .plusDays(-1),
+            );
       final plan = planRuleEdit(rule, today, [
         for (final e in made)
           (
@@ -90,6 +151,8 @@ class RecurringRepository {
             pending: e.status == EntryStatus.pending,
             deleted: e.deleted,
           ),
+        for (final day in purged)
+          (id: occurrenceId(id, day), day: day, pending: true, deleted: true),
       ]);
       for (final (:id, :to) in plan) {
         if (to == null) {
@@ -215,6 +278,16 @@ class RecurringRepository {
         )..where((e) => e.recurringRuleId.equals(rule.id))).get())
           period(CalendarDay.parse(e.paidDate)),
       };
+      for (final day in await _purgedDays(
+        rule.id,
+        _purgeSearchFrom(
+          rule.recurrence.periodStart(rule.start, period(from)),
+          today,
+        ),
+        today,
+      )) {
+        taken.add(period(day));
+      }
       final edited = r.editedOn == null
           ? null
           : period(CalendarDay.parse(r.editedOn!));

@@ -463,4 +463,67 @@ void main() {
       expect((await all()).length, 3);
     });
   });
+
+  test('an occurrence id reads back to its day', () {
+    final ids = RecurringRepository.occurrenceIds(
+      'rule',
+      d(2026, 11, 25),
+      d(2027, 1, 5),
+    );
+    expect(ids, hasLength(42));
+    for (final day in [d(2026, 11, 25), d(2026, 12, 31), d(2027, 1, 5)]) {
+      expect(ids[RecurringRepository.occurrenceId('rule', day)], day);
+    }
+    expect(
+      ids[RecurringRepository.occurrenceId('other', d(2026, 12, 1))],
+      isNull,
+    );
+  });
+
+  group('a purged occurrence still holds its period', () {
+    test('a discarded one', () async {
+      final id = await monthly(d(2026, 12, 1));
+      await rules().generateDue(d(2026, 12, 12));
+      final entries = c.read(entriesRepositoryProvider);
+      await entries.discard((await pending()).single.id);
+      clock.now = DateTime.utc(2027, 1, 20);
+      expect(await entries.purgeExpired(), 1);
+      await rules().update(
+        id,
+        RecurringRule.draft(
+          kind: EntryType.expense,
+          name: 'Rent',
+          accountId: wallet,
+          amount: egp(5000),
+          categoryId: bills,
+          recurrence: const Recurrence(RecurrenceUnit.months),
+          start: d(2026, 12, 10),
+        ),
+        d(2026, 12, 12),
+      );
+      expect(await pending(), isEmpty);
+    });
+
+    test('a moved one, whose id names its old day', () async {
+      final id = await monthly(d(2026, 12, 1));
+      await rules().generateDue(d(2026, 12, 12));
+      RecurringRule on(int day) => RecurringRule.draft(
+        kind: EntryType.expense,
+        name: 'Rent',
+        accountId: wallet,
+        amount: egp(5000),
+        categoryId: bills,
+        recurrence: const Recurrence(RecurrenceUnit.months),
+        start: d(2026, 12, day),
+      );
+      await rules().update(id, on(5), d(2026, 12, 12));
+      final entries = c.read(entriesRepositoryProvider);
+      await entries.discard((await pending()).single.id);
+      clock.now = DateTime.utc(2027, 1, 20);
+      expect(await entries.purgeExpired(), 1);
+      expect(await rules().generateDue(d(2026, 12, 12)), 0);
+      await rules().update(id, on(8), d(2026, 12, 12));
+      expect(await pending(), isEmpty);
+    });
+  });
 }
