@@ -229,6 +229,16 @@ void main() {
       expect(r.periodOf(d(2026, 12, 2), d(2026, 12, 7)), 1);
       expect(r.periodOf(d(2026, 12, 2), d(2026, 11, 29)), -1);
     });
+    test('an ISO week that crosses the year end is one period', () {
+      const r = Recurrence(RecurrenceUnit.weeks);
+      // Week 53 of 2026 runs Monday 28 December to Sunday 3 January 2027.
+      expect(r.periodOf(d(2026, 12, 30), d(2026, 12, 28)), 0);
+      expect(r.periodOf(d(2026, 12, 30), d(2027, 1, 3)), 0);
+      expect(r.periodOf(d(2026, 12, 30), d(2027, 1, 4)), 1);
+      expect(r.periodOf(d(2026, 12, 30), d(2026, 12, 27)), -1);
+      // A start in week 1 of 2027 that began in 2026.
+      expect(r.periodOf(d(2027, 1, 1), d(2026, 12, 28)), 0);
+    });
     test('daily and yearly rules count days and calendar years', () {
       expect(
         const Recurrence(
