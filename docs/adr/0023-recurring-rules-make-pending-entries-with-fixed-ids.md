@@ -35,13 +35,13 @@ Every field of a rule can be changed: kind, name, amount, estimated, Account, Ca
 
 **Periods.** A rule's timeline is cut into periods by its unit: calendar days for daily, ISO weeks (Monday to Sunday) for weekly, calendar months for monthly, calendar years for yearly. With "every N" above 1 a period is N units, counted from the start day's own unit, so occurrence *k* falls in period *k* (`Recurrence.periodOf`). **A rule makes at most one occurrence a period.**
 
-**What counts.** Any Entry the rule made counts for the period its Paid Date falls in: Confirmed, Pending, or discarded and deleted. `generateDue` never makes a second occurrence in a period that has one, and a Delete Marker still blocks the id it names.
+**What counts.** Any Entry the rule made counts for the period its Paid Date falls in: Confirmed, Pending, or discarded and deleted. So does one purged down to a bare Delete Marker: occurrence ids are UUID v5 hashes, so `RecurringRepository.occurrenceIds` reads a marker back to its day by working out the id of every candidate day, and the marker counts for that day's period. A moved Pending one counts for the day its id names, which was in the same period when it moved. `generateDue` never makes a second occurrence in a period that has one. (The search looks back at most two years, which only matters for a rule of every N years.)
 
 **Editing** (`planRuleEdit`, then `RecurringRepository.update`, which runs `generateDue` itself so no caller can skip it):
 
 - A Confirmed Entry never changes: values, stamp and Paid Date stay.
 - A live Pending occurrence takes the new values (kind, title, amount, Account, Category, estimated) and a new HLC stamp, so the edit wins on Merge. **It keeps its id**, so ids stay stable: `stableId('recurring/<rule id>/<yyyy-mm-dd>')` names the date an occurrence was first made for, and after an edit an Entry's Paid Date can differ from the date in its id. Its Legs are written again; a Day's Rate stays only if the currency does, else Confirm settles one.
-- One in the period of the edit day or later moves to the new schedule's date in its own period: rent moved from the 1st to the 28th moves December's Pending Entry to 28 December, which may be ahead of today.
+- One in the period of the edit day or later moves to the new schedule's date in its own period: rent moved from the 1st to the 28th moves December's Pending Entry to 28 December, which may be ahead of today. **The Inbox, its badge and Home's banner show only Pending Entries whose Paid Date has come**, as `generateDue` never makes a future one; the app refreshes them when it returns to the foreground, so the moved one joins the Inbox on its day.
 - One in an earlier period keeps its date.
 - It is discarded (to Recently deleted, as a discard is) when its period has no date under the new schedule (before a later start), or already has an occurrence (a Confirmed one, or an older Pending one that kept its place). The form then says how many were discarded, in one line.
 
@@ -50,3 +50,7 @@ Every field of a rule can be changed: kind, name, amount, estimated, Account, Ca
 **No Delete Markers.** The edit writes none, so moving a schedule and moving it back blocks no date: the next period is made as usual.
 
 We first mapped each Entry to the nearest date on the new schedule and wrote Delete Markers for dates taken by Confirmed Entries. Review found that it lost or doubled occurrences in some moves and that its markers blocked a schedule from moving back, so the user chose this rule.
+
+**Known gaps.**
+- `edited_on` is part of the rule record. Backup, Merge and sync must carry it once that code exists, and a Merge from a client that doesn't know the column must not reset it to null: that would let `generateDue` backfill the periods before the edit.
+- Restoring a discarded Entry from Recently deleted can leave two live Entries in one period. Nothing guards against it yet; the user can discard one again.
