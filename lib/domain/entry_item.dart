@@ -21,6 +21,7 @@ final class EntryItem {
     this.dayRate,
     this.coverage,
     this.estimated = false,
+    this.debitCardId,
     this.deletedAt,
   });
 
@@ -47,6 +48,10 @@ final class EntryItem {
   /// A Pending Entry whose amount is a guess: Confirm asks for the real one
   /// (ADR 0023).
   final bool estimated;
+
+  /// The Debit Card an Expense was paid with, if the user said. It may be
+  /// one since deleted: the row then shows nothing.
+  final String? debitCardId;
 
   /// When a deleted Entry was deleted (its delete marker's time); null for a
   /// live one.

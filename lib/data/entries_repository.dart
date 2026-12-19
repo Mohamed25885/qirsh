@@ -63,7 +63,8 @@ class EntriesRepository {
 
   /// Records a Confirmed Expense of [amount] paid from [accountId], and
   /// returns its id. The amount must be in the Account's currency: a Cash
-  /// Wallet holds exactly one.
+  /// Wallet holds exactly one. [debitCardId], if given, is one of that Bank
+  /// Account's cards: a detail only, the Legs are the same.
   Future<String> logExpense({
     required String title,
     String? description,
@@ -74,6 +75,7 @@ class EntriesRepository {
     DayRate? dayRate,
     Set<String> tagIds = const {},
     Coverage? coverage,
+    String? debitCardId,
   }) => _record(
     EntryType.expense,
     expenseLegs(from: accountId, amount: amount),
@@ -84,6 +86,7 @@ class EntriesRepository {
     coverage: coverage,
     title: title,
     description: description,
+    debitCardId: debitCardId,
   );
 
   /// Records a Pending Expense, which an import made: it waits in the Inbox
@@ -496,6 +499,7 @@ class EntriesRepository {
     Set<String> tagIds = const {},
     Coverage? coverage,
     EntryStatus status = EntryStatus.confirmed,
+    String? debitCardId,
   }) async {
     final draft = await _draft(
       type,
@@ -509,6 +513,7 @@ class EntriesRepository {
       tagIds: tagIds,
       coverage: coverage,
       status: status,
+      debitCardId: debitCardId,
     );
     await _db.transaction(() => _insert(draft));
     return draft.id;
@@ -562,8 +567,12 @@ class EntriesRepository {
     String? id,
     String? recurringRuleId,
     bool estimated = false,
+    String? debitCardId,
   }) async {
     final cleanTitle = _requireTitle(title);
+    if (debitCardId != null) {
+      await _requireCardOf(debitCardId, legs.first.accountId, type);
+    }
     for (final leg in legs) {
       final account = await _liveOrNewWallet(leg);
       if (account.currency != leg.amount.currency) {
@@ -597,7 +606,31 @@ class EntriesRepository {
       estimated,
       cleanTitle,
       _blankToNull(description),
+      debitCardId,
     );
+  }
+
+  /// A Debit Card goes on an Expense, and is one of its Bank Account's live
+  /// cards. Throws [ArgumentError] otherwise.
+  Future<void> _requireCardOf(
+    String cardId,
+    String accountId,
+    EntryType type,
+  ) async {
+    if (type != EntryType.expense) {
+      throw ArgumentError('Only an Expense has a Debit Card');
+    }
+    final card =
+        await (_db.select(_db.debitCards)..where(
+              (d) =>
+                  d.id.equals(cardId) &
+                  d.bankAccountId.equals(accountId) &
+                  d.deleted.not(),
+            ))
+            .getSingleOrNull();
+    if (card == null) {
+      throw ArgumentError.value(cardId, 'debitCardId', 'Not a card of it');
+    }
   }
 
   /// [title] trimmed; an Entry is never saved without one (ADR 0027).
@@ -626,6 +659,7 @@ class EntriesRepository {
             status: Value(d.status),
             recurringRuleId: Value(d.recurringRuleId),
             estimated: Value(d.estimated),
+            debitCardId: Value(d.debitCardId),
             categoryId: Value(d.categoryId),
             refundOfEntryId: Value(d.refundOfEntryId),
             paidDate: d.paidDate.toString(),
@@ -768,6 +802,8 @@ class EntriesRepository {
   /// (and then only to an Account in the same currency), and [dayRate] on an
   /// Entry that has none. [coverage] sets an Expense's Coverage and
   /// [clearCoverage] removes it (ADR 0020); other types have none.
+  /// [debitCardId] sets an Expense's Debit Card and [clearDebitCard] removes
+  /// it; moving the Expense to another Account removes it too.
   Future<void> update(
     String id, {
     String? title,
@@ -780,6 +816,8 @@ class EntriesRepository {
     DayRate? dayRate,
     Coverage? coverage,
     bool clearCoverage = false,
+    String? debitCardId,
+    bool clearDebitCard = false,
   }) => _db.transaction(() async {
     final newTitle = title == null ? null : _requireTitle(title);
     final entry = await (_db.select(
@@ -841,6 +879,14 @@ class EntriesRepository {
         entry.type != EntryType.expense) {
       throw ArgumentError('Only an Expense has Coverage');
     }
+    // The card stays only on the Account it was picked for.
+    final newAccount = accountId ?? legs.first.accountId;
+    if (debitCardId != null) {
+      await _requireCardOf(debitCardId, newAccount, entry.type);
+    }
+    final dropCard =
+        clearDebitCard ||
+        (debitCardId == null && newAccount != legs.first.accountId);
     if (dayRate != null) {
       // A Pending foreign Entry may have none yet: typing one gives it its
       // first (ADR 0022). Any other Entry keeps the rate it has.
@@ -880,6 +926,11 @@ class EntriesRepository {
         coverageStart: change(coverage?.start.toString()),
         coverageEnd: change(coverage?.end.toString()),
         coverageUnit: change(coverage?.unit),
+        debitCardId: debitCardId != null
+            ? Value(debitCardId)
+            : dropCard
+            ? const Value(null)
+            : const Value.absent(),
         dayRate: dayRate == null
             ? const Value.absent()
             : Value(dayRate.rate.toString()),
@@ -936,10 +987,19 @@ class EntriesRepository {
       )..where((t) => t.entryId.equals(id))).get())
         t.tagId,
     };
+    // A card since deleted isn't copied.
+    final card = e.debitCardId;
+    final keepCard =
+        card != null &&
+        await (_db.select(_db.debitCards)
+                  ..where((d) => d.id.equals(card) & d.deleted.not()))
+                .getSingleOrNull() !=
+            null;
     return _record(
       e.type,
       legs,
       CalendarDay.of(_hlc.now),
+      debitCardId: keepCard ? card : null,
       title: e.title,
       description: e.description,
       categoryId: e.categoryId,
@@ -1014,6 +1074,7 @@ class EntriesRepository {
               dayRate: _storedRate(e),
               coverage: _storedCoverage(e),
               estimated: e.estimated,
+              debitCardId: e.debitCardId,
               deletedAt: e.deleted ? Hlc.timeOf(e.hlc) : null,
               title: e.title,
               description: e.description,
@@ -1136,6 +1197,7 @@ class _Draft {
     this.estimated,
     this.title,
     this.description,
+    this.debitCardId,
   );
 
   final String id;
@@ -1152,4 +1214,5 @@ class _Draft {
   final bool estimated;
   final String title;
   final String? description;
+  final String? debitCardId;
 }
