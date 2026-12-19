@@ -57,7 +57,7 @@ void main() {
       code,
     );
     await settle(tester);
-    await tester.tap(find.widgetWithText(ListTile, code));
+    await tester.tap(find.byKey(Key('currency.$code')));
     await settle(tester);
   }
 

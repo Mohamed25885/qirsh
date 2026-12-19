@@ -69,7 +69,7 @@ void main() {
       code,
     );
     await settle(tester);
-    await tester.tap(find.widgetWithText(ListTile, code));
+    await tester.tap(find.byKey(Key('currency.$code')));
     await drain(tester);
   }
 
@@ -158,13 +158,13 @@ void main() {
       'EGP',
     );
     await settle(tester);
-    expect(find.widgetWithText(ListTile, 'EGP'), findsNothing);
+    expect(find.byKey(const Key('currency.EGP')), findsNothing);
     await tester.enterText(
       find.descendant(of: sheet, matching: find.byType(TextField)),
       'EUR',
     );
     await settle(tester);
-    expect(find.widgetWithText(ListTile, 'EUR'), findsOneWidget);
+    expect(find.byKey(const Key('currency.EUR')), findsOneWidget);
   });
 
   testWidgets('the Display Currency is chosen, and cleared with None', (

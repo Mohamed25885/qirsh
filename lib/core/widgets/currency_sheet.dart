@@ -98,6 +98,7 @@ class _CurrencySheetState extends ConsumerState<CurrencySheet> {
       final cached = code == defaultCurrency ? null : rates[code];
       final older = cached != null && cached.day != today;
       return ListTile(
+        key: Key('currency.$code'),
         title: Text(symbol == null ? code : '$code · $symbol'),
         subtitle: name == null && cached == null
             ? null

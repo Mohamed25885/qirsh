@@ -124,7 +124,7 @@ void main() {
       'JPY',
     );
     await settle(tester);
-    await _tap(tester, find.widgetWithText(ListTile, 'JPY'));
+    await _tap(tester, find.byKey(const Key('currency.JPY')));
     expect(
       find.descendant(
         of: find.byKey(const Key('defaultCurrency')),
@@ -194,7 +194,7 @@ void main() {
       'XOF',
     );
     await settle(tester);
-    await _tap(tester, find.widgetWithText(ListTile, 'XOF'));
+    await _tap(tester, find.byKey(const Key('currency.XOF')));
     expect(
       find.descendant(of: field, matching: find.text('XOF')),
       findsOneWidget,

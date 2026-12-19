@@ -101,7 +101,7 @@ void main() {
     await settle(tester);
     await tester.enterText(find.byType(TextField).last, 'JPY');
     await settle(tester);
-    await tester.tap(find.text('JPY').last);
+    await tester.tap(find.byKey(const Key('currency.JPY')));
     await settle(tester);
     expect(find.byType(AccountsScreen), findsOneWidget);
     expect(find.text('Cash Wallet · JPY'), findsOneWidget);
@@ -119,7 +119,7 @@ void main() {
     await settle(tester);
     await tester.enterText(find.byType(TextField).last, 'JPY');
     await settle(tester);
-    await tester.tap(find.text('JPY').last);
+    await tester.tap(find.byKey(const Key('currency.JPY')));
     await settle(tester);
     expect(
       (await _balances(tester, c)).where((b) => b.account.currency == 'JPY'),

@@ -48,7 +48,7 @@ void main() {
         'EGP',
       );
       await settle(tester);
-      await tester.tap(find.widgetWithText(ListTile, 'EGP'));
+      await tester.tap(find.byKey(const Key('currency.EGP')));
       await settle(tester);
       await tester.tap(find.text('متابعة'));
       await settle(tester);
