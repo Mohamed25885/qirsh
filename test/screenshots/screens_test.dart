@@ -406,6 +406,10 @@ void main() {
         await open(tester, const RecurringRuleForm());
         await shoot(tester, '11_recurring_form');
         await back(tester);
+        await tester.tap(find.textContaining('Rent').last);
+        await _drain(tester);
+        await shoot(tester, '11_recurring_edit');
+        await back(tester);
         await back(tester);
 
         await tab(tester, 1);
@@ -519,7 +523,10 @@ void main() {
         await _drain(tester);
         await shoot(tester, '11_settings_number_format_default');
         await tester.tap(
-          find.descendant(of: numberFormat, matching: find.textContaining('1.000,50')),
+          find.descendant(
+            of: numberFormat,
+            matching: find.textContaining('1.000,50'),
+          ),
         );
         await _drain(tester);
         await shoot(tester, '11_settings_number_format');
