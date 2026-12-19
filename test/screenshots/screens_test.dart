@@ -15,6 +15,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qirsh/app.dart';
+import 'package:qirsh/core/widgets/currency_sheet.dart';
 import 'package:qirsh/core/widgets/delete_button.dart';
 import 'package:qirsh/core/widgets/snackbars.dart';
 import 'package:qirsh/core/widgets/widgets.dart';
@@ -109,6 +110,24 @@ Future<void> _seed(ProviderContainer c, FakeClock clock) async {
       last4: '4521',
     ),
   );
+  // Cached rates into EGP for the CurrencySheet: EUR from today, AED from an
+  // earlier day, and none for AFN.
+  final db = c.read(databaseProvider);
+  for (final (base, day, rate) in [
+    ('EUR', '2026-12-13', '56.8'),
+    ('AED', '2026-12-01', '13.42'),
+  ]) {
+    await db
+        .into(db.cachedRates)
+        .insert(
+          CachedRatesCompanion.insert(
+            base: base,
+            quote: 'EGP',
+            day: day,
+            rate: rate,
+          ),
+        );
+  }
   final debit = await accounts.addDebitCard(cib, name: 'Debit', last4: '7730');
   await accounts.addDebitCard(cib, name: 'Travel', last4: '2048');
   // A EUR Account: Default writes its amounts the European way (1.250,50).
@@ -386,6 +405,12 @@ void main() {
         await _drain(tester);
         await shoot(tester, '03_add_entry_debit_card');
         await back(tester);
+        // The CurrencySheet: a fresh rate, an older one, and none.
+        showCurrencySheet(nav(tester).context);
+        await _drain(tester);
+        await shoot(tester, '03_currency_sheet');
+        nav(tester).pop();
+        await _drain(tester);
         await open(tester, AddEntryScreen(account: wallet));
         // The TAGS section with one Tag picked from the suggestions, then its
         // sheet.
