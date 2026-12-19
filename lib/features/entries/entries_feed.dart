@@ -137,9 +137,10 @@ class _SliverEntriesFeedState extends ConsumerState<SliverEntriesFeed> {
             e,
             categories,
             tags,
-            card: cards[e.debitCardId] == null
-                ? null
-                : cardTag(cards[e.debitCardId]!, arabicIndic: ref.arabicIndic),
+            card: switch (cards[e.debitCardId]) {
+              final last4? => cardTag(last4, arabicIndic: ref.arabicIndic),
+              null => null,
+            },
           ),
           amount: shown.amount,
           original: shown.original,
