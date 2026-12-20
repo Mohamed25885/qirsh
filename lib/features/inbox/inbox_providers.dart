@@ -91,6 +91,10 @@ class TextImporter {
             title: title,
             accountId:
                 parsed.accountId ??
+                (await _ref
+                        .read(accountsRepositoryProvider)
+                        .defaultCashWallet(parsed.amount.currency))
+                    ?.id ??
                 AccountsRepository.cashWalletId(parsed.amount.currency),
             amount: parsed.amount,
             categoryId: parsed.categoryId,

@@ -22,6 +22,7 @@ Account _account(
   currency: currency,
   name: name,
   openingBalance: 0,
+  isDefault: false,
 );
 
 final _cash = _account('cash-egp', AccountType.cashWallet);
@@ -339,4 +340,5 @@ Account _visual(String id, AccountType type, String? name) => Account(
   currency: 'EGP',
   name: name,
   openingBalance: 0,
+  isDefault: false,
 );

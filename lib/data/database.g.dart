@@ -567,6 +567,21 @@ class $AccountsTable extends Accounts with TableInfo<$AccountsTable, Account> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _isDefaultMeta = const VerificationMeta(
+    'isDefault',
+  );
+  @override
+  late final GeneratedColumn<bool> isDefault = GeneratedColumn<bool>(
+    'is_default',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_default" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -580,6 +595,7 @@ class $AccountsTable extends Accounts with TableInfo<$AccountsTable, Account> {
     statementDay,
     dueDay,
     last4,
+    isDefault,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -665,6 +681,12 @@ class $AccountsTable extends Accounts with TableInfo<$AccountsTable, Account> {
         last4.isAcceptableOrUnknown(data['last4']!, _last4Meta),
       );
     }
+    if (data.containsKey('is_default')) {
+      context.handle(
+        _isDefaultMeta,
+        isDefault.isAcceptableOrUnknown(data['is_default']!, _isDefaultMeta),
+      );
+    }
     return context;
   }
 
@@ -720,6 +742,10 @@ class $AccountsTable extends Accounts with TableInfo<$AccountsTable, Account> {
         DriftSqlType.string,
         data['${effectivePrefix}last4'],
       ),
+      isDefault: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_default'],
+      )!,
     );
   }
 
@@ -758,6 +784,11 @@ class Account extends DataClass implements Insertable<Account> {
   /// Credit Card only, optional: the last 4 digits of its number, shown on
   /// the card preview (ADR 0015).
   final String? last4;
+
+  /// True for the one default Cash Wallet of its currency (ADR 0036). `cash`
+  /// quick entry, auto-create and the Default Currency change use it. Always
+  /// false for a Bank Account or a Credit Card.
+  final bool isDefault;
   const Account({
     required this.id,
     required this.hlc,
@@ -770,6 +801,7 @@ class Account extends DataClass implements Insertable<Account> {
     this.statementDay,
     this.dueDay,
     this.last4,
+    required this.isDefault,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -797,6 +829,7 @@ class Account extends DataClass implements Insertable<Account> {
     if (!nullToAbsent || last4 != null) {
       map['last4'] = Variable<String>(last4);
     }
+    map['is_default'] = Variable<bool>(isDefault);
     return map;
   }
 
@@ -821,6 +854,7 @@ class Account extends DataClass implements Insertable<Account> {
       last4: last4 == null && nullToAbsent
           ? const Value.absent()
           : Value(last4),
+      isDefault: Value(isDefault),
     );
   }
 
@@ -843,6 +877,7 @@ class Account extends DataClass implements Insertable<Account> {
       statementDay: serializer.fromJson<int?>(json['statementDay']),
       dueDay: serializer.fromJson<int?>(json['dueDay']),
       last4: serializer.fromJson<String?>(json['last4']),
+      isDefault: serializer.fromJson<bool>(json['isDefault']),
     );
   }
   @override
@@ -862,6 +897,7 @@ class Account extends DataClass implements Insertable<Account> {
       'statementDay': serializer.toJson<int?>(statementDay),
       'dueDay': serializer.toJson<int?>(dueDay),
       'last4': serializer.toJson<String?>(last4),
+      'isDefault': serializer.toJson<bool>(isDefault),
     };
   }
 
@@ -877,6 +913,7 @@ class Account extends DataClass implements Insertable<Account> {
     Value<int?> statementDay = const Value.absent(),
     Value<int?> dueDay = const Value.absent(),
     Value<String?> last4 = const Value.absent(),
+    bool? isDefault,
   }) => Account(
     id: id ?? this.id,
     hlc: hlc ?? this.hlc,
@@ -889,6 +926,7 @@ class Account extends DataClass implements Insertable<Account> {
     statementDay: statementDay.present ? statementDay.value : this.statementDay,
     dueDay: dueDay.present ? dueDay.value : this.dueDay,
     last4: last4.present ? last4.value : this.last4,
+    isDefault: isDefault ?? this.isDefault,
   );
   Account copyWithCompanion(AccountsCompanion data) {
     return Account(
@@ -909,6 +947,7 @@ class Account extends DataClass implements Insertable<Account> {
           : this.statementDay,
       dueDay: data.dueDay.present ? data.dueDay.value : this.dueDay,
       last4: data.last4.present ? data.last4.value : this.last4,
+      isDefault: data.isDefault.present ? data.isDefault.value : this.isDefault,
     );
   }
 
@@ -925,7 +964,8 @@ class Account extends DataClass implements Insertable<Account> {
           ..write('creditLimit: $creditLimit, ')
           ..write('statementDay: $statementDay, ')
           ..write('dueDay: $dueDay, ')
-          ..write('last4: $last4')
+          ..write('last4: $last4, ')
+          ..write('isDefault: $isDefault')
           ..write(')'))
         .toString();
   }
@@ -943,6 +983,7 @@ class Account extends DataClass implements Insertable<Account> {
     statementDay,
     dueDay,
     last4,
+    isDefault,
   );
   @override
   bool operator ==(Object other) =>
@@ -958,7 +999,8 @@ class Account extends DataClass implements Insertable<Account> {
           other.creditLimit == this.creditLimit &&
           other.statementDay == this.statementDay &&
           other.dueDay == this.dueDay &&
-          other.last4 == this.last4);
+          other.last4 == this.last4 &&
+          other.isDefault == this.isDefault);
 }
 
 class AccountsCompanion extends UpdateCompanion<Account> {
@@ -973,6 +1015,7 @@ class AccountsCompanion extends UpdateCompanion<Account> {
   final Value<int?> statementDay;
   final Value<int?> dueDay;
   final Value<String?> last4;
+  final Value<bool> isDefault;
   final Value<int> rowid;
   const AccountsCompanion({
     this.id = const Value.absent(),
@@ -986,6 +1029,7 @@ class AccountsCompanion extends UpdateCompanion<Account> {
     this.statementDay = const Value.absent(),
     this.dueDay = const Value.absent(),
     this.last4 = const Value.absent(),
+    this.isDefault = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   AccountsCompanion.insert({
@@ -1000,6 +1044,7 @@ class AccountsCompanion extends UpdateCompanion<Account> {
     this.statementDay = const Value.absent(),
     this.dueDay = const Value.absent(),
     this.last4 = const Value.absent(),
+    this.isDefault = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        hlc = Value(hlc),
@@ -1017,6 +1062,7 @@ class AccountsCompanion extends UpdateCompanion<Account> {
     Expression<int>? statementDay,
     Expression<int>? dueDay,
     Expression<String>? last4,
+    Expression<bool>? isDefault,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -1031,6 +1077,7 @@ class AccountsCompanion extends UpdateCompanion<Account> {
       if (statementDay != null) 'statement_day': statementDay,
       if (dueDay != null) 'due_day': dueDay,
       if (last4 != null) 'last4': last4,
+      if (isDefault != null) 'is_default': isDefault,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1047,6 +1094,7 @@ class AccountsCompanion extends UpdateCompanion<Account> {
     Value<int?>? statementDay,
     Value<int?>? dueDay,
     Value<String?>? last4,
+    Value<bool>? isDefault,
     Value<int>? rowid,
   }) {
     return AccountsCompanion(
@@ -1061,6 +1109,7 @@ class AccountsCompanion extends UpdateCompanion<Account> {
       statementDay: statementDay ?? this.statementDay,
       dueDay: dueDay ?? this.dueDay,
       last4: last4 ?? this.last4,
+      isDefault: isDefault ?? this.isDefault,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1103,6 +1152,9 @@ class AccountsCompanion extends UpdateCompanion<Account> {
     if (last4.present) {
       map['last4'] = Variable<String>(last4.value);
     }
+    if (isDefault.present) {
+      map['is_default'] = Variable<bool>(isDefault.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1123,6 +1175,7 @@ class AccountsCompanion extends UpdateCompanion<Account> {
           ..write('statementDay: $statementDay, ')
           ..write('dueDay: $dueDay, ')
           ..write('last4: $last4, ')
+          ..write('isDefault: $isDefault, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -6284,6 +6337,7 @@ typedef $$AccountsTableCreateCompanionBuilder = AccountsCompanion Function({
   Value<int?> statementDay,
   Value<int?> dueDay,
   Value<String?> last4,
+  Value<bool> isDefault,
   Value<int> rowid,
 });
 typedef $$AccountsTableUpdateCompanionBuilder = AccountsCompanion Function({
@@ -6298,6 +6352,7 @@ typedef $$AccountsTableUpdateCompanionBuilder = AccountsCompanion Function({
   Value<int?> statementDay,
   Value<int?> dueDay,
   Value<String?> last4,
+  Value<bool> isDefault,
   Value<int> rowid,
 });
 
@@ -6423,6 +6478,11 @@ class $$AccountsTableFilterComposer
 
   ColumnFilters<String> get last4 => $composableBuilder(
     column: $table.last4,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isDefault => $composableBuilder(
+    column: $table.isDefault,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -6565,6 +6625,11 @@ class $$AccountsTableOrderingComposer
     column: $table.last4,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<bool> get isDefault => $composableBuilder(
+    column: $table.isDefault,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$AccountsTableAnnotationComposer
@@ -6614,6 +6679,9 @@ class $$AccountsTableAnnotationComposer
 
   GeneratedColumn<String> get last4 =>
       $composableBuilder(column: $table.last4, builder: (column) => column);
+
+  GeneratedColumn<bool> get isDefault =>
+      $composableBuilder(column: $table.isDefault, builder: (column) => column);
 
   Expression<T> debitCardsRefs<T extends Object>(
     Expression<T> Function($$DebitCardsTableAnnotationComposer a) f,
@@ -6734,6 +6802,7 @@ class $$AccountsTableTableManager
                 Value<int?> statementDay = const Value.absent(),
                 Value<int?> dueDay = const Value.absent(),
                 Value<String?> last4 = const Value.absent(),
+                Value<bool> isDefault = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => AccountsCompanion(
                 id: id,
@@ -6747,6 +6816,7 @@ class $$AccountsTableTableManager
                 statementDay: statementDay,
                 dueDay: dueDay,
                 last4: last4,
+                isDefault: isDefault,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -6762,6 +6832,7 @@ class $$AccountsTableTableManager
                 Value<int?> statementDay = const Value.absent(),
                 Value<int?> dueDay = const Value.absent(),
                 Value<String?> last4 = const Value.absent(),
+                Value<bool> isDefault = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => AccountsCompanion.insert(
                 id: id,
@@ -6775,6 +6846,7 @@ class $$AccountsTableTableManager
                 statementDay: statementDay,
                 dueDay: dueDay,
                 last4: last4,
+                isDefault: isDefault,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

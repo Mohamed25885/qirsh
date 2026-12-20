@@ -558,6 +558,8 @@ void main() {
     final db = AppDatabase(
       NativeDatabase.memory(
         setup: (raw) {
+          raw.execute(accountsTableV2To13);
+          raw.execute('ALTER TABLE accounts ADD COLUMN last4 TEXT');
           raw.execute(recurringRulesTableV10To14);
           raw.execute(entriesTableBeforeDebitCard);
           raw.execute(
@@ -580,6 +582,8 @@ void main() {
     final db = AppDatabase(
       NativeDatabase.memory(
         setup: (raw) {
+          raw.execute(accountsTableV2To13);
+          raw.execute('ALTER TABLE accounts ADD COLUMN last4 TEXT');
           raw.execute(entriesTableBeforeDebitCard);
           raw.execute(
             "INSERT INTO entries (id, hlc, type, title, paid_date) "
@@ -596,5 +600,30 @@ void main() {
     expect(e.debitCardId, isNull);
     expect(e.title, 'Lunch');
     expect(e.hlc, 'h');
+  });
+
+  test('a version 16 database upgrades to 17: its Cash Wallet becomes the '
+      'default, and other Accounts are not', () async {
+    final db = AppDatabase(
+      NativeDatabase.memory(
+        setup: (raw) {
+          raw.execute(accountsTableV2To13);
+          raw.execute('ALTER TABLE accounts ADD COLUMN last4 TEXT');
+          raw.execute(
+            "INSERT INTO accounts (id, hlc, type, currency) "
+            "VALUES ('w', 'h', 'cashWallet', 'EGP')",
+          );
+          raw.execute(
+            "INSERT INTO accounts (id, hlc, type, currency, name) "
+            "VALUES ('b', 'h', 'bankAccount', 'EGP', 'CIB')",
+          );
+          raw.execute('PRAGMA user_version = 16');
+        },
+      ),
+    );
+    addTearDown(db.close);
+    final rows = await db.select(db.accounts).get();
+    expect(rows.firstWhere((a) => a.id == 'w').isDefault, isTrue);
+    expect(rows.firstWhere((a) => a.id == 'b').isDefault, isFalse);
   });
 }

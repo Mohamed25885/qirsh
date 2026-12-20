@@ -11,6 +11,7 @@ import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/accounts_repository.dart';
 import '../../data/providers.dart';
+import '../../domain/account.dart';
 import '../../domain/default_title.dart';
 import '../../domain/entry.dart';
 import '../../domain/quick_entry_parser.dart';
@@ -107,6 +108,15 @@ class _ConfirmState extends ConsumerState<QuickEntryConfirmScreen> {
       return;
     }
     final fallback = _fallbackTitle();
+    final wallets = ref.watch(balancesProvider).value ?? const [];
+    final defaultWallet = wallets
+        .where(
+          (b) =>
+              b.account.type == AccountType.cashWallet &&
+              b.account.currency == p.amount.currency &&
+              b.account.isDefault,
+        )
+        .firstOrNull;
     setState(() => _saving = true);
     final saved = await saveOrShowError(
       context,
@@ -117,6 +127,7 @@ class _ConfirmState extends ConsumerState<QuickEntryConfirmScreen> {
             description: _description.text,
             accountId:
                 p.accountId ??
+                defaultWallet?.account.id ??
                 AccountsRepository.cashWalletId(p.amount.currency),
             amount: p.amount,
             categoryId: _categoryId,
@@ -148,11 +159,23 @@ class _ConfirmState extends ConsumerState<QuickEntryConfirmScreen> {
     final p = widget.parsed;
     final categories = ref.watch(categoriesProvider).value ?? [];
     final accounts = ref.watch(balancesProvider).value ?? [];
-    final account = accounts.where((b) => b.account.id == p.accountId);
+    final cashWallets = accounts
+        .where(
+          (b) =>
+              b.account.type == AccountType.cashWallet &&
+              b.account.currency == p.amount.currency,
+        )
+        .toList();
+    final defaultWallet =
+        cashWallets.where((b) => b.account.isDefault).firstOrNull ??
+        cashWallets.firstOrNull;
+    final account = p.accountId != null
+        ? accounts.where((b) => b.account.id == p.accountId)
+        : [?defaultWallet];
     final accountLabel = account.isNotEmpty
         // The user's own name, in an isolate: it may mix scripts.
-        ? isolate(account.first.account.name ?? '')
-        : '${context.tr('cashWallet')} · ${p.amount.currency}';
+        ? isolate(account.first.account.name ?? context.tr('cash'))
+        : context.tr('cash');
     final day = DateTime(p.paidDate.year, p.paidDate.month, p.paidDate.day);
     final home = ref.watch(settingsProvider).value?.defaultCurrency;
     final currency = p.amount.currency;

@@ -65,6 +65,11 @@ class Accounts extends Table with SyncRecord {
   /// Credit Card only, optional: the last 4 digits of its number, shown on
   /// the card preview (ADR 0015).
   TextColumn get last4 => text().nullable()();
+
+  /// True for the one default Cash Wallet of its currency (ADR 0036). `cash`
+  /// quick entry, auto-create and the Default Currency change use it. Always
+  /// false for a Bank Account or a Credit Card.
+  BoolColumn get isDefault => boolean().withDefault(const Constant(false))();
 }
 
 /// A Debit Card: a name and the last 4 digits of its number, attached to one

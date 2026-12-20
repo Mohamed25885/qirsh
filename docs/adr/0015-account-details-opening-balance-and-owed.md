@@ -13,6 +13,6 @@ An Account can be **deleted only when its balance is exactly zero**, whatever it
 - A currency can't be changed after an Account is created, because its Legs are in that currency.
 - Deleting a Bank Account also marks its Debit Cards as deleted. Entries paid from a deleted Account stay, but an Expense can no longer be paid from it.
 - Deleting asks first, and money left blocks it: an Account at zero shows the Confirm dialog (how many Entries stay under its name), one with money shows the Blocked dialog ("Settle CIB first", with Move money); see GLOSSARY.md (Ask first, Blocked dialog) and ADR 0019 for Entries, which delete at once with Undo.
-- A Cash Wallet can't be edited or deleted: it exists per currency (ADR 0009) and Home depends on the Default Currency's.
+- Amended by ADR 0036: a Cash Wallet can be edited (its title and default flag) and deleted. A wallet holding money carries its balance to another Cash Wallet or Bank Account first (a Transfer, or an Exchange in another currency).
 - The schema is version 2 (`onUpgrade` adds the columns and the Debit Cards table); a test upgrades a version 1 database.
 - Amended with the account forms (#50): the schema is version 14, whose `onUpgrade` adds `last4`, a Credit Card's optional last 4 digits (shown on its preview). A Credit Card may now start owing: "I already owe on it" saves the amount as its opening balance, below zero, so its balance is negative like any owed amount. Editing sets both again, so clearing the switch means it owes nothing.

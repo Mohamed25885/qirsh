@@ -91,7 +91,7 @@ void main() {
     expect(find.text('New Bank Account'), findsOneWidget);
   });
 
-  testWidgets('the Cash Wallet card picks a currency and creates its wallet', (
+  testWidgets('the Cash Wallet card opens the New Cash Wallet sheet', (
     tester,
   ) async {
     final c = await _onboarded(tester);
@@ -99,32 +99,27 @@ void main() {
     await _openChooser(tester);
     await _pick(tester, 'Cash Wallet');
     await settle(tester);
+    expect(find.text('New Cash Wallet'), findsOneWidget);
+    // The currency is the sheet's own picker; JPY has no wallet yet.
+    await tester.tap(find.byKey(const Key('walletCurrency')));
+    await settle(tester);
     await tester.enterText(find.byType(TextField).last, 'JPY');
     await settle(tester);
     await tester.tap(find.byKey(const Key('currency.JPY')));
+    await settle(tester);
+    expect(find.textContaining("It's your first JPY wallet"), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const Key('saveWallet')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('saveWallet')));
     await settle(tester);
     expect(find.byType(AccountsScreen), findsOneWidget);
-    expect(find.text('Cash Wallet · JPY'), findsOneWidget);
-    expect(
-      (await _balances(tester, c)).where(
-        (b) =>
-            b.account.type == AccountType.cashWallet &&
-            b.account.currency == 'JPY',
-      ),
-      hasLength(1),
+    final jpy = (await _balances(tester, c)).where(
+      (b) =>
+          b.account.type == AccountType.cashWallet &&
+          b.account.currency == 'JPY',
     );
-    // Picking a currency that has one opens nothing new.
-    await _openChooser(tester);
-    await _pick(tester, 'Cash Wallet');
-    await settle(tester);
-    await tester.enterText(find.byType(TextField).last, 'JPY');
-    await settle(tester);
-    await tester.tap(find.byKey(const Key('currency.JPY')));
-    await settle(tester);
-    expect(
-      (await _balances(tester, c)).where((b) => b.account.currency == 'JPY'),
-      hasLength(1),
-    );
+    expect(jpy, hasLength(1));
+    expect(jpy.single.account.isDefault, isTrue);
   });
 
   testWidgets('the Credit Card preview and reminder note follow what is typed, '
