@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/app_info.dart';
 import '../../core/device_preferences.dart';
 import '../../core/digits.dart';
-import '../../core/format_money.dart' show ltrIsolateEnd, ltrIsolateStart;
+import '../../core/format_money.dart';
 import '../../core/languages.dart';
 import '../../core/motion/page_route.dart';
 import '../../core/number_marks.dart';
@@ -16,7 +16,10 @@ import '../../core/widgets/rows.dart';
 import '../../core/widgets/segmented_control.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/providers.dart';
+import '../../domain/money.dart';
 import '../../domain/number_marks.dart';
+import '../budgets/budgets_providers.dart';
+import '../budgets/budgets_screen.dart';
 import '../entries/entries_providers.dart';
 import '../manage/manage_categories_screen.dart';
 import '../manage/manage_tags_screen.dart';
@@ -150,6 +153,7 @@ class SettingsScreen extends ConsumerWidget {
     final settings = ref.watch(settingsProvider).value;
     final theme = ref.watch(themeModeProvider).value ?? ThemeMode.system;
     final reminders = ref.watch(remindersEnabledProvider).value ?? true;
+    final budgetRow = ref.watch(monthlyBudgetProvider).value;
     final language = supportedLanguages[context.locale.languageCode];
     String? count(int? n) => n == null ? null : ref.digits('$n');
     final defaultCurrency = settings?.defaultCurrency ?? '';
@@ -186,15 +190,21 @@ class SettingsScreen extends ConsumerWidget {
                 value: settings?.displayCurrency ?? context.tr('none'),
                 onTap: () => _changeDisplay(context, ref, defaultCurrency),
               ),
-              // Disabled until Budgets (#15) lands.
+              // Budgets (#15): the Monthly Budget and the Limits.
               NavRow(
                 key: const Key('settingsBudgets'),
                 icon: Icons.savings_outlined,
                 title: context.tr('budgets'),
                 subtitle: context.tr('budgetsHint'),
-                value: context.tr('comingSoon'),
-                chevron: false,
-                enabled: false,
+                value: budgetRow == null
+                    ? null
+                    : moneyShortLine(
+                        Money(budgetRow.amount, budgetRow.currency),
+                        Localizations.localeOf(context).toLanguageTag(),
+                        arabicIndic: ref.arabicIndic,
+                        marks: ref.marks,
+                      ),
+                onTap: () => openBudgets(context),
               ),
               ToggleRow(
                 key: const Key('settingsLocation'),

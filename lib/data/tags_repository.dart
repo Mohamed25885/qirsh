@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
 import '../domain/hlc.dart';
+import '../domain/budget.dart';
 import 'database.dart';
 import 'ordered_records.dart';
 import 'tables.dart' show confirmedStatusSql;
@@ -146,9 +147,24 @@ class TagsRepository {
   }
 
   Future<void> _markDeleted(String id) =>
-      (_db.update(_db.tags)..where((t) => t.id.equals(id))).write(
-        TagsCompanion(hlc: Value(_hlc.stamp()), deleted: const Value(true)),
-      );
+      _db.transaction(() async {
+        await (_db.update(_db.tags)..where((t) => t.id.equals(id))).write(
+          TagsCompanion(hlc: Value(_hlc.stamp()), deleted: const Value(true)),
+        );
+        // Its Tag Limit goes with it (ADR 0037).
+        await (_db.update(_db.limits)..where(
+              (l) =>
+                  l.kind.equalsValue(LimitKind.tag) &
+                  l.targetId.equals(id) &
+                  l.deleted.not(),
+            ))
+            .write(
+              LimitsCompanion(
+                deleted: const Value(true),
+                hlc: Value(_hlc.stamp()),
+              ),
+            );
+      });
 }
 
 /// The groups of two or more Tags that share a name (ignoring case and

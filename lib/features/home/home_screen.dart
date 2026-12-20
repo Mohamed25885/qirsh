@@ -3,18 +3,27 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/digits.dart';
+import '../../core/format_money.dart';
 import '../../core/motion/page_route.dart';
+import '../../core/number_marks.dart';
 import '../../core/widgets/big_money.dart';
 import '../../core/widgets/money_text.dart';
+import '../../core/widgets/projected_bar.dart';
 import '../../core/widgets/qirsh_mark.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/accounts_repository.dart';
+import '../../data/database.dart';
 import '../../data/rates_repository.dart';
 import '../../data/providers.dart';
 import '../../domain/account.dart';
+import '../../domain/budget.dart';
+import '../../domain/calendar_day.dart';
 import '../../domain/money.dart';
 import '../../domain/ledger.dart';
 import '../accounts/account_display.dart';
+import '../budgets/budgets_providers.dart';
+import '../budgets/budgets_screen.dart';
+import '../budgets/limit_row.dart';
 import '../entries/entries_providers.dart';
 import '../inbox/inbox_providers.dart';
 import '../inbox/inbox_screen.dart';
@@ -22,7 +31,6 @@ import '../quick_entry/quick_entry.dart';
 import '../recurring/recurring_rules_screen.dart';
 import '../recurring/upcoming_section.dart';
 import '../settings/settings_screen.dart';
-import '../stubs/stub_screen.dart';
 import 'add_menu.dart';
 
 /// Home Mode: the Cash Wallet's balance as the hero figure, every Account
@@ -54,6 +62,9 @@ class HomeScreen extends ConsumerWidget {
         wallets.firstOrNull;
     final flow = ref.watch(thisMonthCashFlowProvider).value;
     final pending = ref.watch(pendingCountProvider).value ?? 0;
+    final budgetRow = ref.watch(monthlyBudgetProvider).value;
+    final monthSpend = ref.watch(monthSpendProvider).value;
+    final today = ref.watch(currentMonthDayProvider);
     // The Display Currency is set in Settings (#39); Home only shows it.
     final rate = display == null ? null : ref.watch(displayRateProvider).value;
     void openInbox() => Navigator.of(
@@ -116,11 +127,12 @@ class HomeScreen extends ConsumerWidget {
                 currency: currency,
                 display: display,
                 rate: rate,
-                onTap: () => Navigator.of(context).push(
-                  MotionPageRoute<void>(
-                    builder: (_) => StubScreen(title: context.tr('budgets')),
-                  ),
-                ),
+                budget: budgetRow == null
+                    ? null
+                    : Money(budgetRow.amount, budgetRow.currency),
+                monthSpend: monthSpend,
+                today: today,
+                onTap: () => openBudgets(context),
               ),
             ],
             if (pending > 0) ...[
@@ -128,6 +140,7 @@ class HomeScreen extends ConsumerWidget {
               InboxBanner(pending: pending, onTap: openInbox),
             ],
             const UpcomingSection(),
+            _HomeLimits(onEdit: () => openBudgets(context)),
             if (balances.isNotEmpty) ...[
               SectionCaption(context.tr('nav.accounts')),
               ChipRow(
@@ -167,12 +180,15 @@ class HomeScreen extends ConsumerWidget {
 
 /// The SPENT THIS MONTH card: tappable, with a "Budgets ›" link and the
 /// Display Currency line under the hero (canvas row 19 `HomeEntry`).
-class _SpentCard extends StatelessWidget {
+class _SpentCard extends ConsumerWidget {
   const _SpentCard({
     required this.flow,
     required this.currency,
     required this.display,
     required this.rate,
+    required this.budget,
+    required this.monthSpend,
+    required this.today,
     required this.onTap,
   });
 
@@ -180,16 +196,39 @@ class _SpentCard extends StatelessWidget {
   final String currency;
   final String? display;
   final RateLookup? rate;
+  final Money? budget;
+  final BudgetSpend? monthSpend;
+  final CalendarDay today;
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final arabic = Localizations.localeOf(context).languageCode == 'ar';
     final money = flow.moneyOut.minorUnits < 0
         ? Money(0, currency)
         : flow.moneyOut;
+    final locale = Localizations.localeOf(context).toLanguageTag();
+    String fmt(Money m) => moneyShortLine(
+      m,
+      locale,
+      arabicIndic: ref.arabicIndic,
+      marks: ref.marks,
+    );
+    final budgetValue = budget;
+    final spentMinor = monthSpend?.confirmedOut ?? money.minorUnits;
+    final pendingMinor = monthSpend?.pendingOut ?? 0;
+    final leftMinor = budgetValue == null
+        ? 0
+        : budgetValue.minorUnits - spentMinor;
+    final over = budgetValue != null && leftMinor < 0;
+    final days = daysLeftInMonth(today);
+    final daily = dailyCapMinor(
+      leftMinor,
+      days,
+      Money.decimalsOf(currency),
+    );
     return Material(
       color: scheme.surfaceContainerLow,
       borderRadius: BorderRadius.circular(28),
@@ -232,7 +271,41 @@ class _SpentCard extends StatelessWidget {
               ),
               const SizedBox(height: 6),
               BigMoney(key: const Key('hero'), money, size: 44),
-              if (display != null && rate != null)
+              if (budgetValue != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Wrap(
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(
+                        key: const Key('homeBudgetOf'),
+                        context.tr(
+                          'ofMonthlyBudget',
+                          args: [fmt(budgetValue)],
+                        ),
+                        style: theme.textTheme.bodyMedium!.copyWith(
+                          fontSize: 13,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                      if (display != null && rate != null) ...[
+                        Text(
+                          ' \u00b7 ',
+                          style: theme.textTheme.bodyMedium!.copyWith(
+                            fontSize: 13,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                        DisplayCurrencyLine(
+                          money,
+                          currency: display!,
+                          rate: rate!.rate,
+                        ),
+                      ],
+                    ],
+                  ),
+                )
+              else if (display != null && rate != null)
                 Padding(
                   padding: const EdgeInsets.only(top: 4),
                   child: DisplayCurrencyLine(
@@ -241,11 +314,134 @@ class _SpentCard extends StatelessWidget {
                     rate: rate!.rate,
                   ),
                 ),
+              if (budgetValue != null) ...[
+                const SizedBox(height: 10),
+                ProjectedBar(
+                  key: const Key('homeBudgetBar'),
+                  confirmed: budgetValue.minorUnits <= 0
+                      ? 0
+                      : spentMinor / budgetValue.minorUnits,
+                  projected: pendingMinor > 0 && budgetValue.minorUnits > 0
+                      ? pendingMinor / budgetValue.minorUnits
+                      : 0,
+                  height: 8,
+                  color: over ? scheme.error : null,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  key: const Key('homeBudgetLeft'),
+                  over
+                      ? context.tr(
+                          'budgetOver',
+                          args: [fmt(Money(-leftMinor, currency))],
+                        )
+                      : context.tr(
+                          'budgetLeftDaily',
+                          args: [
+                            fmt(Money(leftMinor, currency)),
+                            fmt(Money(daily, currency)),
+                          ],
+                        ),
+                  style: theme.textTheme.bodyMedium!.copyWith(
+                    fontSize: 14,
+                    fontWeight: over ? FontWeight.w600 : FontWeight.w400,
+                    color: over ? scheme.error : scheme.onSurface,
+                  ),
+                ),
+                if (pendingMinor > 0)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(
+                      context.tr(
+                        'stripedPending',
+                        args: [fmt(Money(pendingMinor, currency))],
+                      ),
+                      key: const Key('homeBudgetStriped'),
+                      style: theme.textTheme.bodySmall!.copyWith(
+                        fontSize: 12,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+              ],
               _FlowNotes(flow),
             ],
           ),
         ),
       ),
+    );
+  }
+}
+
+/// The Category Limits block on Home (canvas `Main`): the rows and an Edit
+/// link to the Budgets screen. Tags are only on Budgets.
+class _HomeLimits extends ConsumerWidget {
+  const _HomeLimits({required this.onEdit});
+
+  final VoidCallback onEdit;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final rows = [
+      for (final r in ref.watch(limitRowsProvider))
+        if (r.kind == LimitKind.category) r,
+    ];
+    if (rows.isEmpty) return const SizedBox.shrink();
+    final categories =
+        ref.watch(categoriesProvider).value ?? const <Category>[];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: SectionCaption(context.tr('sectionCategoryLimits')),
+            ),
+            Padding(
+              padding: const EdgeInsets.only(top: 16),
+              child: TextButton(
+                key: const Key('homeEditBudgets'),
+                onPressed: onEdit,
+                child: Text(
+                  context.tr('edit'),
+                  style: theme.textTheme.bodySmall!.copyWith(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: scheme.primary,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+        InsetGroupedRows(
+          children: [
+            for (final r in rows)
+              LimitRow(
+                kind: LimitKind.category,
+                category: categories
+                    .where((c) => c.id == r.targetId)
+                    .firstOrNull,
+                limit: r.limit,
+                spent: r.spent,
+                pending: r.pending,
+                onTap: onEdit,
+              ),
+          ],
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+          child: Text(
+            context.tr('limitsHomeFootnote'),
+            style: theme.textTheme.bodySmall!.copyWith(
+              fontSize: 12,
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

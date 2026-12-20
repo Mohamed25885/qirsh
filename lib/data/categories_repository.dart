@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
 import '../domain/hlc.dart';
+import '../domain/budget.dart';
 import 'database.dart';
 import 'ordered_records.dart';
 import 'tables.dart';
@@ -102,8 +103,8 @@ class CategoriesRepository {
 
   /// Deletes a Category. Its Entries (the recently deleted ones too) and the
   /// quick-entry rules and Recurring Rules that use it move to [moveTo] first,
-  /// so no Entry is ever left without a Category. It has no Category Limit
-  /// yet; one will be removed here with it (#15).
+  /// so no Entry is ever left without a Category. Its Category Limit goes
+  /// with it (ADR 0037).
   Future<void> delete(String id, {required String moveTo}) async {
     if (moveTo == id) throw ArgumentError.value(moveTo, 'moveTo', 'Same');
     await _db.transaction(() async {
@@ -129,6 +130,19 @@ class CategoriesRepository {
       )..where((r) => r.categoryId.equals(id))).write(
         RecurringRulesCompanion(categoryId: Value(moveTo), hlc: Value(stamp)),
       );
+      // Its Category Limit goes with it (ADR 0037).
+      await (_db.update(_db.limits)..where(
+            (l) =>
+                l.kind.equalsValue(LimitKind.category) &
+                l.targetId.equals(id) &
+                l.deleted.not(),
+          ))
+          .write(
+            LimitsCompanion(
+              deleted: const Value(true),
+              hlc: Value(_hlc.stamp()),
+            ),
+          );
       await (_db.update(_db.categories)..where((c) => c.id.equals(id))).write(
         CategoriesCompanion(
           hlc: Value(_hlc.stamp()),

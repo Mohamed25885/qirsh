@@ -339,10 +339,16 @@ _Arabic_: شطب
 ## Budgets
 
 **Monthly Budget**:
-An optional limit on all spending in Home Mode for one calendar month. Home's per-day line is worded as a cap, never as permission to spend: "Try not to spend over EGP 218 a day to stay within budget" (decided 2026-12-13).
+An optional limit, in the Default Currency, on all confirmed spending in Home Mode for one calendar month (by Paid Date). Each calendar month has its own amount; Pending Expenses are shown striped and projected, never counted as spent. Home's per-day line is worded as a cap, never as permission to spend: "Try not to spend over EGP 218 a day to stay within budget" (decided 2026-12-13; ADR 0037).
+_Arabic_: الميزانية الشهرية
 
 **Category Limit**:
-An optional monthly limit on one Category, or on one Tag (e.g. "takeaway" inside Food). Both show the same bar, which turns amber when over (decided 2026-12-13).
+An optional monthly limit, in the Default Currency, on one Category's confirmed spending. Refunds lower the Category's figure, and a Refund linked to an Expense lowers that Expense's Category. Over the Limit is amber; deleting the Category removes its Limit (ADR 0037).
+_Arabic_: حد الفئة
+
+**Tag Limit**:
+An optional monthly limit, in the Default Currency, on the confirmed spending of the Entries that carry one Tag (e.g. "takeaway" inside Food), whatever their Category. It shows the same bar as a Category Limit and turns amber when over; deleting the Tag removes its Limit (decided 2026-12-13; ADR 0037).
+_Arabic_: حد الوسم
 
 ## Goals (v2, ADR 0026)
 

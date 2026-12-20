@@ -13,6 +13,7 @@ class ProjectedBar extends StatelessWidget {
     required this.confirmed,
     required this.projected,
     this.height = 6,
+    this.color,
   });
 
   /// Fractions of the limit, 0 to 1 (clamped).
@@ -20,9 +21,13 @@ class ProjectedBar extends StatelessWidget {
   final double projected;
   final double height;
 
+  /// The fill's colour; the primary colour unless over a limit (amber).
+  final Color? color;
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final fill = color ?? scheme.primary;
     return ClipRRect(
       borderRadius: BorderRadius.circular(height / 2),
       child: SizedBox(
@@ -45,7 +50,7 @@ class ProjectedBar extends StatelessWidget {
                     width: width * c,
                     child: ColoredBox(
                       key: const Key('projectedBar.confirmed'),
-                      color: scheme.primary,
+                      color: fill,
                     ),
                   ),
                 if (p > 0)
@@ -57,7 +62,7 @@ class ProjectedBar extends StatelessWidget {
                     child: CustomPaint(
                       key: const Key('projectedBar.projected'),
                       painter: _StripesPainter(
-                        scheme.primary.withValues(alpha: 0x88 / 0xff),
+                        fill.withValues(alpha: 0x88 / 0xff),
                       ),
                     ),
                   ),

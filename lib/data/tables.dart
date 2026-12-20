@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
 import '../domain/account.dart';
+import '../domain/budget.dart';
 import '../domain/coverage.dart';
 import '../domain/entry.dart';
 import '../domain/rate.dart';
@@ -70,6 +71,23 @@ class Accounts extends Table with SyncRecord {
   /// quick entry, auto-create and the Default Currency change use it. Always
   /// false for a Bank Account or a Credit Card.
   BoolColumn get isDefault => boolean().withDefault(const Constant(false))();
+}
+
+/// The optional Monthly Budget for one calendar month (`yyyy-mm`), in the
+/// Default Currency when it was set (ADR 0037).
+class MonthlyBudgets extends Table with SyncRecord {
+  TextColumn get month => text()();
+  IntColumn get amount => integer()();
+  TextColumn get currency => text()();
+}
+
+/// An optional monthly Category Limit or Tag Limit (ADR 0037): one per
+/// target, with its amount in the Default Currency when it was set.
+class Limits extends Table with SyncRecord {
+  TextColumn get kind => textEnum<LimitKind>()();
+  TextColumn get targetId => text()();
+  IntColumn get amount => integer()();
+  TextColumn get currency => text()();
 }
 
 /// A Debit Card: a name and the last 4 digits of its number, attached to one
