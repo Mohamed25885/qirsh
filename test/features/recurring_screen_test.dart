@@ -374,12 +374,13 @@ void main() {
     expect(paragraph.size.height, lessThan(40));
   });
 
-  testWidgets('the rule form picks its Account from the AccountSheet', (
-    tester,
-  ) async {
+  testWidgets('the rule form picks its Account from the AccountSheet '
+      '(Arabic, 1.3x)', (tester) async {
     late String bank;
     final (c, _) = await start(
       tester,
+      arabic: true,
+      textScale: 1.3,
       seed: (c) async {
         await c.read(accountsRepositoryProvider).ensureCashWallet('EGP');
         bank = await c
