@@ -414,4 +414,25 @@ void main() {
     );
     expect(rules!.single.accountId, bank);
   });
+
+  testWidgets('the Remind chips scroll on one line in Arabic at 1.3x', (
+    tester,
+  ) async {
+    await start(
+      tester,
+      arabic: true,
+      textScale: 1.3,
+      seed: (c) async {
+        await c.read(accountsRepositoryProvider).ensureCashWallet('EGP');
+      },
+    );
+    await tap(tester, find.byKey(const Key('openRecurring')));
+    await tap(tester, find.byKey(const Key('addRule')));
+    final tops = {
+      for (final days in [null, 0, 1, 3, 7])
+        tester.getTopLeft(find.byKey(Key('remind.${days ?? 'off'}'))).dy,
+    };
+    expect(tops, hasLength(1));
+    expect(tester.takeException(), isNull);
+  });
 }
