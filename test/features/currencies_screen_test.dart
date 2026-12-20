@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:qirsh/core/widgets/account_sheet.dart';
 import 'package:qirsh/core/widgets/currency_sheet.dart';
 import 'package:qirsh/data/accounts_repository.dart';
 import 'package:qirsh/data/database.dart';
@@ -72,6 +73,22 @@ void main() {
     }
     await tester.ensureVisible(finder);
     await tester.tap(finder);
+    await settle(tester);
+  }
+
+  /// Opens the From Account field's sheet and picks [name].
+  Future<void> pickFromAccount(WidgetTester tester, String name) async {
+    final field = find.descendant(
+      of: find.byKey(const Key('fromAccountField')),
+      matching: find.byType(InkWell),
+    );
+    await tapVisible(tester, field);
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AccountSheet),
+        matching: find.text(name),
+      ),
+    );
     await settle(tester);
   }
 
@@ -226,7 +243,7 @@ void main() {
     await tester.tap(find.byKey(const Key('kind.exchange')));
     await settle(tester);
     expect(find.text('Add Exchange'), findsOneWidget);
-    await tapVisible(tester, find.text('Travel').first);
+    await pickFromAccount(tester, 'Travel');
     await tester.enterText(find.byKey(const Key('amount')), '100');
     await tester.enterText(find.byKey(const Key('title')), 'Test');
     await tester.enterText(find.byKey(const Key('received')), '5400');
@@ -273,7 +290,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('kind.exchange')));
     await settle(tester);
-    await tapVisible(tester, find.text('Travel').first);
+    await pickFromAccount(tester, 'Travel');
     await tester.enterText(find.byKey(const Key('amount')), '100');
     await tester.enterText(find.byKey(const Key('title')), 'Test');
     await tester.enterText(find.byKey(const Key('received')), '5400');

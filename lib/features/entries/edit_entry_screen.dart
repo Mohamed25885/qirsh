@@ -9,19 +9,22 @@ import '../../core/format_day.dart';
 import '../../core/format_money.dart';
 import '../../core/motion/motion.dart';
 import '../../core/save_or_show_error.dart';
+import '../../core/widgets/account_field_row.dart';
+import '../../core/widgets/account_sheet.dart';
 import '../../core/widgets/delete_button.dart';
 import '../../core/widgets/hero_amount_field.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/rows.dart';
 import '../../core/widgets/money_text.dart';
 import '../../core/widgets/widgets.dart';
+import '../../data/accounts_repository.dart';
 import '../../data/providers.dart';
+import '../../domain/account.dart';
 import '../../domain/calendar_day.dart';
 import '../../domain/coverage.dart';
 import '../../domain/entry.dart';
 import '../../domain/entry_item.dart';
 import '../../domain/rate.dart';
-import '../accounts/account_display.dart';
 import 'category_display.dart';
 import 'coverage_tile.dart';
 import 'debit_card_chips.dart';
@@ -183,6 +186,33 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
     if (rate != null) setState(() => _typedRate = rate);
   }
 
+  /// Opens the AccountSheet for an Entry paid from one Account. Only
+  /// Accounts in the Entry's currency can be picked; the others are dimmed.
+  Future<void> _pickAccount(
+    List<AccountBalance> accounts,
+    String currency,
+  ) async {
+    final entries = [
+      for (final b in accounts)
+        AccountSheetEntry(
+          account: b.account,
+          balance: b.balance,
+          enabled: b.account.currency == currency,
+        ),
+    ];
+    final picked = await showAccountSheet(
+      context,
+      entries: entries,
+      selectedId: _accountId,
+    );
+    if (picked == null || picked.isEmpty || picked == _accountId) return;
+    if (!mounted) return;
+    setState(() {
+      _debitCardId = null;
+      _accountId = picked;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -190,6 +220,9 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
     final currency = _entry.amount.currency;
     final categories = ref.watch(categoriesProvider).value ?? [];
     final accounts = ref.watch(balancesProvider).value ?? [];
+    final chosen = accounts
+        .where((b) => b.account.id == _accountId)
+        .firstOrNull;
     final stored = _entry.dayRate;
     final rate = _typedRate ?? stored?.rate;
     final kind = _typedRate != null ? RateKind.manual : stored?.kind;
@@ -251,27 +284,27 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
                         ),
                       ],
                       if (_singleLeg) ...[
-                        SectionCaption(context.tr('account')),
-                        ChipRow(
-                          inset: 16,
-                          children: [
-                            // Only Accounts in the Entry's currency, so its
-                            // Day's Rate still fits.
-                            for (final b in accounts)
-                              if (b.account.currency == currency)
-                                AccountChip(
-                                  icon: accountIcon(b.account.type),
-                                  name: accountName(context, b.account),
-                                  selected: b.account.id == _accountId,
-                                  onPressed: () => setState(() {
-                                    if (b.account.id != _accountId) {
-                                      _debitCardId = null;
-                                    }
-                                    _accountId = b.account.id;
-                                  }),
-                                ),
-                          ],
-                        ),
+                        if (chosen != null)
+                          AccountFieldRow(
+                            key: const Key('accountField'),
+                            caption: context.tr('account'),
+                            icon: accountIcon(chosen.account.type),
+                            name: accountPickerName(context, chosen.account),
+                            balance: chosen.balance,
+                            owed: chosen.account.type.owesBelowZero,
+                            warn: chosen.account.type.warnsBelowZero(
+                              chosen.balance,
+                            ),
+                            onTap: () => _pickAccount(accounts, currency),
+                          )
+                        else
+                          AccountFieldRow(
+                            key: const Key('accountField'),
+                            caption: context.tr('account'),
+                            icon: Icons.account_balance_outlined,
+                            name: context.tr('chooseAccount'),
+                            onTap: () => _pickAccount(accounts, currency),
+                          ),
                         if (_expense && _accountId != null)
                           DebitCardChips(
                             accountId: _accountId!,

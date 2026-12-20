@@ -405,6 +405,64 @@ void main() {
         await _drain(tester);
         await shoot(tester, '03_add_entry_debit_card');
         await back(tester);
+        // The AccountSheet, opened from the Account field.
+        await open(
+          tester,
+          AddEntryScreen(account: named('CIB', AccountType.bankAccount)),
+        );
+        final accountField = find.descendant(
+          of: find.byKey(const Key('accountField')),
+          matching: find.byType(InkWell),
+        );
+        await tester.ensureVisible(accountField);
+        await tester.tap(accountField);
+        await _drain(tester);
+        await shoot(tester, '20_account_sheet');
+        await tester.tapAt(const Offset(2, 2));
+        await _drain(tester);
+        await back(tester);
+        // A Transfer: From and To Account fields, and the sheet with External.
+        await open(
+          tester,
+          AddEntryScreen(account: wallet, startAsTransfer: true),
+        );
+        final toField = find.descendant(
+          of: find.byKey(const Key('toAccountField')),
+          matching: find.byType(InkWell),
+        );
+        await tester.ensureVisible(toField);
+        await _drain(tester);
+        await shoot(tester, '21_transfer_account');
+        await tester.tap(toField);
+        await _drain(tester);
+        await shoot(tester, '21_account_sheet_external');
+        await tester.tapAt(const Offset(2, 2));
+        await _drain(tester);
+        // Transfer from External.
+        final transferFrom = find.descendant(
+          of: find.byKey(const Key('fromAccountField')),
+          matching: find.byType(InkWell),
+        );
+        await tester.ensureVisible(transferFrom);
+        await tester.tap(transferFrom);
+        await _drain(tester);
+        await tester.tap(find.byKey(const Key('account.external')));
+        await _drain(tester);
+        await shoot(tester, '21_transfer_external');
+        await back(tester);
+        // Exchange: From and To Account fields.
+        await open(tester, AddEntryScreen(account: wallet));
+        await tester.ensureVisible(find.byKey(const Key('kind.exchange')));
+        await tester.tap(find.byKey(const Key('kind.exchange')));
+        await _drain(tester);
+        final exchangeTo = find.descendant(
+          of: find.byKey(const Key('toAccountField')),
+          matching: find.byType(InkWell),
+        );
+        await tester.ensureVisible(exchangeTo);
+        await _drain(tester);
+        await shoot(tester, '21_exchange_account');
+        await back(tester);
         // The CurrencySheet: a fresh rate, an older one, and none.
         showCurrencySheet(nav(tester).context);
         await _drain(tester);

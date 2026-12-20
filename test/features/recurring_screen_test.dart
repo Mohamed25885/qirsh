@@ -2,6 +2,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:qirsh/core/widgets/account_sheet.dart';
 import 'package:qirsh/data/accounts_repository.dart';
 import 'package:qirsh/data/providers.dart';
 import 'package:qirsh/domain/calendar_day.dart';
@@ -371,5 +372,45 @@ void main() {
     );
     // One line at 16 x 1.3 is about 30 high; two would be about 60.
     expect(paragraph.size.height, lessThan(40));
+  });
+
+  testWidgets('the rule form picks its Account from the AccountSheet', (
+    tester,
+  ) async {
+    late String bank;
+    final (c, _) = await start(
+      tester,
+      seed: (c) async {
+        await c.read(accountsRepositoryProvider).ensureCashWallet('EGP');
+        bank = await c
+            .read(accountsRepositoryProvider)
+            .createBankAccount(name: 'CIB', currency: 'EGP');
+      },
+    );
+    await tap(tester, find.byKey(const Key('openRecurring')));
+    await tap(tester, find.byKey(const Key('addRule')));
+    final field = find.descendant(
+      of: find.byKey(const Key('accountField')),
+      matching: find.byType(InkWell),
+    );
+    await tester.ensureVisible(field);
+    await tester.pumpAndSettle();
+    await tap(tester, field);
+    expect(find.byType(AccountSheet), findsOneWidget);
+    await tap(
+      tester,
+      find.descendant(
+        of: find.byType(AccountSheet),
+        matching: find.text('CIB'),
+      ),
+    );
+    await tester.enterText(find.byKey(const Key('amount')), '100');
+    await tester.enterText(find.byKey(const Key('ruleName')), 'Internet');
+    await tester.ensureVisible(find.byKey(const Key('saveRule')));
+    await tap(tester, find.byKey(const Key('saveRule')));
+    final rules = await tester.runAsync(
+      () => latest(c, recurringRulesProvider.future),
+    );
+    expect(rules!.single.accountId, bank);
   });
 }

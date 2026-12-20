@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:qirsh/core/widgets/account_sheet.dart';
 import 'package:qirsh/core/widgets/widgets.dart';
 import 'package:qirsh/data/accounts_repository.dart';
 import 'package:qirsh/data/database.dart';
@@ -91,6 +92,27 @@ void main() {
     await settle(tester);
   }
 
+  /// Opens the AccountSheet from the field [fieldKey] and picks [id] (or
+  /// External when [id] is null).
+  Future<void> pickAccount(
+    WidgetTester tester,
+    String fieldKey,
+    String? id,
+  ) async {
+    final field = find.byKey(Key(fieldKey));
+    await tester.ensureVisible(field);
+    await tester.tap(
+      find.descendant(of: field, matching: find.byType(InkWell)),
+    );
+    await settle(tester);
+    final row = find.byKey(
+      Key(id == null ? 'account.external' : 'account.$id'),
+    );
+    await tester.ensureVisible(row);
+    await tester.tap(row);
+    await settle(tester);
+  }
+
   Future<void> tapKind(WidgetTester tester, String kind) async {
     // The types scroll sideways on a small phone.
     await tester.ensureVisible(find.byKey(Key('kind.$kind')));
@@ -111,7 +133,7 @@ void main() {
     expect(find.byType(CategoryGrid), findsNothing);
     await tester.enterText(find.byKey(const Key('amount')), '25000');
     await tester.enterText(find.byKey(const Key('title')), 'Test');
-    await tapChip(tester, find.widgetWithText(ChoiceChip, 'CIB'));
+    await pickAccount(tester, 'accountField', ids.bank);
     await tester.tap(find.text('Save'));
     await settle(tester);
     expect(await balanceOf(c, tester, ids.bank), egp(2500000));
@@ -126,10 +148,15 @@ void main() {
     await openForm(tester, 'Log Expense');
     await tapKind(tester, 'transfer');
     // From External, to the card: External can't be on both sides.
-    final from = find.widgetWithText(ChoiceChip, 'External').first;
-    await tapChip(tester, from);
-    expect(find.widgetWithText(ChoiceChip, 'External'), findsOneWidget);
-    await tapChip(tester, find.widgetWithText(ChoiceChip, 'Visa').last);
+    await pickAccount(tester, 'fromAccountField', null);
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('fromAccountField')),
+        matching: find.text('External'),
+      ),
+      findsOneWidget,
+    );
+    await pickAccount(tester, 'toAccountField', ids.card);
     await tester.enterText(find.byKey(const Key('amount')), '500');
     await tester.enterText(find.byKey(const Key('title')), 'Test');
     await tester.tap(find.text('Save'));
@@ -143,11 +170,11 @@ void main() {
     tester,
   ) async {
     final c = makeContainer();
-    await setUpAccounts(c, tester);
+    final ids = await setUpAccounts(c, tester);
     await pumpQirsh(tester, c, phoneStorage: {'locale': 'en'});
     await openForm(tester, 'Log Expense');
     await tapKind(tester, 'transfer');
-    await tapChip(tester, find.widgetWithText(ChoiceChip, 'Visa').last);
+    await pickAccount(tester, 'toAccountField', ids.card);
     await tester.enterText(find.byKey(const Key('amount')), '20');
     await tester.enterText(find.byKey(const Key('title')), 'Test');
     await tester.tap(find.text('Save'));
@@ -202,7 +229,7 @@ void main() {
     await pumpQirsh(tester, c, phoneStorage: {'locale': 'en'});
     await openForm(tester, 'Log Expense');
     await tapKind(tester, 'transfer');
-    await tapChip(tester, find.widgetWithText(ChoiceChip, 'CIB').last);
+    await pickAccount(tester, 'toAccountField', ids.bank);
     await tester.enterText(find.byKey(const Key('amount')), '20');
     await tester.enterText(find.byKey(const Key('title')), 'Test');
     await tester.tap(find.text('Save'));
@@ -263,8 +290,17 @@ void main() {
     Navigator.of(tester.element(find.byType(BottomSheet))).pop();
     await settle(tester);
     await tapKind(tester, 'transfer');
-    expect(find.text('خارجي'), findsWidgets);
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const Key('fromAccountField')),
+        matching: find.byType(InkWell),
+      ),
+    );
+    await settle(tester);
+    expect(find.text('خارجي'), findsOneWidget);
     expect(tester.takeException(), isNull);
+    await tester.tapAt(const Offset(2, 2));
+    await settle(tester);
   });
 
   testWidgets('Home in Arabic shows the three cash flow lines at 1.3x', (
@@ -281,5 +317,58 @@ void main() {
     expect(find.text('الداخل'), findsOneWidget);
     expect(find.text('الخارج'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Transfer and Exchange sheets dim ineligible Accounts, and '
+      'External appears only where a side allows it', (tester) async {
+    final c = makeContainer();
+    await setUpAccounts(c, tester);
+    await pumpQirsh(tester, c, phoneStorage: {'locale': 'en'});
+    await openForm(tester, 'Log Expense');
+    await tapKind(tester, 'transfer');
+
+    // To: the From Account is dimmed with a reason, never hidden.
+    final toField = find.descendant(
+      of: find.byKey(const Key('toAccountField')),
+      matching: find.byType(InkWell),
+    );
+    await tester.ensureVisible(toField);
+    await tester.tap(toField);
+    await settle(tester);
+    expect(find.byType(AccountSheet), findsOneWidget);
+    expect(find.text('Already the From side'), findsOneWidget);
+    expect(find.byKey(const Key('account.external')), findsOneWidget);
+    // Picking the dimmed From Account does nothing.
+    await tester.tap(find.byKey(Key('account.$wallet')));
+    await settle(tester);
+    expect(find.byType(AccountSheet), findsOneWidget);
+    await tester.tapAt(const Offset(2, 2));
+    await settle(tester);
+
+    // An Exchange has no External side.
+    await tapKind(tester, 'exchange');
+    final fromField = find.descendant(
+      of: find.byKey(const Key('fromAccountField')),
+      matching: find.byType(InkWell),
+    );
+    await tester.ensureVisible(fromField);
+    await tester.tap(fromField);
+    await settle(tester);
+    expect(find.byType(AccountSheet), findsOneWidget);
+    expect(find.byKey(const Key('account.external')), findsNothing);
+    await tester.tapAt(const Offset(2, 2));
+    await settle(tester);
+    // The To field of an Exchange lists the same-currency Accounts dimmed.
+    final exchangeTo = find.descendant(
+      of: find.byKey(const Key('toAccountField')),
+      matching: find.byType(InkWell),
+    );
+    await tester.ensureVisible(exchangeTo);
+    await tester.tap(exchangeTo);
+    await settle(tester);
+    expect(find.byType(AccountSheet), findsOneWidget);
+    expect(find.text('Already the From side'), findsOneWidget);
+    await tester.tapAt(const Offset(2, 2));
+    await settle(tester);
   });
 }

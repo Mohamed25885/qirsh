@@ -6,6 +6,8 @@ import '../../core/digits.dart';
 import '../../core/number_marks.dart';
 import '../../core/format_day.dart';
 import '../../core/save_or_show_error.dart';
+import '../../core/widgets/account_field_row.dart';
+import '../../core/widgets/account_sheet.dart';
 import '../../core/widgets/captioned_field.dart';
 import '../../core/widgets/delete_button.dart';
 import '../../core/widgets/snackbars.dart';
@@ -15,11 +17,11 @@ import '../../core/widgets/rows.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/accounts_repository.dart';
 import '../../data/providers.dart';
+import '../../domain/account.dart';
 import '../../domain/calendar_day.dart';
 import '../../domain/entry.dart';
 import '../../domain/recurrence.dart';
 import '../../domain/recurring_rule.dart';
-import '../accounts/account_display.dart';
 import '../entries/category_display.dart';
 import '../entries/entries_providers.dart';
 import '../reminders/reminder_permission.dart';
@@ -139,6 +141,22 @@ class _RecurringRuleFormState extends ConsumerState<RecurringRuleForm> {
     if (mounted) Navigator.of(context).pop();
   }
 
+  /// Opens the AccountSheet for the rule's Account.
+  Future<void> _pickAccount(List<AccountBalance> accounts) async {
+    final entries = [
+      for (final b in accounts)
+        AccountSheetEntry(account: b.account, balance: b.balance),
+    ];
+    final picked = await showAccountSheet(
+      context,
+      entries: entries,
+      selectedId: _accountId,
+    );
+    if (picked == null || picked.isEmpty) return;
+    if (!mounted) return;
+    setState(() => _accountId = picked);
+  }
+
   @override
   Widget build(BuildContext context) {
     final accounts = ref.watch(balancesProvider).value ?? [];
@@ -155,10 +173,10 @@ class _RecurringRuleFormState extends ConsumerState<RecurringRuleForm> {
             .id ??
         accounts.firstOrNull?.account.id;
     _categoryId ??= categories.firstOrNull?.id;
-    final account = accounts
+    final chosen = accounts
         .where((b) => b.account.id == _accountId)
-        .firstOrNull
-        ?.account;
+        .firstOrNull;
+    final account = chosen?.account;
     final currency = account?.currency ?? home ?? 'EGP';
     final locale = Localizations.localeOf(context).toLanguageTag();
     return Scaffold(
@@ -248,20 +266,19 @@ class _RecurringRuleFormState extends ConsumerState<RecurringRuleForm> {
                           onSelected: (id) => setState(() => _categoryId = id),
                         ),
                       ],
-                      SectionCaption(context.tr('account')),
-                      ChipRow(
-                        inset: 16,
-                        children: [
-                          for (final b in accounts)
-                            AccountChip(
-                              icon: accountIcon(b.account.type),
-                              name: accountName(context, b.account),
-                              selected: b.account.id == _accountId,
-                              onPressed: () =>
-                                  setState(() => _accountId = b.account.id),
-                            ),
-                        ],
-                      ),
+                      if (chosen != null)
+                        AccountFieldRow(
+                          key: const Key('accountField'),
+                          caption: context.tr('account'),
+                          icon: accountIcon(chosen.account.type),
+                          name: accountPickerName(context, chosen.account),
+                          balance: chosen.balance,
+                          owed: chosen.account.type.owesBelowZero,
+                          warn: chosen.account.type.warnsBelowZero(
+                            chosen.balance,
+                          ),
+                          onTap: () => _pickAccount(accounts),
+                        ),
                       SectionCaption(context.tr('every')),
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
