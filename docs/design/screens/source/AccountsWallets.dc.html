@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<title>Accounts with several Cash Wallets</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600&amp;family=IBM+Plex+Sans+Arabic:wght@300;400;500;600&amp;family=IBM+Plex+Mono&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#010717}
+a{color:#86A0FA}a:hover{color:#ABB6D0}
+.cap{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#7B8085;font-weight:500;margin:0}
+.grp{background:#021239;border-radius:16px;overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;padding:14px 16px;min-height:24px}
+.row+.row{border-top:1px solid #031D5E}
+.mut{color:#7B8085}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 14px;border:1px solid #ABB6D0;border-radius:12px;font-size:14px;color:#F5F5F5;background:transparent;font-family:inherit;white-space:nowrap;box-sizing:border-box}
+.chip.on{background:#031D5E;border-color:#031D5E;color:#F5F5F5;font-weight:600}
+.pill{display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;border-radius:26px;background:#86A0FA;color:#010C26;font-weight:600;font-size:16px;border:0;font-family:inherit;width:100%;text-decoration:none;box-sizing:border-box}
+.ghost{background:transparent;color:#86A0FA;border:1px solid #ABB6D0}
+.ib{width:44px;height:44px;border-radius:22px;border:0;background:transparent;color:#F5F5F5;display:flex;align-items:center;justify-content:center;flex:none}
+.bar{height:6px;border-radius:3px;background:#031D5E;overflow:hidden;display:flex}
+.field{display:flex;align-items:center;gap:10px;min-height:52px;padding:0 16px;border:1px solid #ABB6D0;border-radius:12px;font-size:16px;box-sizing:border-box}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+button{cursor:pointer}
+</style>
+</helmet>
+<div dir="ltr" style="width:390px;height:844px;box-sizing:border-box;background:#010C26;color:#F5F5F5;font-family:'IBM Plex Sans',system-ui,sans-serif;font-size:15px;position:relative;overflow:hidden">
+<div style="display:flex;align-items:center;gap:4px;padding:8px 8px 4px"><div style="width:8px"></div><div style="flex:1;min-width:0"><div style="font-size:20px;font-weight:500">Accounts</div></div><button class="ib" aria-label="Add an Account"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"></path></svg></button></div>
+<div style="padding:4px 20px 8px"><p class="cap">Bank Accounts</p></div>
+<div class="grp" style="margin:0 16px"><div class="row"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#86A0FA" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V10M19 21V10M9 21V10M15 21V10M2 10 12 3l10 7Z"></path></svg><span style="flex:1"><span style="display:block">CIB</span><span class="mut" style="font-size:12px">2 Debit Cards</span></span>EGP 12,140.00<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7B8085" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"></path></svg></div><div class="row"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#86A0FA" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V10M19 21V10M9 21V10M15 21V10M2 10 12 3l10 7Z"></path></svg><span style="flex:1">NBE</span>EGP 4,300.00<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7B8085" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"></path></svg></div></div>
+<div style="padding:20px 20px 8px"><p class="cap">Credit Cards</p></div>
+<div class="grp" style="margin:0 16px"><div class="row"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#86A0FA" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5h20v14H2zM2 10h20"></path></svg><span style="flex:1"><span style="display:block">Visa</span><span class="mut" style="font-size:12px">Due Fri 25 Dec</span></span><span>EGP 3,200.00 owed</span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7B8085" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"></path></svg></div></div>
+<div style="padding:20px 20px 8px"><p class="cap">Cash Wallets</p></div>
+<div class="grp" style="margin:0 16px"><a href="#" class="row" style="color:#F5F5F5;text-decoration:none"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#86A0FA" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6h20v12H2zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"></path></svg><span style="flex:1;min-width:0">Cash<span style="font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:#86A0FA;color:#010C26;margin-inline-start:8px;vertical-align:2px">Default</span></span>EGP 555.00<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7B8085" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"></path></svg></a><a href="EditCashWallet.dc.html" class="row" style="color:#F5F5F5;text-decoration:none"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#86A0FA" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6h20v12H2zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"></path></svg><span style="flex:1;min-width:0">Travel cash</span>EGP 1,200.00<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7B8085" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"></path></svg></a><a href="#" class="row" style="color:#F5F5F5;text-decoration:none"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#86A0FA" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6h20v12H2zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"></path></svg><span style="flex:1;min-width:0">Cash<span style="font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:#86A0FA;color:#010C26;margin-inline-start:8px;vertical-align:2px">Default</span></span>USD 120.00<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7B8085" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"></path></svg></a></div>
+<div class="mut" style="font-size:12px;padding:8px 20px 0">Each currency has one default wallet. Cash Expenses use it unless you pick another.</div>
+<div style="position:absolute;left:0;right:0;bottom:0;padding:10px 16px 16px;background:linear-gradient(to bottom,#010C2600,#010C26 22%)"><nav style="display:flex;gap:4px;padding:4px;border-radius:30px;background:#02174B;border:1px solid #031D5E"><a href="#" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;flex:1;height:52px;border-radius:26px;text-decoration:none;font-size:11px;color:#7B8085"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"></path></svg>Home</a><a href="#" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;flex:1;height:52px;border-radius:26px;text-decoration:none;font-size:11px;color:#7B8085"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"></path></svg>Entries</a><a href="#" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;flex:1;height:52px;border-radius:26px;text-decoration:none;font-size:11px;color:#7B8085"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18M7 16v-6M12 16V6M17 16v-4"></path></svg>Reports</a><a href="#" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;flex:1;height:52px;border-radius:26px;text-decoration:none;font-size:11px;background:#031D5E;color:#F5F5F5;font-weight:600"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"></path></svg>Accounts</a></nav></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 390, "height": 844}}'>
+class Component extends DCLogic {
+renderVals() {
+{}
+}
+}
+</script>
+</body>
+</html>

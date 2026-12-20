@@ -1,6 +1,6 @@
 # Qirsh screen designs
 
-Exported 2026-12-19 from the live design canvas: https://claude.ai/artifact/TZv1YkLoAu9WLwUqchtjKc
+Exported 2026-12-20 from the live design canvas: https://claude.ai/artifact/TZv1YkLoAu9WLwUqchtjKc
 
 This folder is the source of truth for how every screen looks. Build UI to match these pictures and `docs/design/theme.md`. If a picture and theme.md disagree, theme.md wins; raise it in the PR.
 
@@ -11,14 +11,14 @@ This folder is the source of truth for how every screen looks. Build UI to match
 - File suffixes: none = dark English, `_light`, `_ar`, `_ar_light`. The same board name in all four pages is the same screen.
 - `Qirsh screens for the open tickets - <page>.html`: a gallery page per variant. Open it in a browser to scroll every screen in order. `Logo and splash.html` does the same for the logo page.
 - `source/`: the canvas `.dc.html` source of each board, kept for reference (exact spacing, colours, copy). They need the canvas runtime to render; use the PNGs to look.
-- Amber numbered callouts (row 19) and amber notes on boards are canvas annotations, not UI.
+- Amber numbered callouts and amber outlines are canvas annotations, not UI.
 
 ## Where to start
 
 1. Row 19, **Ways in to the new features**: `NavMap` says how each new feature is reached. `HomeEntry`, `AddMenu`, `SettingsV2` and `AccountsPlans` show those entry points. The bottom nav keeps its 4 tabs.
-2. Row 18, **Theme additions (Dec 19)**: new tokens and patterns that must land in theme.md first.
-3. Row 08–09, **Components**: build these shared widgets before the screens that use them.
-4. Then the ticket rows (the issue numbers are in each row title).
+2. Rows 18 and 22, **Theme additions**: new tokens, components and rules that must land in theme.md first.
+3. Rows 08–09, **Components**: build these shared widgets before the screens that use them.
+4. Then the ticket rows (the issue numbers are in each row title). Newest: row 20 (#89 Account picker sheet) and row 21 (#90 Cash Wallets).
 
 ## Every screen
 
@@ -198,6 +198,41 @@ This folder is the source of truth for how every screen looks. Build UI to match
 | **AddMenu**: The + add menu: Expense, Scan, Split, Installment, Trip | [png](dark-en/19-ways-in-to-the-new-features/AddMenu.png) | [png](light-en/19-ways-in-to-the-new-features/AddMenu_light.png) | [png](dark-ar/19-ways-in-to-the-new-features/AddMenu_ar.png) | [png](light-ar/19-ways-in-to-the-new-features/AddMenu_ar_light.png) |
 | **SettingsV2**: Settings v2: where the new features live | [png](dark-en/19-ways-in-to-the-new-features/SettingsV2.png) | [png](light-en/19-ways-in-to-the-new-features/SettingsV2_light.png) | [png](dark-ar/19-ways-in-to-the-new-features/SettingsV2_ar.png) | [png](light-ar/19-ways-in-to-the-new-features/SettingsV2_ar_light.png) |
 | **AccountsPlans**: Accounts: Installment Plans under their card and in their own section | [png](dark-en/19-ways-in-to-the-new-features/AccountsPlans.png) | [png](light-en/19-ways-in-to-the-new-features/AccountsPlans_light.png) | [png](dark-ar/19-ways-in-to-the-new-features/AccountsPlans_ar.png) | [png](light-ar/19-ways-in-to-the-new-features/AccountsPlans_ar_light.png) |
+
+### 20-account-picker-sheet-89 · Account picker sheet (#89)
+
+| Screen | Dark EN | Light EN | Dark AR | Light AR |
+|---|---|---|---|---|
+| **AccountField**: AccountField and AccountSheet rows (#89) | [png](dark-en/20-account-picker-sheet-89/AccountField.png) | [png](light-en/20-account-picker-sheet-89/AccountField_light.png) | [png](dark-ar/20-account-picker-sheet-89/AccountField_ar.png) | [png](light-ar/20-account-picker-sheet-89/AccountField_ar_light.png) |
+| **AccountSheet**: AccountSheet: pick an Account, grouped by type (#89) | [png](dark-en/20-account-picker-sheet-89/AccountSheet.png) | [png](light-en/20-account-picker-sheet-89/AccountSheet_light.png) | [png](dark-ar/20-account-picker-sheet-89/AccountSheet_ar.png) | [png](light-ar/20-account-picker-sheet-89/AccountSheet_ar_light.png) |
+| **AccountSheetExternal**: AccountSheet with External first, for a Transfer or Exchange side (#89) | [png](dark-en/20-account-picker-sheet-89/AccountSheetExternal.png) | [png](light-en/20-account-picker-sheet-89/AccountSheetExternal_light.png) | [png](dark-ar/20-account-picker-sheet-89/AccountSheetExternal_ar.png) | [png](light-ar/20-account-picker-sheet-89/AccountSheetExternal_ar_light.png) |
+| **AddExpenseAccount**: Add Expense: Account field, Debit Card chips unchanged (#89) | [png](dark-en/20-account-picker-sheet-89/AddExpenseAccount.png) | [png](light-en/20-account-picker-sheet-89/AddExpenseAccount_light.png) | [png](dark-ar/20-account-picker-sheet-89/AddExpenseAccount_ar.png) | [png](light-ar/20-account-picker-sheet-89/AddExpenseAccount_ar_light.png) |
+| **TransferAccount**: Transfer: From and To Account fields (#89) | [png](dark-en/20-account-picker-sheet-89/TransferAccount.png) | [png](light-en/20-account-picker-sheet-89/TransferAccount_light.png) | [png](dark-ar/20-account-picker-sheet-89/TransferAccount_ar.png) | [png](light-ar/20-account-picker-sheet-89/TransferAccount_ar_light.png) |
+| **TransferExternal**: Transfer from External (#89) | [png](dark-en/20-account-picker-sheet-89/TransferExternal.png) | [png](light-en/20-account-picker-sheet-89/TransferExternal_light.png) | [png](dark-ar/20-account-picker-sheet-89/TransferExternal_ar.png) | [png](light-ar/20-account-picker-sheet-89/TransferExternal_ar_light.png) |
+| **ExchangeAccount**: Exchange: From and To Account fields (#89) | [png](dark-en/20-account-picker-sheet-89/ExchangeAccount.png) | [png](light-en/20-account-picker-sheet-89/ExchangeAccount_light.png) | [png](dark-ar/20-account-picker-sheet-89/ExchangeAccount_ar.png) | [png](light-ar/20-account-picker-sheet-89/ExchangeAccount_ar_light.png) |
+| **ExchangeExternal**: Exchange from External, e.g. a money changer (#89) | [png](dark-en/20-account-picker-sheet-89/ExchangeExternal.png) | [png](light-en/20-account-picker-sheet-89/ExchangeExternal_light.png) | [png](dark-ar/20-account-picker-sheet-89/ExchangeExternal_ar.png) | [png](light-ar/20-account-picker-sheet-89/ExchangeExternal_ar_light.png) |
+| **RecurringAccount**: Recurring Rule form: Account field (#89) | [png](dark-en/20-account-picker-sheet-89/RecurringAccount.png) | [png](light-en/20-account-picker-sheet-89/RecurringAccount_light.png) | [png](dark-ar/20-account-picker-sheet-89/RecurringAccount_ar.png) | [png](light-ar/20-account-picker-sheet-89/RecurringAccount_ar_light.png) |
+
+### 21-cash-wallets-90 · Cash Wallets (#90)
+
+| Screen | Dark EN | Light EN | Dark AR | Light AR |
+|---|---|---|---|---|
+| **AccountTypeWallet**: Add Account: the Cash Wallet card opens the wallet sheet (#90) | [png](dark-en/21-cash-wallets-90/AccountTypeWallet.png) | [png](light-en/21-cash-wallets-90/AccountTypeWallet_light.png) | [png](dark-ar/21-cash-wallets-90/AccountTypeWallet_ar.png) | [png](light-ar/21-cash-wallets-90/AccountTypeWallet_ar_light.png) |
+| **NewCashWallet**: New Cash Wallet sheet: a second EGP wallet (#90) | [png](dark-en/21-cash-wallets-90/NewCashWallet.png) | [png](light-en/21-cash-wallets-90/NewCashWallet_light.png) | [png](dark-ar/21-cash-wallets-90/NewCashWallet_ar.png) | [png](light-ar/21-cash-wallets-90/NewCashWallet_ar_light.png) |
+| **NewCashWalletTitle**: New Cash Wallet: second EGP wallet needs a title, Add disabled (#90) | [png](dark-en/21-cash-wallets-90/NewCashWalletTitle.png) | [png](light-en/21-cash-wallets-90/NewCashWalletTitle_light.png) | [png](dark-ar/21-cash-wallets-90/NewCashWalletTitle_ar.png) | [png](light-ar/21-cash-wallets-90/NewCashWalletTitle_ar_light.png) |
+| **NewCashWalletFirst**: New Cash Wallet: first EGP wallet, default on and locked (#90) | [png](dark-en/21-cash-wallets-90/NewCashWalletFirst.png) | [png](light-en/21-cash-wallets-90/NewCashWalletFirst_light.png) | [png](dark-ar/21-cash-wallets-90/NewCashWalletFirst_ar.png) | [png](light-ar/21-cash-wallets-90/NewCashWalletFirst_ar_light.png) |
+| **EditCashWallet**: Edit Cash Wallet: currency fixed, Delete at the end (#90) | [png](dark-en/21-cash-wallets-90/EditCashWallet.png) | [png](light-en/21-cash-wallets-90/EditCashWallet_light.png) | [png](dark-ar/21-cash-wallets-90/EditCashWallet_ar.png) | [png](light-ar/21-cash-wallets-90/EditCashWallet_ar_light.png) |
+| **AccountsWallets**: Accounts: two EGP Cash Wallets, Default tag (#90) | [png](dark-en/21-cash-wallets-90/AccountsWallets.png) | [png](light-en/21-cash-wallets-90/AccountsWallets_light.png) | [png](dark-ar/21-cash-wallets-90/AccountsWallets_ar.png) | [png](light-ar/21-cash-wallets-90/AccountsWallets_ar_light.png) |
+| **DeleteCashWallet**: Delete a Cash Wallet with money: move it first (#90) | [png](dark-en/21-cash-wallets-90/DeleteCashWallet.png) | [png](light-en/21-cash-wallets-90/DeleteCashWallet_light.png) | [png](dark-ar/21-cash-wallets-90/DeleteCashWallet_ar.png) | [png](light-ar/21-cash-wallets-90/DeleteCashWallet_ar_light.png) |
+| **DeleteCashWalletRate**: Delete: moving to another currency, Day's Rate and fee (#90) | [png](dark-en/21-cash-wallets-90/DeleteCashWalletRate.png) | [png](light-en/21-cash-wallets-90/DeleteCashWalletRate_light.png) | [png](dark-ar/21-cash-wallets-90/DeleteCashWalletRate_ar.png) | [png](light-ar/21-cash-wallets-90/DeleteCashWalletRate_ar_light.png) |
+| **DeleteCashWalletEmpty**: Delete an empty Cash Wallet: ConfirmSheet (#90) | [png](dark-en/21-cash-wallets-90/DeleteCashWalletEmpty.png) | [png](light-en/21-cash-wallets-90/DeleteCashWalletEmpty_light.png) | [png](dark-ar/21-cash-wallets-90/DeleteCashWalletEmpty_ar.png) | [png](light-ar/21-cash-wallets-90/DeleteCashWalletEmpty_ar_light.png) |
+| **DeleteCashWalletBlocked**: Delete: no Account to move the money to, Delete disabled (#90) | [png](dark-en/21-cash-wallets-90/DeleteCashWalletBlocked.png) | [png](light-en/21-cash-wallets-90/DeleteCashWalletBlocked_light.png) | [png](dark-ar/21-cash-wallets-90/DeleteCashWalletBlocked_ar.png) | [png](light-ar/21-cash-wallets-90/DeleteCashWalletBlocked_ar_light.png) |
+
+### 22-theme-additions-dec-20 · Theme additions (Dec 20)
+
+| Screen | Dark EN | Light EN | Dark AR | Light AR |
+|---|---|---|---|---|
+| **ThemeAdditionsDec20**: Theme additions (Dec 20): #89 and #90 | [png](dark-en/22-theme-additions-dec-20/ThemeAdditionsDec20.png) | [png](light-en/22-theme-additions-dec-20/ThemeAdditionsDec20_light.png) | [png](dark-ar/22-theme-additions-dec-20/ThemeAdditionsDec20_ar.png) | [png](light-ar/22-theme-additions-dec-20/ThemeAdditionsDec20_ar_light.png) |
 
 ## Logo and splash
 
