@@ -49,8 +49,7 @@ void main() {
     tester,
   ) async {
     final c = await start(tester, 'en');
-    await tester.tap(find.byTooltip('Log Expense'));
-    await settle(tester);
+    await openAddExpense(tester);
     await tester.enterText(find.byKey(const Key('amount')), '400');
     await tester.enterText(find.byKey(const Key('title')), 'Test');
     await pickCategory(tester, 'Lodging');
@@ -88,8 +87,7 @@ void main() {
 
   testWidgets('another Category starts in Days', (tester) async {
     await start(tester, 'en');
-    await tester.tap(find.byTooltip('Log Expense'));
-    await settle(tester);
+    await openAddExpense(tester);
     await show(tester, find.byKey(const Key('coverage')));
     await tester.tap(find.byKey(const Key('coverage')));
     await settle(tester);
@@ -100,8 +98,7 @@ void main() {
     tester,
   ) async {
     await start(tester, 'ar');
-    await tester.tap(find.byTooltip('تسجيل مصروف'));
-    await settle(tester);
+    await openAddExpense(tester);
     await pickCategory(tester, 'سكن');
     await show(tester, find.byKey(const Key('coverage')));
     await tester.tap(find.byKey(const Key('coverage')));
@@ -120,8 +117,7 @@ void main() {
     tester,
   ) async {
     final c = await start(tester, 'en');
-    await tester.tap(find.byTooltip('Log Expense'));
-    await settle(tester);
+    await openAddExpense(tester);
     await show(tester, find.byKey(const Key('coverage')));
     await tester.tap(find.byKey(const Key('coverage')));
     await settle(tester);

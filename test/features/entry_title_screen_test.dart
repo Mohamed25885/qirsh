@@ -69,16 +69,15 @@ Future<void> seedTwo(ProviderContainer c) async {
 }
 
 void main() {
-  for (final (locale, scale, add, save, required_, tab) in [
-    ('en', 1.0, 'Log Expense', 'Save', 'Enter a title', 'Entries'),
-    ('ar', 1.3, 'تسجيل مصروف', 'حفظ', 'اكتب عنوانًا', 'القيود'),
+  for (final (locale, scale, save, required_, tab) in [
+    ('en', 1.0, 'Save', 'Enter a title', 'Entries'),
+    ('ar', 1.3, 'حفظ', 'اكتب عنوانًا', 'القيود'),
   ]) {
     testWidgets('the Add form needs a Title, keeps a Description ($locale)', (
       tester,
     ) async {
       final c = await start(tester, locale: locale, scale: scale);
-      await tester.tap(find.byTooltip(add));
-      await settle(tester);
+      await openAddExpense(tester);
       if (locale == 'ar') expectRtl(tester, AddEntryScreen);
       await tester.enterText(find.byKey(const Key('amount')), '10');
       await tester.tap(find.text(save));
@@ -116,8 +115,7 @@ void main() {
         await c.read(accountsRepositoryProvider).ensureCashWallet('USD');
       },
     );
-    await tester.tap(find.byTooltip('تسجيل مصروف'));
-    await settle(tester);
+    await openAddExpense(tester);
     await tester.ensureVisible(find.byKey(const Key('kind.exchange')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('kind.exchange')));

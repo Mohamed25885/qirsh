@@ -83,8 +83,7 @@ void main() {
       expect(phone!.getString('locale'), 'ar');
 
       // Log an Expense, hitting the amount check and the date picker on the way.
-      await tester.tap(find.byTooltip('تسجيل مصروف'));
-      await settle(tester);
+      await openAddExpense(tester);
       expectRtl(tester, AddEntryScreen);
       expect(find.byType(CategoryGrid), findsOneWidget);
       // The amount comes first; the details are further down.

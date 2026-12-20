@@ -29,10 +29,7 @@ void main() {
       textScale: scale,
       phoneStorage: {'locale': locale, 'numberMarks': marks},
     );
-    await tester.tap(
-      find.byTooltip(locale == 'en' ? 'Log Expense' : 'تسجيل مصروف'),
-    );
-    await settle(tester);
+    await openAddExpense(tester);
   }
 
   String amountText(WidgetTester tester) => tester

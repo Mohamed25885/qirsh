@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/digits.dart';
 import '../../core/motion/page_route.dart';
+import '../stubs/stub_screen.dart';
 import '../../core/widgets/money_text.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/rows.dart';
@@ -56,11 +57,27 @@ class AccountsScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(title: Text(context.tr('nav.accounts'))),
-      body: ListView(
+      body: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-        children: [
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
           section('bankAccounts', AccountType.bankAccount),
           section('creditCards', AccountType.creditCard),
+          SectionCaption(context.tr('installmentPlans')),
+          InsetGroupedRows(
+            children: [
+              _NewInstallmentPlanRow(
+                onTap: () => Navigator.of(context).push(
+                  MotionPageRoute<void>(
+                    builder: (_) => StubScreen(
+                      title: context.tr('newInstallmentPlan'),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
           section('cashWallets', AccountType.cashWallet),
           const SizedBox(height: 24),
           // Adding is a second action here, not the screen's one.
@@ -72,7 +89,47 @@ class AccountsScreen extends ConsumerWidget {
             ),
             label: context.tr('addAccount'),
           ),
-        ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// "+ New Installment Plan" under the Accounts tab's Installment Plans
+/// section (canvas row 19 `AccountsPlans`); a stub until #11 lands.
+class _NewInstallmentPlanRow extends StatelessWidget {
+  const _NewInstallmentPlanRow({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final primary = theme.colorScheme.primary;
+    return Semantics(
+      button: true,
+      child: InkWell(
+        key: const Key('accountsNewInstallmentPlan'),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          child: Row(
+            children: [
+              Icon(Icons.add, color: primary, size: 22),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  context.tr('newInstallmentPlan'),
+                  style: theme.textTheme.bodyLarge!.copyWith(
+                    color: primary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

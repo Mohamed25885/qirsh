@@ -52,10 +52,7 @@ void main() {
           textScale: 1.3,
           phoneStorage: {'locale': language},
         );
-        await tester.tap(
-          find.byTooltip(language == 'en' ? 'Log Expense' : 'تسجيل مصروف'),
-        );
-        await settle(tester);
+        await openAddExpense(tester);
       }
 
       Future<void> addChip(WidgetTester tester) async {
