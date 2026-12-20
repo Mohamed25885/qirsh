@@ -97,7 +97,9 @@ class _AccountTile extends ConsumerWidget {
       key: Key('accountRow.${account.id}'),
       icon: accountIcon(account.type),
       title: accountName(context, account),
-      titleTrailing: isWallet && account.isDefault ? _DefaultTag() : null,
+      titleTrailing: isWallet && account.isDefault
+          ? const WalletDefaultTag()
+          : null,
       // The balance sits under the name, not beside it, so a long amount never
       // squeezes the name on a small phone.
       subtitleWidget: Column(
@@ -163,26 +165,3 @@ class _AccountTile extends ConsumerWidget {
   }
 }
 
-/// The small primary "Default" pill of a default Cash Wallet.
-class _DefaultTag extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      decoration: BoxDecoration(
-        color: scheme.primary,
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Text(
-        context.tr('walletDefault'),
-        style: theme.textTheme.labelSmall!.copyWith(
-          fontSize: 11,
-          fontWeight: FontWeight.w600,
-          color: scheme.onPrimary,
-        ),
-      ),
-    );
-  }
-}

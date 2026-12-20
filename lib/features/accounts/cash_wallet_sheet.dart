@@ -479,7 +479,7 @@ class _DeleteCashWalletSheetState extends ConsumerState<DeleteCashWalletSheet> {
   final _fee = TextEditingController();
   String? _toId;
   Rate? _typedRate;
-  String? _typedFor;
+  String? _typedRateKey;
   bool _saving = false;
 
   @override
@@ -497,7 +497,7 @@ class _DeleteCashWalletSheetState extends ConsumerState<DeleteCashWalletSheet> {
     if (rate == null || !mounted) return;
     setState(() {
       _typedRate = rate;
-      _typedFor = '${to.currency}>${widget.wallet.currency}';
+      _typedRateKey = '${to.currency}>${widget.wallet.currency}';
     });
   }
 
@@ -599,7 +599,7 @@ class _DeleteCashWalletSheetState extends ConsumerState<DeleteCashWalletSheet> {
     final typedFor = to == null
         ? null
         : '${to.currency}>${wallet.currency}';
-    final rate = _typedRate != null && _typedFor == typedFor
+    final rate = _typedRate != null && _typedRateKey == typedFor
         ? DayRate(_typedRate!, wallet.currency, RateKind.manual)
         : lookup?.value;
     final feeText = _fee.text.trim();
@@ -636,7 +636,7 @@ class _DeleteCashWalletSheetState extends ConsumerState<DeleteCashWalletSheet> {
       onTap: () => setState(() {
         _toId = b.account.id;
         _typedRate = null;
-        _typedFor = null;
+        _typedRateKey = null;
       }),
     );
 
@@ -943,7 +943,7 @@ class _DestinationRow extends StatelessWidget {
                           child: FittedBox(
                             fit: BoxFit.scaleDown,
                             alignment: AlignmentDirectional.centerStart,
-                            child: _DefaultTag(),
+                            child: WalletDefaultTag(),
                           ),
                         ),
                       ],
@@ -975,7 +975,10 @@ class _DestinationRow extends StatelessWidget {
 }
 
 /// The small primary "Default" pill after a default wallet's name.
-class _DefaultTag extends StatelessWidget {
+/// The small primary "Default" pill after a default wallet's name.
+class WalletDefaultTag extends StatelessWidget {
+  const WalletDefaultTag({super.key});
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
