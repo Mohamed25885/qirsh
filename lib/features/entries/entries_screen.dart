@@ -250,17 +250,18 @@ class _Figure extends StatelessWidget {
           Text(
             label,
             style: theme.textTheme.labelMedium!.copyWith(
+              fontSize: 13,
               color: theme.colorScheme.onSurfaceVariant,
             ),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 6),
           FittedBox(
             fit: BoxFit.scaleDown,
             child: MoneyText(
               money,
               income: income,
               style: theme.textTheme.titleSmall!.copyWith(
-                fontSize: 15,
+                fontSize: 18,
                 fontWeight: FontWeight.w600,
               ),
             ),
