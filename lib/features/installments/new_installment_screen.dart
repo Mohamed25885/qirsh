@@ -189,6 +189,9 @@ class _NewInstallmentScreenState extends ConsumerState<NewInstallmentScreen> {
     });
   }
 
+  /// The bank's fee on a purchase in another currency (ADR 0025).
+  final _foreign = ForeignSpend();
+
   Future<void> _save({
     required int rateBp,
     required Money? purchase,
@@ -219,6 +222,10 @@ class _NewInstallmentScreenState extends ConsumerState<NewInstallmentScreen> {
               purchase: purchase,
               purchaseDate: purchase == null ? null : _requestDate,
               exchangeRate: snapshot,
+              foreignFee: purchase == null
+                  ? null
+                  : _foreign.feeAmount(ref, principal.currency),
+              foreignFeeLabel: context.tr('foreignFee'),
             );
       },
     );
@@ -305,7 +312,8 @@ class _NewInstallmentScreenState extends ConsumerState<NewInstallmentScreen> {
         purchase != null &&
         principal != null &&
         rateBp != null &&
-        account != null;
+        account != null &&
+        (!crossCurrency || _foreign.feeValid(ref, repaymentCurrency));
 
     // The commission, when the method charges one (#110): 8.45% of the
     // repayment principal under the NBE preset. The amount is independent of

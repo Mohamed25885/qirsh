@@ -30,6 +30,7 @@ import 'coverage_tile.dart';
 import 'debit_card_chips.dart';
 import 'entries_providers.dart';
 import 'entry_undo.dart';
+import 'foreign_spend.dart';
 import 'rate_dialog.dart';
 import 'tags_section.dart';
 import 'title_fields.dart';
@@ -65,6 +66,7 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
   );
   late Coverage? _coverage = widget.entry.coverage;
   Rate? _typedRate;
+  final _foreign = ForeignSpend();
   bool _saving = false;
 
   EntryItem get _entry => widget.entry;
@@ -85,7 +87,7 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
   @override
   void initState() {
     super.initState();
-    _amount.text = ref.amountText(_entry.amount);
+    _amount.text = ref.amountText(_entry.paid);
   }
 
   @override
@@ -93,13 +95,27 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
     _amount.dispose();
     _title.dispose();
     _description.dispose();
+    _foreign.dispose();
     super.dispose();
   }
+
+  /// The conversion a converted Entry kept (ADR 0025); null for any other.
+  /// Its rate stays when the Paid Date changes, as a Day's Rate does.
+  DayRateKey? get _foreignKey => _entry.original == null
+      ? null
+      : (
+          from: _entry.original!.currency,
+          to: _entry.amount.currency,
+          day: _entry.paidDate,
+        );
 
   Future<void> _save() async {
     if (_saving || !_form.currentState!.validate()) return;
     setState(() => _saving = true);
-    final currency = _entry.amount.currency;
+    final currency = _entry.paid.currency;
+    final typedAmount = _exchange
+        ? null
+        : ref.parseMoney(_amount.text, currency);
     final rate = _typedRate;
     // Only a change the user made is sent: the cards may not have loaded.
     final card = _expense && _debitCardId != _entry.debitCardId
@@ -114,7 +130,11 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
             title: _title.text,
             // An empty text removes the Description.
             description: _description.text,
-            amount: _exchange ? null : ref.parseMoney(_amount.text, currency),
+            // The same amount is not a change: it isn't converted again.
+            amount: typedAmount == _entry.paid ? null : typedAmount,
+            conversion: _foreignKey == null
+                ? null
+                : _foreign.typed(_foreignKey!),
             accountId: _singleLeg ? _accountId : null,
             categoryId: _hasCategory ? _categoryId : null,
             paidDate: CalendarDay.of(_paidDate),
@@ -267,7 +287,22 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
                         HeroAmountField(
                           key: const Key('amount'),
                           controller: _amount,
-                          currency: currency,
+                          currency: _entry.paid.currency,
+                          onChanged: (_) => setState(() {}),
+                        ),
+                      if (_foreignKey != null && chosen != null)
+                        ForeignSpendCard(
+                          spend: _foreign,
+                          amount: ref.parseMoney(
+                            _amount.text,
+                            _entry.paid.currency,
+                          ),
+                          rateKey: _foreignKey!,
+                          account: chosen.account,
+                          stored: _entry.originalRate,
+                          // The fee is an Entry of its own by now.
+                          showFee: false,
+                          onChanged: () => setState(() {}),
                         ),
                       TitleFields(title: _title, description: _description),
                       if (_hasCategory) ...[
@@ -315,7 +350,11 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
                       SectionCaption(context.tr('details')),
                       InsetGroupedRows(
                         children: [
-                          if (stored != null && rate != null)
+                          // Paid in the Default Currency: the card has the
+                          // one rate there is.
+                          if (stored != null &&
+                              rate != null &&
+                              _entry.original?.currency != stored.to)
                             NavRow(
                               key: const Key('dayRate'),
                               title: context.tr('dayRate'),

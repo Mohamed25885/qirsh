@@ -21,6 +21,7 @@ import '../../core/widgets/qirsh_sheet.dart';
 import '../../core/widgets/true_cost_card.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/accounts_repository.dart';
+import '../../data/database.dart';
 import '../../data/providers.dart';
 import '../../domain/account.dart';
 import '../../domain/calendar_day.dart';
@@ -30,6 +31,8 @@ import '../../domain/installment_plan.dart';
 import '../../domain/money.dart';
 import '../../domain/obligation.dart';
 import '../accounts/account_display.dart';
+import '../entries/entries_providers.dart';
+import '../entries/foreign_spend.dart';
 import 'installment_widgets.dart';
 import 'installments_providers.dart';
 
@@ -505,10 +508,12 @@ class _PayInstallmentSheetState extends ConsumerState<_PayInstallmentSheet> {
   String? _accountId;
   bool _picked = false;
   bool _saving = false;
+  final _foreign = ForeignSpend();
 
   @override
   void dispose() {
     _amount.dispose();
+    _foreign.dispose();
     super.dispose();
   }
 
@@ -531,7 +536,7 @@ class _PayInstallmentSheetState extends ConsumerState<_PayInstallmentSheet> {
     });
   }
 
-  Future<void> _pay(Money amount) async {
+  Future<void> _pay(Money amount, DayRateKey? foreign) async {
     if (_saving) return;
     setState(() => _saving = true);
     final today = CalendarDay.of(ref.read(clockProvider)());
@@ -546,6 +551,9 @@ class _PayInstallmentSheetState extends ConsumerState<_PayInstallmentSheet> {
             accountId: _accountId,
             paidDate: today,
             today: today,
+            conversion: foreign == null ? null : _foreign.typed(foreign),
+            fee: foreign == null ? null : _foreign.feeAmount(ref, foreign.to),
+            feeTitle: context.tr('foreignFee'),
           ),
     );
     if (!mounted) return;
@@ -577,7 +585,11 @@ class _PayInstallmentSheetState extends ConsumerState<_PayInstallmentSheet> {
     final remaining = line.remaining;
     final tooMuch =
         amount != null && amount.minorUnits > remaining.minorUnits;
-    final valid = amount != null && !tooMuch;
+    // Paid from an Account in another currency: converted, with the fee asked
+    // for, as an Expense is (ADR 0025).
+    final foreign = _foreignKey(ref, currency, chosen?.account);
+    final valid =
+        amount != null && !tooMuch && _foreignReady(ref, _foreign, foreign);
     final locale = Localizations.localeOf(context).toLanguageTag();
     String money(Money m) => moneyShortLine(
       m,
@@ -639,11 +651,19 @@ class _PayInstallmentSheetState extends ConsumerState<_PayInstallmentSheet> {
             detail: context.tr('outsideAccounts'),
             onTap: () => _pickAccount(accounts),
           ),
+        if (foreign != null)
+          ForeignSpendCard(
+            spend: _foreign,
+            amount: amount,
+            rateKey: foreign,
+            account: chosen!.account,
+            onChanged: () => setState(() {}),
+          ),
         const SizedBox(height: 20),
         PillButton(
           key: const Key('payInstallment'),
           label: context.tr('pay'),
-          onPressed: valid && !_saving ? () => _pay(amount) : null,
+          onPressed: valid && !_saving ? () => _pay(amount, foreign) : null,
         ),
       ],
     );
@@ -822,10 +842,12 @@ class _PayFeeSheetState extends ConsumerState<_PayFeeSheet> {
   String? _accountId;
   bool _picked = false;
   bool _saving = false;
+  final _foreign = ForeignSpend();
 
   @override
   void dispose() {
     _amount.dispose();
+    _foreign.dispose();
     super.dispose();
   }
 
@@ -848,7 +870,7 @@ class _PayFeeSheetState extends ConsumerState<_PayFeeSheet> {
     });
   }
 
-  Future<void> _pay(Money amount) async {
+  Future<void> _pay(Money amount, DayRateKey? foreign) async {
     if (_saving) return;
     setState(() => _saving = true);
     final today = CalendarDay.of(ref.read(clockProvider)());
@@ -863,6 +885,9 @@ class _PayFeeSheetState extends ConsumerState<_PayFeeSheet> {
             amount: amount,
             accountId: _accountId,
             paidDate: today,
+            conversion: foreign == null ? null : _foreign.typed(foreign),
+            fee: foreign == null ? null : _foreign.feeAmount(ref, foreign.to),
+            feeTitle: context.tr('foreignFee'),
           ),
     );
     if (!mounted) return;
@@ -893,7 +918,11 @@ class _PayFeeSheetState extends ConsumerState<_PayFeeSheet> {
     final remaining = obligation.remaining;
     final tooMuch =
         amount != null && amount.minorUnits > remaining.minorUnits;
-    final valid = amount != null && !tooMuch;
+    // Paid from an Account in another currency: converted, with the fee asked
+    // for, as an Expense is (ADR 0025).
+    final foreign = _foreignKey(ref, currency, chosen?.account);
+    final valid =
+        amount != null && !tooMuch && _foreignReady(ref, _foreign, foreign);
     final locale = Localizations.localeOf(context).toLanguageTag();
     String money(Money m) => moneyShortLine(
       m,
@@ -952,13 +981,39 @@ class _PayFeeSheetState extends ConsumerState<_PayFeeSheet> {
             detail: context.tr('outsideAccounts'),
             onTap: () => _pickAccount(accounts),
           ),
+        if (foreign != null)
+          ForeignSpendCard(
+            spend: _foreign,
+            amount: amount,
+            rateKey: foreign,
+            account: chosen!.account,
+            onChanged: () => setState(() {}),
+          ),
         const SizedBox(height: 20),
         PillButton(
           key: const Key('payFee'),
           label: context.tr('pay'),
-          onPressed: valid && !_saving ? () => _pay(amount) : null,
+          onPressed: valid && !_saving ? () => _pay(amount, foreign) : null,
         ),
       ],
     );
   }
 }
+
+/// The conversion a payment in [currency] today needs to come from [account];
+/// null when that is in the same currency, or External.
+DayRateKey? _foreignKey(WidgetRef ref, String currency, Account? account) =>
+    account == null || account.currency == currency
+    ? null
+    : (
+        from: currency,
+        to: account.currency,
+        day: CalendarDay.of(ref.read(clockProvider)()),
+      );
+
+/// Whether [spend] has a rate for [foreign] and no unreadable fee.
+bool _foreignReady(WidgetRef ref, ForeignSpend spend, DayRateKey? foreign) =>
+    foreign == null ||
+    (spend.typed(foreign) ?? ref.watch(dayRateProvider(foreign)).value) !=
+            null &&
+        spend.feeValid(ref, foreign.to);

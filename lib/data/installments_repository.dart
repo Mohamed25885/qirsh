@@ -37,6 +37,9 @@ class InstallmentsRepository {
 
   /// Saves a new plan and returns its id. [principal] must be in the charged
   /// Account's currency. Installments already due are made Pending at once.
+  /// A [purchase] in another currency may have a foreign transaction fee,
+  /// [foreignFee], in the Account's currency: an upfront fee of the plan
+  /// called [foreignFeeLabel], saved with it or not at all (ADR 0025).
   Future<String> addPlan({
     required String name,
     required Money principal,
@@ -49,6 +52,8 @@ class InstallmentsRepository {
     Money? purchase,
     CalendarDay? purchaseDate,
     ExchangeRateSnapshot? exchangeRate,
+    Money? foreignFee,
+    String? foreignFeeLabel,
     SchedulePolicy policy = SchedulePolicy.simple,
   }) async {
     final clean = name.trim();
@@ -91,10 +96,13 @@ class InstallmentsRepository {
     } else if (exchangeRate != null || purchaseDate != null) {
       throw ArgumentError('A same-currency plan has no purchase or rate');
     }
+    if (foreignFee != null &&
+        (purchase == null || foreignFee.currency != principal.currency)) {
+      throw ArgumentError.value(foreignFee, 'foreignFee');
+    }
     final id = _uuid.v4();
-    await _db
-        .into(_db.installmentPlans)
-        .insert(
+    await _db.transaction(() async {
+      await _db.into(_db.installmentPlans).insert(
           InstallmentPlansCompanion.insert(
             id: id,
             hlc: _hlc.stamp(),
@@ -124,6 +132,16 @@ class InstallmentsRepository {
             graceDaysCommission: Value(policy.graceDaysCommission),
           ),
         );
+      if (foreignFee != null) {
+        await addFee(
+          planId: id,
+          kind: FeeKind.other,
+          label: foreignFeeLabel ?? 'Foreign transaction fee',
+          amount: foreignFee,
+          timing: PaymentTiming.upfront,
+        );
+      }
+    });
     await generateDue(CalendarDay.of(_hlc.now));
     await generateFeeDue(CalendarDay.of(_hlc.now));
     return id;

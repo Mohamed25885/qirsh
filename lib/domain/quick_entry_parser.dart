@@ -122,26 +122,13 @@ final class ParsedExpense {
   final String title;
 }
 
-/// A line that names an amount in another currency than the bank or credit
-/// Account it names. An Expense is in its Account's currency (ADR 0004), and
-/// the Add Entry form can't enter one either, so the user is told why.
-final class AccountCurrencyMismatch implements Exception {
-  const AccountCurrencyMismatch({
-    required this.account,
-    required this.amountCurrency,
-  });
-
-  final ParserAccount account;
-  final String amountCurrency;
-}
-
 /// Turns one typed line into a draft Expense. Everything that reads quick
 /// entry goes through this interface, so a phone's built-in language model
 /// can replace the rules in v2 (ADR 0021).
 abstract interface class QuickEntryParser {
   /// The draft [text] describes, or null if it isn't clear: nothing is
-  /// guessed. Throws [AccountCurrencyMismatch] when the line is clear but
-  /// puts an amount in another currency than its Account's.
+  /// guessed. The amount may be in another currency than its Account's, which
+  /// then pays the converted amount (ADR 0025).
   ParsedExpense? parse(String text, QuickEntryContext context);
 }
 
@@ -364,19 +351,15 @@ final class RuleQuickEntryParser implements QuickEntryParser {
   }
 
   /// The amount's currency: the one written, else the Account's, else the
-  /// Default Currency. Throws [AccountCurrencyMismatch] when the Account is in
-  /// another one (an Expense is in its Account's currency).
+  /// Default Currency.
   static String _currency(
     _Line line,
     ParserAccount? account,
     QuickEntryContext context,
-  ) {
-    final explicit = line.currencies.firstOrNull;
-    if (account != null && explicit != null && explicit != account.currency) {
-      throw AccountCurrencyMismatch(account: account, amountCurrency: explicit);
-    }
-    return explicit ?? account?.currency ?? context.defaultCurrency;
-  }
+  ) =>
+      line.currencies.firstOrNull ??
+      account?.currency ??
+      context.defaultCurrency;
 
   /// Reads the typed number in the style the Number format gives [currency].
   /// Under Default a dot-style currency still reads "12.5" as 12.5: a lone

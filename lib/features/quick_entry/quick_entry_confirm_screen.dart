@@ -10,6 +10,7 @@ import '../../core/widgets/big_money.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/accounts_repository.dart';
+import '../../data/database.dart';
 import '../../data/providers.dart';
 import '../../domain/account.dart';
 import '../../domain/default_title.dart';
@@ -18,6 +19,7 @@ import '../../domain/quick_entry_parser.dart';
 import '../../domain/rate.dart';
 import '../entries/category_display.dart';
 import '../entries/entries_providers.dart';
+import '../entries/foreign_spend.dart';
 import '../entries/rate_dialog.dart';
 import '../entries/title_fields.dart';
 
@@ -50,17 +52,45 @@ class _ConfirmState extends ConsumerState<QuickEntryConfirmScreen> {
   /// which don't change on this screen.
   Rate? _typedRate;
   bool _rateError = false;
+  final _foreign = ForeignSpend();
 
-  DayRateKey _rateKey(String home) => (
-    from: widget.parsed.amount.currency,
+  /// The bank or card the line named; null for a Cash Wallet.
+  Account? _named(List<AccountBalance> accounts) => accounts
+      .where((b) => b.account.id == widget.parsed.accountId)
+      .firstOrNull
+      ?.account;
+
+  /// The conversion to [account]'s currency; null when it is the amount's
+  /// (ADR 0025).
+  DayRateKey? _foreignKey(Account? account) =>
+      account == null || account.currency == widget.parsed.amount.currency
+      ? null
+      : (
+          from: widget.parsed.amount.currency,
+          to: account.currency,
+          day: widget.parsed.paidDate,
+        );
+
+  /// The currency that still needs a rate into [home]: the Account's, unless
+  /// what was paid is in [home] itself.
+  bool _needsHomeRate(String? home, DayRateKey? conversion) =>
+      home != null &&
+      widget.parsed.amount.currency != home &&
+      conversion?.to != home;
+
+  String _ledger(DayRateKey? conversion) =>
+      conversion?.to ?? widget.parsed.amount.currency;
+
+  DayRateKey _rateKey(String home, String from) => (
+    from: from,
     to: home,
     day: widget.parsed.paidDate,
   );
 
-  Future<void> _typeRate(String home) async {
+  Future<void> _typeRate(String home, String from) async {
     final rate = await showRateDialog(
       context,
-      currency: widget.parsed.amount.currency,
+      currency: from,
       home: home,
     );
     if (rate != null) {
@@ -75,6 +105,7 @@ class _ConfirmState extends ConsumerState<QuickEntryConfirmScreen> {
   void dispose() {
     _title.dispose();
     _description.dispose();
+    _foreign.dispose();
     super.dispose();
   }
 
@@ -95,7 +126,18 @@ class _ConfirmState extends ConsumerState<QuickEntryConfirmScreen> {
     if (_saving) return;
     final p = widget.parsed;
     final home = ref.read(settingsProvider).value?.defaultCurrency;
-    final foreign = home != null && p.amount.currency != home;
+    final conversion = _foreignKey(
+      _named(ref.read(balancesProvider).value ?? const []),
+    );
+    if (conversion != null) {
+      if (!_foreign.feeValid(ref, conversion.to)) return;
+      if (_foreign.typed(conversion) == null &&
+          ref.read(dayRateProvider(conversion)).value == null) {
+        setState(() => _rateError = true);
+        return;
+      }
+    }
+    final foreign = _needsHomeRate(home, conversion);
     final typed = _typedRate == null || home == null
         ? null
         : DayRate(_typedRate!, home, RateKind.manual);
@@ -103,12 +145,16 @@ class _ConfirmState extends ConsumerState<QuickEntryConfirmScreen> {
     // Add Entry form does.
     if (foreign &&
         typed == null &&
-        ref.read(dayRateProvider(_rateKey(home))).value == null) {
+        ref
+                .read(dayRateProvider(_rateKey(home!, _ledger(conversion))))
+                .value ==
+            null) {
       setState(() => _rateError = true);
       return;
     }
     final fallback = _fallbackTitle();
-    final wallets = ref.watch(balancesProvider).value ?? const [];
+    final feeTitle = context.tr('foreignFee');
+    final wallets = ref.read(balancesProvider).value ?? const [];
     final defaultWallet = wallets
         .where(
           (b) =>
@@ -133,6 +179,11 @@ class _ConfirmState extends ConsumerState<QuickEntryConfirmScreen> {
             categoryId: _categoryId,
             paidDate: p.paidDate,
             dayRate: typed,
+            conversion: conversion == null ? null : _foreign.typed(conversion),
+            fee: conversion == null
+                ? null
+                : _foreign.feeAmount(ref, conversion.to),
+            feeTitle: feeTitle,
           ),
     );
     if (!saved) {
@@ -178,13 +229,21 @@ class _ConfirmState extends ConsumerState<QuickEntryConfirmScreen> {
         : context.tr('cash');
     final day = DateTime(p.paidDate.year, p.paidDate.month, p.paidDate.day);
     final home = ref.watch(settingsProvider).value?.defaultCurrency;
-    final currency = p.amount.currency;
-    final foreign = home != null && currency != home;
-    final lookup = foreign ? ref.watch(dayRateProvider(_rateKey(home))) : null;
+    final named = _named(accounts);
+    final conversion = _foreignKey(named);
+    final conversionRate = conversion == null
+        ? null
+        : _foreign.typed(conversion) ??
+              ref.watch(dayRateProvider(conversion)).value;
+    final currency = _ledger(conversion);
+    final foreign = _needsHomeRate(home, conversion);
+    final lookup = foreign
+        ? ref.watch(dayRateProvider(_rateKey(home!, currency)))
+        : null;
     final shownRate = !foreign
         ? null
         : _typedRate != null
-        ? DayRate(_typedRate!, home, RateKind.manual)
+        ? DayRate(_typedRate!, home!, RateKind.manual)
         : lookup?.value;
 
     return Scaffold(
@@ -198,6 +257,14 @@ class _ConfirmState extends ConsumerState<QuickEntryConfirmScreen> {
             children: [
               const SizedBox(height: 16),
               BigMoney(p.amount),
+              if (conversion != null)
+                ForeignSpendCard(
+                  spend: _foreign,
+                  amount: p.amount,
+                  rateKey: conversion,
+                  account: named!,
+                  onChanged: () => setState(() => _rateError = false),
+                ),
               // Typed words are the Title; with none, the Category names it.
               TitleFields(
                 title: _title,
@@ -214,7 +281,9 @@ class _ConfirmState extends ConsumerState<QuickEntryConfirmScreen> {
                 onSelected: (id) => setState(() => _categoryId = id),
               ),
               const SizedBox(height: 8),
-              if (_rateError && shownRate == null)
+              if (_rateError &&
+                  (foreign && shownRate == null ||
+                      conversion != null && conversionRate == null))
                 Padding(
                   padding: const EdgeInsets.only(bottom: 8),
                   child: Text(
@@ -230,11 +299,13 @@ class _ConfirmState extends ConsumerState<QuickEntryConfirmScreen> {
                   if (foreign)
                     DayRateTile(
                       currency: currency,
-                      home: home,
+                      home: home!,
                       loading: lookup!.isLoading && _typedRate == null,
-                      amount: p.amount,
+                      amount: conversion == null
+                          ? p.amount
+                          : conversionRate?.rate.convert(p.amount, currency),
                       rate: shownRate,
-                      onTap: () => _typeRate(home),
+                      onTap: () => _typeRate(home, currency),
                     ),
                   ValueRow(
                     label: context.tr('paidDate'),

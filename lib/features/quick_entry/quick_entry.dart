@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/number_marks.dart';
 import '../../core/motion/page_route.dart';
-import '../../core/format_money.dart';
 import '../../core/widgets/snackbars.dart';
 import '../../data/providers.dart';
 import '../../domain/account.dart';
@@ -85,33 +84,13 @@ Future<bool> runQuickEntry(
   if (text.trim().isEmpty) return false;
   final known = await ref.read(quickEntryContextProvider.future);
   if (known == null) return false;
-  final ParsedExpense? read;
-  try {
-    read = ref
-        .read(quickEntryParserProvider)
-        .parse(
-          text,
-          known.copyWith(today: CalendarDay.of(ref.read(clockProvider)())),
-        );
-  } on AccountCurrencyMismatch catch (e) {
-    // The line is clear, so say what is wrong with it.
-    if (!context.mounted) return false;
-    final name = e.account.names.firstOrNull ?? e.account.last4s.firstOrNull;
-    showInfoSnackbar(
-      ScaffoldMessenger.of(context),
-      context.tr(
-        'quickEntryAccountCurrency',
-        namedArgs: {
-          'account': isolate(name ?? ''),
-          'accountCurrency': e.account.currency,
-          'amountCurrency': e.amountCurrency,
-        },
-      ),
-    );
-    return false;
-  }
+  final parsed = ref
+      .read(quickEntryParserProvider)
+      .parse(
+        text,
+        known.copyWith(today: CalendarDay.of(ref.read(clockProvider)())),
+      );
   if (!context.mounted) return false;
-  final parsed = read;
   if (parsed == null) {
     showInfoSnackbar(
       ScaffoldMessenger.of(context),
