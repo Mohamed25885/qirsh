@@ -6,10 +6,13 @@ import 'package:qirsh/core/widgets/qirsh_sheet.dart';
 import 'package:qirsh/core/widgets/true_cost_card.dart';
 import 'package:qirsh/data/accounts_repository.dart';
 import 'package:qirsh/data/providers.dart';
+import 'package:qirsh/data/tables.dart';
 import 'package:qirsh/domain/calendar_day.dart';
 import 'package:qirsh/domain/installment.dart';
+import 'package:qirsh/domain/installment_fee.dart';
 import 'package:qirsh/domain/installment_plan.dart';
 import 'package:qirsh/domain/money.dart';
+import 'package:qirsh/domain/obligation.dart';
 import 'package:qirsh/features/installments/installment_plan_screen.dart';
 import 'package:qirsh/features/installments/installment_plans_screen.dart';
 import 'package:qirsh/features/installments/new_installment_screen.dart';
@@ -189,7 +192,11 @@ void main() {
     // Back to 18%, charge it to Visa, and save.
     await tester.enterText(find.byKey(const Key('installmentRate')), '18');
     await tester.pump();
-    await tap(tester, find.byKey(Key('chargedTo.$visa')));
+    // The Account field is the one AccountSheet (ADR 0035, #104).
+    await tap(tester, find.byKey(const Key('chargedToField')));
+    await settle(tester);
+    await tap(tester, find.text('Visa'));
+    await settle(tester);
     await tap(tester, find.byKey(const Key('saveInstallmentPlan')));
     expect(find.byType(InstallmentPlanScreen), findsOneWidget);
     expect(shown(tester, 'Laptop · Valu'), isTrue);
@@ -429,6 +436,102 @@ void main() {
     await tap(tester, row);
     expect(find.byType(InstallmentPlansScreen), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the form offers the financing method, the rate basis and '
+      'exactly the agreed duration list', (tester) async {
+    final c = await start(
+      tester,
+      seed: (c) async => addVisa(c),
+    );
+    await tester.tap(find.byKey(const Key('quickEntryAdd')));
+    await settle(tester);
+    await tester.tap(find.byKey(const Key('addMenu.installment')));
+    await settle(tester);
+    expect(find.byType(NewInstallmentScreen), findsOneWidget);
+    // The four financing methods and the two bases are offered.
+    expect(find.byKey(const Key('rateType')), findsOneWidget);
+    expect(shown(tester, 'Flat'), isTrue);
+    expect(shown(tester, 'Reducing'), isTrue);
+    expect(shown(tester, 'Upfront'), isTrue);
+    expect(shown(tester, 'Financed'), isTrue);
+    expect(find.byKey(const Key('rateBasis')), findsOneWidget);
+    expect(shown(tester, 'Annual'), isTrue);
+    expect(shown(tester, 'Monthly'), isTrue);
+    // Exactly the agreed durations, and no others.
+    for (final m in installmentDurations) {
+      expect(
+        find.byKey(Key('period.$m')),
+        findsOneWidget,
+        reason: '$m months',
+      );
+    }
+    for (final m in [1, 2, 60, 100]) {
+      expect(find.byKey(Key('period.$m')), findsNothing, reason: '$m months');
+    }
+    expect(tester.takeException(), isNull);
+    expect(c, isNotNull);
+  });
+
+  testWidgets('a plan with a fee shows a separate fees section, and paying '
+      'the fee records a Confirmed Fees expense', (tester) async {
+    late String visa, planId;
+    final c = await start(
+      tester,
+      now: DateTime(2026, 2, 5, 9),
+      seed: (c) async {
+        visa = await addVisa(c);
+        final repo = c.read(installmentsRepositoryProvider);
+        planId = await repo.addPlan(
+          name: 'Laptop',
+          principal: egp(89500),
+          rateBp: 845,
+          method: FinancingMethod.upfrontCommission,
+          months: 6,
+          firstDue: d(2026, 3, 1),
+          accountId: visa,
+          policy: SchedulePolicy.nbe(requestDate: d(2026, 2, 5)),
+        );
+        await repo.addFee(
+          planId: planId,
+          kind: FeeKind.processing,
+          label: 'processing',
+          amount: egp(5000),
+          timing: PaymentTiming.upfront,
+        );
+        await repo.generateFeeDue(d(2026, 2, 5));
+      },
+    );
+    await tester.tap(find.byTooltip('Accounts'));
+    await settle(tester);
+    await tap(tester, find.byKey(Key('planRow.$planId')));
+    expect(find.byType(InstallmentPlanScreen), findsOneWidget);
+    // The fees section is separate from the installments.
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('feeObligation.0')),
+      150,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await settle(tester);
+    expect(shown(tester, 'FEES AND COMMISSION'), isTrue);
+    expect(shown(tester, 'commission'), isTrue);
+    expect(shown(tester, 'processing'), isTrue);
+    // Pay the commission from Visa.
+    await tap(tester, find.byKey(const Key('feeObligation.0')));
+    await settle(tester);
+    expect(find.byType(QirshSheet), findsOneWidget);
+    await tap(tester, find.byKey(const Key('payFee')));
+    expect(tester.takeException(), isNull);
+    // The commission is paid: a Confirmed Fees expense exists.
+    final live = await tester.runAsync(
+      () => c.read(entriesRepositoryProvider).watchEntries().first,
+    );
+    expect(
+      live!
+          .where((e) => e.categoryId == stableId('category/fees'))
+          .length,
+      greaterThanOrEqualTo(1),
+    );
   });
 }
 

@@ -41,6 +41,10 @@ const maxRateBp = 40000;
 /// The most Installments a plan may have.
 const maxInstallmentMonths = 360;
 
+/// The periods the plan form offers, in months (ADR 0038, #104). The domain
+/// still accepts 1 to [maxInstallmentMonths]; this is only what the UI shows.
+const installmentDurations = [3, 6, 9, 10, 12, 18, 24, 30, 36, 40, 48];
+
 /// The annual True Cost of a plan (ADR 0038), in percent: the [nominalPercent]
 /// headline (twelve times the monthly rate) and the [effectivePercent]
 /// ((1 + monthly rate)¹² − 1), shown alongside whenever the two differ.

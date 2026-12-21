@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/providers.dart';
+import '../../domain/installment_fee.dart';
 import '../../domain/installment_plan.dart';
 import '../../domain/money.dart';
 
@@ -35,6 +36,32 @@ final installmentPlanProvider = Provider.family<InstallmentPlan?, String>(
 final planPaymentsProvider = Provider.family<List<InstallmentPayment>, String>(
   (ref, id) => [
     for (final p in ref.watch(installmentPaymentsProvider).value ?? const [])
+      if (p.planId == id) p,
+  ],
+);
+
+/// Every live fee (ADR 0041).
+final installmentFeesProvider = StreamProvider<List<InstallmentFee>>(
+  (ref) => ref.watch(installmentsRepositoryProvider).watchFees(),
+);
+
+/// Every live fee payment (ADR 0041).
+final installmentFeePaymentsProvider = StreamProvider<List<FeePayment>>(
+  (ref) => ref.watch(installmentsRepositoryProvider).watchFeePayments(),
+);
+
+/// The fees of the plan [id].
+final planFeesProvider = Provider.family<List<InstallmentFee>, String>(
+  (ref, id) => [
+    for (final f in ref.watch(installmentFeesProvider).value ?? const [])
+      if (f.planId == id) f,
+  ],
+);
+
+/// The fee payments of the plan [id].
+final planFeePaymentsProvider = Provider.family<List<FeePayment>, String>(
+  (ref, id) => [
+    for (final p in ref.watch(installmentFeePaymentsProvider).value ?? const [])
       if (p.planId == id) p,
   ],
 );

@@ -26,8 +26,10 @@ import '../../data/providers.dart';
 import '../../domain/account.dart';
 import '../../domain/calendar_day.dart';
 import '../../domain/installment.dart';
+import '../../domain/installment_fee.dart';
 import '../../domain/installment_plan.dart';
 import '../../domain/money.dart';
+import '../../domain/obligation.dart';
 import 'installment_widgets.dart';
 import 'installments_providers.dart';
 
@@ -46,6 +48,20 @@ class InstallmentPlanScreen extends ConsumerStatefulWidget {
 class _InstallmentPlanScreenState
     extends ConsumerState<InstallmentPlanScreen> {
   bool _showAll = false;
+
+  /// How much of the plan's own commission has been paid, and when.
+  ({int paid, CalendarDay? paidDate}) _commissionPaid(
+    List<FeePayment> payments,
+  ) {
+    var paid = 0;
+    CalendarDay? paidDate;
+    for (final p in payments) {
+      if (p.feeId != null) continue;
+      paid += p.amount.minorUnits;
+      paidDate = p.paidDate;
+    }
+    return (paid: paid, paidDate: paidDate);
+  }
 
   Future<void> _delete(InstallmentPlan plan) async {
     final ok = await showConfirmDialog(
@@ -73,7 +89,48 @@ class _InstallmentPlanScreenState
     final payments = ref.watch(planPaymentsProvider(plan.id));
     final lines = installmentLines(plan, payments);
     final schedule = plan.schedule;
-    final owed = installmentPlanOwed(plan, payments);
+    final account = accounts
+        .where((b) => b.account.id == plan.accountId)
+        .firstOrNull
+        ?.account;
+    final cardDueDay = account?.dueDay;
+    final fees = ref.watch(planFeesProvider(plan.id));
+    final feePayments = ref.watch(planFeePaymentsProvider(plan.id));
+    final commissionPayment = _commissionPaid(feePayments);
+    final obligations = <PaymentObligation>[
+      ...planObligations(
+        plan: plan,
+        cardDueDay: cardDueDay,
+        commissionPaidMinorUnits: commissionPayment.paid,
+        commissionPaidDate: commissionPayment.paidDate,
+      ),
+      ...feeObligations(
+        plan: plan,
+        fees: fees,
+        cardDueDay: cardDueDay,
+        payments: feePayments,
+      ),
+    ];
+    final feeObligationsOnly = obligations
+        .where(
+          (o) =>
+              o.kind == ObligationKind.fee ||
+              o.kind == ObligationKind.commission,
+        )
+        .toList();
+    final today = CalendarDay.of(ref.read(clockProvider)());
+    // Still owed is every outstanding obligation: the principal installments
+    // (its schedule total less paid) plus the fees and commission (ADR 0040).
+    final principalOwed = installmentPlanOwed(plan, payments);
+    final feesOwed = Money(
+      feeObligationsOnly.fold(0, (s, o) => s + o.remaining.minorUnits),
+      plan.currency,
+    );
+    final owed = Money(
+      principalOwed.minorUnits + feesOwed.minorUnits,
+      plan.currency,
+    );
+    final effectivePercent = schedule.trueCostEffectivePercent;
     final left = lines.where((l) => l.state != InstallmentState.paid).length;
     final paidFraction = schedule.total.minorUnits <= 0
         ? 0.0
@@ -85,10 +142,6 @@ class _InstallmentPlanScreenState
       arabicIndic: ref.arabicIndic,
       marks: ref.marks,
     );
-    final account = accounts
-        .where((b) => b.account.id == plan.accountId)
-        .firstOrNull
-        ?.account;
     final accountLabel = account == null
         ? context.tr('account')
         : _accountWithCard(context, ref, account);
@@ -195,6 +248,13 @@ class _InstallmentPlanScreenState
               notes: [
                 context.tr('interestAmount', args: [money(schedule.interest)]),
                 context.tr('totalAmount', args: [money(schedule.total)]),
+                // The effective annual cost, shown only when it differs from
+                // the nominal headline (ADR 0038, #104).
+                if ((effectivePercent - schedule.trueCostPercent).abs() >= 0.05)
+                  context.tr(
+                    'effectiveCost',
+                    args: ['${effectivePercent.toStringAsFixed(1)}%'],
+                  ),
               ],
             ),
           ),
@@ -269,6 +329,27 @@ class _InstallmentPlanScreenState
                 ),
               ),
             ),
+          if (feeObligationsOnly.isNotEmpty) ...[
+            SectionCaption(context.tr('feesAndCommission')),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: InsetGroupedRows(
+                children: [
+                  for (final (i, o) in feeObligationsOnly.indexed)
+                    _FeeRow(
+                      key: Key('feeObligation.$i'),
+                      obligation: o,
+                      today: today,
+                      onPay: () => showPayFeeSheet(
+                        context,
+                        plan: plan,
+                        obligation: o,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -607,6 +688,309 @@ class _PayInstallmentSheetState extends ConsumerState<_PayInstallmentSheet> {
         const SizedBox(height: 20),
         PillButton(
           key: const Key('payInstallment'),
+          label: context.tr('pay'),
+          onPressed: valid && !_saving ? () => _pay(amount) : null,
+        ),
+      ],
+    );
+  }
+}
+
+/// One fee or commission obligation as the plan screen lists it (ADR 0041):
+/// its name, its posting and due dates, its derived status, what is paid and
+/// what is left, and a Pay action.
+class _FeeRow extends ConsumerWidget {
+  const _FeeRow({
+    super.key,
+    required this.obligation,
+    required this.today,
+    required this.onPay,
+  });
+
+  final PaymentObligation obligation;
+  final CalendarDay today;
+  final VoidCallback onPay;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final locale = Localizations.localeOf(context).toLanguageTag();
+    final muted = theme.textTheme.bodySmall!.copyWith(
+      fontSize: 13,
+      color: scheme.onSurfaceVariant,
+    );
+    String money(Money m) => moneyShortLine(
+      m,
+      locale,
+      arabicIndic: ref.arabicIndic,
+      marks: ref.marks,
+    );
+    String day(CalendarDay d) => formatDay(
+      DateTime(d.year, d.month, d.day),
+      locale,
+      arabicIndicDigits: ref.arabicIndic,
+    );
+    final status = paymentStatus(obligation, today);
+    final paid = obligation.isPaid;
+    final Widget statusWidget;
+    switch (status) {
+      case PaymentStatus.paid:
+        statusWidget = Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.check, size: 14, color: goodNewsText(scheme)),
+            const SizedBox(width: 4),
+            Text(
+              context.tr('installmentPaid'),
+              style: theme.textTheme.bodySmall!.copyWith(
+                fontSize: 13,
+                color: goodNewsText(scheme),
+              ),
+            ),
+          ],
+        );
+      case PaymentStatus.cancelled:
+        statusWidget = Text(context.tr('installmentCancelled'), style: muted);
+      case PaymentStatus.overdue:
+        statusWidget = Text(
+          context.tr('installmentOverdue'),
+          style: theme.textTheme.bodySmall!.copyWith(
+            fontSize: 13,
+            color: scheme.error,
+            fontWeight: FontWeight.w600,
+          ),
+        );
+      case PaymentStatus.due:
+        statusWidget = Text(
+          context.tr('installmentDue'),
+          style: theme.textTheme.bodySmall!.copyWith(
+            fontSize: 13,
+            color: scheme.primary,
+            fontWeight: FontWeight.w600,
+          ),
+        );
+      case PaymentStatus.posted:
+        statusWidget = Text(context.tr('installmentPosted'), style: muted);
+      case PaymentStatus.scheduled:
+        statusWidget = Text(context.tr('installmentScheduled'), style: muted);
+    }
+    return InkWell(
+      onTap: paid ? null : onPay,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    isolate(obligation.label ?? ''),
+                    style: theme.textTheme.bodyLarge,
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    '${context.tr('postedOn', args: [day(obligation.postingDate)])}'
+                    ' · ${context.tr('dueOn', args: [day(obligation.effectiveDueDate)])}',
+                    style: muted,
+                  ),
+                  if (!paid && obligation.paidMinorUnits > 0) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      '${money(obligation.remaining)} ${context.tr('owed')}',
+                      style: theme.textTheme.bodySmall!.copyWith(
+                        fontSize: 13,
+                        color: scheme.error,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                OneLineMoney(
+                  obligation.amount,
+                  style: theme.textTheme.bodyLarge,
+                ),
+                const SizedBox(height: 2),
+                statusWidget,
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Asks how much of a fee or commission obligation to pay and from which
+/// Account (External allowed), then records the payment (ADR 0041).
+Future<void> showPayFeeSheet(
+  BuildContext context, {
+  required InstallmentPlan plan,
+  required PaymentObligation obligation,
+}) => showQirshSheet<void>(
+  context,
+  title: context.tr('payFee'),
+  builder: (_) => _PayFeeSheet(plan: plan, obligation: obligation),
+);
+
+class _PayFeeSheet extends ConsumerStatefulWidget {
+  const _PayFeeSheet({required this.plan, required this.obligation});
+
+  final InstallmentPlan plan;
+  final PaymentObligation obligation;
+
+  @override
+  ConsumerState<_PayFeeSheet> createState() => _PayFeeSheetState();
+}
+
+class _PayFeeSheetState extends ConsumerState<_PayFeeSheet> {
+  late final _amount = TextEditingController(
+    text: ref.amountText(widget.obligation.remaining),
+  );
+  String? _accountId;
+  bool _picked = false;
+  bool _saving = false;
+
+  @override
+  void dispose() {
+    _amount.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pickAccount(List<AccountBalance> accounts) async {
+    final entries = [
+      for (final b in accounts)
+        AccountSheetEntry(account: b.account, balance: b.balance),
+    ];
+    final picked = await showAccountSheet(
+      context,
+      entries: entries,
+      selectedId: _accountId,
+      includeExternal: true,
+      externalSelected: _picked && _accountId == null,
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _picked = true;
+      _accountId = picked.isEmpty ? null : picked;
+    });
+  }
+
+  Future<void> _pay(Money amount) async {
+    if (_saving) return;
+    setState(() => _saving = true);
+    final today = CalendarDay.of(ref.read(clockProvider)());
+    final paid = await saveOrShowError(
+      context,
+      () => ref
+          .read(installmentsRepositoryProvider)
+          .payFee(
+            planId: widget.plan.id,
+            feeId: widget.obligation.feeId,
+            index: widget.obligation.index,
+            amount: amount,
+            accountId: _accountId,
+            paidDate: today,
+          ),
+    );
+    if (!mounted) return;
+    if (paid) {
+      Navigator.of(context).pop();
+    } else {
+      setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final accounts = ref.watch(balancesProvider).value ?? const [];
+    final plan = widget.plan;
+    final obligation = widget.obligation;
+    if (!_picked) {
+      _accountId = accounts.any((b) => b.account.id == plan.accountId)
+          ? plan.accountId
+          : null;
+    }
+    final chosen = accounts
+        .where((b) => b.account.id == _accountId)
+        .firstOrNull;
+    final currency = obligation.currency;
+    final amount = ref.parseMoney(_amount.text, currency);
+    final remaining = obligation.remaining;
+    final tooMuch =
+        amount != null && amount.minorUnits > remaining.minorUnits;
+    final valid = amount != null && !tooMuch;
+    final locale = Localizations.localeOf(context).toLanguageTag();
+    String money(Money m) => moneyShortLine(
+      m,
+      locale,
+      arabicIndic: ref.arabicIndic,
+      marks: ref.marks,
+    );
+    return ListView(
+      shrinkWrap: true,
+      padding: const EdgeInsets.fromLTRB(18, 0, 18, 20),
+      children: [
+        const SizedBox(height: 4),
+        Text(
+          '${isolate(obligation.label ?? '')} · ${money(remaining)} ${context.tr('owed')}',
+          style: theme.textTheme.bodyMedium!.copyWith(
+            fontSize: 14,
+            color: scheme.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: 14),
+        CaptionedField(
+          caption: context.tr('amountToPay'),
+          errorText: tooMuch ? context.tr('amountInvalid') : null,
+          child: TextFormField(
+            key: const Key('payFeeAmount'),
+            controller: _amount,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            inputFormatters: [ref.moneyFormatter(currency)],
+            textDirection: TextDirection.ltr,
+            textAlign: numberAlign(context),
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(
+              prefixText: '$currency  ',
+              hintText: ref.digits('0'),
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        if (chosen != null)
+          AccountFieldRow(
+            key: const Key('payFeeAccount'),
+            caption: context.tr('payFrom'),
+            icon: accountIcon(chosen.account.type),
+            name: _accountWithCard(context, ref, chosen.account),
+            balance: chosen.balance,
+            owed: chosen.account.type.owesBelowZero,
+            warn: chosen.account.type.warnsBelowZero(chosen.balance),
+            onTap: () => _pickAccount(accounts),
+          )
+        else
+          AccountFieldRow(
+            key: const Key('payFeeAccount'),
+            caption: context.tr('payFrom'),
+            icon: Icons.public,
+            name: context.tr('external'),
+            detail: context.tr('outsideAccounts'),
+            onTap: () => _pickAccount(accounts),
+          ),
+        const SizedBox(height: 20),
+        PillButton(
+          key: const Key('payFee'),
           label: context.tr('pay'),
           onPressed: valid && !_saving ? () => _pay(amount) : null,
         ),

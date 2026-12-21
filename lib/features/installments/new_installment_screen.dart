@@ -8,8 +8,10 @@ import '../../core/format_money.dart';
 import '../../core/motion/page_route.dart';
 import '../../core/number_marks.dart';
 import '../../core/save_or_show_error.dart';
-import '../../core/widgets/amount_restyler.dart';
+import '../../core/widgets/account_field_row.dart';
+import '../../core/widgets/account_sheet.dart';
 import '../../core/widgets/captioned_field.dart';
+import '../../core/widgets/currency_sheet.dart';
 import '../../core/widgets/hero_amount_field.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/segmented_control.dart';
@@ -20,7 +22,9 @@ import '../../data/providers.dart';
 import '../../domain/account.dart';
 import '../../domain/calendar_day.dart';
 import '../../domain/installment.dart';
-import '../accounts/account_display.dart';
+import '../../domain/rate.dart';
+import '../entries/entries_providers.dart';
+import '../entries/rate_dialog.dart';
 import 'installment_plan_screen.dart';
 import 'installment_widgets.dart';
 
@@ -38,16 +42,20 @@ class NewInstallmentScreen extends ConsumerStatefulWidget {
 
 class _NewInstallmentScreenState extends ConsumerState<NewInstallmentScreen> {
   final _name = TextEditingController();
-  final _principal = TextEditingController();
+  final _amount = HeroAmountController();
   final _rate = TextEditingController();
   FinancingMethod _method = FinancingMethod.flat;
+  RateBasis _basis = RateBasis.annual;
   int _months = 12;
   String? _accountId;
   late DateTime _firstDue;
   bool _initialised = false;
   bool _saving = false;
 
-  static const _periods = [6, 12, 18, 24];
+  /// A rate the user typed (ADR 0017), and the currency and day it was typed
+  /// for: it stops applying when either changes.
+  Rate? _typedRate;
+  String? _typedFor;
 
   @override
   void didChangeDependencies() {
@@ -63,7 +71,7 @@ class _NewInstallmentScreenState extends ConsumerState<NewInstallmentScreen> {
   @override
   void dispose() {
     _name.dispose();
-    _principal.dispose();
+    _amount.dispose();
     _rate.dispose();
     super.dispose();
   }
@@ -97,10 +105,55 @@ class _NewInstallmentScreenState extends ConsumerState<NewInstallmentScreen> {
     if (picked != null) setState(() => _firstDue = picked);
   }
 
+  /// The one Account picker (ADR 0035): the existing AccountFieldRow plus
+  /// showAccountSheet. Every Account is offered, in any currency, so a plan
+  /// can be repaid from a foreign one; the picked Account sets the plan's
+  /// currency.
+  Future<void> _pickAccount() async {
+    final accounts = ref.read(balancesProvider).value ?? const [];
+    final entries = [
+      for (final b in accounts)
+        AccountSheetEntry(account: b.account, balance: b.balance),
+    ];
+    final picked = await showAccountSheet(
+      context,
+      entries: entries,
+      selectedId: _accountId,
+    );
+    if (picked == null || picked.isEmpty || !mounted) return;
+    setState(() => _accountId = picked);
+  }
+
+  /// Picks the amount's currency the way Add Expense does: the currency pill
+  /// opens the CurrencySheet, and the plan is then charged to that currency's
+  /// Cash Wallet.
+  Future<void> _pickCurrency(String current) async {
+    final code = await showCurrencySheet(
+      context,
+      selected: current,
+    );
+    if (code == null || !mounted) return;
+    final wallet = await ref
+        .read(accountsRepositoryProvider)
+        .pendingCashWallet(code);
+    if (!mounted) return;
+    setState(() => _accountId = wallet.id);
+  }
+
+  /// Types the Day's Rate, as Add Expense does (ADR 0017).
+  Future<void> _typeRate(String currency, String home) async {
+    final rate = await showRateDialog(context, currency: currency, home: home);
+    if (rate == null || !mounted) return;
+    setState(() {
+      _typedRate = rate;
+      _typedFor = '$currency@${CalendarDay.of(_firstDue)}';
+    });
+  }
+
   Future<void> _save(String currency, int rateBp) async {
     if (_saving) return;
     final name = _name.text.trim();
-    final principal = ref.parseMoney(_principal.text, currency);
+    final principal = ref.parseMoney(_amount.text, currency);
     final accountId = _accountId;
     if (name.isEmpty || principal == null || accountId == null) return;
     setState(() => _saving = true);
@@ -115,6 +168,7 @@ class _NewInstallmentScreenState extends ConsumerState<NewInstallmentScreen> {
               principal: principal,
               rateBp: rateBp,
               method: _method,
+              rateBasis: _basis,
               months: _months,
               firstDue: CalendarDay.of(_firstDue),
               accountId: accountId,
@@ -146,16 +200,27 @@ class _NewInstallmentScreenState extends ConsumerState<NewInstallmentScreen> {
     final rateText = _rate.text.trim();
     final rateBp = parseRateBp(rateText);
     final rateInvalid = rateText.isNotEmpty && rateBp == null;
-    final principal = ref.parseMoney(_principal.text, currency);
+    final principal = ref.parseMoney(_amount.text, currency);
     final valid =
         _name.text.trim().isNotEmpty &&
         principal != null &&
         rateBp != null &&
         account != null;
-    final chargedAccounts = [
-      for (final b in accounts)
-        if (b.account.currency == currency) b,
-    ];
+    // The note shows only when there is no Account at all to charge.
+    final noAccounts = accounts.isEmpty;
+    // The Day's Rate, as Add Expense shows it: an amount in another currency
+    // than the user's is converted, and the user can type a rate.
+    final firstDue = CalendarDay.of(_firstDue);
+    final needsRate = home != null && currency != home;
+    final lookup = needsRate
+        ? ref.watch(dayRateProvider((from: currency, to: home, day: firstDue)))
+        : null;
+    final typed = _typedFor == '$currency@$firstDue' ? _typedRate : null;
+    final shownRate = !needsRate
+        ? null
+        : typed != null
+        ? DayRate(typed, home, RateKind.manual)
+        : lookup?.value;
     final rateField = TextFormField(
         key: const Key('installmentRate'),
         controller: _rate,
@@ -201,28 +266,16 @@ class _NewInstallmentScreenState extends ConsumerState<NewInstallmentScreen> {
                       ),
                     ),
                     const SizedBox(height: 18),
-                    CaptionedField(
-                      caption: context.tr('principal'),
-                      child: AmountRestyler(
-                        controller: _principal,
-                        currency: currency,
-                        onRestyled: () => setState(() {}),
-                        child: TextFormField(
-                          key: const Key('installmentPrincipal'),
-                          controller: _principal,
-                          keyboardType: const TextInputType.numberWithOptions(
-                            decimal: true,
-                          ),
-                          inputFormatters: [ref.moneyFormatter(currency)],
-                          textDirection: TextDirection.ltr,
-                          textAlign: numberAlign(context),
-                          onChanged: (_) => setState(() {}),
-                          decoration: InputDecoration(
-                            prefixText: '$currency  ',
-                            hintText: ref.digits('0'),
-                          ),
-                        ),
-                      ),
+                    // The amount first, huge, with its currency pill, as Add
+                    // Expense (docs/design/theme.md).
+                    HeroAmountField(
+                      key: const Key('installmentPrincipal'),
+                      controller: _amount,
+                      currency: currency,
+                      currencyKey: const Key('currencyPill'),
+                      onCurrency: () => _pickCurrency(currency),
+                      hintText: ref.digits('0'),
+                      onChanged: (_) => setState(() {}),
                     ),
                     const SizedBox(height: 18),
                     CaptionedField(
@@ -230,30 +283,33 @@ class _NewInstallmentScreenState extends ConsumerState<NewInstallmentScreen> {
                       errorText: rateInvalid
                           ? context.tr('rateInvalid400')
                           : null,
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          SizedBox(width: 110, child: rateField),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: SegmentedControl<FinancingMethod>(
-                              key: const Key('rateType'),
-                              options: [
-                                SegmentedOption(
-                                  FinancingMethod.flat,
-                                  context.tr('rateFlat'),
-                                ),
-                                SegmentedOption(
-                                  FinancingMethod.reducing,
-                                  context.tr('rateReducing'),
-                                ),
-                              ],
-                              selected: _method,
-                              onChanged: (t) =>
-                                  setState(() => _method = t),
-                            ),
+                      child: SizedBox(width: 140, child: rateField),
+                    ),
+                    const SizedBox(height: 18),
+                    CaptionedField(
+                      caption: context.tr('financingMethod'),
+                      child: SegmentedControl<FinancingMethod>(
+                        key: const Key('rateType'),
+                        options: [
+                          SegmentedOption(
+                            FinancingMethod.flat,
+                            context.tr('rateFlat'),
+                          ),
+                          SegmentedOption(
+                            FinancingMethod.reducing,
+                            context.tr('rateReducing'),
+                          ),
+                          SegmentedOption(
+                            FinancingMethod.upfrontCommission,
+                            context.tr('methodUpfront'),
+                          ),
+                          SegmentedOption(
+                            FinancingMethod.financedCommission,
+                            context.tr('methodFinanced'),
                           ),
                         ],
+                        selected: _method,
+                        onChanged: (t) => setState(() => _method = t),
                       ),
                     ),
                     const SizedBox(height: 18),
@@ -261,7 +317,7 @@ class _NewInstallmentScreenState extends ConsumerState<NewInstallmentScreen> {
                     ChipRow(
                       inset: 20,
                       children: [
-                        for (final m in _periods)
+                        for (final m in installmentDurations)
                           ChoiceChip(
                             key: Key('period.$m'),
                             label: Text(
@@ -272,6 +328,25 @@ class _NewInstallmentScreenState extends ConsumerState<NewInstallmentScreen> {
                             onSelected: (_) => setState(() => _months = m),
                           ),
                       ],
+                    ),
+                    const SizedBox(height: 18),
+                    CaptionedField(
+                      caption: context.tr('rateBasis'),
+                      child: SegmentedControl<RateBasis>(
+                        key: const Key('rateBasis'),
+                        options: [
+                          SegmentedOption(
+                            RateBasis.annual,
+                            context.tr('basisAnnual'),
+                          ),
+                          SegmentedOption(
+                            RateBasis.monthly,
+                            context.tr('basisMonthly'),
+                          ),
+                        ],
+                        selected: _basis,
+                        onChanged: (b) => setState(() => _basis = b),
+                      ),
                     ),
                     const SizedBox(height: 18),
                     CaptionedField(
@@ -308,27 +383,27 @@ class _NewInstallmentScreenState extends ConsumerState<NewInstallmentScreen> {
                       ),
                     ),
                     const SizedBox(height: 18),
-                    SectionCaption(context.tr('chargedTo')),
-                    ChipRow(
-                      inset: 20,
-                      children: [
-                        for (final b in chargedAccounts)
-                          ChoiceChip(
-                            key: Key('chargedTo.${b.account.id}'),
-                            avatar: Icon(
-                              accountIcon(b.account.type),
-                              size: 16,
-                            ),
-                            label: Text(_chargedLabel(context, b.account)),
-                            selected: b.account.id == _accountId,
-                            showCheckmark: false,
-                            onSelected: (_) => setState(() {
-                              _accountId = b.account.id;
-                            }),
-                          ),
-                      ],
+                    AccountFieldRow(
+                      key: const Key('chargedToField'),
+                      caption: context.tr('chargedTo'),
+                      icon: account == null
+                          ? Icons.account_balance_wallet_outlined
+                          : accountIcon(account.type),
+                      name: account == null
+                          ? context.tr('account')
+                          : _chargedLabel(context, account),
+                      balance: account == null
+                          ? null
+                          : (accounts
+                                    .where(
+                                      (b) => b.account.id == account.id,
+                                    )
+                                    .firstOrNull
+                                    ?.balance),
+                      owed: account?.type == AccountType.creditCard,
+                      onTap: _pickAccount,
                     ),
-                    if (chargedAccounts.isEmpty)
+                    if (noAccounts)
                       Padding(
                         padding: const EdgeInsets.only(top: 8),
                         child: Text(
@@ -338,6 +413,23 @@ class _NewInstallmentScreenState extends ConsumerState<NewInstallmentScreen> {
                           ),
                         ),
                       ),
+                    if (needsRate) ...[
+                      const SizedBox(height: 8),
+                      InsetGroupedRows(
+                        children: [
+                          // The Day's Rate, the same row and dialog as Add
+                          // Expense (ADR 0017).
+                          DayRateTile(
+                            currency: currency,
+                            home: home,
+                            loading: lookup!.isLoading && typed == null,
+                            amount: principal,
+                            rate: shownRate,
+                            onTap: () => _typeRate(currency, home),
+                          ),
+                        ],
+                      ),
+                    ],
                     const SizedBox(height: 18),
                     if (valid)
                       InstallmentPreviewCard(
