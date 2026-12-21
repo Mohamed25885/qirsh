@@ -40,22 +40,27 @@ final class InstallmentFee {
       kind == FeeKind.commission ? ObligationKind.commission : ObligationKind.fee;
 }
 
-/// One payment toward a fee occurrence (ADR 0041). A payment from an Account
-/// also has a linked Confirmed `expense` Entry in the Fees Category
-/// ([entryId]); a payment from External has none.
+/// One payment toward a fee occurrence (ADR 0041), or toward the plan's own
+/// commission ([feeId] null). A payment from an Account also has a linked
+/// Confirmed `expense` Entry in the Fees Category ([entryId]); a payment from
+/// External has none.
 final class FeePayment {
   const FeePayment({
     required this.id,
-    required this.feeId,
+    required this.planId,
     required this.occurrenceIndex,
     required this.amount,
     required this.paidDate,
+    this.feeId,
     this.accountId,
     this.entryId,
   });
 
   final String id;
-  final String feeId;
+  final String planId;
+
+  /// The fee this pays; null for the plan's own commission.
+  final String? feeId;
   final int occurrenceIndex;
   final Money amount;
 
@@ -136,34 +141,10 @@ List<CalendarDay> _feePostings(InstallmentPlan plan, InstallmentFee fee) {
     case PaymentTiming.finalPayment:
       return [last];
     case PaymentTiming.recurring:
-      final recurrence = fee.recurrence ?? const Recurrence(RecurrenceUnit.months);
-      final dates = <CalendarDay>[];
-      var at = first;
-      var guard = 0;
-      while (at <= last && guard < 400) {
-        dates.add(at);
-        at = nextOccurrence(at, recurrence);
-        guard++;
-      }
-      return dates;
+      // One obligation per occurrence of the fee's own Recurrence across the
+      // plan's months. Dates come from the existing rule, not a second one.
+      final recurrence =
+          fee.recurrence ?? const Recurrence(RecurrenceUnit.months);
+      return recurrence.between(first, first, last);
   }
 }
-
-/// The next date after [from] by [recurrence], clamping to a short month's
-/// last day (the same rule as a Recurring Rule, ADR 0023). Kept here so a fee
-/// reuses the one recurrence rule, not a second system.
-CalendarDay nextOccurrence(CalendarDay from, Recurrence recurrence) =>
-    switch (recurrence.unit) {
-      RecurrenceUnit.days => from.plusDays(recurrence.every),
-      RecurrenceUnit.weeks => from.plusDays(recurrence.every * 7),
-      RecurrenceUnit.months => CalendarDay.clamped(
-        from.year + (from.month - 1 + recurrence.every) ~/ 12,
-        (from.month - 1 + recurrence.every) % 12 + 1,
-        from.day,
-      ),
-      RecurrenceUnit.years => CalendarDay.clamped(
-        from.year + recurrence.every,
-        from.month,
-        from.day,
-      ),
-    };

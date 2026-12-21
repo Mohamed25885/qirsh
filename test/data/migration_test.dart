@@ -938,7 +938,6 @@ void main() {
     // A query on a new table forces the migration to run.
     expect(await db.select(db.installmentFees).get(), isEmpty);
     expect(await db.select(db.installmentFeePayments).get(), isEmpty);
-    expect(await db.select(db.installmentFeeProjections).get(), isEmpty);
     expect(db.installmentFees.planId.name, 'plan_id');
     expect(db.installmentFeePayments.feeId.name, 'fee_id');
   });

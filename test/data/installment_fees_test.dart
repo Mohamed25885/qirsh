@@ -48,7 +48,9 @@ void main() {
       name: 'Laptop',
       principal: egp(89500),
       rateBp: 845,
-      method: FinancingMethod.upfrontCommission,
+      // financedCommission keeps the commission inside the installments, so
+      // the explicit fee below is the only fee obligation (ADR 0038).
+      method: FinancingMethod.financedCommission,
       months: 6,
       firstDue: d(2026, 3, 1),
       accountId: visa,
@@ -145,6 +147,7 @@ void main() {
     await plans().generateFeeDue(d(2026, 2, 5));
     final projection = (await pending()).single;
     await plans().payFee(
+      planId: (await plans().watchFees().first).single.planId,
       feeId: (await plans().watchFees().first).single.id,
       index: 0,
       amount: egp(5000),
@@ -175,6 +178,7 @@ void main() {
     await planWithFee();
     await plans().generateFeeDue(d(2026, 2, 5));
     await plans().payFee(
+      planId: (await plans().watchFees().first).single.planId,
       feeId: (await plans().watchFees().first).single.id,
       index: 0,
       amount: egp(5000),
@@ -196,6 +200,7 @@ void main() {
     await plans().generateFeeDue(d(2026, 2, 5));
     final feeId = (await plans().watchFees().first).single.id;
     await plans().payFee(
+      planId: (await plans().watchFees().first).single.planId,
       feeId: feeId,
       index: 0,
       amount: egp(2000),
@@ -240,7 +245,8 @@ void main() {
       timing: PaymentTiming.upfront,
     );
     final plan = (await plans().watchPlans().first).single;
-    // The plan's own commission obligation, plus a separate processing fee.
+    // The plan's own commission obligation, plus a separate processing fee,
+    // plus the principal installments — each calculable on its own.
     final obligations = [
       ...planObligations(plan: plan, cardDueDay: 25),
       ...feeObligations(
@@ -258,5 +264,93 @@ void main() {
     expect(sum(ObligationKind.commission), egp(7563));
     expect(sum(ObligationKind.principal), egp(89500));
     expect(sum(ObligationKind.fee), egp(5000));
+  });
+
+  test('the plan\'s own commission posts as a Pending projection in the '
+      'request month, and posting never means paid', () async {
+    await plans().addPlan(
+      name: 'Laptop',
+      principal: egp(89500),
+      rateBp: 845,
+      method: FinancingMethod.upfrontCommission,
+      months: 6,
+      firstDue: d(2026, 3, 1),
+      accountId: visa,
+      policy: SchedulePolicy.nbe(requestDate: d(2026, 2, 5)),
+    );
+    // Saving the plan posts what is already due (the clock is 5 February),
+    // so the commission is already Pending in the request month.
+    final commission = (await pending()).single;
+    expect(commission.title, 'Laptop · commission');
+    expect(commission.amount, egp(7563));
+    // Posting is not paying: the balance is untouched.
+    expect(await balance(visa), egp(0));
+    // Running the pass again makes nothing new.
+    expect(await plans().generateFeeDue(d(2026, 2, 5)), 0);
+    expect(await pending(), hasLength(1));
+  });
+
+  test('paying the plan\'s own commission from an Account records one '
+      'Confirmed Fees expense, and it cannot be paid twice', () async {
+    await plans().addPlan(
+      name: 'Laptop',
+      principal: egp(89500),
+      rateBp: 845,
+      method: FinancingMethod.upfrontCommission,
+      months: 6,
+      firstDue: d(2026, 3, 1),
+      accountId: visa,
+      policy: SchedulePolicy.nbe(requestDate: d(2026, 2, 5)),
+    );
+    await plans().generateFeeDue(d(2026, 2, 5));
+    final planId = (await plans().watchPlans().first).single.id;
+    await plans().payFee(
+      planId: planId,
+      feeId: null,
+      index: 0,
+      amount: egp(7563),
+      accountId: visa,
+      paidDate: d(2026, 2, 20),
+    );
+    expect(await pending(), isEmpty);
+    expect(await balance(visa), egp(-7563));
+    final expenses = (await live())
+        .where((e) => e.categoryId == stableId('category/fees'))
+        .toList();
+    expect(expenses, hasLength(1));
+    expect(expenses.single.title, 'Laptop · commission');
+    // Paying it again is refused: nothing is left, so no duplicate Entry.
+    await expectLater(
+      plans().payFee(
+        planId: planId,
+        feeId: null,
+        index: 0,
+        amount: egp(7563),
+        accountId: visa,
+        paidDate: d(2026, 2, 21),
+      ),
+      throwsArgumentError,
+    );
+    expect(await balance(visa), egp(-7563));
+  });
+
+  test('paying a fee more than is left is refused, so it is never counted '
+      'twice', () async {
+    await planWithFee();
+    await plans().generateFeeDue(d(2026, 2, 5));
+    final fee = (await plans().watchFees().first).single;
+    await expectLater(
+      plans().payFee(
+        planId: fee.planId,
+        feeId: fee.id,
+        index: 0,
+        amount: egp(6000),
+        accountId: visa,
+        paidDate: d(2026, 2, 20),
+      ),
+      throwsArgumentError,
+    );
+    expect(await plans().watchFeePayments().first, isEmpty);
+    expect(await balance(visa), egp(0));
   });
 }

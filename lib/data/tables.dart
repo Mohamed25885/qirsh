@@ -411,12 +411,16 @@ class InstallmentFees extends Table with SyncRecord {
   IntColumn get every => integer().nullable()();
 }
 
-/// One payment toward a fee obligation (ADR 0041). A payment from an Account
-/// also has a linked Confirmed `expense` Entry in the Fees Category ([entryId]);
-/// a payment from External has none.
+/// One payment toward a fee occurrence (ADR 0041), or toward the plan's own
+/// commission ([feeId] null). A payment from an Account also has a linked
+/// Confirmed `expense` Entry in the Fees Category ([entryId]); a payment from
+/// External has none.
 @DataClassName('InstallmentFeePaymentRow')
 class InstallmentFeePayments extends Table with SyncRecord {
-  TextColumn get feeId => text().references(InstallmentFees, #id)();
+  TextColumn get planId => text().references(InstallmentPlans, #id)();
+
+  /// The fee this pays; null for the plan's own commission.
+  TextColumn get feeId => text().nullable().references(InstallmentFees, #id)();
 
   /// Which occurrence of the fee, 0-based.
   IntColumn get occurrenceIndex => integer()();
@@ -431,26 +435,6 @@ class InstallmentFeePayments extends Table with SyncRecord {
 
   /// The Confirmed expense Entry that moved the money, if it came from an
   /// Account.
-  TextColumn get entryId => text().nullable()();
-}
-
-/// The Pending projection of a posted fee occurrence (ADR 0022, 0041): it
-/// shows in the Inbox as projected and counts toward nothing. Fixed id
-/// `stableId('installment-fee/<fee id>/<occurrence>')`, so it is made once and
-/// two phones make the same one.
-@DataClassName('InstallmentFeeProjectionRow')
-class InstallmentFeeProjections extends Table with SyncRecord {
-  TextColumn get feeId => text().references(InstallmentFees, #id)();
-  IntColumn get occurrenceIndex => integer()();
-
-  /// The plan and its Account, so the Inbox row and the confirm know both.
-  TextColumn get planId => text()();
-  TextColumn get accountId => text().nullable()();
-  IntColumn get amount => integer()();
-  TextColumn get currency => text()();
-  TextColumn get dueDate => text()();
-
-  /// The Confirmed expense Entry made when it was paid from an Account.
   TextColumn get entryId => text().nullable()();
 }
 

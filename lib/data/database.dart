@@ -35,7 +35,6 @@ part 'database.g.dart';
     InstallmentPayments,
     InstallmentFees,
     InstallmentFeePayments,
-    InstallmentFeeProjections,
     Legs,
     DeleteMarkers,
     CachedRates,
@@ -304,12 +303,11 @@ class AppDatabase extends _$AppDatabase {
           installmentPlans.graceDaysCommission,
         );
       }
-      // v23 (ADR 0041): a plan's fees, their payments and their Pending
-      // projections.
+      // v23 (ADR 0041): a plan's fees and their payments. A fee's posted
+      // charge is a Pending projection Entry (ADR 0022), not its own table.
       if (from < 23) {
         await m.createTable(installmentFees);
         await m.createTable(installmentFeePayments);
-        await m.createTable(installmentFeeProjections);
       }
     },
     onCreate: (m) async {

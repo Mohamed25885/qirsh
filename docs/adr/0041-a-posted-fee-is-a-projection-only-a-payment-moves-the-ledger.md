@@ -12,11 +12,15 @@ A commission is **separate from the principal Installments** and is **never spre
 
 ## The ledger rule
 
-- **Calculated or posted** — **not** a Confirmed Entry. Posting makes a **Pending projection** on the charged Account (ADR 0022): a Pending `expense` in the Fees Category under the fixed id `stableId('installment-fee/<fee id>/<occurrence>')`, so it is made once and two phones make the same one. It shows in the Inbox as projected and counts toward nothing. **No Leg is created or modified by posting.**
+- **Calculated or posted** — **not** a Confirmed Entry. Posting makes a **Pending projection** on the charged Account (ADR 0022): a Pending `expense` in the Fees Category under the fixed id `stableId('installment-fee/<fee id>/<occurrence>')`, so it is made once and two phones make the same one. It shows in the Inbox as projected and **counts toward nothing**. Like every Pending Entry (ADR 0022, 0038), it carries a Leg on the Account so confirming it knows where the money leaves, but a Leg of a Pending Entry is never summed: balances, budgets and spending filter on Confirmed, so a projection moves no figure.
 - **Paid from an Account** — the projection is discarded and a Confirmed **`expense` in the built-in Fees Category** is recorded, titled `<plan> · <fee label>` (e.g. `Laptop · processing`), preserving the link to the fee occurrence. This matches how an Exchange's Fee is already recorded (ADR 0017).
 - **Paid from External** — a payment row is recorded with **no Entry** (no Account money moved, so nothing in the ledger).
 - **Partial payment** — the amount paid is recorded, the obligation's remaining drops, and the **Pending projection is rewritten to the remainder** rather than duplicated. It stays outstanding until fully paid or cancelled.
-- **The same charge is never counted twice**, and confirming never creates a second Entry. The `expense` in Fees is one row, and the projection it replaced is gone.
+- **Never counted twice** — a payment may not exceed what is left on the obligation, so paying the same charge again is refused; confirming never creates a second Entry. The `expense` in Fees is one row, and the projection it replaced is gone.
+
+## The plan's own commission
+
+The plan's **own** commission obligation (from `planObligations`, ADR 0040) is posted by the same pass (`generateFeeDue`) as the fee occurrences: a Pending projection in the request month, titled `<plan> · commission`, that counts toward nothing. Paying it behaves exactly like a fee. A `commission`-kind **fee** row is only for a provider that charges a *second* commission.
 
 ## The card, and outstanding fees
 

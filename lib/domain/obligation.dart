@@ -179,6 +179,8 @@ enum SchedulePolicyKind { simple, nbe }
 List<PaymentObligation> planObligations({
   required InstallmentPlan plan,
   required int? cardDueDay,
+  int commissionPaidMinorUnits = 0,
+  CalendarDay? commissionPaidDate,
 }) {
   final schedule = plan.schedule;
   final obligations = <PaymentObligation>[];
@@ -216,7 +218,8 @@ List<PaymentObligation> planObligations({
             postingDate: request,
             policyDueDate: request.firstOfNextMonth.nextDayOfMonth(cardDueDay),
             graceDays: plan.policy.graceDaysCommission,
-            paidMinorUnits: 0,
+            paidMinorUnits: commissionPaidMinorUnits,
+            paidDate: commissionPaidDate,
             cancelled: false,
             label: 'commission',
           ),

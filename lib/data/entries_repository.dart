@@ -165,29 +165,16 @@ class EntriesRepository {
     required String? accountId,
     required Money amount,
     required CalendarDay paidDate,
-  }) async {
-    if (await _occurrenceExists(id)) return false;
-    if (amount.minorUnits <= 0) {
-      throw ArgumentError.value(amount, 'amount');
-    }
-    final draft = await _draft(
-      EntryType.installment,
-      accountId == null
-          ? const []
-          : [LegDraft(accountId, -amount)],
-      paidDate,
-      status: EntryStatus.pending,
-      id: id,
-      title: title,
-      installmentPlanId: planId,
-      installmentIndex: installmentIndex,
-    );
-    return _db.transaction(() async {
-      if (await _occurrenceExists(id)) return false;
-      await _insert(draft);
-      return true;
-    });
-  }
+  }) => _logPending(
+    id: id,
+    type: EntryType.installment,
+    title: title,
+    accountId: accountId,
+    amount: amount,
+    paidDate: paidDate,
+    installmentPlanId: planId,
+    installmentIndex: installmentIndex,
+  );
 
   /// Records a Confirmed payment of an Installment (ADR 0038) under [id]: a
   /// Leg from [accountId] and its payment record, saved together. Called
@@ -231,19 +218,44 @@ class EntriesRepository {
     required String? accountId,
     required Money amount,
     required CalendarDay paidDate,
+  }) => _logPending(
+    id: id,
+    type: EntryType.expense,
+    title: title,
+    accountId: accountId,
+    amount: amount,
+    paidDate: paidDate,
+    categoryId: stableId('category/fees'),
+  );
+
+  /// Makes a fixed-id Pending Entry once (ADR 0022): it counts toward
+  /// nothing until it is confirmed. Shared by a Pending Installment and a
+  /// Pending fee projection (ADR 0038, 0041). Safe to run twice.
+  Future<bool> _logPending({
+    required String id,
+    required EntryType type,
+    required String title,
+    required String? accountId,
+    required Money amount,
+    required CalendarDay paidDate,
+    String? categoryId,
+    String? installmentPlanId,
+    int? installmentIndex,
   }) async {
     if (await _occurrenceExists(id)) return false;
     if (amount.minorUnits <= 0) {
       throw ArgumentError.value(amount, 'amount');
     }
     final draft = await _draft(
-      EntryType.expense,
+      type,
       accountId == null ? const [] : [LegDraft(accountId, -amount)],
       paidDate,
       status: EntryStatus.pending,
       id: id,
       title: title,
-      categoryId: stableId('category/fees'),
+      categoryId: categoryId,
+      installmentPlanId: installmentPlanId,
+      installmentIndex: installmentIndex,
     );
     return _db.transaction(() async {
       if (await _occurrenceExists(id)) return false;

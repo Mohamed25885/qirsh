@@ -118,6 +118,7 @@ class InstallmentsRepository {
           ),
         );
     await generateDue(CalendarDay.of(_hlc.now));
+    await generateFeeDue(CalendarDay.of(_hlc.now));
     return id;
   }
 
@@ -151,6 +152,7 @@ class InstallmentsRepository {
               for (final r in rows)
                 FeePayment(
                   id: r.id,
+                  planId: r.planId,
                   feeId: r.feeId,
                   occurrenceIndex: r.occurrenceIndex,
                   amount: Money(r.amount, r.currency),
@@ -202,10 +204,15 @@ class InstallmentsRepository {
   static String feeProjectionEntryId(String feeId, int index) =>
       stableId('installment-fee/$feeId/$index');
 
-  /// Posts every fee occurrence of every live plan that has come due by
-  /// [today]: it makes a Pending projection (ADR 0022) on the charged Account
-  /// that shows in the Inbox as projected and counts toward nothing. Safe to
-  /// run twice. Returns how many it made.
+  /// The fixed id of the Pending projection of a plan's own commission
+  /// (ADR 0040, 0041).
+  static String commissionProjectionEntryId(String planId) =>
+      stableId('installment-fee/commission/$planId');
+
+  /// Posts every fee occurrence **and the plan's own commission** of every
+  /// live plan that has come due by [today]: it makes a Pending projection
+  /// (ADR 0022) on the charged Account that shows in the Inbox as projected
+  /// and counts toward nothing. Safe to run twice. Returns how many it made.
   Future<int> generateFeeDue(CalendarDay today) async {
     var made = 0;
     final plans = await (_db.select(
@@ -216,19 +223,36 @@ class InstallmentsRepository {
       final fees = await (_db.select(
         _db.installmentFees,
       )..where((f) => f.planId.equals(plan.id) & f.deleted.not())).get();
-      if (fees.isEmpty) continue;
       final card = await _cardDueDay(plan.accountId);
       final payments = await _feePayments(plan.id);
-      final obligations = feeObligations(
-        plan: plan,
-        fees: [for (final f in fees) _fee(f)],
-        cardDueDay: card,
-        payments: payments,
-      );
+      final commission = _commissionPayment(plan.id, payments);
+      // The plan's own commission, then every fee occurrence.
+      final obligations = <PaymentObligation>[
+        ...planObligations(
+          plan: plan,
+          cardDueDay: card,
+          commissionPaidMinorUnits: commission.paid,
+          commissionPaidDate: commission.paidDate,
+        ).where((o) => o.kind == ObligationKind.commission),
+        ...feeObligations(
+          plan: plan,
+          fees: [for (final f in fees) _fee(f)],
+          cardDueDay: card,
+          payments: payments,
+        ),
+      ];
       for (final o in obligations) {
         if (o.postingDate > today) continue;
         if (o.isPaid || o.cancelled) continue;
-        final id = feeProjectionEntryId(o.feeId!, o.index);
+        final id = o.kind == ObligationKind.commission
+            ? commissionProjectionEntryId(plan.id)
+            : feeProjectionEntryId(o.feeId!, o.index);
+        final title = o.kind == ObligationKind.commission
+            ? '${plan.name} · ${o.label}'
+            : feeEntryTitle(
+                plan.name,
+                _fee(fees.firstWhere((f) => f.id == o.feeId)),
+              );
         final entry = await (_db.select(
           _db.entries,
         )..where((e) => e.id.equals(id))).getSingleOrNull();
@@ -249,7 +273,7 @@ class InstallmentsRepository {
         }
         final ok = await _entries.logPendingFee(
           id: id,
-          title: feeEntryTitle(plan.name, _fee(fees.firstWhere((f) => f.id == o.feeId))),
+          title: title,
           accountId: plan.accountId,
           amount: o.remaining,
           paidDate: o.postingDate,
@@ -264,28 +288,70 @@ class InstallmentsRepository {
   /// [accountId] (null: External), on [paidDate]. A payment from an Account
   /// records a Confirmed `expense` in the Fees Category titled
   /// `<plan> · <fee label>` and confirms the projection; a payment from
-  /// External records only the payment row, with no Entry (ADR 0041).
+  /// External records only the payment row, with no Entry (ADR 0041). Throws
+  /// [ArgumentError] for an amount that is not above zero or is more than what
+  /// is left, so the same charge is never paid twice.
   Future<void> payFee({
-    required String feeId,
+    required String planId,
+    required String? feeId,
     required int index,
     required Money amount,
     required String? accountId,
     required CalendarDay paidDate,
   }) async {
-    final feeRow = await (_db.select(_db.installmentFees)..where(
-          (f) => f.id.equals(feeId) & f.deleted.not(),
-        )).getSingleOrNull();
-    if (feeRow == null) throw ArgumentError.value(feeId, 'feeId');
     if (amount.minorUnits <= 0) throw ArgumentError.value(amount, 'amount');
     final planRow = await (_db.select(
       _db.installmentPlans,
-    )..where((p) => p.id.equals(feeRow.planId))).getSingleOrNull();
-    if (planRow == null) throw ArgumentError.value(feeId, 'feeId');
+    )..where((p) => p.id.equals(planId) & p.deleted.not())).getSingleOrNull();
+    if (planRow == null) throw ArgumentError.value(planId, 'planId');
+    final plan = _plan(planRow);
+    final card = await _cardDueDay(plan.accountId);
+    final payments = await _feePayments(planId);
+    // The obligation this pays: the plan's own commission, or a fee
+    // occurrence.
+    final PaymentObligation obligation;
+    final String title;
+    if (feeId == null) {
+      final commission = _commissionPayment(planId, payments);
+      final list = planObligations(
+        plan: plan,
+        cardDueDay: card,
+        commissionPaidMinorUnits: commission.paid,
+        commissionPaidDate: commission.paidDate,
+      ).where((o) => o.kind == ObligationKind.commission).toList();
+      if (list.isEmpty) throw ArgumentError.value(feeId, 'feeId');
+      obligation = list.single;
+      title = '${plan.name} · ${obligation.label}';
+    } else {
+      final feeRow = await (_db.select(_db.installmentFees)..where(
+            (f) => f.id.equals(feeId) & f.deleted.not(),
+          )).getSingleOrNull();
+      if (feeRow == null || feeRow.planId != planId) {
+        throw ArgumentError.value(feeId, 'feeId');
+      }
+      final list = feeObligations(
+        plan: plan,
+        fees: [_fee(feeRow)],
+        cardDueDay: card,
+        payments: payments,
+      );
+      if (index < 0 || index >= list.length) {
+        throw ArgumentError.value(index, 'index');
+      }
+      obligation = list[index];
+      title = feeEntryTitle(plan.name, _fee(feeRow));
+    }
+    if (amount.currency != obligation.currency) {
+      throw ArgumentError.value(amount, 'amount');
+    }
+    if (amount.minorUnits > obligation.remaining.minorUnits) {
+      throw ArgumentError.value(amount, 'amount', 'More than is left');
+    }
     if (accountId != null) {
       final account = await (_db.select(
         _db.accounts,
       )..where((a) => a.id.equals(accountId) & a.deleted.not())).getSingleOrNull();
-      if (account == null || account.currency != feeRow.currency) {
+      if (account == null || account.currency != obligation.currency) {
         throw ArgumentError.value(accountId, 'accountId');
       }
     }
@@ -294,7 +360,7 @@ class InstallmentsRepository {
       if (entryId != null) {
         await _entries.logFeePayment(
           id: entryId,
-          title: feeEntryTitle(planRow.name, _fee(feeRow)),
+          title: title,
           accountId: accountId!,
           amount: amount,
           paidDate: paidDate,
@@ -306,10 +372,11 @@ class InstallmentsRepository {
             InstallmentFeePaymentsCompanion.insert(
               id: _uuid.v4(),
               hlc: _hlc.stamp(),
-              feeId: feeId,
+              planId: planId,
+              feeId: Value(feeId),
               occurrenceIndex: index,
               amount: amount.minorUnits,
-              currency: feeRow.currency,
+              currency: obligation.currency,
               accountId: Value(accountId),
               paidDate: paidDate.toString(),
               entryId: Value(entryId),
@@ -317,9 +384,10 @@ class InstallmentsRepository {
           );
       // Keep the Pending projection in step: rewritten to the remainder, or
       // removed when the occurrence is paid in full (ADR 0041).
-      final paid = await _feePaidFor(feeId, index);
-      final left = feeRow.amount - paid;
-      final projectionId = feeProjectionEntryId(feeId, index);
+      final left = obligation.remaining.minorUnits - amount.minorUnits;
+      final projectionId = feeId == null
+          ? commissionProjectionEntryId(planId)
+          : feeProjectionEntryId(feeId, index);
       final entry = await (_db.select(
         _db.entries,
       )..where((e) => e.id.equals(projectionId))).getSingleOrNull();
@@ -329,49 +397,47 @@ class InstallmentsRepository {
         } else {
           await _entries.rewritePendingFee(
             id: projectionId,
-            amount: Money(left, feeRow.currency),
+            amount: Money(left, obligation.currency),
           );
         }
       }
     });
   }
 
+  /// Every live fee payment of [planId] (a fee occurrence or the plan's own
+  /// commission), updating in one query.
   Future<List<FeePayment>> _feePayments(String planId) async {
-    final feeIds = await (_db.select(
-      _db.installmentFees,
-    )..where((f) => f.planId.equals(planId) & f.deleted.not())).get();
-    if (feeIds.isEmpty) return const [];
-    final ids = {for (final f in feeIds) f.id};
-    final rows = await (_db.select(
-      _db.installmentFeePayments,
-    )..where((p) => p.deleted.not())).get();
+    final rows = await (_db.select(_db.installmentFeePayments)
+          ..where((p) => p.planId.equals(planId) & p.deleted.not()))
+        .get();
     return [
       for (final r in rows)
-        if (ids.contains(r.feeId))
-          FeePayment(
-            id: r.id,
-            feeId: r.feeId,
-            occurrenceIndex: r.occurrenceIndex,
-            amount: Money(r.amount, r.currency),
-            accountId: r.accountId,
-            paidDate: CalendarDay.parse(r.paidDate),
-            entryId: r.entryId,
-          ),
+        FeePayment(
+          id: r.id,
+          planId: r.planId,
+          feeId: r.feeId,
+          occurrenceIndex: r.occurrenceIndex,
+          amount: Money(r.amount, r.currency),
+          accountId: r.accountId,
+          paidDate: CalendarDay.parse(r.paidDate),
+          entryId: r.entryId,
+        ),
     ];
   }
 
-  Future<int> _feePaidFor(String feeId, int index) async {
-    final rows = await (_db.select(_db.installmentFeePayments)..where(
-          (p) =>
-              p.feeId.equals(feeId) &
-              p.occurrenceIndex.equals(index) &
-              p.deleted.not(),
-        )).get();
-    var total = 0;
-    for (final p in rows) {
-      total += p.amount;
+  /// The plan's own commission payments: how much has been paid and when.
+  ({int paid, CalendarDay? paidDate}) _commissionPayment(
+    String planId,
+    List<FeePayment> payments,
+  ) {
+    var paid = 0;
+    CalendarDay? paidDate;
+    for (final p in payments) {
+      if (p.feeId != null) continue;
+      paid += p.amount.minorUnits;
+      paidDate = p.paidDate;
     }
-    return total;
+    return (paid: paid, paidDate: paidDate);
   }
 
   Future<int?> _cardDueDay(String accountId) async {
