@@ -11,8 +11,8 @@ import '../../domain/calendar_day.dart';
 import '../../domain/installment.dart';
 import '../../domain/money.dart';
 
-/// The plain word for a plan's [method] (GLOSSARY): Flat, Reducing, Upfront or
-/// Financed. A commission method must never read "Reducing".
+/// The plain word for a plan's [method] (GLOSSARY, #110): Flat, Reducing,
+/// Upfront Commission or Financed Commission.
 String financingMethodLabel(BuildContext context, FinancingMethod method) =>
     context.tr(switch (method) {
       FinancingMethod.flat => 'rateFlat',
@@ -20,6 +20,25 @@ String financingMethodLabel(BuildContext context, FinancingMethod method) =>
       FinancingMethod.upfrontCommission => 'methodUpfront',
       FinancingMethod.financedCommission => 'methodFinanced',
     });
+
+/// The plain word for a [RateBasis] (#110): Annual, Monthly or One-time.
+String rateBasisLabel(BuildContext context, RateBasis basis) =>
+    context.tr(switch (basis) {
+      RateBasis.annual => 'basisAnnual',
+      RateBasis.monthly => 'basisMonthly',
+      RateBasis.oneTime => 'basisOneTime',
+    });
+
+/// The quoted rate with its basis, in words: "18% a year", "1.5% a month",
+/// "8.45% one-time" (#110).
+String _quotedRate(BuildContext context, int rateBp, RateBasis basis) {
+  final word = context.tr(switch (basis) {
+    RateBasis.annual => 'aYear',
+    RateBasis.monthly => 'aMonth',
+    RateBasis.oneTime => 'oneTimeBasis',
+  });
+  return '${formatRateBp(rateBp)}% $word';
+}
 
 /// The True Cost card's explanation for a plan (canvas Installment): what the
 /// quoted rate means in plain words, with the quoted rate in bold.
@@ -29,6 +48,7 @@ Widget trueCostExplanation(
   required Money principal,
   required int rateBp,
   required FinancingMethod method,
+  required RateBasis basis,
   required double trueCostPercent,
 }) {
   final locale = Localizations.localeOf(context).toLanguageTag();
@@ -38,10 +58,9 @@ Widget trueCostExplanation(
     arabicIndic: ref.arabicIndic,
     marks: ref.marks,
   );
-  final quote = financingMethodLabel(context, method);
   final quoted = rateBp == 0
       ? null
-      : context.tr('quotedAs', args: ['${formatRateBp(rateBp)}% $quote']);
+      : _quotedRate(context, rateBp, basis);
   if (rateBp == 0) {
     return Text.rich(
       TextSpan(
@@ -51,9 +70,12 @@ Widget trueCostExplanation(
       ),
     );
   }
-  final body = method == FinancingMethod.flat
-      ? context.tr('flatExplain', args: [money(principal)])
-      : context.tr('reducingExplain');
+  final body = switch (method) {
+    FinancingMethod.flat => context.tr('flatExplain', args: [money(principal)]),
+    FinancingMethod.reducing => context.tr('reducingExplain'),
+    FinancingMethod.upfrontCommission => context.tr('upfrontExplain'),
+    FinancingMethod.financedCommission => context.tr('financedExplain'),
+  };
   return Text.rich(
     TextSpan(
       children: [
@@ -70,17 +92,23 @@ Widget trueCostExplanation(
 }
 
 /// The preview note under the Total and True Cost on the New Installment Plan
-/// form: one muted line that says what the quoted rate means.
+/// form: one muted line that says what the quoted rate means (#110).
 String previewNote(
   BuildContext context, {
   required int rateBp,
   required FinancingMethod method,
+  required RateBasis basis,
   String? zeroText,
 }) {
   if (rateBp == 0) return zeroText ?? '';
-  final quote = '${formatRateBp(rateBp)}% ${financingMethodLabel(context, method)}';
+  final quote = _quotedRate(context, rateBp, basis);
   return context.tr(
-    method == FinancingMethod.flat ? 'flatPreviewNote' : 'reducingPreviewNote',
+    switch (method) {
+      FinancingMethod.flat => 'flatPreviewNote',
+      FinancingMethod.reducing => 'reducingPreviewNote',
+      FinancingMethod.upfrontCommission => 'upfrontPreviewNote',
+      FinancingMethod.financedCommission => 'financedPreviewNote',
+    },
     args: [quote],
   );
 }
@@ -97,6 +125,9 @@ class InstallmentPreviewCard extends ConsumerWidget {
     required this.months,
     required this.firstDue,
     this.rateBasis = RateBasis.annual,
+    this.purchase,
+    this.purchaseCurrency,
+    this.commission,
   });
 
   final Money principal;
@@ -105,6 +136,14 @@ class InstallmentPreviewCard extends ConsumerWidget {
   final RateBasis rateBasis;
   final int months;
   final CalendarDay firstDue;
+
+  /// The original purchase, when it is in another currency than the repayment
+  /// (#110); null for a same-currency plan.
+  final Money? purchase;
+  final String? purchaseCurrency;
+
+  /// The commission, when the method charges one (#110).
+  final Money? commission;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -212,6 +251,15 @@ class InstallmentPreviewCard extends ConsumerWidget {
                       ),
                     ),
                     TextSpan(text: ' ${context.tr('aYear')}'),
+                    // The effective annual cost, shown when it differs (#110).
+                    if ((schedule.trueCostEffectivePercent -
+                                schedule.trueCostPercent)
+                            .abs() >=
+                        0.05)
+                      TextSpan(
+                        text:
+                            ' · ${context.tr('effectiveCost', args: ['${schedule.trueCostEffectivePercent.toStringAsFixed(1)}%'])}',
+                      ),
                   ],
                 ),
                 style: theme.textTheme.bodySmall!.copyWith(
@@ -221,12 +269,86 @@ class InstallmentPreviewCard extends ConsumerWidget {
               ),
             ],
           ),
+          // What is owed in total: the installments' total plus an upfront
+          // commission, and the interest the plan costs (#110).
+          const SizedBox(height: 4),
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            spacing: 12,
+            runSpacing: 2,
+            children: [
+              Text(
+                context.tr(
+                  'totalOwedLine',
+                  args: [
+                    money(
+                      method == FinancingMethod.upfrontCommission &&
+                              commission != null
+                          ? Money(
+                              schedule.total.minorUnits +
+                                  commission!.minorUnits,
+                              schedule.total.currency,
+                            )
+                          : schedule.total,
+                    ),
+                  ],
+                ),
+                key: const Key('previewOwed'),
+                style: theme.textTheme.bodySmall!.copyWith(
+                  fontSize: 13,
+                  color: navy,
+                ),
+              ),
+              if (schedule.interest.minorUnits > 0)
+                Text(
+                  context.tr(
+                    'interestLine',
+                    args: [money(schedule.interest)],
+                  ),
+                  key: const Key('previewInterest'),
+                  style: theme.textTheme.bodySmall!.copyWith(
+                    fontSize: 13,
+                    color: navy,
+                  ),
+                ),
+            ],
+          ),
           const SizedBox(height: 8),
+          // The original purchase and the converted repayment principal, shown
+          // separately for a cross-currency plan (#110).
+          if (purchase != null && purchaseCurrency != null) ...[
+            Text(
+              context.tr(
+                'purchaseAndRepayment',
+                args: [money(purchase!), money(principal)],
+              ),
+              key: const Key('previewConversion'),
+              style: small,
+            ),
+            const SizedBox(height: 4),
+          ],
+          // The commission, when the method charges one (#110). A financed
+          // commission is inside the installments, so it is not "charged
+          // separately".
+          if (commission != null && commission!.minorUnits > 0) ...[
+            Text(
+              context.tr(
+                method == FinancingMethod.upfrontCommission
+                    ? 'commissionLine'
+                    : 'commissionFinancedLine',
+                args: [money(commission!)],
+              ),
+              key: const Key('previewCommission'),
+              style: small,
+            ),
+            const SizedBox(height: 4),
+          ],
           Text(
             previewNote(
               context,
               rateBp: rateBp,
               method: method,
+              basis: rateBasis,
               zeroText: context.tr('zeroExplain', args: [money(principal)]),
             ),
             style: small,

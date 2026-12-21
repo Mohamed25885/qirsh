@@ -237,6 +237,7 @@ class _InstallmentPlanScreenState
                 principal: plan.principal,
                 rateBp: plan.rateBp,
                 method: plan.method,
+                basis: plan.rateBasis,
                 trueCostPercent: schedule.trueCostPercent,
               ),
               notes: [

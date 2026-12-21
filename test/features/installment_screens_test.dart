@@ -449,12 +449,16 @@ void main() {
     await tester.tap(find.byKey(const Key('addMenu.installment')));
     await settle(tester);
     expect(find.byType(NewInstallmentScreen), findsOneWidget);
-    // The four financing methods and the two bases are offered.
-    expect(find.byKey(const Key('rateType')), findsOneWidget);
+    // The four financing methods and the two bases are offered, with human
+    // labels, never raw identifiers (#110).
+    expect(find.byKey(const Key('method.flat')), findsOneWidget);
+    expect(find.byKey(const Key('method.upfrontCommission')), findsOneWidget);
     expect(shown(tester, 'Flat'), isTrue);
     expect(shown(tester, 'Reducing'), isTrue);
-    expect(shown(tester, 'Upfront'), isTrue);
-    expect(shown(tester, 'Financed'), isTrue);
+    expect(shown(tester, 'Upfront Commission'), isTrue);
+    expect(shown(tester, 'Financed Commission'), isTrue);
+    expect(shown(tester, 'basisAnnual'), isFalse);
+    expect(shown(tester, 'methodUpfront'), isFalse);
     expect(find.byKey(const Key('rateBasis')), findsOneWidget);
     expect(shown(tester, 'Annual'), isTrue);
     expect(shown(tester, 'Monthly'), isTrue);
@@ -469,6 +473,125 @@ void main() {
     for (final m in [1, 2, 60, 100]) {
       expect(find.byKey(Key('period.$m')), findsNothing, reason: '$m months');
     }
+    expect(tester.takeException(), isNull);
+    expect(c, isNotNull);
+  });
+
+  testWidgets('choosing a commission method switches the basis to One-time and '
+      'shows a Commission section with the right figures (#110)', (tester) async {
+    await start(
+      tester,
+      now: DateTime(2026, 2, 5, 9),
+      seed: (c) async => addVisa(c),
+    );
+    await tester.tap(find.byKey(const Key('quickEntryAdd')));
+    await settle(tester);
+    await tester.tap(find.byKey(const Key('addMenu.installment')));
+    await settle(tester);
+    await tester.enterText(
+      find.byKey(const Key('installmentName')),
+      'Laptop',
+    );
+    await tester.enterText(
+      find.byKey(const Key('installmentPrincipal')),
+      '895',
+    );
+    await tester.enterText(find.byKey(const Key('installmentRate')), '8.45');
+    await tester.pump();
+    // Charge it to Visa (a card, so the commission's due date is real).
+    await tap(tester, find.byKey(const Key('chargedToField')));
+    await settle(tester);
+    await tap(tester, find.text('Visa'));
+    await settle(tester);
+    // Choose Upfront Commission.
+    await tap(tester, find.byKey(const Key('method.upfrontCommission')));
+    // The basis is now One-time, and no contradictory basis is offered.
+    expect(shown(tester, 'One-time'), isTrue);
+    expect(shown(tester, 'Monthly'), isFalse);
+    // The commission is 8.45% of 895 = 75.63, shown in its own section.
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('commissionAmount')),
+      150,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(shown(tester, 'COMMISSION'), isTrue);
+    expect(shown(tester, 'EGP 75.63'), isTrue);
+    // The first principal is 149.17 over six months, posted 1 March.
+    expect(find.byKey(const Key('firstPosting')), findsOneWidget);
+    expect(shown(tester, 'Mar 1'), isTrue);
+    // The commission note says it is charged separately (#110).
+    expect(shown(tester, 'charged separately'), isTrue);
+    // The preview shows what is owed in total and the effective cost.
+    expect(find.byKey(const Key('previewOwed')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a financed commission is described as inside the installments, '
+      'never charged separately (#110)', (tester) async {
+    await start(
+      tester,
+      now: DateTime(2026, 2, 5, 9),
+      seed: (c) async => addVisa(c),
+    );
+    await tester.tap(find.byKey(const Key('quickEntryAdd')));
+    await settle(tester);
+    await tester.tap(find.byKey(const Key('addMenu.installment')));
+    await settle(tester);
+    await tester.enterText(
+      find.byKey(const Key('installmentName')),
+      'Laptop',
+    );
+    await tester.enterText(
+      find.byKey(const Key('installmentPrincipal')),
+      '895',
+    );
+    await tester.enterText(find.byKey(const Key('installmentRate')), '8.45');
+    await tester.pump();
+    await tap(tester, find.byKey(const Key('method.financedCommission')));
+    expect(shown(tester, 'One-time'), isTrue);
+    // The note must not claim a financed commission is charged separately.
+    expect(shown(tester, 'charged separately'), isFalse);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the form converts a cross-currency purchase and keeps the '
+      'original amount and currency (#110)', (tester) async {
+    final c = await start(
+      tester,
+      seed: (c) async {
+        await addVisa(c);
+        // A USD bank account to repay from.
+        await c.read(accountsRepositoryProvider).createBankAccount(
+          name: 'USD Bank',
+          currency: 'USD',
+        );
+      },
+    );
+    await tester.tap(find.byKey(const Key('quickEntryAdd')));
+    await settle(tester);
+    await tester.tap(find.byKey(const Key('addMenu.installment')));
+    await settle(tester);
+    await tester.enterText(
+      find.byKey(const Key('installmentName')),
+      'Phone',
+    );
+    // Enter the purchase in EGP.
+    await tester.enterText(
+      find.byKey(const Key('installmentPrincipal')),
+      '50250',
+    );
+    await tester.enterText(find.byKey(const Key('installmentRate')), '0');
+    await tester.pump();
+    // Charge it to the USD account: the repayment currency follows.
+    await tap(tester, find.byKey(const Key('chargedToField')));
+    await settle(tester);
+    await tap(tester, find.text('USD Bank'));
+    await settle(tester);
+    // The conversion section appears, with the original and the repayment
+    // shown separately.
+    expect(shown(tester, 'PURCHASE CURRENCY'), isTrue);
+    expect(shown(tester, 'Original purchase'), isTrue);
+    expect(shown(tester, 'Repayment principal'), isTrue);
     expect(tester.takeException(), isNull);
     expect(c, isNotNull);
   });
