@@ -475,6 +475,36 @@ class RecurringRules extends Table with SyncRecord {
 /// so an old copy of the Entry on another phone can't bring it back.
 class DeleteMarkers extends Table with SyncRecord {}
 
+/// The newest stamp of each phone ([node]) whose changes this data has, from
+/// Merges and restores (ADR 0044). This phone's own is only written into a
+/// Backup, since it always has its own changes. Not a record.
+@DataClassName('SeenRow')
+class MergeSeen extends Table {
+  TextColumn get node => text()();
+  TextColumn get hlc => text()();
+
+  @override
+  Set<Column> get primaryKey => {node};
+}
+
+/// The other phone's version of a record in a Conflict, until the user picks
+/// (ADR 0007, 0044). This phone's version is the record itself. Not a record:
+/// a Merge never passes it on.
+@DataClassName('ConflictRow')
+class MergeConflicts extends Table {
+  /// The id of the record.
+  TextColumn get id => text()();
+
+  /// The other version's stamp.
+  TextColumn get hlc => text()();
+
+  /// The other version, as `MergeRecord` writes it in JSON.
+  TextColumn get version => text()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
 /// Rates fetched from a rate source, kept on this phone only (ADR 0017). Not a
 /// synced record: it is a cache, and each Entry keeps the rate it used.
 class CachedRates extends Table {

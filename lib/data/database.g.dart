@@ -10396,6 +10396,476 @@ class CachedRatesCompanion extends UpdateCompanion<CachedRate> {
   }
 }
 
+class $MergeSeenTable extends MergeSeen
+    with TableInfo<$MergeSeenTable, SeenRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $MergeSeenTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _nodeMeta = const VerificationMeta('node');
+  @override
+  late final GeneratedColumn<String> node = GeneratedColumn<String>(
+    'node',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _hlcMeta = const VerificationMeta('hlc');
+  @override
+  late final GeneratedColumn<String> hlc = GeneratedColumn<String>(
+    'hlc',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [node, hlc];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'merge_seen';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SeenRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('node')) {
+      context.handle(
+        _nodeMeta,
+        node.isAcceptableOrUnknown(data['node']!, _nodeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nodeMeta);
+    }
+    if (data.containsKey('hlc')) {
+      context.handle(
+        _hlcMeta,
+        hlc.isAcceptableOrUnknown(data['hlc']!, _hlcMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_hlcMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {node};
+  @override
+  SeenRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SeenRow(
+      node: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}node'],
+      )!,
+      hlc: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}hlc'],
+      )!,
+    );
+  }
+
+  @override
+  $MergeSeenTable createAlias(String alias) {
+    return $MergeSeenTable(attachedDatabase, alias);
+  }
+}
+
+class SeenRow extends DataClass implements Insertable<SeenRow> {
+  final String node;
+  final String hlc;
+  const SeenRow({required this.node, required this.hlc});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['node'] = Variable<String>(node);
+    map['hlc'] = Variable<String>(hlc);
+    return map;
+  }
+
+  MergeSeenCompanion toCompanion(bool nullToAbsent) {
+    return MergeSeenCompanion(node: Value(node), hlc: Value(hlc));
+  }
+
+  factory SeenRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SeenRow(
+      node: serializer.fromJson<String>(json['node']),
+      hlc: serializer.fromJson<String>(json['hlc']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'node': serializer.toJson<String>(node),
+      'hlc': serializer.toJson<String>(hlc),
+    };
+  }
+
+  SeenRow copyWith({String? node, String? hlc}) =>
+      SeenRow(node: node ?? this.node, hlc: hlc ?? this.hlc);
+  SeenRow copyWithCompanion(MergeSeenCompanion data) {
+    return SeenRow(
+      node: data.node.present ? data.node.value : this.node,
+      hlc: data.hlc.present ? data.hlc.value : this.hlc,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SeenRow(')
+          ..write('node: $node, ')
+          ..write('hlc: $hlc')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(node, hlc);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SeenRow && other.node == this.node && other.hlc == this.hlc);
+}
+
+class MergeSeenCompanion extends UpdateCompanion<SeenRow> {
+  final Value<String> node;
+  final Value<String> hlc;
+  final Value<int> rowid;
+  const MergeSeenCompanion({
+    this.node = const Value.absent(),
+    this.hlc = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  MergeSeenCompanion.insert({
+    required String node,
+    required String hlc,
+    this.rowid = const Value.absent(),
+  }) : node = Value(node),
+       hlc = Value(hlc);
+  static Insertable<SeenRow> custom({
+    Expression<String>? node,
+    Expression<String>? hlc,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (node != null) 'node': node,
+      if (hlc != null) 'hlc': hlc,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  MergeSeenCompanion copyWith({
+    Value<String>? node,
+    Value<String>? hlc,
+    Value<int>? rowid,
+  }) {
+    return MergeSeenCompanion(
+      node: node ?? this.node,
+      hlc: hlc ?? this.hlc,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (node.present) {
+      map['node'] = Variable<String>(node.value);
+    }
+    if (hlc.present) {
+      map['hlc'] = Variable<String>(hlc.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MergeSeenCompanion(')
+          ..write('node: $node, ')
+          ..write('hlc: $hlc, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $MergeConflictsTable extends MergeConflicts
+    with TableInfo<$MergeConflictsTable, ConflictRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $MergeConflictsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _hlcMeta = const VerificationMeta('hlc');
+  @override
+  late final GeneratedColumn<String> hlc = GeneratedColumn<String>(
+    'hlc',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _versionMeta = const VerificationMeta(
+    'version',
+  );
+  @override
+  late final GeneratedColumn<String> version = GeneratedColumn<String>(
+    'version',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, hlc, version];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'merge_conflicts';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ConflictRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('hlc')) {
+      context.handle(
+        _hlcMeta,
+        hlc.isAcceptableOrUnknown(data['hlc']!, _hlcMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_hlcMeta);
+    }
+    if (data.containsKey('version')) {
+      context.handle(
+        _versionMeta,
+        version.isAcceptableOrUnknown(data['version']!, _versionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_versionMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ConflictRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ConflictRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      hlc: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}hlc'],
+      )!,
+      version: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}version'],
+      )!,
+    );
+  }
+
+  @override
+  $MergeConflictsTable createAlias(String alias) {
+    return $MergeConflictsTable(attachedDatabase, alias);
+  }
+}
+
+class ConflictRow extends DataClass implements Insertable<ConflictRow> {
+  /// The id of the record.
+  final String id;
+
+  /// The other version's stamp.
+  final String hlc;
+
+  /// The other version, as `MergeRecord` writes it in JSON.
+  final String version;
+  const ConflictRow({
+    required this.id,
+    required this.hlc,
+    required this.version,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['hlc'] = Variable<String>(hlc);
+    map['version'] = Variable<String>(version);
+    return map;
+  }
+
+  MergeConflictsCompanion toCompanion(bool nullToAbsent) {
+    return MergeConflictsCompanion(
+      id: Value(id),
+      hlc: Value(hlc),
+      version: Value(version),
+    );
+  }
+
+  factory ConflictRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ConflictRow(
+      id: serializer.fromJson<String>(json['id']),
+      hlc: serializer.fromJson<String>(json['hlc']),
+      version: serializer.fromJson<String>(json['version']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'hlc': serializer.toJson<String>(hlc),
+      'version': serializer.toJson<String>(version),
+    };
+  }
+
+  ConflictRow copyWith({String? id, String? hlc, String? version}) =>
+      ConflictRow(
+        id: id ?? this.id,
+        hlc: hlc ?? this.hlc,
+        version: version ?? this.version,
+      );
+  ConflictRow copyWithCompanion(MergeConflictsCompanion data) {
+    return ConflictRow(
+      id: data.id.present ? data.id.value : this.id,
+      hlc: data.hlc.present ? data.hlc.value : this.hlc,
+      version: data.version.present ? data.version.value : this.version,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ConflictRow(')
+          ..write('id: $id, ')
+          ..write('hlc: $hlc, ')
+          ..write('version: $version')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, hlc, version);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ConflictRow &&
+          other.id == this.id &&
+          other.hlc == this.hlc &&
+          other.version == this.version);
+}
+
+class MergeConflictsCompanion extends UpdateCompanion<ConflictRow> {
+  final Value<String> id;
+  final Value<String> hlc;
+  final Value<String> version;
+  final Value<int> rowid;
+  const MergeConflictsCompanion({
+    this.id = const Value.absent(),
+    this.hlc = const Value.absent(),
+    this.version = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  MergeConflictsCompanion.insert({
+    required String id,
+    required String hlc,
+    required String version,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       hlc = Value(hlc),
+       version = Value(version);
+  static Insertable<ConflictRow> custom({
+    Expression<String>? id,
+    Expression<String>? hlc,
+    Expression<String>? version,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (hlc != null) 'hlc': hlc,
+      if (version != null) 'version': version,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  MergeConflictsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? hlc,
+    Value<String>? version,
+    Value<int>? rowid,
+  }) {
+    return MergeConflictsCompanion(
+      id: id ?? this.id,
+      hlc: hlc ?? this.hlc,
+      version: version ?? this.version,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (hlc.present) {
+      map['hlc'] = Variable<String>(hlc.value);
+    }
+    if (version.present) {
+      map['version'] = Variable<String>(version.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MergeConflictsCompanion(')
+          ..write('id: $id, ')
+          ..write('hlc: $hlc, ')
+          ..write('version: $version, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -10423,6 +10893,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $LegsTable legs = $LegsTable(this);
   late final $DeleteMarkersTable deleteMarkers = $DeleteMarkersTable(this);
   late final $CachedRatesTable cachedRates = $CachedRatesTable(this);
+  late final $MergeSeenTable mergeSeen = $MergeSeenTable(this);
+  late final $MergeConflictsTable mergeConflicts = $MergeConflictsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -10446,6 +10918,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     legs,
     deleteMarkers,
     cachedRates,
+    mergeSeen,
+    mergeConflicts,
   ];
 }
 
@@ -18528,6 +19002,313 @@ typedef $$CachedRatesTableProcessedTableManager =
       CachedRate,
       PrefetchHooks Function()
     >;
+typedef $$MergeSeenTableCreateCompanionBuilder = MergeSeenCompanion Function({
+  required String node,
+  required String hlc,
+  Value<int> rowid,
+});
+typedef $$MergeSeenTableUpdateCompanionBuilder = MergeSeenCompanion Function({
+  Value<String> node,
+  Value<String> hlc,
+  Value<int> rowid,
+});
+
+class $$MergeSeenTableFilterComposer
+    extends Composer<_$AppDatabase, $MergeSeenTable> {
+  $$MergeSeenTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get node => $composableBuilder(
+    column: $table.node,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get hlc => $composableBuilder(
+    column: $table.hlc,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$MergeSeenTableOrderingComposer
+    extends Composer<_$AppDatabase, $MergeSeenTable> {
+  $$MergeSeenTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get node => $composableBuilder(
+    column: $table.node,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get hlc => $composableBuilder(
+    column: $table.hlc,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$MergeSeenTableAnnotationComposer
+    extends Composer<_$AppDatabase, $MergeSeenTable> {
+  $$MergeSeenTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get node =>
+      $composableBuilder(column: $table.node, builder: (column) => column);
+
+  GeneratedColumn<String> get hlc =>
+      $composableBuilder(column: $table.hlc, builder: (column) => column);
+}
+
+class $$MergeSeenTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $MergeSeenTable,
+          SeenRow,
+          $$MergeSeenTableFilterComposer,
+          $$MergeSeenTableOrderingComposer,
+          $$MergeSeenTableAnnotationComposer,
+          $$MergeSeenTableCreateCompanionBuilder,
+          $$MergeSeenTableUpdateCompanionBuilder,
+          (SeenRow, BaseReferences<_$AppDatabase, $MergeSeenTable, SeenRow>),
+          SeenRow,
+          PrefetchHooks Function()
+        > {
+  $$MergeSeenTableTableManager(_$AppDatabase db, $MergeSeenTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$MergeSeenTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$MergeSeenTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$MergeSeenTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> node = const Value.absent(),
+            Value<String> hlc = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) => MergeSeenCompanion(node: node, hlc: hlc, rowid: rowid),
+          createCompanionCallback: ({
+            required String node,
+            required String hlc,
+            Value<int> rowid = const Value.absent(),
+          }) => MergeSeenCompanion.insert(node: node, hlc: hlc, rowid: rowid),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$MergeSeenTable, SeenRow>(table),
+                  BaseReferences<_$AppDatabase, $MergeSeenTable, SeenRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$MergeSeenTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $MergeSeenTable,
+      SeenRow,
+      $$MergeSeenTableFilterComposer,
+      $$MergeSeenTableOrderingComposer,
+      $$MergeSeenTableAnnotationComposer,
+      $$MergeSeenTableCreateCompanionBuilder,
+      $$MergeSeenTableUpdateCompanionBuilder,
+      (SeenRow, BaseReferences<_$AppDatabase, $MergeSeenTable, SeenRow>),
+      SeenRow,
+      PrefetchHooks Function()
+    >;
+typedef $$MergeConflictsTableCreateCompanionBuilder =
+    MergeConflictsCompanion Function({
+      required String id,
+      required String hlc,
+      required String version,
+      Value<int> rowid,
+    });
+typedef $$MergeConflictsTableUpdateCompanionBuilder =
+    MergeConflictsCompanion Function({
+      Value<String> id,
+      Value<String> hlc,
+      Value<String> version,
+      Value<int> rowid,
+    });
+
+class $$MergeConflictsTableFilterComposer
+    extends Composer<_$AppDatabase, $MergeConflictsTable> {
+  $$MergeConflictsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get hlc => $composableBuilder(
+    column: $table.hlc,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get version => $composableBuilder(
+    column: $table.version,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$MergeConflictsTableOrderingComposer
+    extends Composer<_$AppDatabase, $MergeConflictsTable> {
+  $$MergeConflictsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get hlc => $composableBuilder(
+    column: $table.hlc,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get version => $composableBuilder(
+    column: $table.version,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$MergeConflictsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $MergeConflictsTable> {
+  $$MergeConflictsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get hlc =>
+      $composableBuilder(column: $table.hlc, builder: (column) => column);
+
+  GeneratedColumn<String> get version =>
+      $composableBuilder(column: $table.version, builder: (column) => column);
+}
+
+class $$MergeConflictsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $MergeConflictsTable,
+          ConflictRow,
+          $$MergeConflictsTableFilterComposer,
+          $$MergeConflictsTableOrderingComposer,
+          $$MergeConflictsTableAnnotationComposer,
+          $$MergeConflictsTableCreateCompanionBuilder,
+          $$MergeConflictsTableUpdateCompanionBuilder,
+          (
+            ConflictRow,
+            BaseReferences<_$AppDatabase, $MergeConflictsTable, ConflictRow>,
+          ),
+          ConflictRow,
+          PrefetchHooks Function()
+        > {
+  $$MergeConflictsTableTableManager(
+    _$AppDatabase db,
+    $MergeConflictsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$MergeConflictsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$MergeConflictsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$MergeConflictsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> hlc = const Value.absent(),
+                Value<String> version = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => MergeConflictsCompanion(
+                id: id,
+                hlc: hlc,
+                version: version,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String hlc,
+                required String version,
+                Value<int> rowid = const Value.absent(),
+              }) => MergeConflictsCompanion.insert(
+                id: id,
+                hlc: hlc,
+                version: version,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$MergeConflictsTable, ConflictRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $MergeConflictsTable,
+                    ConflictRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$MergeConflictsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $MergeConflictsTable,
+      ConflictRow,
+      $$MergeConflictsTableFilterComposer,
+      $$MergeConflictsTableOrderingComposer,
+      $$MergeConflictsTableAnnotationComposer,
+      $$MergeConflictsTableCreateCompanionBuilder,
+      $$MergeConflictsTableUpdateCompanionBuilder,
+      (
+        ConflictRow,
+        BaseReferences<_$AppDatabase, $MergeConflictsTable, ConflictRow>,
+      ),
+      ConflictRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -18569,4 +19350,8 @@ class $AppDatabaseManager {
       $$DeleteMarkersTableTableManager(_db, _db.deleteMarkers);
   $$CachedRatesTableTableManager get cachedRates =>
       $$CachedRatesTableTableManager(_db, _db.cachedRates);
+  $$MergeSeenTableTableManager get mergeSeen =>
+      $$MergeSeenTableTableManager(_db, _db.mergeSeen);
+  $$MergeConflictsTableTableManager get mergeConflicts =>
+      $$MergeConflictsTableTableManager(_db, _db.mergeConflicts);
 }

@@ -38,6 +38,8 @@ part 'database.g.dart';
     Legs,
     DeleteMarkers,
     CachedRates,
+    MergeSeen,
+    MergeConflicts,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -82,7 +84,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 23;
+  int get schemaVersion => 24;
 
   /// Gives each Entry saved before Titles existed its Category's name, else
   /// its type's. A built-in Category's or a type's name is fixed English text,
@@ -309,12 +311,16 @@ class AppDatabase extends _$AppDatabase {
         await m.createTable(installmentFees);
         await m.createTable(installmentFeePayments);
       }
+      if (from < 24) {
+        await m.createTable(mergeSeen);
+        await m.createTable(mergeConflicts);
+      }
     },
     onCreate: (m) async {
       await m.createAll();
       // Seeded with the oldest possible stamp, so any edit the user makes wins
       // a Merge.
-      final seed = const Hlc(0, 0, 'seed').toString();
+      final seed = const Hlc(0, 0, Hlc.seedNode).toString();
       await batch(
         (b) => b.insertAll(categories, [
           for (final (i, key) in builtInCategories.indexed)
