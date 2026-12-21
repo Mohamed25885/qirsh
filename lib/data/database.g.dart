@@ -6228,6 +6228,84 @@ class $InstallmentPlansTable extends InstallmentPlans
       'REFERENCES accounts (id)',
     ),
   );
+  static const VerificationMeta _purchaseAmountMeta = const VerificationMeta(
+    'purchaseAmount',
+  );
+  @override
+  late final GeneratedColumn<int> purchaseAmount = GeneratedColumn<int>(
+    'purchase_amount',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _purchaseCurrencyMeta = const VerificationMeta(
+    'purchaseCurrency',
+  );
+  @override
+  late final GeneratedColumn<String> purchaseCurrency = GeneratedColumn<String>(
+    'purchase_currency',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _purchaseDateMeta = const VerificationMeta(
+    'purchaseDate',
+  );
+  @override
+  late final GeneratedColumn<String> purchaseDate = GeneratedColumn<String>(
+    'purchase_date',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _exchangeRateMeta = const VerificationMeta(
+    'exchangeRate',
+  );
+  @override
+  late final GeneratedColumn<String> exchangeRate = GeneratedColumn<String>(
+    'exchange_rate',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<RateKind?, String>
+  exchangeRateKind =
+      GeneratedColumn<String>(
+        'exchange_rate_kind',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      ).withConverter<RateKind?>(
+        $InstallmentPlansTable.$converterexchangeRateKindn,
+      );
+  static const VerificationMeta _exchangeRateEffectiveDateMeta =
+      const VerificationMeta('exchangeRateEffectiveDate');
+  @override
+  late final GeneratedColumn<String> exchangeRateEffectiveDate =
+      GeneratedColumn<String>(
+        'exchange_rate_effective_date',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _exchangeRateRecordedDateMeta =
+      const VerificationMeta('exchangeRateRecordedDate');
+  @override
+  late final GeneratedColumn<String> exchangeRateRecordedDate =
+      GeneratedColumn<String>(
+        'exchange_rate_recorded_date',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -6242,6 +6320,13 @@ class $InstallmentPlansTable extends InstallmentPlans
     months,
     firstDue,
     accountId,
+    purchaseAmount,
+    purchaseCurrency,
+    purchaseDate,
+    exchangeRate,
+    exchangeRateKind,
+    exchangeRateEffectiveDate,
+    exchangeRateRecordedDate,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -6330,6 +6415,60 @@ class $InstallmentPlansTable extends InstallmentPlans
     } else if (isInserting) {
       context.missing(_accountIdMeta);
     }
+    if (data.containsKey('purchase_amount')) {
+      context.handle(
+        _purchaseAmountMeta,
+        purchaseAmount.isAcceptableOrUnknown(
+          data['purchase_amount']!,
+          _purchaseAmountMeta,
+        ),
+      );
+    }
+    if (data.containsKey('purchase_currency')) {
+      context.handle(
+        _purchaseCurrencyMeta,
+        purchaseCurrency.isAcceptableOrUnknown(
+          data['purchase_currency']!,
+          _purchaseCurrencyMeta,
+        ),
+      );
+    }
+    if (data.containsKey('purchase_date')) {
+      context.handle(
+        _purchaseDateMeta,
+        purchaseDate.isAcceptableOrUnknown(
+          data['purchase_date']!,
+          _purchaseDateMeta,
+        ),
+      );
+    }
+    if (data.containsKey('exchange_rate')) {
+      context.handle(
+        _exchangeRateMeta,
+        exchangeRate.isAcceptableOrUnknown(
+          data['exchange_rate']!,
+          _exchangeRateMeta,
+        ),
+      );
+    }
+    if (data.containsKey('exchange_rate_effective_date')) {
+      context.handle(
+        _exchangeRateEffectiveDateMeta,
+        exchangeRateEffectiveDate.isAcceptableOrUnknown(
+          data['exchange_rate_effective_date']!,
+          _exchangeRateEffectiveDateMeta,
+        ),
+      );
+    }
+    if (data.containsKey('exchange_rate_recorded_date')) {
+      context.handle(
+        _exchangeRateRecordedDateMeta,
+        exchangeRateRecordedDate.isAcceptableOrUnknown(
+          data['exchange_rate_recorded_date']!,
+          _exchangeRateRecordedDateMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -6391,6 +6530,37 @@ class $InstallmentPlansTable extends InstallmentPlans
         DriftSqlType.string,
         data['${effectivePrefix}account_id'],
       )!,
+      purchaseAmount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}purchase_amount'],
+      ),
+      purchaseCurrency: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}purchase_currency'],
+      ),
+      purchaseDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}purchase_date'],
+      ),
+      exchangeRate: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}exchange_rate'],
+      ),
+      exchangeRateKind: $InstallmentPlansTable.$converterexchangeRateKindn
+          .fromSql(
+            attachedDatabase.typeMapping.read(
+              DriftSqlType.string,
+              data['${effectivePrefix}exchange_rate_kind'],
+            ),
+          ),
+      exchangeRateEffectiveDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}exchange_rate_effective_date'],
+      ),
+      exchangeRateRecordedDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}exchange_rate_recorded_date'],
+      ),
     );
   }
 
@@ -6405,6 +6575,14 @@ class $InstallmentPlansTable extends InstallmentPlans
   );
   static JsonTypeConverter2<RateBasis, String, String> $converterrateBasis =
       const EnumNameConverter<RateBasis>(RateBasis.values);
+  static JsonTypeConverter2<RateKind, String, String>
+  $converterexchangeRateKind = const EnumNameConverter<RateKind>(
+    RateKind.values,
+  );
+  static JsonTypeConverter2<RateKind?, String?, String?>
+  $converterexchangeRateKindn = JsonTypeConverter2.asNullable(
+    $converterexchangeRateKind,
+  );
 }
 
 class InstallmentPlanRow extends DataClass
@@ -6438,6 +6616,23 @@ class InstallmentPlanRow extends DataClass
 
   /// The Account the plan is charged to: its currency is the plan's.
   final String accountId;
+
+  /// The original purchase amount in [purchaseCurrency]'s smallest unit, and
+  /// its currency, when the purchase was made in another currency than the
+  /// plan is repaid in (ADR 0039). Both null for a same-currency plan.
+  final int? purchaseAmount;
+  final String? purchaseCurrency;
+
+  /// The day the purchase was made. Null for a same-currency plan.
+  final String? purchaseDate;
+
+  /// The exchange rate the purchase was converted at, kept as an exact
+  /// decimal (ADR 0017) and never re-derived (ADR 0039). Null for a
+  /// same-currency plan. All four rate columns are set together, or none.
+  final String? exchangeRate;
+  final RateKind? exchangeRateKind;
+  final String? exchangeRateEffectiveDate;
+  final String? exchangeRateRecordedDate;
   const InstallmentPlanRow({
     required this.id,
     required this.hlc,
@@ -6451,6 +6646,13 @@ class InstallmentPlanRow extends DataClass
     required this.months,
     required this.firstDue,
     required this.accountId,
+    this.purchaseAmount,
+    this.purchaseCurrency,
+    this.purchaseDate,
+    this.exchangeRate,
+    this.exchangeRateKind,
+    this.exchangeRateEffectiveDate,
+    this.exchangeRateRecordedDate,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -6475,6 +6677,35 @@ class InstallmentPlanRow extends DataClass
     map['months'] = Variable<int>(months);
     map['first_due'] = Variable<String>(firstDue);
     map['account_id'] = Variable<String>(accountId);
+    if (!nullToAbsent || purchaseAmount != null) {
+      map['purchase_amount'] = Variable<int>(purchaseAmount);
+    }
+    if (!nullToAbsent || purchaseCurrency != null) {
+      map['purchase_currency'] = Variable<String>(purchaseCurrency);
+    }
+    if (!nullToAbsent || purchaseDate != null) {
+      map['purchase_date'] = Variable<String>(purchaseDate);
+    }
+    if (!nullToAbsent || exchangeRate != null) {
+      map['exchange_rate'] = Variable<String>(exchangeRate);
+    }
+    if (!nullToAbsent || exchangeRateKind != null) {
+      map['exchange_rate_kind'] = Variable<String>(
+        $InstallmentPlansTable.$converterexchangeRateKindn.toSql(
+          exchangeRateKind,
+        ),
+      );
+    }
+    if (!nullToAbsent || exchangeRateEffectiveDate != null) {
+      map['exchange_rate_effective_date'] = Variable<String>(
+        exchangeRateEffectiveDate,
+      );
+    }
+    if (!nullToAbsent || exchangeRateRecordedDate != null) {
+      map['exchange_rate_recorded_date'] = Variable<String>(
+        exchangeRateRecordedDate,
+      );
+    }
     return map;
   }
 
@@ -6492,6 +6723,28 @@ class InstallmentPlanRow extends DataClass
       months: Value(months),
       firstDue: Value(firstDue),
       accountId: Value(accountId),
+      purchaseAmount: purchaseAmount == null && nullToAbsent
+          ? const Value.absent()
+          : Value(purchaseAmount),
+      purchaseCurrency: purchaseCurrency == null && nullToAbsent
+          ? const Value.absent()
+          : Value(purchaseCurrency),
+      purchaseDate: purchaseDate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(purchaseDate),
+      exchangeRate: exchangeRate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(exchangeRate),
+      exchangeRateKind: exchangeRateKind == null && nullToAbsent
+          ? const Value.absent()
+          : Value(exchangeRateKind),
+      exchangeRateEffectiveDate:
+          exchangeRateEffectiveDate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(exchangeRateEffectiveDate),
+      exchangeRateRecordedDate: exchangeRateRecordedDate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(exchangeRateRecordedDate),
     );
   }
 
@@ -6517,6 +6770,18 @@ class InstallmentPlanRow extends DataClass
       months: serializer.fromJson<int>(json['months']),
       firstDue: serializer.fromJson<String>(json['firstDue']),
       accountId: serializer.fromJson<String>(json['accountId']),
+      purchaseAmount: serializer.fromJson<int?>(json['purchaseAmount']),
+      purchaseCurrency: serializer.fromJson<String?>(json['purchaseCurrency']),
+      purchaseDate: serializer.fromJson<String?>(json['purchaseDate']),
+      exchangeRate: serializer.fromJson<String?>(json['exchangeRate']),
+      exchangeRateKind: $InstallmentPlansTable.$converterexchangeRateKindn
+          .fromJson(serializer.fromJson<String?>(json['exchangeRateKind'])),
+      exchangeRateEffectiveDate: serializer.fromJson<String?>(
+        json['exchangeRateEffectiveDate'],
+      ),
+      exchangeRateRecordedDate: serializer.fromJson<String?>(
+        json['exchangeRateRecordedDate'],
+      ),
     );
   }
   @override
@@ -6539,6 +6804,21 @@ class InstallmentPlanRow extends DataClass
       'months': serializer.toJson<int>(months),
       'firstDue': serializer.toJson<String>(firstDue),
       'accountId': serializer.toJson<String>(accountId),
+      'purchaseAmount': serializer.toJson<int?>(purchaseAmount),
+      'purchaseCurrency': serializer.toJson<String?>(purchaseCurrency),
+      'purchaseDate': serializer.toJson<String?>(purchaseDate),
+      'exchangeRate': serializer.toJson<String?>(exchangeRate),
+      'exchangeRateKind': serializer.toJson<String?>(
+        $InstallmentPlansTable.$converterexchangeRateKindn.toJson(
+          exchangeRateKind,
+        ),
+      ),
+      'exchangeRateEffectiveDate': serializer.toJson<String?>(
+        exchangeRateEffectiveDate,
+      ),
+      'exchangeRateRecordedDate': serializer.toJson<String?>(
+        exchangeRateRecordedDate,
+      ),
     };
   }
 
@@ -6555,6 +6835,13 @@ class InstallmentPlanRow extends DataClass
     int? months,
     String? firstDue,
     String? accountId,
+    Value<int?> purchaseAmount = const Value.absent(),
+    Value<String?> purchaseCurrency = const Value.absent(),
+    Value<String?> purchaseDate = const Value.absent(),
+    Value<String?> exchangeRate = const Value.absent(),
+    Value<RateKind?> exchangeRateKind = const Value.absent(),
+    Value<String?> exchangeRateEffectiveDate = const Value.absent(),
+    Value<String?> exchangeRateRecordedDate = const Value.absent(),
   }) => InstallmentPlanRow(
     id: id ?? this.id,
     hlc: hlc ?? this.hlc,
@@ -6568,6 +6855,23 @@ class InstallmentPlanRow extends DataClass
     months: months ?? this.months,
     firstDue: firstDue ?? this.firstDue,
     accountId: accountId ?? this.accountId,
+    purchaseAmount: purchaseAmount.present
+        ? purchaseAmount.value
+        : this.purchaseAmount,
+    purchaseCurrency: purchaseCurrency.present
+        ? purchaseCurrency.value
+        : this.purchaseCurrency,
+    purchaseDate: purchaseDate.present ? purchaseDate.value : this.purchaseDate,
+    exchangeRate: exchangeRate.present ? exchangeRate.value : this.exchangeRate,
+    exchangeRateKind: exchangeRateKind.present
+        ? exchangeRateKind.value
+        : this.exchangeRateKind,
+    exchangeRateEffectiveDate: exchangeRateEffectiveDate.present
+        ? exchangeRateEffectiveDate.value
+        : this.exchangeRateEffectiveDate,
+    exchangeRateRecordedDate: exchangeRateRecordedDate.present
+        ? exchangeRateRecordedDate.value
+        : this.exchangeRateRecordedDate,
   );
   InstallmentPlanRow copyWithCompanion(InstallmentPlansCompanion data) {
     return InstallmentPlanRow(
@@ -6583,6 +6887,27 @@ class InstallmentPlanRow extends DataClass
       months: data.months.present ? data.months.value : this.months,
       firstDue: data.firstDue.present ? data.firstDue.value : this.firstDue,
       accountId: data.accountId.present ? data.accountId.value : this.accountId,
+      purchaseAmount: data.purchaseAmount.present
+          ? data.purchaseAmount.value
+          : this.purchaseAmount,
+      purchaseCurrency: data.purchaseCurrency.present
+          ? data.purchaseCurrency.value
+          : this.purchaseCurrency,
+      purchaseDate: data.purchaseDate.present
+          ? data.purchaseDate.value
+          : this.purchaseDate,
+      exchangeRate: data.exchangeRate.present
+          ? data.exchangeRate.value
+          : this.exchangeRate,
+      exchangeRateKind: data.exchangeRateKind.present
+          ? data.exchangeRateKind.value
+          : this.exchangeRateKind,
+      exchangeRateEffectiveDate: data.exchangeRateEffectiveDate.present
+          ? data.exchangeRateEffectiveDate.value
+          : this.exchangeRateEffectiveDate,
+      exchangeRateRecordedDate: data.exchangeRateRecordedDate.present
+          ? data.exchangeRateRecordedDate.value
+          : this.exchangeRateRecordedDate,
     );
   }
 
@@ -6600,7 +6925,14 @@ class InstallmentPlanRow extends DataClass
           ..write('rateBasis: $rateBasis, ')
           ..write('months: $months, ')
           ..write('firstDue: $firstDue, ')
-          ..write('accountId: $accountId')
+          ..write('accountId: $accountId, ')
+          ..write('purchaseAmount: $purchaseAmount, ')
+          ..write('purchaseCurrency: $purchaseCurrency, ')
+          ..write('purchaseDate: $purchaseDate, ')
+          ..write('exchangeRate: $exchangeRate, ')
+          ..write('exchangeRateKind: $exchangeRateKind, ')
+          ..write('exchangeRateEffectiveDate: $exchangeRateEffectiveDate, ')
+          ..write('exchangeRateRecordedDate: $exchangeRateRecordedDate')
           ..write(')'))
         .toString();
   }
@@ -6619,6 +6951,13 @@ class InstallmentPlanRow extends DataClass
     months,
     firstDue,
     accountId,
+    purchaseAmount,
+    purchaseCurrency,
+    purchaseDate,
+    exchangeRate,
+    exchangeRateKind,
+    exchangeRateEffectiveDate,
+    exchangeRateRecordedDate,
   );
   @override
   bool operator ==(Object other) =>
@@ -6635,7 +6974,14 @@ class InstallmentPlanRow extends DataClass
           other.rateBasis == this.rateBasis &&
           other.months == this.months &&
           other.firstDue == this.firstDue &&
-          other.accountId == this.accountId);
+          other.accountId == this.accountId &&
+          other.purchaseAmount == this.purchaseAmount &&
+          other.purchaseCurrency == this.purchaseCurrency &&
+          other.purchaseDate == this.purchaseDate &&
+          other.exchangeRate == this.exchangeRate &&
+          other.exchangeRateKind == this.exchangeRateKind &&
+          other.exchangeRateEffectiveDate == this.exchangeRateEffectiveDate &&
+          other.exchangeRateRecordedDate == this.exchangeRateRecordedDate);
 }
 
 class InstallmentPlansCompanion extends UpdateCompanion<InstallmentPlanRow> {
@@ -6651,6 +6997,13 @@ class InstallmentPlansCompanion extends UpdateCompanion<InstallmentPlanRow> {
   final Value<int> months;
   final Value<String> firstDue;
   final Value<String> accountId;
+  final Value<int?> purchaseAmount;
+  final Value<String?> purchaseCurrency;
+  final Value<String?> purchaseDate;
+  final Value<String?> exchangeRate;
+  final Value<RateKind?> exchangeRateKind;
+  final Value<String?> exchangeRateEffectiveDate;
+  final Value<String?> exchangeRateRecordedDate;
   final Value<int> rowid;
   const InstallmentPlansCompanion({
     this.id = const Value.absent(),
@@ -6665,6 +7018,13 @@ class InstallmentPlansCompanion extends UpdateCompanion<InstallmentPlanRow> {
     this.months = const Value.absent(),
     this.firstDue = const Value.absent(),
     this.accountId = const Value.absent(),
+    this.purchaseAmount = const Value.absent(),
+    this.purchaseCurrency = const Value.absent(),
+    this.purchaseDate = const Value.absent(),
+    this.exchangeRate = const Value.absent(),
+    this.exchangeRateKind = const Value.absent(),
+    this.exchangeRateEffectiveDate = const Value.absent(),
+    this.exchangeRateRecordedDate = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   InstallmentPlansCompanion.insert({
@@ -6680,6 +7040,13 @@ class InstallmentPlansCompanion extends UpdateCompanion<InstallmentPlanRow> {
     required int months,
     required String firstDue,
     required String accountId,
+    this.purchaseAmount = const Value.absent(),
+    this.purchaseCurrency = const Value.absent(),
+    this.purchaseDate = const Value.absent(),
+    this.exchangeRate = const Value.absent(),
+    this.exchangeRateKind = const Value.absent(),
+    this.exchangeRateEffectiveDate = const Value.absent(),
+    this.exchangeRateRecordedDate = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        hlc = Value(hlc),
@@ -6704,6 +7071,13 @@ class InstallmentPlansCompanion extends UpdateCompanion<InstallmentPlanRow> {
     Expression<int>? months,
     Expression<String>? firstDue,
     Expression<String>? accountId,
+    Expression<int>? purchaseAmount,
+    Expression<String>? purchaseCurrency,
+    Expression<String>? purchaseDate,
+    Expression<String>? exchangeRate,
+    Expression<String>? exchangeRateKind,
+    Expression<String>? exchangeRateEffectiveDate,
+    Expression<String>? exchangeRateRecordedDate,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -6719,6 +7093,15 @@ class InstallmentPlansCompanion extends UpdateCompanion<InstallmentPlanRow> {
       if (months != null) 'months': months,
       if (firstDue != null) 'first_due': firstDue,
       if (accountId != null) 'account_id': accountId,
+      if (purchaseAmount != null) 'purchase_amount': purchaseAmount,
+      if (purchaseCurrency != null) 'purchase_currency': purchaseCurrency,
+      if (purchaseDate != null) 'purchase_date': purchaseDate,
+      if (exchangeRate != null) 'exchange_rate': exchangeRate,
+      if (exchangeRateKind != null) 'exchange_rate_kind': exchangeRateKind,
+      if (exchangeRateEffectiveDate != null)
+        'exchange_rate_effective_date': exchangeRateEffectiveDate,
+      if (exchangeRateRecordedDate != null)
+        'exchange_rate_recorded_date': exchangeRateRecordedDate,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -6736,6 +7119,13 @@ class InstallmentPlansCompanion extends UpdateCompanion<InstallmentPlanRow> {
     Value<int>? months,
     Value<String>? firstDue,
     Value<String>? accountId,
+    Value<int?>? purchaseAmount,
+    Value<String?>? purchaseCurrency,
+    Value<String?>? purchaseDate,
+    Value<String?>? exchangeRate,
+    Value<RateKind?>? exchangeRateKind,
+    Value<String?>? exchangeRateEffectiveDate,
+    Value<String?>? exchangeRateRecordedDate,
     Value<int>? rowid,
   }) {
     return InstallmentPlansCompanion(
@@ -6751,6 +7141,15 @@ class InstallmentPlansCompanion extends UpdateCompanion<InstallmentPlanRow> {
       months: months ?? this.months,
       firstDue: firstDue ?? this.firstDue,
       accountId: accountId ?? this.accountId,
+      purchaseAmount: purchaseAmount ?? this.purchaseAmount,
+      purchaseCurrency: purchaseCurrency ?? this.purchaseCurrency,
+      purchaseDate: purchaseDate ?? this.purchaseDate,
+      exchangeRate: exchangeRate ?? this.exchangeRate,
+      exchangeRateKind: exchangeRateKind ?? this.exchangeRateKind,
+      exchangeRateEffectiveDate:
+          exchangeRateEffectiveDate ?? this.exchangeRateEffectiveDate,
+      exchangeRateRecordedDate:
+          exchangeRateRecordedDate ?? this.exchangeRateRecordedDate,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -6798,6 +7197,35 @@ class InstallmentPlansCompanion extends UpdateCompanion<InstallmentPlanRow> {
     if (accountId.present) {
       map['account_id'] = Variable<String>(accountId.value);
     }
+    if (purchaseAmount.present) {
+      map['purchase_amount'] = Variable<int>(purchaseAmount.value);
+    }
+    if (purchaseCurrency.present) {
+      map['purchase_currency'] = Variable<String>(purchaseCurrency.value);
+    }
+    if (purchaseDate.present) {
+      map['purchase_date'] = Variable<String>(purchaseDate.value);
+    }
+    if (exchangeRate.present) {
+      map['exchange_rate'] = Variable<String>(exchangeRate.value);
+    }
+    if (exchangeRateKind.present) {
+      map['exchange_rate_kind'] = Variable<String>(
+        $InstallmentPlansTable.$converterexchangeRateKindn.toSql(
+          exchangeRateKind.value,
+        ),
+      );
+    }
+    if (exchangeRateEffectiveDate.present) {
+      map['exchange_rate_effective_date'] = Variable<String>(
+        exchangeRateEffectiveDate.value,
+      );
+    }
+    if (exchangeRateRecordedDate.present) {
+      map['exchange_rate_recorded_date'] = Variable<String>(
+        exchangeRateRecordedDate.value,
+      );
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -6819,6 +7247,13 @@ class InstallmentPlansCompanion extends UpdateCompanion<InstallmentPlanRow> {
           ..write('months: $months, ')
           ..write('firstDue: $firstDue, ')
           ..write('accountId: $accountId, ')
+          ..write('purchaseAmount: $purchaseAmount, ')
+          ..write('purchaseCurrency: $purchaseCurrency, ')
+          ..write('purchaseDate: $purchaseDate, ')
+          ..write('exchangeRate: $exchangeRate, ')
+          ..write('exchangeRateKind: $exchangeRateKind, ')
+          ..write('exchangeRateEffectiveDate: $exchangeRateEffectiveDate, ')
+          ..write('exchangeRateRecordedDate: $exchangeRateRecordedDate, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -13248,6 +13683,13 @@ typedef $$InstallmentPlansTableCreateCompanionBuilder =
       required int months,
       required String firstDue,
       required String accountId,
+      Value<int?> purchaseAmount,
+      Value<String?> purchaseCurrency,
+      Value<String?> purchaseDate,
+      Value<String?> exchangeRate,
+      Value<RateKind?> exchangeRateKind,
+      Value<String?> exchangeRateEffectiveDate,
+      Value<String?> exchangeRateRecordedDate,
       Value<int> rowid,
     });
 typedef $$InstallmentPlansTableUpdateCompanionBuilder =
@@ -13264,6 +13706,13 @@ typedef $$InstallmentPlansTableUpdateCompanionBuilder =
       Value<int> months,
       Value<String> firstDue,
       Value<String> accountId,
+      Value<int?> purchaseAmount,
+      Value<String?> purchaseCurrency,
+      Value<String?> purchaseDate,
+      Value<String?> exchangeRate,
+      Value<RateKind?> exchangeRateKind,
+      Value<String?> exchangeRateEffectiveDate,
+      Value<String?> exchangeRateRecordedDate,
       Value<int> rowid,
     });
 
@@ -13388,6 +13837,42 @@ class $$InstallmentPlansTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<int> get purchaseAmount => $composableBuilder(
+    column: $table.purchaseAmount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get purchaseCurrency => $composableBuilder(
+    column: $table.purchaseCurrency,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get purchaseDate => $composableBuilder(
+    column: $table.purchaseDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get exchangeRate => $composableBuilder(
+    column: $table.exchangeRate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<RateKind?, RateKind, String>
+  get exchangeRateKind => $composableBuilder(
+    column: $table.exchangeRateKind,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnFilters<String> get exchangeRateEffectiveDate => $composableBuilder(
+    column: $table.exchangeRateEffectiveDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get exchangeRateRecordedDate => $composableBuilder(
+    column: $table.exchangeRateRecordedDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
   $$AccountsTableFilterComposer get accountId {
     final $$AccountsTableFilterComposer composer = $composerBuilder(
       composer: this,
@@ -13501,6 +13986,41 @@ class $$InstallmentPlansTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get purchaseAmount => $composableBuilder(
+    column: $table.purchaseAmount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get purchaseCurrency => $composableBuilder(
+    column: $table.purchaseCurrency,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get purchaseDate => $composableBuilder(
+    column: $table.purchaseDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get exchangeRate => $composableBuilder(
+    column: $table.exchangeRate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get exchangeRateKind => $composableBuilder(
+    column: $table.exchangeRateKind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get exchangeRateEffectiveDate => $composableBuilder(
+    column: $table.exchangeRateEffectiveDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get exchangeRateRecordedDate => $composableBuilder(
+    column: $table.exchangeRateRecordedDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$AccountsTableOrderingComposer get accountId {
     final $$AccountsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -13566,6 +14086,42 @@ class $$InstallmentPlansTableAnnotationComposer
 
   GeneratedColumn<String> get firstDue =>
       $composableBuilder(column: $table.firstDue, builder: (column) => column);
+
+  GeneratedColumn<int> get purchaseAmount => $composableBuilder(
+    column: $table.purchaseAmount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get purchaseCurrency => $composableBuilder(
+    column: $table.purchaseCurrency,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get purchaseDate => $composableBuilder(
+    column: $table.purchaseDate,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get exchangeRate => $composableBuilder(
+    column: $table.exchangeRate,
+    builder: (column) => column,
+  );
+
+  GeneratedColumnWithTypeConverter<RateKind?, String> get exchangeRateKind =>
+      $composableBuilder(
+        column: $table.exchangeRateKind,
+        builder: (column) => column,
+      );
+
+  GeneratedColumn<String> get exchangeRateEffectiveDate => $composableBuilder(
+    column: $table.exchangeRateEffectiveDate,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get exchangeRateRecordedDate => $composableBuilder(
+    column: $table.exchangeRateRecordedDate,
+    builder: (column) => column,
+  );
 
   $$AccountsTableAnnotationComposer get accountId {
     final $$AccountsTableAnnotationComposer composer = $composerBuilder(
@@ -13659,6 +14215,13 @@ class $$InstallmentPlansTableTableManager
                 Value<int> months = const Value.absent(),
                 Value<String> firstDue = const Value.absent(),
                 Value<String> accountId = const Value.absent(),
+                Value<int?> purchaseAmount = const Value.absent(),
+                Value<String?> purchaseCurrency = const Value.absent(),
+                Value<String?> purchaseDate = const Value.absent(),
+                Value<String?> exchangeRate = const Value.absent(),
+                Value<RateKind?> exchangeRateKind = const Value.absent(),
+                Value<String?> exchangeRateEffectiveDate = const Value.absent(),
+                Value<String?> exchangeRateRecordedDate = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => InstallmentPlansCompanion(
                 id: id,
@@ -13673,6 +14236,13 @@ class $$InstallmentPlansTableTableManager
                 months: months,
                 firstDue: firstDue,
                 accountId: accountId,
+                purchaseAmount: purchaseAmount,
+                purchaseCurrency: purchaseCurrency,
+                purchaseDate: purchaseDate,
+                exchangeRate: exchangeRate,
+                exchangeRateKind: exchangeRateKind,
+                exchangeRateEffectiveDate: exchangeRateEffectiveDate,
+                exchangeRateRecordedDate: exchangeRateRecordedDate,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -13689,6 +14259,13 @@ class $$InstallmentPlansTableTableManager
                 required int months,
                 required String firstDue,
                 required String accountId,
+                Value<int?> purchaseAmount = const Value.absent(),
+                Value<String?> purchaseCurrency = const Value.absent(),
+                Value<String?> purchaseDate = const Value.absent(),
+                Value<String?> exchangeRate = const Value.absent(),
+                Value<RateKind?> exchangeRateKind = const Value.absent(),
+                Value<String?> exchangeRateEffectiveDate = const Value.absent(),
+                Value<String?> exchangeRateRecordedDate = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => InstallmentPlansCompanion.insert(
                 id: id,
@@ -13703,6 +14280,13 @@ class $$InstallmentPlansTableTableManager
                 months: months,
                 firstDue: firstDue,
                 accountId: accountId,
+                purchaseAmount: purchaseAmount,
+                purchaseCurrency: purchaseCurrency,
+                purchaseDate: purchaseDate,
+                exchangeRate: exchangeRate,
+                exchangeRateKind: exchangeRateKind,
+                exchangeRateEffectiveDate: exchangeRateEffectiveDate,
+                exchangeRateRecordedDate: exchangeRateRecordedDate,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

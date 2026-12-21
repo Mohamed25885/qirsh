@@ -336,6 +336,23 @@ class InstallmentPlans extends Table with SyncRecord {
 
   /// The Account the plan is charged to: its currency is the plan's.
   TextColumn get accountId => text().references(Accounts, #id)();
+
+  /// The original purchase amount in [purchaseCurrency]'s smallest unit, and
+  /// its currency, when the purchase was made in another currency than the
+  /// plan is repaid in (ADR 0039). Both null for a same-currency plan.
+  IntColumn get purchaseAmount => integer().nullable()();
+  TextColumn get purchaseCurrency => text().nullable()();
+
+  /// The day the purchase was made. Null for a same-currency plan.
+  TextColumn get purchaseDate => text().nullable()();
+
+  /// The exchange rate the purchase was converted at, kept as an exact
+  /// decimal (ADR 0017) and never re-derived (ADR 0039). Null for a
+  /// same-currency plan. All four rate columns are set together, or none.
+  TextColumn get exchangeRate => text().nullable()();
+  TextColumn get exchangeRateKind => textEnum<RateKind>().nullable()();
+  TextColumn get exchangeRateEffectiveDate => text().nullable()();
+  TextColumn get exchangeRateRecordedDate => text().nullable()();
 }
 
 /// One payment toward an Installment (ADR 0038). A payment from an Account

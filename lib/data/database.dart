@@ -78,7 +78,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 20;
+  int get schemaVersion => 21;
 
   /// Gives each Entry saved before Titles existed its Category's name, else
   /// its type's. A built-in Category's or a type's name is fixed English text,
@@ -267,6 +267,24 @@ class AppDatabase extends _$AppDatabase {
       // (from < 19) already has the column.
       if (from >= 19 && from < 20) {
         await m.addColumn(installmentPlans, installmentPlans.rateBasis);
+      }
+      // v21 (ADR 0039): a plan may be a cross-currency purchase, with the
+      // original purchase amount and an immutable exchange-rate snapshot. A
+      // table created above (from < 19) already has the columns.
+      if (from >= 19 && from < 21) {
+        await m.addColumn(installmentPlans, installmentPlans.purchaseAmount);
+        await m.addColumn(installmentPlans, installmentPlans.purchaseCurrency);
+        await m.addColumn(installmentPlans, installmentPlans.purchaseDate);
+        await m.addColumn(installmentPlans, installmentPlans.exchangeRate);
+        await m.addColumn(installmentPlans, installmentPlans.exchangeRateKind);
+        await m.addColumn(
+          installmentPlans,
+          installmentPlans.exchangeRateEffectiveDate,
+        );
+        await m.addColumn(
+          installmentPlans,
+          installmentPlans.exchangeRateRecordedDate,
+        );
       }
     },
     onCreate: (m) async {

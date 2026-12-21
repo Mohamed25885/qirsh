@@ -203,6 +203,13 @@ _Arabic_: التكلفة الحقيقية
 **Owed on an Installment Plan**:
 The schedule's total less everything paid toward the plan, never below zero, with how many Installments are not paid in full. It counts as part of what the user owes, shown under a Credit Card when the plan is charged to one (ADR 0038).
 
+**Purchase currency** / **Repayment currency**:
+The currency an Installment Plan's purchase was made in, and the currency it is repaid in (ADR 0039). They are the same for a same-currency plan. For a cross-currency plan the purchase amount is stored in the **Purchase currency** and the repayment principal in the **Repayment currency** (the charged Account's), and the schedule is always worked out in the Repayment currency.
+
+**Exchange-rate snapshot**:
+The rate a cross-currency Installment Plan was made at, kept exactly and never re-derived (ADR 0039): the rate, its source kind (a typed rate is `manual`), its effective date and its recorded date. It is immutable, so a historical plan never changes because the market moved, and opening or recalculating a plan never fetches or re-derives the rate. It is not an Entry's Day's Rate.
+_Avoid_: Live rate, current rate
+
 **Category**:
 What an Expense was for. Each Expense has exactly one. The built-in ones are named by the translations until the user renames them; the user can add their own, which have a name of their own. Every Category, built-in ones too, can be renamed, recoloured, given another icon, reordered and deleted, and keeps its id (ADR 0018). The order is the order of the grid on Add Expense.
 
