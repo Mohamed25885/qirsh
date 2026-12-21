@@ -891,4 +891,55 @@ void main() {
     expect(plan.graceDaysCommission, 0);
     expect(db.installmentPlans.policyKind.name, 'policy_kind');
   });
+
+  test('a version 22 database upgrades to 23: it gains the fee tables',
+      () async {
+    final db = AppDatabase(
+      NativeDatabase.memory(
+        setup: (raw) {
+          raw.execute(entriesTableBeforeDebitCard);
+          raw.execute(
+            'CREATE TABLE app_settings (id TEXT NOT NULL PRIMARY KEY, '
+            'hlc TEXT NOT NULL, deleted INTEGER NOT NULL DEFAULT 0 '
+            'CHECK ("deleted" IN (0, 1)), default_currency TEXT NOT NULL, '
+            'display_currency TEXT NULL)',
+          );
+          raw.execute(accountsTableV2To13);
+          raw.execute(
+            'CREATE TABLE installment_plans (id TEXT NOT NULL PRIMARY KEY, '
+            'hlc TEXT NOT NULL, deleted INTEGER NOT NULL DEFAULT 0 '
+            'CHECK ("deleted" IN (0, 1)), name TEXT NOT NULL, '
+            'principal INTEGER NOT NULL, currency TEXT NOT NULL, '
+            'rate_bp INTEGER NOT NULL, rate_type TEXT NOT NULL, '
+            'rate_basis TEXT NOT NULL DEFAULT \'annual\', '
+            'months INTEGER NOT NULL, first_due TEXT NOT NULL, '
+            'account_id TEXT NOT NULL, purchase_amount INTEGER NULL, '
+            'purchase_currency TEXT NULL, purchase_date TEXT NULL, '
+            'exchange_rate TEXT NULL, exchange_rate_kind TEXT NULL, '
+            'exchange_rate_effective_date TEXT NULL, '
+            'exchange_rate_recorded_date TEXT NULL, '
+            'policy_kind TEXT NOT NULL DEFAULT \'simple\', '
+            'request_date TEXT NULL, grace_days_principal INTEGER NOT NULL '
+            'DEFAULT 0, grace_days_commission INTEGER NOT NULL DEFAULT 0) ',
+          );
+          raw.execute(
+            'CREATE TABLE installment_payments (id TEXT NOT NULL PRIMARY KEY, '
+            'hlc TEXT NOT NULL, deleted INTEGER NOT NULL DEFAULT 0 '
+            'CHECK ("deleted" IN (0, 1)), plan_id TEXT NOT NULL, '
+            'installment_index INTEGER NOT NULL, amount INTEGER NOT NULL, '
+            'currency TEXT NOT NULL, account_id TEXT NULL, '
+            'paid_date TEXT NOT NULL, entry_id TEXT NULL)',
+          );
+          raw.execute('PRAGMA user_version = 22');
+        },
+      ),
+    );
+    addTearDown(db.close);
+    // A query on a new table forces the migration to run.
+    expect(await db.select(db.installmentFees).get(), isEmpty);
+    expect(await db.select(db.installmentFeePayments).get(), isEmpty);
+    expect(await db.select(db.installmentFeeProjections).get(), isEmpty);
+    expect(db.installmentFees.planId.name, 'plan_id');
+    expect(db.installmentFeePayments.feeId.name, 'fee_id');
+  });
 }

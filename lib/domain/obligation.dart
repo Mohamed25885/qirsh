@@ -73,6 +73,7 @@ final class PaymentObligation {
     required this.cancelled,
     this.paidDate,
     this.label,
+    this.feeId,
   });
 
   /// What it is for.
@@ -107,6 +108,9 @@ final class PaymentObligation {
   /// A commission's or fee's name, for the `expense` Title; null for a
   /// principal Installment.
   final String? label;
+
+  /// The fee this obligation belongs to, when it is a fee; null otherwise.
+  final String? feeId;
 
   /// The day it is really due: the policy due date plus the grace days. Grace
   /// **shifts** the due date; it is not a tolerance window (ADR 0040).

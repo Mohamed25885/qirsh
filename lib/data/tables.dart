@@ -6,6 +6,7 @@ import '../domain/budget.dart';
 import '../domain/coverage.dart';
 import '../domain/entry.dart';
 import '../domain/installment.dart';
+import '../domain/installment_fee.dart';
 import '../domain/obligation.dart';
 import '../domain/rate.dart';
 import '../domain/recurrence.dart';
@@ -388,6 +389,68 @@ class InstallmentPayments extends Table with SyncRecord {
   TextColumn get paidDate => text()();
 
   /// The Transfer Entry that moved the money, if it came from an Account.
+  TextColumn get entryId => text().nullable()();
+}
+
+/// A fee a plan charges beside its principal Installments (ADR 0041): a kind,
+/// an amount, a payment timing and — for a recurring fee — its recurrence.
+@DataClassName('InstallmentFeeRow')
+class InstallmentFees extends Table with SyncRecord {
+  TextColumn get planId => text().references(InstallmentPlans, #id)();
+  TextColumn get kind => textEnum<FeeKind>()();
+
+  /// The name shown in the Entry Title (`"<plan> · <label>"`).
+  TextColumn get label => text()();
+  IntColumn get amount => integer()();
+  TextColumn get currency => text()();
+  TextColumn get timing => textEnum<PaymentTiming>()();
+
+  /// A recurring fee's recurrence; null otherwise. Never a second system:
+  /// the same [Recurrence] a Recurring Rule uses (ADR 0023).
+  TextColumn get unit => textEnum<RecurrenceUnit>().nullable()();
+  IntColumn get every => integer().nullable()();
+}
+
+/// One payment toward a fee obligation (ADR 0041). A payment from an Account
+/// also has a linked Confirmed `expense` Entry in the Fees Category ([entryId]);
+/// a payment from External has none.
+@DataClassName('InstallmentFeePaymentRow')
+class InstallmentFeePayments extends Table with SyncRecord {
+  TextColumn get feeId => text().references(InstallmentFees, #id)();
+
+  /// Which occurrence of the fee, 0-based.
+  IntColumn get occurrenceIndex => integer()();
+
+  /// In the plan's currency's smallest unit, above zero.
+  IntColumn get amount => integer()();
+  TextColumn get currency => text()();
+
+  /// The Account the money came from; null for External.
+  TextColumn get accountId => text().nullable()();
+  TextColumn get paidDate => text()();
+
+  /// The Confirmed expense Entry that moved the money, if it came from an
+  /// Account.
+  TextColumn get entryId => text().nullable()();
+}
+
+/// The Pending projection of a posted fee occurrence (ADR 0022, 0041): it
+/// shows in the Inbox as projected and counts toward nothing. Fixed id
+/// `stableId('installment-fee/<fee id>/<occurrence>')`, so it is made once and
+/// two phones make the same one.
+@DataClassName('InstallmentFeeProjectionRow')
+class InstallmentFeeProjections extends Table with SyncRecord {
+  TextColumn get feeId => text().references(InstallmentFees, #id)();
+  IntColumn get occurrenceIndex => integer()();
+
+  /// The plan and its Account, so the Inbox row and the confirm know both.
+  TextColumn get planId => text()();
+  TextColumn get accountId => text().nullable()();
+  IntColumn get amount => integer()();
+  TextColumn get currency => text()();
+  TextColumn get dueDate => text()();
+
+  /// The Confirmed expense Entry made when it was paid from an Account.
   TextColumn get entryId => text().nullable()();
 }
 
