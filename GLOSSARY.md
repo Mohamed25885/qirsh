@@ -470,7 +470,7 @@ What deleting a record leaves behind: the row stays, flagged as deleted, with a 
 _Avoid_: Tombstone, soft delete
 
 **HLC stamp**:
-The mark of when a record last changed. Stamps made on different phones can be compared, so a Merge can tell which change is newer.
+The mark of when a record last changed. Stamps made on different phones can be compared, so a Merge can tell which change is newer. What the app makes by itself, such as a built-in Category or a Pending occurrence, has the oldest stamp there is, so anything the user did wins over it (ADR 0044).
 _Avoid_: Timestamp, version
 
 **Stable id**:

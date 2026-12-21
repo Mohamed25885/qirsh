@@ -121,6 +121,7 @@ class ConflictText {
   /// Category; beyond that, only what differs, so the eye finds it.
   ({List<String> here, List<String> there}) lines(RecordConflict c) {
     final here = _fields(c.here), there = _fields(c.there);
+    final unsaid = _unsaid(c, here, there);
     List<String> of(MergeRecord r, Map<String, String> own) => [
       if (r.deleted) context.tr('versionDeleted'),
       if (!r.deleted)
@@ -129,10 +130,26 @@ class ConflictText {
               here[column] != there[column] ||
               c.here.deleted != c.there.deleted)
             own[column] ?? _captioned(column, context.tr('none')),
+      if (unsaid) context.tr('conflictOther'),
       _edited(r.hlc),
     ];
     return (here: of(c.here, here), there: of(c.there, there));
   }
+
+  /// Whether the versions differ in something no line says, such as a Coverage
+  /// or a reminder: without a word about it, two cards could look the same.
+  bool _unsaid(
+    RecordConflict c,
+    Map<String, String> here,
+    Map<String, String> there,
+  ) => c.here.deleted || c.there.deleted
+      ? false
+      : c.here.row!.keys.any(
+          (column) =>
+              !MergeRecord.silent.contains(column) &&
+              c.here.row![column] != c.there.row![column] &&
+              here[column] == there[column],
+        );
 
   static const _always = {'amount', 'account_id', 'category_id'};
 

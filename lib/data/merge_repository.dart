@@ -1,11 +1,12 @@
 import 'dart:convert';
 
 import 'package:drift/drift.dart';
+import 'package:flutter/foundation.dart' show debugPrint;
 
-import '../domain/entry.dart';
 import '../domain/hlc.dart';
 import '../domain/merge.dart';
 import 'database.dart';
+import 'installments_repository.dart';
 import 'tables.dart';
 
 /// One phone's whole version of a record: its row, and for an Entry the rows
@@ -50,19 +51,13 @@ class MergeRecord {
 
   /// Columns that aren't a difference to the user: how a record is stored,
   /// and an order or a default wallet that the phones settle by themselves.
-  static const _silent = {'hlc', 'sort_order', 'is_default'};
+  static const silent = {'hlc', 'sort_order', 'is_default'};
 
   RecordVersion get version => RecordVersion(
     hlc: hlc,
     deleted: deleted,
-    // Ids made from what the Entry is for are version 5 UUIDs (ADR 0009).
-    untouched:
-        table == 'entries' &&
-        !deleted &&
-        row!['status'] == EntryStatus.pending.name &&
-        id[14] == '5',
     content: jsonEncode([
-      _comparable(row, _silent),
+      _comparable(row, silent),
       for (final MapEntry(:key, :value) in parts.entries)
         [
           key,
@@ -93,10 +88,11 @@ typedef MergeResult = ({int changed, int conflicts});
 
 /// Runs the Merge (ADR 0007, 0044): for a Merge Import now, for sync later.
 class MergeRepository {
-  MergeRepository(this._db, this._hlc);
+  MergeRepository(this._db, this._hlc, this._installments);
 
   final AppDatabase _db;
   final HlcClock _hlc;
+  final InstallmentsRepository _installments;
 
   /// The rows that belong to an Entry, by table. A payment made from outside
   /// Qirsh has no Entry and is a record of its own.
@@ -133,6 +129,10 @@ class MergeRepository {
       final waiting = {
         for (final c in await _db.select(_db.mergeConflicts).get()) c.id: c.hlc,
       };
+      final waitingThere = {
+        for (final r in await _rows(other, 'merge_conflicts'))
+          r['id']! as String: MergeRecord.fromJson(r['version']! as String),
+      };
       var changed = 0;
       for (final MapEntry(key: id, value: theirs) in there.entries) {
         final mine = here[id];
@@ -148,24 +148,37 @@ class MergeRepository {
                 seenThere: seenThere,
                 policy: policy,
                 canAsk: !_quiet.contains(theirs.table),
+                waitsThere: waitingThere[id]?.hlc == mine.hlc,
               );
         if (choice == MergeChoice.ask) {
-          await _db
-              .into(_db.mergeConflicts)
-              .insertOnConflictUpdate(
-                MergeConflictsCompanion.insert(
-                  id: id,
-                  hlc: theirs.hlc,
-                  version: theirs.toJson(),
-                ),
-              );
+          await _wait(theirs);
+          waiting[id] = theirs.hlc;
           continue;
         }
-        if (asked != null) await _forget(id);
         if (choice == MergeChoice.keep) continue;
+        if (asked != null) {
+          await _forget(id);
+          waiting.remove(id);
+        }
         await _write(theirs);
-        // A deleted record this phone never had is nothing new to the user.
-        if (mine == null ? !theirs.deleted : !_sameToUser(mine, theirs)) {
+        // A deleted record this phone never had is nothing new to the user,
+        // and neither is one change the phones only repaired differently.
+        if (mine == null
+            ? !theirs.deleted
+            : mine.hlc != theirs.hlc && !_sameToUser(mine, theirs)) {
+          changed++;
+        }
+      }
+      // What waits for an answer on the other phone wasn't settled there, so
+      // this phone settles it too, by its own policy.
+      for (final MapEntry(key: id, value: version) in waitingThere.entries) {
+        if (waiting.containsKey(id) || seenHere.has(version.hlc)) continue;
+        final mine = await _record(version);
+        if (mine == null || _sameToUser(mine, version)) continue;
+        if (policy == ConflictPolicy.askMe) {
+          await _wait(version);
+        } else if (version.hlc.compareTo(mine.hlc) > 0) {
+          await _write(version);
           changed++;
         }
       }
@@ -181,13 +194,36 @@ class MergeRepository {
               MergeSeenCompanion.insert(node: key, hlc: value),
             );
       }
-      final conflicts = await _db.mergeConflicts.count().getSingle();
+      final conflicts = (await _waiting()).length;
       return (changed: changed, conflicts: conflicts);
     });
     await observeNewest();
-    _changedEverything();
+    await _syncInstallments();
+    _db.notifyAll();
     return result;
   }
+
+  /// Brings Pending Installments and fees in step with the payments that came
+  /// in. The Merge or the pick is saved by then, so a failure doesn't undo it.
+  Future<void> _syncInstallments() async {
+    try {
+      await _installments.syncPending();
+    } on Object catch (e) {
+      debugPrint('Installments after a Merge failed: $e');
+    }
+  }
+
+  /// Leaves [theirs] for the user to compare with this phone's version. Only
+  /// the last one that came in waits.
+  Future<void> _wait(MergeRecord theirs) => _db
+      .into(_db.mergeConflicts)
+      .insertOnConflictUpdate(
+        MergeConflictsCompanion.insert(
+          id: theirs.id,
+          hlc: theirs.hlc,
+          version: theirs.toJson(),
+        ),
+      );
 
   static bool _sameToUser(MergeRecord a, MergeRecord b) =>
       a.deleted && b.deleted ||
@@ -209,7 +245,7 @@ class MergeRepository {
   /// The Conflicts to review, oldest change first, updating live.
   Stream<List<RecordConflict>> watchConflicts() => _db
       .customSelect(
-        'SELECT version FROM merge_conflicts ORDER BY hlc',
+        'SELECT 1 FROM merge_conflicts',
         readsFrom: {
           _db.mergeConflicts,
           for (final t in _db.allTables)
@@ -217,15 +253,20 @@ class MergeRepository {
         },
       )
       .watch()
-      .asyncMap((rows) async {
-        final there = [
-          for (final r in rows) MergeRecord.fromJson(r.read<String>('version')),
-        ];
-        return [
-          for (final t in there)
-            if (await _record(t) case final here?) (here: here, there: t),
-        ];
-      });
+      .asyncMap((_) => _waiting());
+
+  Future<List<RecordConflict>> _waiting() async {
+    final rows = await (_db.select(
+      _db.mergeConflicts,
+    )..orderBy([(c) => OrderingTerm.asc(c.hlc)])).get();
+    final there = [for (final r in rows) MergeRecord.fromJson(r.version)];
+    return [
+      for (final t in there)
+        if (await _record(t) case final here?)
+          // Gone on both by now: nothing left to choose.
+          if (!here.deleted || !t.deleted) (here: here, there: t),
+    ];
+  }
 
   /// Settles the Conflict about record [id] with one of the two versions. The
   /// pick is a change made now, so it wins on every phone.
@@ -257,15 +298,12 @@ class MergeRepository {
       await _forget(id);
       await _settle();
     });
-    _changedEverything();
+    await _syncInstallments();
+    _db.notifyAll();
   }
 
   Future<void> _forget(String id) =>
       (_db.delete(_db.mergeConflicts)..where((c) => c.id.equals(id))).go();
-
-  void _changedEverything() => _db.notifyUpdates({
-    for (final t in _db.allTables) TableUpdate.onTable(t),
-  });
 
   Future<SeenStamps> _seen(String schema) async => SeenStamps({
     for (final r in await _rows(schema, 'merge_seen'))

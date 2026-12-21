@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qirsh/core/backup_crypto.dart';
 import 'package:qirsh/data/accounts_repository.dart';
+import 'package:qirsh/data/database.dart';
 import 'package:qirsh/data/merge_repository.dart';
 import 'package:qirsh/data/providers.dart';
 import 'package:qirsh/domain/account.dart';
@@ -89,6 +90,11 @@ class Phone {
       db.legs,
     )..where((l) => l.entryId.equals(id))).getSingle();
     return -leg.amount ~/ 100;
+  }
+
+  Future<List<Entry>> entries() {
+    final db = c.read(databaseProvider);
+    return db.select(db.entries).get();
   }
 
   Future<List<RecordConflict>> conflicts() =>
@@ -258,61 +264,195 @@ void main() {
     expect(await b.amount(id), 300);
   });
 
-  test('an occurrence confirmed on one phone is not undone by the other '
-      'making it later', () async {
-    await start(
-      (p) async => p.c
-          .read(recurringRepositoryProvider)
-          .add(
-            RecurringRule.draft(
-              kind: EntryType.expense,
-              name: 'Gym',
-              accountId: Phone.wallet,
-              amount: Money(30000, 'EGP'),
-              recurrence: Recurrence(RecurrenceUnit.months, 1),
-              start: CalendarDay(2026, 12, 13),
-              categoryId: await p.category('health'),
-            ),
-          ),
-    );
-    final day = CalendarDay(2026, 12, 13);
-    a.at(60 * 24);
-    await a.c.read(recurringRepositoryProvider).generateDue(day);
-    final db = a.c.read(databaseProvider);
-    final made = (await db.select(db.entries).get()).single;
-    await a.c.read(entriesRepositoryProvider).confirm(made.id);
-    b.at(60 * 30);
-    await b.c.read(recurringRepositoryProvider).generateDue(day);
-    await exchange(Phone.ask);
-    expect(await a.conflicts(), isEmpty);
-    for (final p in [a, b]) {
-      final d = p.c.read(databaseProvider);
-      expect(
-        (await d.select(d.entries).get()).single.status,
-        EntryStatus.confirmed,
+  Future<String> gym(Phone p) async => p.c
+      .read(recurringRepositoryProvider)
+      .add(
+        RecurringRule.draft(
+          kind: EntryType.expense,
+          name: 'Gym',
+          accountId: Phone.wallet,
+          amount: Money(30000, 'EGP'),
+          recurrence: Recurrence(RecurrenceUnit.months, 1),
+          start: CalendarDay(2026, 12, 13),
+          categoryId: await p.category('health'),
+        ),
       );
+  final due = CalendarDay(2026, 12, 13);
+
+  /// a makes the occurrence and does [decide] to it; b makes it a while later.
+  Future<String> bothMakeGym(Future<void> Function(String id) decide) async {
+    await start(gym);
+    a.at(60 * 24);
+    await a.c.read(recurringRepositoryProvider).generateDue(due);
+    final id = (await a.entries()).single.id;
+    await decide(id);
+    b.at(60 * 30);
+    await b.c.read(recurringRepositoryProvider).generateDue(due);
+    return id;
+  }
+
+  test('an occurrence confirmed on one phone is not undone by the other '
+      'making it later, however often they import', () async {
+    await bothMakeGym(
+      (id) => a.c.read(entriesRepositoryProvider).confirm(id),
+    );
+    for (var i = 0; i < 2; i++) {
+      for (final (to, from) in [(a, b), (b, a)]) {
+        expect((await to.import(from, Phone.ask)).conflicts, 0);
+        expect((await a.entries()).single.status, EntryStatus.confirmed);
+      }
+      expect((await b.entries()).single.status, EntryStatus.confirmed);
     }
     expect(await a.data(), await b.data());
   });
 
-  test('an Installment paid on both phones counts once', () async {
-    final plan = await start(
-      (p) => p.c
-          .read(installmentsRepositoryProvider)
-          .addPlan(
-            name: 'Laptop',
-            principal: Money(120000, 'EGP'),
-            rateBp: 0,
-            method: FinancingMethod.flat,
-            months: 12,
-            firstDue: CalendarDay(2026, 12, 1),
-            accountId: Phone.wallet,
-          ),
+  test('an amount set on a Pending occurrence is not undone by the other '
+      'phone making it later', () async {
+    final id = await bothMakeGym((id) => a.edit(id, 450));
+    await exchange();
+    expect(await a.amount(id), 450);
+    expect(await b.amount(id), 450);
+  });
+
+  test('a discarded occurrence stays discarded, and one restored after that '
+      'comes back', () async {
+    final id = await bothMakeGym(
+      (id) => a.c.read(entriesRepositoryProvider).discard(id),
     );
-    final id = (await (() async {
-      final db = a.c.read(databaseProvider);
-      return db.select(db.entries).get();
-    })()).single.id;
+    await a.import(b);
+    await b.import(a);
+    expect(await b.amount(id), isNull);
+    expect(await b.c.read(entriesRepositoryProvider).restore(id), isTrue);
+    await a.import(b);
+    expect(await a.amount(id), 300);
+  });
+
+  test('a waiting Conflict is asked about on the other phone too, and stays '
+      'until someone picks', () async {
+    final id = await start((p) => p.spend('One', 10));
+    await b.edit(id, 200);
+    a.at(30);
+    await a.edit(id, 100);
+    expect((await a.import(b, Phone.ask)).conflicts, 1);
+    expect((await b.import(a, Phone.ask)).conflicts, 1);
+    expect(await b.amount(id), 200);
+    expect((await a.import(b, Phone.ask)).conflicts, 1);
+    b.at(40);
+    await b.c.read(mergeRepositoryProvider).resolve(id, useOther: false);
+    expect((await a.import(b, Phone.ask)).conflicts, 0);
+    expect(await a.amount(id), 200);
+  });
+
+  test('a third phone is asked about a waiting Conflict it gets', () async {
+    final id = await start((p) => p.spend('One', 10));
+    final x = Phone('x');
+    await x.import(a);
+    await a.edit(id, 100);
+    await b.edit(id, 200);
+    await a.import(b, Phone.ask);
+    expect((await x.import(a, Phone.ask)).conflicts, 1);
+    // x changes it without picking: b's edit was still never settled.
+    x.at(60);
+    await x.edit(id, 300);
+    expect((await b.import(x, Phone.ask)).conflicts, 1);
+    expect(await b.amount(id), 200);
+    // Under Newer wins, the newest of the three is taken at once.
+    expect((await a.import(x)).conflicts, 0);
+    expect(await a.amount(id), 300);
+  });
+
+  Future<String> laptop(Phone p, {CalendarDay? firstDue}) => p.c
+      .read(installmentsRepositoryProvider)
+      .addPlan(
+        name: 'Laptop',
+        principal: Money(120000, 'EGP'),
+        rateBp: 0,
+        method: FinancingMethod.flat,
+        months: 12,
+        firstDue: firstDue ?? CalendarDay(2026, 12, 1),
+        accountId: Phone.wallet,
+      );
+
+  test('picking a payment brings its Pending Installment in step', () async {
+    final plan = await start(laptop);
+    final pending = (await a.entries()).single.id;
+    final payment = await a.c
+        .read(installmentsRepositoryProvider)
+        .payInstallment(
+          planId: plan,
+          index: 0,
+          amount: Money(4000, 'EGP'),
+          accountId: Phone.wallet,
+          paidDate: due,
+          today: due,
+        );
+    await b.import(a);
+    expect(await b.amount(pending), 60);
+    a.at(40);
+    b.at(41);
+    await a.edit(payment, 50);
+    await b.edit(payment, 90);
+    expect((await a.import(b, Phone.ask)).conflicts, 1);
+    expect(await a.amount(pending), 50);
+    await a.c.read(mergeRepositoryProvider).resolve(payment, useOther: true);
+    expect(await a.amount(pending), 10);
+  });
+
+  test('Ask me does not ask about a Pending Installment both phones '
+      'made', () async {
+    final plan = await start((p) => laptop(p, firstDue: due));
+    a.at(60 * 24);
+    b.at(60 * 25);
+    for (final p in [a, b]) {
+      await p.c.read(installmentsRepositoryProvider).generateDue(due);
+    }
+    final id = (await b.entries()).single.id;
+    await a.c
+        .read(installmentsRepositoryProvider)
+        .payInstallment(
+          planId: plan,
+          index: 0,
+          amount: Money(4000, 'EGP'),
+          accountId: Phone.wallet,
+          paidDate: due,
+          today: due,
+        );
+    expect((await a.import(b, Phone.ask)).conflicts, 0);
+    expect((await b.import(a, Phone.ask)).conflicts, 0);
+    expect(await a.amount(id), 60);
+    expect(await b.amount(id), 60);
+  });
+
+  test('phones that repaired a record differently end up equal', () async {
+    await start((p) async {});
+    await a.c
+        .read(categoriesRepositoryProvider)
+        .delete(await a.category('gifts'), moveTo: await a.category('food'));
+    final gifts = await b.category('gifts');
+    await b.spend('Gift', 40, category: 'gifts');
+    await a.import(b); // the Expense moves to Other here
+    b.at(50);
+    await b.c
+        .read(categoriesRepositoryProvider)
+        .update(gifts, name: 'Presents', colour: null, icon: null);
+    await a.import(b);
+    await b.import(a);
+    expect(await a.data(), await b.data());
+  });
+
+  test('a Conflict whose two versions are both gone is not shown', () async {
+    final id = await start((p) => p.spend('One', 10));
+    await b.edit(id, 200);
+    await b.delete(id);
+    await a.edit(id, 100);
+    expect((await a.import(b, Phone.ask)).conflicts, 1);
+    await a.delete(id);
+    expect(await a.conflicts(), isEmpty);
+  });
+
+  test('an Installment paid on both phones counts once', () async {
+    final plan = await start(laptop);
+    final id = (await a.entries()).single.id;
     for (final p in [a, b]) {
       await p.c.read(entriesRepositoryProvider).confirm(id);
     }

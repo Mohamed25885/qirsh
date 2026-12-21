@@ -22,7 +22,6 @@ class RecordVersion {
     required this.hlc,
     required this.content,
     this.deleted = false,
-    this.untouched = false,
   });
 
   /// When it last changed, as stored.
@@ -31,10 +30,6 @@ class RecordVersion {
   /// Everything the user would see differ; equal text is the same version.
   final String content;
   final bool deleted;
-
-  /// A Pending Entry the phone made by itself, from a Recurring Rule or an
-  /// Installment Plan.
-  final bool untouched;
 
   bool _same(RecordVersion other) =>
       deleted ? other.deleted : !other.deleted && content == other.content;
@@ -64,7 +59,9 @@ extension type SeenStamps(Map<String, String> newest) {
 ///
 /// The newer version wins. It is a Conflict only when each phone changed it
 /// without having the other's change; [policy] then says whether to ask.
-/// [canAsk] is false for a record the user never sees.
+/// [canAsk] is false for a record the user never sees. [waitsThere]: the other
+/// phone has this phone's version only as a Conflict it hasn't settled, so its
+/// own version was not made knowing it.
 MergeChoice mergeRecord({
   required RecordVersion here,
   required RecordVersion there,
@@ -72,18 +69,22 @@ MergeChoice mergeRecord({
   required SeenStamps seenThere,
   required ConflictPolicy policy,
   bool canAsk = true,
+  bool waitsThere = false,
 }) {
   final order = there.hlc.compareTo(here.hlc);
-  // The same change; or a detail the phones work out by themselves differs.
-  if (order == 0) return MergeChoice.keep;
+  if (order == 0) {
+    if (here._same(there)) return MergeChoice.keep;
+    // The same change, which the phones then repaired differently. Any choice
+    // does, if it is the same on both; a live one, as the repair runs again.
+    final other = here.deleted != there.deleted
+        ? here.deleted
+        : there.content.compareTo(here.content) > 0;
+    return other ? MergeChoice.take : MergeChoice.keep;
+  }
   final newer = order > 0 ? MergeChoice.take : MergeChoice.keep;
   if (here._same(there)) return newer;
-  final conflict = !seenHere.has(there.hlc) && !seenThere.has(here.hlc);
+  final conflict =
+      !seenHere.has(there.hlc) && (waitsThere || !seenThere.has(here.hlc));
   if (!conflict) return newer;
-  // One phone made the Pending Entry again after the other had it confirmed
-  // or discarded. The user's decision stands, however old.
-  if (here.untouched != there.untouched) {
-    return here.untouched ? MergeChoice.take : MergeChoice.keep;
-  }
   return policy == ConflictPolicy.askMe && canAsk ? MergeChoice.ask : newer;
 }

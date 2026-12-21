@@ -196,7 +196,7 @@ class _ImportState extends ConsumerState<_Import> {
               ),
               style: theme.textTheme.bodyMedium,
             ),
-            if (!_wrong) ...[
+            if (!_wrong && widget.replace) ...[
               const SizedBox(height: 14),
               DecoratedBox(
                 decoration: BoxDecoration(
@@ -211,8 +211,6 @@ class _ImportState extends ConsumerState<_Import> {
                   ],
                 ),
               ),
-            ],
-            if (!_wrong && widget.replace) ...[
               const SizedBox(height: 10),
               Text(context.tr('keepBothHint'), style: muted),
             ],

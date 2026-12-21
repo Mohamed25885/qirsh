@@ -15,6 +15,10 @@ final class Hlc {
   /// Categories.
   static const seedNode = 'seed';
 
+  /// The stamp of those records, and of a Pending Entry the app makes by
+  /// itself. It is older than any other, so whatever the user did wins.
+  static final seed = const Hlc(0, 0, seedNode).toString();
+
   /// The device that made a stamp in its stored text form.
   static String nodeOf(String stamp) =>
       stamp.substring(stamp.indexOf('Z') + '-0000-'.length + 1);

@@ -14,12 +14,10 @@ RecordVersion v(
   String node, [
   String content = '',
   bool deleted = false,
-  bool untouched = false,
 ]) => RecordVersion(
   hlc: at(minute, node),
   content: content.isEmpty ? '$node$minute' : content,
   deleted: deleted,
-  untouched: untouched,
 );
 
 void main() {
@@ -110,21 +108,58 @@ void main() {
     final deleted = v(2, 'b', 'y', true);
     bothEndWith(deleted, v(1, 'a', 'x', true), deleted, policy: askMe);
     final seed = RecordVersion(
-      hlc: const Hlc(0, 0, Hlc.seedNode).toString(),
+      hlc: Hlc.seed,
       content: 'food',
     );
     bothEndWith(v(1, 'a'), v(1, 'a'), seed, policy: askMe);
   });
 
-  test('a Pending Entry made again never undoes a decision', () {
-    final confirmed = v(1, 'a', 'confirmed');
-    final again = v(2, 'b', 'pending', false, true);
-    bothEndWith(confirmed, confirmed, again);
-    bothEndWith(confirmed, confirmed, again, policy: askMe);
-    final discarded = v(1, 'a', 'pending', true);
-    bothEndWith(discarded, discarded, again);
-    // Unless it was changed after the decision, by a phone that had it.
-    bothEndWith(again, confirmed, again, seenB: SeenStamps({'a': at(1, 'a')}));
+  test('what the app made by itself loses to anything the user did', () {
+    final made = RecordVersion(hlc: Hlc.seed, content: 'pending');
+    for (final decided in [
+      v(1, 'a', 'confirmed'),
+      v(1, 'a', 'pending', true),
+      v(1, 'a', 'pending, another amount'),
+    ]) {
+      for (final policy in ConflictPolicy.values) {
+        bothEndWith(decided, decided, made, policy: policy);
+      }
+    }
+  });
+
+  test('two contents under one stamp end as the same one on both phones', () {
+    String? ends(RecordVersion here, RecordVersion there) => switch (mergeRecord(
+      here: here,
+      there: there,
+      seenHere: nothing,
+      seenThere: nothing,
+      policy: askMe,
+    )) {
+      MergeChoice.keep => here.content,
+      MergeChoice.take => there.content,
+      MergeChoice.ask => null,
+    };
+    final x = v(1, 'a', 'x'), y = v(1, 'a', 'y');
+    expect(ends(x, y), isNotNull);
+    expect(ends(x, y), ends(y, x));
+    // One a repair deleted comes back; the repair decides again.
+    final gone = v(1, 'a', 'z', true);
+    expect(ends(gone, x), 'x');
+    expect(ends(x, gone), 'x');
+  });
+
+  test('a version the other phone only has waiting was not settled there', () {
+    final a = v(1, 'a'), b = v(2, 'b');
+    MergeChoice choose({required bool waits}) => mergeRecord(
+      here: a,
+      there: b,
+      seenHere: nothing,
+      seenThere: SeenStamps({'a': at(1, 'a')}),
+      policy: askMe,
+      waitsThere: waits,
+    );
+    expect(choose(waits: false), MergeChoice.take);
+    expect(choose(waits: true), MergeChoice.ask);
   });
 
   test('a record the user never sees does not ask', () {

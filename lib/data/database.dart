@@ -83,6 +83,11 @@ class AppDatabase extends _$AppDatabase {
     );
   }
 
+  /// Tells every open screen to read again, after rows were written with plain
+  /// SQL.
+  void notifyAll() =>
+      notifyUpdates({for (final t in allTables) TableUpdate.onTable(t)});
+
   @override
   int get schemaVersion => 24;
 
@@ -323,7 +328,7 @@ class AppDatabase extends _$AppDatabase {
       await m.createAll();
       // Seeded with the oldest possible stamp, so any edit the user makes wins
       // a Merge.
-      final seed = const Hlc(0, 0, Hlc.seedNode).toString();
+      final seed = Hlc.seed;
       await batch(
         (b) => b.insertAll(categories, [
           for (final (i, key) in builtInCategories.indexed)

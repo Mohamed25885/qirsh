@@ -79,7 +79,11 @@ final accountsRepositoryProvider = Provider(
 /// The Merge, for a Merge Import now and for sync later (ADR 0044).
 final mergeRepositoryProvider = Provider(
   (ref) =>
-      MergeRepository(ref.watch(databaseProvider), ref.watch(hlcClockProvider)),
+      MergeRepository(
+        ref.watch(databaseProvider),
+        ref.watch(hlcClockProvider),
+        ref.watch(installmentsRepositoryProvider),
+      ),
 );
 
 final settingsRepositoryProvider = Provider(

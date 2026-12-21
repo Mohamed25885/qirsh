@@ -545,6 +545,7 @@
   "versionDeleted": "محذوف",
   "editedAt": "عُدّل {}، {}",
   "conflictChanged": "تغيّر",
+  "conflictOther": "تختلف تفاصيل أخرى أيضًا",
   "conflictLimit": "حد",
   "conflictRule": "قاعدة متكررة",
   "conflictPlan": "خطة تقسيط",

@@ -545,6 +545,7 @@
   "versionDeleted": "Deleted",
   "editedAt": "Edited {}, {}",
   "conflictChanged": "changed",
+  "conflictOther": "Other details differ too",
   "conflictLimit": "Limit",
   "conflictRule": "Recurring Rule",
   "conflictPlan": "Installment Plan",

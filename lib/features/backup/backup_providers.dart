@@ -128,12 +128,6 @@ class BackupNotifier extends AsyncNotifier<BackupState> {
   Future<MergeResult> mergeWith(Uint8List file, BackupSecret secret) async {
     final policy = await ref.read(conflictPolicyProvider.future);
     final result = await _repo.mergeWith(file, secret, policy);
-    try {
-      await ref.read(installmentsRepositoryProvider).syncPending();
-    } on Object catch (e) {
-      // The Merge itself is saved: not a failed import.
-      debugPrint('Installments after a Merge failed: $e');
-    }
     await ref.read(catchUpProvider)();
     return result;
   }

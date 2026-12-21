@@ -161,7 +161,7 @@ class EntriesRepository {
     return _db.transaction(() async {
       // Checked again inside the transaction, so two runs can't both insert.
       if (await _occurrenceExists(id)) return false;
-      await _insert(draft);
+      await _insert(draft, hlc: Hlc.seed);
       return true;
     });
   }
@@ -278,7 +278,7 @@ class EntriesRepository {
     );
     return _db.transaction(() async {
       if (await _occurrenceExists(id)) return false;
-      await _insert(draft);
+      await _insert(draft, hlc: Hlc.seed);
       return true;
     });
   }
@@ -316,9 +316,7 @@ class EntriesRepository {
       _db.legs,
     )..where((l) => l.entryId.equals(id))).get();
     final accountId = old.isEmpty ? null : old.first.accountId;
-    await (_db.update(_db.entries)..where((e) => e.id.equals(id))).write(
-      EntriesCompanion(hlc: Value(_hlc.stamp())),
-    );
+    // No new stamp: every phone works the amount out from the payments.
     await (_db.delete(_db.legs)..where((l) => l.entryId.equals(id))).go();
     if (accountId != null) {
       await _db
@@ -1230,13 +1228,15 @@ class EntriesRepository {
   }
 
   /// Stores a checked Entry and its Legs. Call inside a transaction.
-  Future<void> _insert(_Draft d) async {
+  /// [hlc] is [Hlc.seed] for one the app makes by itself: any change the user
+  /// makes to it, on any phone, is newer (ADR 0044).
+  Future<void> _insert(_Draft d, {String? hlc}) async {
     await _db
         .into(_db.entries)
         .insert(
           EntriesCompanion.insert(
             id: d.id,
-            hlc: _hlc.stamp(),
+            hlc: hlc ?? _hlc.stamp(),
             type: d.type,
             title: Value(d.title),
             description: Value(d.description),

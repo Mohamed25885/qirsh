@@ -3,7 +3,6 @@ import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
-import 'package:drift/drift.dart';
 
 import '../core/backup_crypto.dart';
 import '../core/device_secrets.dart';
@@ -59,6 +58,8 @@ class BackupRepository {
     BackupKeys keys,
   ) async {
     final summary = (made: _now(), records: await countRecords());
+    // Taken before the copy, so it never claims a change the copy missed.
+    final seen = _hlc.stamp();
     final contents = await _withTempFile((file, key) async {
       await _attach(file, key);
       try {
@@ -66,10 +67,10 @@ class BackupRepository {
         await _db.customStatement(
           'PRAGMA backup.user_version = ${_db.schemaVersion}',
         );
-        // It has every change made here so far, for the phone that merges it.
+        // It has every change made here until then, for the phone that merges it.
         await _db.customStatement(
           'INSERT OR REPLACE INTO backup.merge_seen (node, hlc) VALUES (?, ?)',
-          [_hlc.node, _hlc.stamp()],
+          [_hlc.node, seen],
         );
       } finally {
         await _db.customStatement('DETACH DATABASE backup');
@@ -119,9 +120,7 @@ class BackupRepository {
           await _db.customStatement('DETACH DATABASE backup');
         }
         await _merge.observeNewest();
-        _db.notifyUpdates({
-          for (final t in _db.allTables) TableUpdate.onTable(t),
-        });
+        _db.notifyAll();
       });
 
   /// Merge Import: combines [file] with this phone's data, all or nothing,
