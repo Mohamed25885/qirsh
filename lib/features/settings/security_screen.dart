@@ -171,6 +171,7 @@ class _BackupRowsState extends ConsumerState<_BackupRows> {
                         formatDay(
                           last.made.toLocal(),
                           Localizations.localeOf(context).toString(),
+                          year: true,
                           arabicIndicDigits: ref.arabicIndic,
                         ),
                         recordCount(context, ref, last.records),

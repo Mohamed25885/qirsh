@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 
@@ -140,4 +141,33 @@ final recurringRepositoryProvider = Provider(
 /// Every live Recurring Rule, updating live (ADR 0023).
 final recurringRulesProvider = StreamProvider<List<RecurringRule>>(
   (ref) => ref.watch(recurringRepositoryProvider).watch(),
+);
+
+/// Makes the Pending Entries of everything that came round by today:
+/// Recurring Rules (ADR 0023), Installments (ADR 0038), and posted fees and
+/// commissions (ADR 0041). Run at start, each time the app returns to the
+/// foreground, so a phone left on across midnight makes today's, and after a
+/// restore. Safe to repeat, and one failing stops neither the others nor the
+/// caller.
+final catchUpProvider = Provider<Future<void> Function()>(
+  (ref) => () async {
+    final today = CalendarDay.of(ref.read(clockProvider)());
+    final plans = ref.read(installmentsRepositoryProvider);
+    Future<void> run(
+      String what,
+      Future<int> Function(CalendarDay) make,
+    ) async {
+      try {
+        await make(today);
+      } on Object catch (e) {
+        debugPrint('$what failed: $e');
+      }
+    }
+
+    await Future.wait([
+      run('Recurring Rules', ref.read(recurringRepositoryProvider).generateDue),
+      run('Installments', plans.generateDue),
+      run('Fees', plans.generateFeeDue),
+    ]);
+  },
 );

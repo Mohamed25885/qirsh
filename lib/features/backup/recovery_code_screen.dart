@@ -112,11 +112,15 @@ class RecoveryCodeScreen extends ConsumerWidget {
                 label: context.tr('saveAsImage'),
                 onPressed: () => saveOrShowError(context, () async {
                   final files = ref.read(phoneFilesProvider);
-                  await files.save(
+                  final messenger = ScaffoldMessenger.of(context);
+                  final saved = context.tr('saved');
+                  if (await files.save(
                     'qirsh-recovery-code.png',
                     await _png(),
                     'image/png',
-                  );
+                  )) {
+                    showInfoSnackbar(messenger, saved);
+                  }
                 }),
               ),
               PillButton(

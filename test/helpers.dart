@@ -182,6 +182,8 @@ class FakeBackupStore implements BackupStore {
   Future<BackupSummary?> lastExport() async => last;
   @override
   Future<void> saveLastExport(BackupSummary summary) async => last = summary;
+  @override
+  Future<void> clear() async => savedKeys = last = null;
 }
 
 /// The phone's save and open dialogs: what was saved, and what will be picked.

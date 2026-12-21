@@ -34,8 +34,17 @@ class PickerPhoneFiles implements PhoneFiles {
   // Any file: phones don't know the .qirsh type, so the Backup's own first
   // bytes decide.
   @override
-  Future<Uint8List?> pick() async =>
-      (await FilePicker.pickFile())?.readAsBytes();
+  Future<Uint8List?> pick() async {
+    final file = await FilePicker.pickFile();
+    // A video picked by mistake must not fill the memory first.
+    if ((await file?.length() ?? 0) > _maxBytes) {
+      throw const BackupException(BackupProblem.notABackup);
+    }
+    return file?.readAsBytes();
+  }
+
+  /// Far above any Backup: 10,000 Entries take about 5 MB.
+  static const _maxBytes = 256 * 1024 * 1024;
 }
 
 final phoneFilesProvider = Provider<PhoneFiles>(
@@ -113,9 +122,7 @@ class BackupNotifier extends AsyncNotifier<BackupState> {
   /// Replace Import: wipes this phone's data and restores [file].
   Future<void> replaceWith(Uint8List file, BackupSecret secret) async {
     await _repo.replaceWith(file, secret);
-    // As at each start: what came due since the Backup was made.
-    final today = CalendarDay.of(ref.read(clockProvider)());
-    await ref.read(recurringRepositoryProvider).generateDue(today);
-    await ref.read(installmentsRepositoryProvider).generateDue(today);
+    // What came due since the Backup was made.
+    await ref.read(catchUpProvider)();
   }
 }

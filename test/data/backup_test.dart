@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:qirsh/core/backup_crypto.dart';
 import 'package:qirsh/data/accounts_repository.dart';
 import 'package:qirsh/data/backup_repository.dart';
+import 'package:qirsh/data/database.dart';
 import 'package:qirsh/data/providers.dart';
 import 'package:qirsh/domain/calendar_day.dart';
 import 'package:qirsh/domain/installment.dart';
@@ -145,6 +146,33 @@ void main() {
       );
       expect(await backups(b).countRecords(), summary.records);
     }
+  });
+
+  test('a Backup from an older Qirsh is brought up to date', () async {
+    // A database as version 22 had it: no fee tables yet.
+    final file = File('${temp.path}/old.db');
+    final db = AppDatabase.encrypted(key: 'ab' * 32, file: file);
+    await db.customStatement(
+      "INSERT INTO app_settings (id, hlc, default_currency) "
+      "VALUES ('s', '2026-01-01T00:00:00.000Z-0000-old', 'JPY')",
+    );
+    await db.customStatement('DROP TABLE installment_fee_payments');
+    await db.customStatement('DROP TABLE installment_fees');
+    await db.customStatement('PRAGMA user_version = 22');
+    await db.close();
+    final sealed = await crypto.seal(
+      Uint8List.fromList([...List.filled(32, 0xab), ...file.readAsBytesSync()]),
+      keys: keys,
+      schema: 22,
+      made: DateTime.utc(2026),
+      records: 1,
+    );
+    file.deleteSync();
+    final b = makeContainer();
+    await backups(b).replaceWith(sealed, const PassphraseSecret(passphrase));
+    final all = await dump(b);
+    expect(all['app_settings']!.single['default_currency'], 'JPY');
+    expect(all['installment_fees'], isEmpty);
   });
 
   test('a wrong Passphrase or Recovery Code is refused, and nothing '

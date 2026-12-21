@@ -158,10 +158,17 @@ class BackupRepository {
     }
   }
 
-  Future<void> _attach(File file, Uint8List key) => _db.customStatement(
-    "ATTACH DATABASE ? AS backup KEY \"x'${_hex(key)}'\"",
-    [file.path],
-  );
+  Future<void> _attach(File file, Uint8List key) async {
+    try {
+      await _db.customStatement(
+        "ATTACH DATABASE ? AS backup KEY \"x'${_hex(key)}'\"",
+        [file.path],
+      );
+    } on Object {
+      // The error quotes the statement, key and all: it must not be logged.
+      throw StateError('Could not attach the Backup database');
+    }
+  }
 
   static String _hex(Uint8List bytes) =>
       [for (final b in bytes) b.toRadixString(16).padLeft(2, '0')].join();
@@ -174,6 +181,9 @@ abstract interface class BackupStore {
   Future<void> saveKeys(BackupKeys keys);
   Future<BackupSummary?> lastExport();
   Future<void> saveLastExport(BackupSummary summary);
+
+  /// Forgets everything: a new install starts with no keys.
+  Future<void> clear();
 }
 
 class SecureBackupStore implements BackupStore {
@@ -203,6 +213,12 @@ class SecureBackupStore implements BackupStore {
       made: DateTime.parse(j['made'] as String),
       records: j['records'] as int,
     );
+  }
+
+  @override
+  Future<void> clear() async {
+    await deviceStorage.delete(key: _keys);
+    await deviceStorage.delete(key: _last);
   }
 
   @override

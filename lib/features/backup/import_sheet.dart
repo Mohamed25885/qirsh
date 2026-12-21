@@ -11,8 +11,8 @@ import '../../core/save_or_show_error.dart';
 import '../../core/widgets/captioned_field.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/qirsh_sheet.dart';
+import '../../core/widgets/secret_field.dart';
 import 'backup_providers.dart';
-import 'passphrase_screen.dart';
 
 /// "2,418 records".
 String recordCount(BuildContext context, WidgetRef ref, int records) =>
@@ -114,6 +114,7 @@ class _ReplaceImportState extends ConsumerState<_ReplaceImport> {
     final day = formatDay(
       widget.header.made.toLocal(),
       Localizations.localeOf(context).toString(),
+      year: true,
       arabicIndicDigits: ref.arabicIndic,
     );
     Widget count(String label, int n) => Padding(
@@ -131,6 +132,7 @@ class _ReplaceImportState extends ConsumerState<_ReplaceImport> {
           ? null
           : () => setState(() {
               _byCode = !_byCode;
+              _wrong = false;
               _secret.clear();
             }),
       child: Text(
@@ -209,6 +211,7 @@ class _ReplaceImportState extends ConsumerState<_ReplaceImport> {
                 key: ValueKey('backupSecret.$_byCode'),
                 controller: _secret,
                 hidden: !_byCode,
+                enabled: !_busy,
                 error: _wrong,
                 onSubmitted: _wrong ? _restore : null,
               ),

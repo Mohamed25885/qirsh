@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/motion/motion.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/providers.dart';
-import '../../domain/calendar_day.dart';
 import '../inbox/inbox_providers.dart';
 import '../reminders/reminders_providers.dart';
 import '../accounts/accounts_screen.dart';
@@ -35,44 +34,13 @@ class _MainShellState extends ConsumerState<MainShell>
       return 0;
     });
     WidgetsBinding.instance.addObserver(this);
-    _generate();
-  }
-
-  /// Occurrences that came round become Pending Entries (ADR 0023): at start
-  /// and each time the app returns to the foreground, so a phone left on
-  /// across midnight makes today's. Idempotent, so a failure or a repeat does
-  /// no harm. Installments that came due become Pending too (ADR 0038).
-  void _generate() {
-    final today = CalendarDay.of(ref.read(clockProvider)());
-    ref
-        .read(recurringRepositoryProvider)
-        .generateDue(today)
-        .catchError((Object e) {
-          debugPrint('Recurring Rules failed: $e');
-          return 0;
-        });
-    ref
-        .read(installmentsRepositoryProvider)
-        .generateDue(today)
-        .catchError((Object e) {
-          debugPrint('Installments failed: $e');
-          return 0;
-        });
-    // Posted fees and the plan's own commission become Pending projections
-    // (ADR 0041).
-    ref
-        .read(installmentsRepositoryProvider)
-        .generateFeeDue(today)
-        .catchError((Object e) {
-          debugPrint('Fees failed: $e');
-          return 0;
-        });
+    ref.read(catchUpProvider)();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state != AppLifecycleState.resumed) return;
-    _generate();
+    ref.read(catchUpProvider)();
     // A Pending Entry dated ahead joins the Inbox once its day comes (ADR 0023).
     ref.invalidate(pendingEntriesProvider);
     ref.invalidate(pendingCountProvider);

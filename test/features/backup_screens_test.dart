@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:qirsh/core/backup_crypto.dart';
 import 'package:qirsh/core/motion/page_route.dart';
 import 'package:qirsh/core/widgets/pill_button.dart';
+import 'package:qirsh/core/widgets/secret_field.dart';
 import 'package:qirsh/data/providers.dart';
 import 'package:qirsh/features/backup/backup_providers.dart';
 import 'package:qirsh/features/backup/passphrase_screen.dart';
@@ -158,7 +159,7 @@ void main() {
       store: FakeBackupStore()
         ..last = (made: DateTime(2026, 12, 6), records: 2418),
     );
-    expect(find.text('Last: Sun, Dec 6 · 2,418 records'), findsOneWidget);
+    expect(find.text('Last: Sun, Dec 6, 2026 · 2,418 records'), findsOneWidget);
   });
 
   testWidgets('leaving before the code is saved keeps nothing', (tester) async {
@@ -279,6 +280,17 @@ void main() {
     await tester.enterText(_row('currentPassphrase'), _passphrase);
     await tester.pump();
     await tester.tap(find.byType(PillButton));
+    await tester.pump();
+    // What is typed or tapped while it works changes nothing.
+    for (final field in tester.widgetList<SecretField>(
+      find.byType(SecretField),
+    )) {
+      expect(field.enabled, isFalse);
+      field.controller.text = 'typed too late';
+    }
+    await tester.tap(find.byType(CloseButton));
+    await tester.pump();
+    expect(find.byType(PassphraseScreen), findsOneWidget);
     await _until(
       tester,
       () => find.byType(PassphraseScreen).evaluate().isEmpty,

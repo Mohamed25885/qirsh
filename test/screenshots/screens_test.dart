@@ -53,6 +53,7 @@ import 'package:qirsh/features/recurring/recurring_rules_screen.dart';
 import 'package:qirsh/features/app_lock/pin_flow_screen.dart';
 import 'package:qirsh/core/backup_crypto.dart';
 import 'package:qirsh/core/widgets/pill_button.dart';
+import 'package:qirsh/core/widgets/secret_field.dart';
 import 'package:qirsh/features/backup/backup_providers.dart';
 import 'package:qirsh/features/backup/import_sheet.dart';
 import 'package:qirsh/features/backup/passphrase_screen.dart';
