@@ -52,8 +52,12 @@ class ConflictPair extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           spacing: 8,
           children: [
-            Expanded(child: _SideCard(side: thisPhone, sideKey: 'thisPhone')),
-            Expanded(child: _SideCard(side: backup, sideKey: 'backup')),
+            Expanded(
+              child: _SideCard(side: thisPhone, sideKey: 'thisPhone'),
+            ),
+            Expanded(
+              child: _SideCard(side: backup, sideKey: 'backup'),
+            ),
           ],
         ),
         if (note != null)
@@ -106,18 +110,16 @@ class _SideCard extends StatelessWidget {
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(
-                      Icons.flag_outlined,
-                      size: 12,
-                      color: scheme.error,
-                    ),
+                    Icon(Icons.flag_outlined, size: 12, color: scheme.error),
                     const SizedBox(width: 4),
-                    Text(
-                      context.tr('flagged'),
-                      style: theme.textTheme.labelSmall!.copyWith(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: scheme.error,
+                    Flexible(
+                      child: Text(
+                        context.tr('flagged'),
+                        style: theme.textTheme.labelSmall!.copyWith(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: scheme.error,
+                        ),
                       ),
                     ),
                   ],

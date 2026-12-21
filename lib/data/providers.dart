@@ -12,6 +12,7 @@ import 'category_rules_repository.dart';
 import 'database.dart';
 import 'entries_repository.dart';
 import 'installments_repository.dart';
+import 'merge_repository.dart';
 import 'rate_source.dart';
 import 'rates_repository.dart';
 import 'recurring_repository.dart';
@@ -73,6 +74,12 @@ final accountsRepositoryProvider = Provider(
     ref.watch(databaseProvider),
     ref.watch(hlcClockProvider),
   ),
+);
+
+/// The Merge, for a Merge Import now and for sync later (ADR 0044).
+final mergeRepositoryProvider = Provider(
+  (ref) =>
+      MergeRepository(ref.watch(databaseProvider), ref.watch(hlcClockProvider)),
 );
 
 final settingsRepositoryProvider = Provider(

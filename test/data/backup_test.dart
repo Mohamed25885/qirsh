@@ -41,7 +41,8 @@ void main() {
     c.read(databaseProvider),
     crypto,
     c.read(clockProvider),
-    hlcNode: 'test-node',
+    merge: c.read(mergeRepositoryProvider),
+    hlc: c.read(hlcClockProvider),
     tempDir: () async => temp,
   );
 
@@ -138,7 +139,11 @@ void main() {
       expect(header.records, summary.records);
       expect(header.made, summary.made);
       await backups(b).replaceWith(file, secret);
-      expect(await dump(b), before);
+      expect(
+        await dump(b)
+          ..remove('merge_seen'),
+        {...before}..remove('merge_seen'),
+      );
       // Screens follow without a restart.
       expect(
         (await latest(b, settingsProvider.future))!.defaultCurrency,

@@ -326,9 +326,8 @@ class InstallmentPlans extends Table with SyncRecord {
 
   /// What the quoted rate is quoted against: annual for every plan saved
   /// before rate bases existed (ADR 0038).
-  TextColumn get rateBasis => textEnum<RateBasis>().withDefault(
-    Constant(RateBasis.annual.name),
-  )();
+  TextColumn get rateBasis =>
+      textEnum<RateBasis>().withDefault(Constant(RateBasis.annual.name))();
 
   /// How many monthly Installments the plan has.
   IntColumn get months => integer()();

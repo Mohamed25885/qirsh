@@ -1,5 +1,3 @@
-import 'dart:typed_data';
-
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -12,7 +10,6 @@ import '../../core/widgets/captioned_field.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/qirsh_sheet.dart';
 import '../../core/widgets/secret_field.dart';
-import 'backup_providers.dart';
 
 /// "2,418 records".
 String recordCount(BuildContext context, WidgetRef ref, int records) =>
@@ -24,39 +21,46 @@ String recordCount(BuildContext context, WidgetRef ref, int records) =>
       ),
     );
 
-/// Warns before Replace Import wipes this phone, and asks for the Backup's
-/// Passphrase or Recovery Code (canvas ReplaceImport). A wrong one turns it
-/// into "That didn't open it" (canvas PassphraseWrong). Returns true once
-/// restored.
-Future<bool> showReplaceImportSheet(
+/// Asks for the Backup's Passphrase or Recovery Code and runs [import] with
+/// it. With [replace] it first warns that this phone is wiped (canvas
+/// ReplaceImport); without, it is a Merge Import. A wrong secret turns it into
+/// "That didn't open it" (canvas PassphraseWrong). Returns true once done.
+Future<bool> showImportSheet(
   BuildContext context, {
-  required Uint8List file,
+  required bool replace,
   required BackupHeader header,
   required int recordsHere,
+  required Future<void> Function(BackupSecret) import,
 }) async =>
     await showQirshSheet<bool>(
       context,
-      builder: (_) =>
-          _ReplaceImport(file: file, header: header, recordsHere: recordsHere),
+      builder: (_) => _Import(
+        replace: replace,
+        header: header,
+        recordsHere: recordsHere,
+        import: import,
+      ),
     ) ??
     false;
 
-class _ReplaceImport extends ConsumerStatefulWidget {
-  const _ReplaceImport({
-    required this.file,
+class _Import extends ConsumerStatefulWidget {
+  const _Import({
+    required this.replace,
     required this.header,
     required this.recordsHere,
+    required this.import,
   });
 
-  final Uint8List file;
+  final bool replace;
   final BackupHeader header;
   final int recordsHere;
+  final Future<void> Function(BackupSecret) import;
 
   @override
-  ConsumerState<_ReplaceImport> createState() => _ReplaceImportState();
+  ConsumerState<_Import> createState() => _ImportState();
 }
 
-class _ReplaceImportState extends ConsumerState<_ReplaceImport> {
+class _ImportState extends ConsumerState<_Import> {
   final _secret = TextEditingController();
   bool _byCode = false;
   bool _busy = false;
@@ -76,20 +80,17 @@ class _ReplaceImportState extends ConsumerState<_ReplaceImport> {
     super.dispose();
   }
 
-  Future<void> _restore() async {
+  Future<void> _import() async {
     if (_busy || _secret.text.isEmpty) return;
     setState(() => _busy = true);
     var wrong = false;
     final done = await saveOrShowError(context, () async {
       try {
-        await ref
-            .read(backupProvider.notifier)
-            .replaceWith(
-              widget.file,
-              _byCode
-                  ? RecoveryCodeSecret(_secret.text)
-                  : PassphraseSecret(_secret.text),
-            );
+        await widget.import(
+          _byCode
+              ? RecoveryCodeSecret(_secret.text)
+              : PassphraseSecret(_secret.text),
+        );
       } on BackupException catch (e) {
         if (e.problem != BackupProblem.wrongSecret) rethrow;
         wrong = true;
@@ -108,6 +109,7 @@ class _ReplaceImportState extends ConsumerState<_ReplaceImport> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final warns = widget.replace || _wrong;
     final muted = theme.textTheme.bodyMedium!.copyWith(
       color: theme.colorScheme.onSurfaceVariant,
     );
@@ -155,24 +157,38 @@ class _ReplaceImportState extends ConsumerState<_ReplaceImport> {
                 height: 48,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: theme.colorScheme.errorContainer.withAlpha(0x2E),
+                  color: warns
+                      ? theme.colorScheme.errorContainer.withAlpha(0x2E)
+                      : theme.colorScheme.surfaceContainerHigh,
                 ),
                 child: Icon(
-                  _wrong ? Icons.key_off_outlined : Icons.warning_amber_rounded,
-                  color: theme.colorScheme.errorContainer,
+                  _wrong
+                      ? Icons.key_off_outlined
+                      : widget.replace
+                      ? Icons.warning_amber_rounded
+                      : Icons.merge_type,
+                  color: warns
+                      ? theme.colorScheme.errorContainer
+                      : theme.colorScheme.primary,
                 ),
               ),
             ),
             const SizedBox(height: 14),
             Text(
-              context.tr(_wrong ? 'didNotOpen' : 'replaceTitle'),
+              context.tr(
+                _wrong
+                    ? 'didNotOpen'
+                    : widget.replace
+                    ? 'replaceTitle'
+                    : 'mergeImportTitle',
+              ),
               style: theme.textTheme.titleLarge!.copyWith(fontSize: 20),
             ),
             const SizedBox(height: 8),
             Text(
               context.tr(
                 !_wrong
-                    ? 'replaceBody'
+                    ? (widget.replace ? 'replaceBody' : 'mergeImportBody')
                     : _byCode
                     ? 'wrongCodeBody'
                     : 'wrongPassphraseBody',
@@ -196,6 +212,10 @@ class _ReplaceImportState extends ConsumerState<_ReplaceImport> {
                 ),
               ),
             ],
+            if (!_wrong && widget.replace) ...[
+              const SizedBox(height: 10),
+              Text(context.tr('keepBothHint'), style: muted),
+            ],
             const SizedBox(height: 16),
             CaptionedField(
               caption: context.tr(
@@ -213,7 +233,8 @@ class _ReplaceImportState extends ConsumerState<_ReplaceImport> {
                 hidden: !_byCode,
                 enabled: !_busy,
                 error: _wrong,
-                onSubmitted: _wrong ? _restore : null,
+                // Wiping always takes the button.
+                onSubmitted: _wrong || !widget.replace ? _import : null,
               ),
             ),
             if (!_wrong)
@@ -222,13 +243,17 @@ class _ReplaceImportState extends ConsumerState<_ReplaceImport> {
             PillButton(
               label: context.tr(
                 _busy
-                    ? 'restoring'
+                    ? (widget.replace ? 'restoring' : 'working')
                     : _wrong
                     ? 'tryAgain'
-                    : 'wipeAndRestore',
+                    : widget.replace
+                    ? 'wipeAndRestore'
+                    : 'merge',
               ),
-              kind: _wrong ? PillKind.primary : PillKind.destructive,
-              onPressed: _busy || _secret.text.isEmpty ? null : _restore,
+              kind: !_wrong && widget.replace
+                  ? PillKind.destructive
+                  : PillKind.primary,
+              onPressed: _busy || _secret.text.isEmpty ? null : _import,
             ),
             const SizedBox(height: 4),
             if (_wrong)

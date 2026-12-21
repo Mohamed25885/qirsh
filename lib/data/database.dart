@@ -299,7 +299,10 @@ class AppDatabase extends _$AppDatabase {
       if (from >= 19 && from < 22) {
         await m.addColumn(installmentPlans, installmentPlans.policyKind);
         await m.addColumn(installmentPlans, installmentPlans.requestDate);
-        await m.addColumn(installmentPlans, installmentPlans.graceDaysPrincipal);
+        await m.addColumn(
+          installmentPlans,
+          installmentPlans.graceDaysPrincipal,
+        );
         await m.addColumn(
           installmentPlans,
           installmentPlans.graceDaysCommission,

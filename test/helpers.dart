@@ -4,6 +4,10 @@ import 'dart:typed_data';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:qirsh/domain/money.dart';
+import 'package:qirsh/domain/merge.dart';
+import 'package:qirsh/data/tables.dart';
+import 'package:qirsh/data/accounts_repository.dart';
 import 'package:qirsh/core/app_lock.dart';
 import 'package:qirsh/core/backup_crypto.dart';
 import 'package:qirsh/data/backup_repository.dart';
@@ -69,6 +73,7 @@ ProviderContainer makeContainer({
   FakeReminderScheduler? reminders,
   FakeBackupStore? backupStore,
   FakePhoneFiles? phoneFiles,
+  String node = 'test-node',
 
   /// Tests skip the cold-start splash unless they are about it.
   bool splash = false,
@@ -80,7 +85,7 @@ ProviderContainer makeContainer({
     overrides: [
       databaseProvider.overrideWithValue(db),
       clockProvider.overrideWithValue((clock ?? FakeClock()).call),
-      hlcNodeProvider.overrideWithValue('test-node'),
+      hlcNodeProvider.overrideWithValue(node),
       rateSourceProvider.overrideWithValue(rates ?? FakeRateSource()),
       incomingSourceProvider.overrideWithValue(incoming ?? SilentIncoming()),
       reminderSchedulerProvider.overrideWithValue(
@@ -230,4 +235,64 @@ class FakeBiometrics implements Biometrics {
 class SplashOff extends SplashPending {
   @override
   bool build() => false;
+}
+
+/// A Backup of another phone that started from [c]'s data, after both changed
+/// "Dinner" (180 here, 210 there), "Uber" (deleted here, 95 there) and the
+/// Visa's Due Day (21 here, 22 there).
+Future<Uint8List> conflictingBackup(
+  ProviderContainer c,
+  String passphrase,
+) async {
+  final other = makeContainer(
+    node: 'other',
+    clock: FakeClock()..now = c.read(clockProvider)(),
+  );
+  final accounts = c.read(accountsRepositoryProvider);
+  final entries = c.read(entriesRepositoryProvider);
+  CreditCardTerms terms(int dueDay) => CreditCardTerms(
+    limit: Money(5000000, 'EGP'),
+    statementDay: 5,
+    dueDay: dueDay,
+  );
+  await accounts.ensureCashWallet('EGP');
+  final visa = await accounts.createCreditCard(name: 'Visa', terms: terms(20));
+  Future<String> spend(String title) => entries.logExpense(
+    title: title,
+    accountId: AccountsRepository.cashWalletId('EGP'),
+    amount: Money(10000, 'EGP'),
+    categoryId: stableId('category/food'),
+    paidDate: CalendarDay(2026, 12, 10),
+    tagIds: const {},
+  );
+  final dinner = await spend('Dinner'), uber = await spend('Uber');
+  final keys = await const BackupCrypto().newKeys(
+    passphrase: passphrase,
+    recoveryCode: BackupCrypto.newRecoveryCode(),
+  );
+  Future<Uint8List> backup(ProviderContainer c) async =>
+      (await c.read(backupRepositoryProvider).export(keys)).file;
+  await other
+      .read(backupRepositoryProvider)
+      .mergeWith(
+        await backup(c),
+        PassphraseSecret(passphrase),
+        ConflictPolicy.newerWins,
+      );
+  Future<void> change(ProviderContainer c, int pounds, int dueDay) async {
+    await c
+        .read(entriesRepositoryProvider)
+        .update(dinner, amount: Money(pounds * 100, 'EGP'));
+    await c
+        .read(accountsRepositoryProvider)
+        .updateCreditCard(visa, name: 'Visa', terms: terms(dueDay));
+  }
+
+  await change(c, 180, 21);
+  await entries.delete(uber);
+  await change(other, 210, 22);
+  await other
+      .read(entriesRepositoryProvider)
+      .update(uber, amount: Money(9500, 'EGP'));
+  return backup(other);
 }

@@ -892,8 +892,17 @@ void main() {
     expect(db.installmentPlans.policyKind.name, 'policy_kind');
   });
 
-  test('a version 22 database upgrades to 23: it gains the fee tables',
-      () async {
+  test('a version 23 database upgrades to 24: it gains what a Merge '
+      'keeps', () async {
+    final db = AppDatabase(
+      NativeDatabase.memory(setup: (raw) => raw.userVersion = 23),
+    );
+    addTearDown(db.close);
+    expect(await db.select(db.mergeSeen).get(), isEmpty);
+    expect(await db.select(db.mergeConflicts).get(), isEmpty);
+  });
+
+  test('a version 22 database upgrades to 23: it gains the fee tables', () async {
     final db = AppDatabase(
       NativeDatabase.memory(
         setup: (raw) {

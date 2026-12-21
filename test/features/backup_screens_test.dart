@@ -7,9 +7,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:qirsh/core/backup_crypto.dart';
 import 'package:qirsh/core/motion/page_route.dart';
 import 'package:qirsh/core/widgets/pill_button.dart';
+import 'package:qirsh/core/widgets/rows.dart';
 import 'package:qirsh/core/widgets/secret_field.dart';
 import 'package:qirsh/data/providers.dart';
 import 'package:qirsh/features/backup/backup_providers.dart';
+import 'package:qirsh/features/backup/conflicts_screen.dart';
 import 'package:qirsh/features/backup/passphrase_screen.dart';
 import 'package:qirsh/features/backup/recovery_code_screen.dart';
 import 'package:qirsh/features/settings/security_screen.dart';
@@ -48,6 +50,9 @@ Future<ProviderContainer> _open(
   FakePhoneFiles? files,
   String language = 'en',
   bool small = false,
+  // Before the screen opens: its live queries would wait for the test's own
+  // clock while this waits for them.
+  Future<void> Function(ProviderContainer)? seed,
 }) async {
   final c = makeContainer(backupStore: store, phoneFiles: files);
   await tester.runAsync(
@@ -55,6 +60,7 @@ Future<ProviderContainer> _open(
         .read(settingsRepositoryProvider)
         .completeOnboarding(defaultCurrency: 'EGP'),
   );
+  if (seed != null) await tester.runAsync(() => seed(c));
   await tester.runAsync(() => latest(c, settingsProvider.future));
   await pumpQirsh(
     tester,
@@ -305,6 +311,143 @@ void main() {
       ),
       isTrue,
     );
+  });
+
+  /// The Security screen of a phone with three Conflicts in the picked file.
+  Future<ProviderContainer> conflicted(
+    WidgetTester tester, {
+    String language = 'en',
+    bool small = false,
+  }) {
+    final files = FakePhoneFiles();
+    return _open(
+      tester,
+      files: files,
+      language: language,
+      small: small,
+      seed: (c) async => files.picks = await conflictingBackup(c, _passphrase),
+    );
+  }
+
+  Future<void> merge(WidgetTester tester) async {
+    await tester.scrollUntilVisible(
+      _row('mergeImport'),
+      80,
+      scrollable: find.byType(Scrollable).last,
+    );
+    // Clear of the title bar.
+    await Scrollable.ensureVisible(
+      tester.element(_row('mergeImport')),
+      alignment: 0.5,
+    );
+    await tester.pump();
+    await tester.tap(_row('mergeImport'));
+    await _until(tester, () => find.byType(SecretField).evaluate().isNotEmpty);
+    await tester.enterText(find.byType(SecretField), _passphrase);
+    await tester.pump();
+    final button = find.byType(PillButton).first;
+    await tester.ensureVisible(button);
+    await tester.pump();
+    await tester.tap(button);
+    await _until(tester, () => find.byType(SecretField).evaluate().isEmpty);
+  }
+
+  testWidgets('Merge Import under Newer wins says what it merged and asks '
+      'nothing', (tester) async {
+    await conflicted(tester);
+    expect(find.textContaining('Newer wins keeps'), findsOneWidget);
+    await merge(tester);
+    expect(find.text('3 records merged'), findsOneWidget);
+    expect(find.byType(ConflictsScreen), findsNothing);
+    expect(_row('conflicts'), findsNothing);
+  });
+
+  testWidgets('Merge Import under Ask me opens the Conflicts, and each pick '
+      'settles one', (tester) async {
+    final c = await conflicted(tester);
+    await _tap(tester, find.text('Ask me'));
+    expect(find.textContaining('Ask me lists'), findsOneWidget);
+    await merge(tester);
+    await _until(tester, () => find.text('Flagged').evaluate().isNotEmpty);
+    expect(find.text('Merge Import · 3 to review'), findsOneWidget);
+
+    Future<void> show(String title) async {
+      if (find.widgetWithText(NavRow, title).evaluate().isNotEmpty) {
+        await _tap(tester, find.widgetWithText(NavRow, title));
+      }
+    }
+
+    Finder on(String side, String text) => find.descendant(
+      of: find.byKey(Key('conflict.$side')),
+      matching: find.textContaining(text),
+    );
+    await show('Dinner');
+    expect(find.text('Expense · Thu, Dec 10'), findsOneWidget);
+    expect(find.text('Account · Due Day changed on both'), findsOneWidget);
+    expect(on('thisPhone', '180.00'), findsOneWidget);
+    expect(on('backup', '210.00'), findsOneWidget);
+    expect(on('backup', 'Cash'), findsOneWidget);
+    expect(on('backup', 'Edited Dec 12'), findsOneWidget);
+    await tester.tap(_row('useBackups'));
+    await _until(
+      tester,
+      () => find.text('Merge Import · 2 to review').evaluate().isNotEmpty,
+    );
+
+    await show('Visa');
+    expect(on('thisPhone', 'Due Day: 21'), findsOneWidget);
+    expect(on('backup', 'Due Day: 22'), findsOneWidget);
+    // What is the same isn't listed.
+    expect(on('backup', 'Statement'), findsNothing);
+    await tester.tap(_row('keepMine'));
+    await _until(
+      tester,
+      () => find.text('Merge Import · 1 to review').evaluate().isNotEmpty,
+    );
+
+    expect(
+      find.text('Deleted on this phone · edited in the Backup'),
+      findsOneWidget,
+    );
+    expect(on('thisPhone', 'Deleted'), findsOneWidget);
+    expect(on('backup', '95.00'), findsOneWidget);
+    // It waits, also from the Security screen.
+    await tester.tap(find.byType(BackButton));
+    await settle(tester);
+    await _tap(tester, _row('conflicts'));
+    await tester.tap(_row('useBackups'));
+    await _until(
+      tester,
+      () => find.text('Nothing left to review').evaluate().isNotEmpty,
+    );
+    final items = (await tester.runAsync(() async {
+      final db = c.read(databaseProvider);
+      return {
+        for (final l in await db.select(db.legs).get()) l.amount,
+        for (final a in await db.select(db.accounts).get()) a.dueDay,
+      };
+    }))!;
+    expect(items, containsAll(<int>[-21000, -9500, 21]));
+  });
+
+  testWidgets('Arabic on a small phone: Merge Import and Conflicts '
+      'fit', (tester) async {
+    await conflicted(tester, language: 'ar', small: true);
+    final ask = find.text('اسألني');
+    await tester.scrollUntilVisible(
+      ask,
+      80,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await _tap(tester, ask);
+    await tester.scrollUntilVisible(
+      _row('mergeImport'),
+      -80,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await merge(tester);
+    await _until(tester, () => find.text('مُعلَّم').evaluate().isNotEmpty);
+    expectRtl(tester, ConflictsScreen);
   });
 
   testWidgets('Arabic on a small phone: every Backup screen fits and '

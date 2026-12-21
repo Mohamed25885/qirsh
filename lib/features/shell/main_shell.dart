@@ -27,14 +27,24 @@ class _MainShellState extends ConsumerState<MainShell>
   @override
   void initState() {
     super.initState();
-    // Entries deleted over 30 days ago are removed for good at each start
-    // (ADR 0019). A failure leaves them for the next start.
-    ref.read(entriesRepositoryProvider).purgeExpired().catchError((Object e) {
-      debugPrint('Purge failed: $e');
-      return 0;
-    });
+    _start();
     WidgetsBinding.instance.addObserver(this);
-    ref.read(catchUpProvider)();
+  }
+
+  Future<void> _start() async {
+    final entries = ref.read(entriesRepositoryProvider);
+    final catchUp = ref.read(catchUpProvider);
+    try {
+      // First, so that no change made from here on is older than the data,
+      // whatever the phone's clock says (ADR 0044).
+      await ref.read(mergeRepositoryProvider).observeNewest();
+      // Entries deleted over 30 days ago are removed for good at each start
+      // (ADR 0019). A failure leaves them for the next start.
+      await entries.purgeExpired();
+    } on Object catch (e) {
+      debugPrint('Purge failed: $e');
+    }
+    await catchUp();
   }
 
   @override

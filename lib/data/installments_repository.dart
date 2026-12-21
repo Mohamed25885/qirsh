@@ -271,6 +271,24 @@ class InstallmentsRepository {
     });
   }
 
+  /// Brings every Pending Installment and fee in step with what is left to
+  /// pay, after a Merge brought in the other phone's payments.
+  Future<void> syncPending() async {
+    final waiting = await (_db.select(
+      _db.entries,
+    )..where((e) => e.installmentPlanId.isNotNull() & e.deleted.not())).get();
+    for (final e in waiting) {
+      if (e.status != EntryStatus.pending) continue;
+      await _entries.syncPendingInstallment(
+        e.installmentPlanId!,
+        e.installmentIndex!,
+      );
+    }
+    for (final p in await _db.select(_db.installmentPlans).get()) {
+      await _entries.syncChargesOf(p.id);
+    }
+  }
+
   /// Stops a plan: its live Pending Installments and fees are discarded (to Recently
   /// deleted) and it makes none again. Its Confirmed payments stay.
   Future<void> deletePlan(String id) => _db.transaction(() async {

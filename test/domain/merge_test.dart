@@ -3,9 +3,11 @@ import 'package:qirsh/domain/hlc.dart';
 import 'package:qirsh/domain/merge.dart';
 
 /// A stamp made at [minute] by phone [node].
-String at(int minute, String node) =>
-    Hlc(DateTime.utc(2026, 12, 12, 9, minute).millisecondsSinceEpoch, 0, node)
-        .toString();
+String at(int minute, String node) => Hlc(
+  DateTime.utc(2026, 12, 12, 9, minute).millisecondsSinceEpoch,
+  0,
+  node,
+).toString();
 
 RecordVersion v(
   int minute,
@@ -97,12 +99,7 @@ void main() {
     bothEndWith(b, a, b, policy: askMe, seenB: SeenStamps({'a': at(1, 'a')}));
     // But a changed it again since.
     expect(
-      both(
-        v(3, 'a'),
-        b,
-        policy: askMe,
-        seenB: SeenStamps({'a': at(1, 'a')}),
-      ).a,
+      both(v(3, 'a'), b, policy: askMe, seenB: SeenStamps({'a': at(1, 'a')})).a,
       isNull,
     );
   });
@@ -127,12 +124,7 @@ void main() {
     final discarded = v(1, 'a', 'pending', true);
     bothEndWith(discarded, discarded, again);
     // Unless it was changed after the decision, by a phone that had it.
-    bothEndWith(
-      again,
-      confirmed,
-      again,
-      seenB: SeenStamps({'a': at(1, 'a')}),
-    );
+    bothEndWith(again, confirmed, again, seenB: SeenStamps({'a': at(1, 'a')}));
   });
 
   test('a record the user never sees does not ask', () {

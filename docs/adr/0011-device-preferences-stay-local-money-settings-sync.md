@@ -15,3 +15,7 @@ The user decided that **Location-Based Currency** (suggesting the local currency
 - The settings record has a `location_based_currency` column (schema v13), off by default. #21 acts on it.
 - The theme (System, Dark or Light) is saved in `shared_preferences` under `themeMode`, and whether Reminders are on under `remindersEnabled` (on by default), next to the language and digits.
 - Changing the Default Currency (Settings, #39) creates that currency's Cash Wallet if it is missing and leaves the old wallet and every Entry's stored rate alone (ADR 0004). The Display Currency must differ from the Default Currency, so one equal to the new Default Currency is cleared. The settings record (new Default Currency and cleared Display Currency) is written once, with one HLC stamp, in the same transaction as the Cash Wallet, so a Merge never sees one change without the other.
+
+## Amended 2026-12-22: the conflict setting
+
+What a Merge does with a Conflict (Newer wins or Ask me) is a **Device preference**, saved under `conflictPolicy`. It says how this phone imports, so an import must not change it (ADR 0044).

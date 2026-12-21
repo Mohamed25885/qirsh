@@ -456,12 +456,13 @@ _Arabic_: استيراد مع استبدال
 _Avoid_: Restore
 
 **Merge Import**:
-Importing a Backup by combining it with this device's data. For each record, the newer change wins.
+Importing a Backup by combining it with this device's data. For each record, the newer change wins, and nothing here is wiped (ADR 0044).
 _Arabic_: استيراد مع دمج
 _Avoid_: Sync (that's the automatic v3 version of the same merge)
 
 **Conflict**:
-A record that was changed on two devices since they last merged. It is resolved for the whole record, either automatically (newer wins) or by the user (Ask me), depending on the conflict setting.
+A record that was changed on two devices since they last merged. It is resolved for the whole record, either automatically (Newer wins) or by the user (Ask me), depending on the conflict setting, a Device preference. Until the user picks, this phone's version stays (ADR 0044).
+_Arabic_: تعارض
 _Avoid_: Collision, clash
 
 **Delete Marker**:

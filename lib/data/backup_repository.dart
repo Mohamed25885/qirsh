@@ -7,7 +7,10 @@ import 'package:drift/drift.dart';
 
 import '../core/backup_crypto.dart';
 import '../core/device_secrets.dart';
+import '../domain/hlc.dart';
+import '../domain/merge.dart';
 import 'database.dart';
+import 'merge_repository.dart';
 import 'tables.dart';
 
 /// When a Backup was made, and how many records it holds.
@@ -24,14 +27,16 @@ class BackupRepository {
     this._db,
     this._crypto,
     this._now, {
-    required this._hlcNode,
+    required this._merge,
+    required this._hlc,
     required this._tempDir,
   });
 
   final AppDatabase _db;
   final BackupCrypto _crypto;
   final DateTime Function() _now;
-  final String _hlcNode;
+  final MergeRepository _merge;
+  final HlcClock _hlc;
   final Future<Directory> Function() _tempDir;
 
   static const _keyBytes = 32;
@@ -60,6 +65,11 @@ class BackupRepository {
         await _db.customSelect("SELECT sqlcipher_export('backup')").get();
         await _db.customStatement(
           'PRAGMA backup.user_version = ${_db.schemaVersion}',
+        );
+        // It has every change made here so far, for the phone that merges it.
+        await _db.customStatement(
+          'INSERT OR REPLACE INTO backup.merge_seen (node, hlc) VALUES (?, ?)',
+          [_hlc.node, _hlc.stamp()],
         );
       } finally {
         await _db.customStatement('DETACH DATABASE backup');
@@ -108,10 +118,26 @@ class BackupRepository {
         } finally {
           await _db.customStatement('DETACH DATABASE backup');
         }
+        await _merge.observeNewest();
         _db.notifyUpdates({
           for (final t in _db.allTables) TableUpdate.onTable(t),
         });
       });
+
+  /// Merge Import: combines [file] with this phone's data, all or nothing,
+  /// record by record (ADR 0007, 0044).
+  Future<MergeResult> mergeWith(
+    Uint8List file,
+    BackupSecret secret,
+    ConflictPolicy policy,
+  ) => _withBackup(file, secret, (backup, key) async {
+    await _attach(backup, key);
+    try {
+      return await _merge.merge('backup', policy);
+    } finally {
+      await _db.customStatement('DETACH DATABASE backup');
+    }
+  });
 
   /// Opens [file] into a temporary database at this app's schema version, and
   /// gives [use] that database's file and key.
@@ -130,7 +156,7 @@ class BackupRepository {
       final backup = AppDatabase.encrypted(
         key: _hex(key),
         file: temp,
-        hlcNode: _hlcNode,
+        hlcNode: _hlc.node,
       );
       try {
         // Opens it, which runs the migrations an older Backup needs.

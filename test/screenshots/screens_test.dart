@@ -29,6 +29,7 @@ import 'package:qirsh/domain/budget.dart';
 import 'package:qirsh/domain/calendar_day.dart';
 import 'package:qirsh/domain/entry.dart';
 import 'package:qirsh/domain/installment.dart';
+import 'package:qirsh/domain/merge.dart';
 import 'package:qirsh/domain/money.dart';
 import 'package:qirsh/domain/recurrence.dart';
 import 'package:qirsh/domain/recurring_rule.dart';
@@ -55,6 +56,7 @@ import 'package:qirsh/core/backup_crypto.dart';
 import 'package:qirsh/core/widgets/pill_button.dart';
 import 'package:qirsh/core/widgets/secret_field.dart';
 import 'package:qirsh/features/backup/backup_providers.dart';
+import 'package:qirsh/features/backup/conflicts_screen.dart';
 import 'package:qirsh/features/backup/import_sheet.dart';
 import 'package:qirsh/features/backup/passphrase_screen.dart';
 import 'package:qirsh/features/backup/recovery_code_screen.dart';
@@ -242,7 +244,7 @@ Future<void> _seed(ProviderContainer c, FakeClock clock) async {
       .insert(
         TagsCompanion.insert(
           id: 'tag/work',
-          hlc: 'h',
+          hlc: '2026-12-01T09:00:00.000Z-0000-seed',
           name: 'work',
           colour: const Value(0xFF2F80ED),
           sortOrder: const Value(9),
@@ -353,6 +355,7 @@ void main() {
         FakeAppLockStore? appLock,
         FakeBackupStore? backupStore,
         FakeBiometrics? biometrics,
+        Future<void> Function(ProviderContainer)? prepare,
       }) async {
         tester.view.physicalSize = const Size(780, 1688);
         tester.view.devicePixelRatio = 2;
@@ -384,6 +387,7 @@ void main() {
           overrides: [if (splash) appReadyProvider.overrideWithValue(false)],
         );
         if (seeded) await tester.runAsync(() => _seed(c, clock));
+        if (prepare != null) await tester.runAsync(() => prepare(c));
         await tester.pumpWidget(
           RepaintBoundary(
             key: _shot,
@@ -485,11 +489,13 @@ void main() {
         final repo = c.read(backupRepositoryProvider);
         final file = (await tester.runAsync(() => repo.export(keys)))!.file;
         unawaited(
-          showReplaceImportSheet(
+          showImportSheet(
             tester.element(find.byType(SecurityScreen)),
-            file: file,
+            replace: true,
             header: repo.readHeader(file),
             recordsHere: 1204,
+            import: (secret) =>
+                c.read(backupProvider.notifier).replaceWith(file, secret),
           ),
         );
         await _drain(tester);
@@ -505,6 +511,28 @@ void main() {
           await tester.pump(const Duration(milliseconds: 50));
         }
         await shoot(tester, '28_passphrase_wrong');
+      });
+
+      testWidgets('conflicts $variant', (tester) async {
+        const passphrase = 'ful with a lot of tahini';
+        final c = await start(
+          tester,
+          prepare: (c) async {
+            final file = await conflictingBackup(c, passphrase);
+            await c
+                .read(backupRepositoryProvider)
+                .mergeWith(
+                  file,
+                  const PassphraseSecret(passphrase),
+                  ConflictPolicy.askMe,
+                );
+          },
+        );
+        await open(tester, const SecurityScreen());
+        await shoot(tester, '29_security_import');
+        await open(tester, const ConflictsScreen());
+        await shoot(tester, '29_conflicts');
+        expect(c.read(conflictsProvider).value, hasLength(3));
       });
 
       testWidgets('app lock $variant', (tester) async {

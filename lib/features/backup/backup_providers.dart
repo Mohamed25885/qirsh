@@ -1,14 +1,18 @@
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart' hide Category;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../../core/backup_crypto.dart';
 import '../../data/backup_repository.dart';
+import '../../core/device_preferences.dart';
+import '../../data/database.dart';
+import '../../data/merge_repository.dart';
 import '../../data/providers.dart';
 import '../../domain/calendar_day.dart';
+import '../../domain/merge.dart';
 
 /// The phone's own save and open dialogs. Tests use a fake.
 abstract interface class PhoneFiles {
@@ -67,7 +71,8 @@ final backupRepositoryProvider = Provider(
     ref.watch(databaseProvider),
     ref.watch(backupCryptoProvider),
     ref.watch(clockProvider),
-    hlcNode: ref.watch(hlcNodeProvider),
+    merge: ref.watch(mergeRepositoryProvider),
+    hlc: ref.watch(hlcClockProvider),
     tempDir: ref.watch(tempDirProvider),
   ),
 );
@@ -119,6 +124,20 @@ class BackupNotifier extends AsyncNotifier<BackupState> {
     return true;
   }
 
+  /// Merge Import: combines [file] with this phone's data.
+  Future<MergeResult> mergeWith(Uint8List file, BackupSecret secret) async {
+    final policy = await ref.read(conflictPolicyProvider.future);
+    final result = await _repo.mergeWith(file, secret, policy);
+    try {
+      await ref.read(installmentsRepositoryProvider).syncPending();
+    } on Object catch (e) {
+      // The Merge itself is saved: not a failed import.
+      debugPrint('Installments after a Merge failed: $e');
+    }
+    await ref.read(catchUpProvider)();
+    return result;
+  }
+
   /// Replace Import: wipes this phone's data and restores [file].
   Future<void> replaceWith(Uint8List file, BackupSecret secret) async {
     await _repo.replaceWith(file, secret);
@@ -126,3 +145,43 @@ class BackupNotifier extends AsyncNotifier<BackupState> {
     await ref.read(catchUpProvider)();
   }
 }
+
+/// What a Merge does when both sides changed a record. A Device preference:
+/// it says how this phone imports, and a Merge must not change it
+/// (ADR 0044).
+final conflictPolicyProvider =
+    AsyncNotifierProvider<PhonePreference<ConflictPolicy>, ConflictPolicy>(
+      () => PhonePreference(
+        'conflictPolicy',
+        ConflictPolicy.newerWins,
+        decode: (saved) =>
+            ConflictPolicy.values.where((p) => p.name == saved).firstOrNull,
+        encode: (policy) => policy.name,
+      ),
+    );
+
+/// The Conflicts to review, updating live.
+final conflictsProvider = StreamProvider<List<RecordConflict>>(
+  (ref) => ref.watch(mergeRepositoryProvider).watchConflicts(),
+);
+
+/// Every Account, Category and Tag by id, deleted ones too: a version in a
+/// Conflict may still name one.
+final conflictNamesProvider =
+    FutureProvider.autoDispose<
+      ({
+        Map<String, Account> accounts,
+        Map<String, Category> categories,
+        Map<String, Tag> tags,
+      })
+    >((ref) async {
+      ref.watch(conflictsProvider);
+      final db = ref.watch(databaseProvider);
+      return (
+        accounts: {for (final a in await db.select(db.accounts).get()) a.id: a},
+        categories: {
+          for (final c in await db.select(db.categories).get()) c.id: c,
+        },
+        tags: {for (final t in await db.select(db.tags).get()) t.id: t},
+      );
+    });
