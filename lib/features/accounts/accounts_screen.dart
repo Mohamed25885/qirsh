@@ -17,6 +17,7 @@ import 'account_display.dart';
 import 'account_form_screen.dart';
 import 'account_type_screen.dart';
 import 'accounts_providers.dart';
+import 'cash_wallet_sheet.dart';
 
 /// The Accounts tab: Bank Accounts (with their Debit Cards), Credit Cards and
 /// Cash Wallets, each with its balance, and buttons to add more.
@@ -32,11 +33,23 @@ class AccountsScreen extends ConsumerWidget {
           if (b.account.type == type) b,
       ];
       if (rows.isEmpty) return const SizedBox.shrink();
+      final theme = Theme.of(context);
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SectionCaption(context.tr(caption)),
           InsetGroupedRows(children: [for (final b in rows) _AccountTile(b)]),
+          if (type == AccountType.cashWallet)
+            Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(4, 10, 4, 0),
+              child: Text(
+                context.tr('walletsNote'),
+                style: theme.textTheme.bodySmall!.copyWith(
+                  fontSize: 12,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
         ],
       );
     }
@@ -81,8 +94,12 @@ class _AccountTile extends ConsumerWidget {
     final isWallet = account.type == AccountType.cashWallet;
     final warn = account.type.warnsBelowZero(item.balance);
     return NavRow(
+      key: Key('accountRow.${account.id}'),
       icon: accountIcon(account.type),
       title: accountName(context, account),
+      titleTrailing: isWallet && account.isDefault
+          ? const WalletDefaultTag()
+          : null,
       // The balance sits under the name, not beside it, so a long amount never
       // squeezes the name on a small phone.
       subtitleWidget: Column(
@@ -135,9 +152,9 @@ class _AccountTile extends ConsumerWidget {
             ),
         ],
       ),
-      chevron: !isWallet,
+      chevron: true,
       onTap: isWallet
-          ? null
+          ? () => showCashWalletSheet(context, wallet: account)
           : () => Navigator.of(context).push(
               MotionPageRoute<void>(
                 builder: (_) =>
@@ -147,3 +164,4 @@ class _AccountTile extends ConsumerWidget {
     );
   }
 }
+

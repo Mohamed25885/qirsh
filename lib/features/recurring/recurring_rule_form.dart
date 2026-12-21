@@ -162,13 +162,16 @@ class _RecurringRuleFormState extends ConsumerState<RecurringRuleForm> {
     final accounts = ref.watch(balancesProvider).value ?? [];
     final categories = ref.watch(categoriesProvider).value ?? [];
     final home = ref.watch(settingsProvider).value?.defaultCurrency;
+    final homeWallets = accounts
+        .where(
+          (b) =>
+              b.account.type == AccountType.cashWallet &&
+              b.account.currency == home,
+        )
+        .toList();
     _accountId ??=
-        accounts
-            .where(
-              (b) =>
-                  b.account.id == AccountsRepository.cashWalletId(home ?? ''),
-            )
-            .firstOrNull
+        (homeWallets.where((b) => b.account.isDefault).firstOrNull ??
+                homeWallets.firstOrNull)
             ?.account
             .id ??
         accounts.firstOrNull?.account.id;

@@ -21,7 +21,7 @@ An Expense paid from a Bank Account may say which of its Debit Cards was used (`
 An Account that represents borrowed money. It has a limit, a Statement Day and a Due Day, and may keep the last 4 digits of its number. Its balance is what is owed. It starts owing nothing unless the user says "I already owe on it", which sets the amount as its Opening Balance, below zero.
 
 **Opening Balance**:
-What a Bank Account (or, below zero, a Credit Card that already owes) held when the user started tracking it. It counts toward the balance but is not an Entry, so it is never spending or Income. It can be below zero (an overdraft).
+What a Bank Account or Cash Wallet (or, below zero, a Credit Card that already owes) held when the user started tracking it. It counts toward the balance but is not an Entry, so it is never spending or Income. It can be below zero for a Bank Account (an overdraft).
 _Avoid_: Initial deposit, starting amount
 
 **Owed**:
@@ -35,14 +35,18 @@ The day of the month a Credit Card's billing cycle closes. Day 29 to 31 means th
 The day of the month by which a Credit Card's owed amount should be paid. Day 29 to 31 means the last day of a shorter month (ADR 0023).
 
 **Account Chooser**:
-The "What are you adding?" screen the Accounts tab's Add Account opens: three large cards (Bank Account, Credit Card, Cash Wallet) and a note that Qirsh never connects to the bank. Bank Account and Credit Card open their form; Cash Wallet asks for a currency and creates that currency's wallet, which has no form.
+The "What are you adding?" screen the Accounts tab's Add Account opens: three large cards (Bank Account, Credit Card, Cash Wallet) and a note that Qirsh never connects to the bank. Bank Account and Credit Card open their form; Cash Wallet opens the New Cash Wallet sheet, where the user picks a currency, an optional title, whether it is the default, and an optional Opening Balance (ADR 0036).
 
 **Card Preview**:
 The navy card at the top of the Bank Account and Credit Card forms. It shows the name, the number line (the last 4 of a Credit Card, or the Opening Balance of a Bank Account), and the limit and Due Day or the Debit Card count, and it changes as the user types.
 
 **Cash Wallet**:
-An Account holding physical cash in exactly one currency. One is created automatically the first time a currency is used.
+An Account holding physical cash in exactly one currency. A currency may have several, each with an optional title (an untitled wallet reads "Cash"); one of them is its **Default Cash Wallet**. The first wallet of a currency is created automatically the first time it is used, and the user can add more. A wallet after the first in its currency needs a title. The currency can't change after creating. A wallet that holds money is deleted by moving its balance to another Cash Wallet or Bank Account first (ADR 0036).
 _Avoid_: Wallet for anything that isn't cash
+
+**Default Cash Wallet**:
+The one Cash Wallet of its currency that `cash` quick entry, a new Entry in that currency and the Default Currency change use. There is exactly one per currency and its flag is synced. Deleting it makes another wallet of that currency the default (the stable-id one if it is still live, otherwise the oldest); if none remains, the next use creates one. The auto-created wallet for a currency keeps the stable id `cash-wallet/<currency>`; an extra wallet the user adds gets a random id. On Merge, if two wallets of a currency are marked default, the newer HLC stamp wins and the other is cleared (ADR 0036).
+_Avoid_: Main wallet, primary wallet
 
 **External**:
 The single built-in party for money that comes from, or goes to, somewhere Qirsh doesn't track. It has no balance, and money arriving from it is not Income.
@@ -250,7 +254,7 @@ Swiping a row toward the start (left in English, right in Arabic) over an amber 
 ## Currency
 
 **Default Currency**:
-The currency the user thinks in. Totals are reported in it. The user can change it in Settings: they pick the new currency first, then Qirsh says totals switch to it and old Entries keep their stored rate. Changing it creates that currency's Cash Wallet if it is missing (the old wallet stays), and clears the Display Currency if that was the new one, as the two must differ. The settings record is written once, with one HLC stamp (ADR 0011).
+The currency the user thinks in. Totals are reported in it. The user can change it in Settings: they pick the new currency first, then Qirsh says totals switch to it and old Entries keep their stored rate. Changing it makes sure that currency has its Default Cash Wallet, creating it if missing (the old wallet stays), and clears the Display Currency if that was the new one, as the two must differ. The settings record is written once, with one HLC stamp (ADR 0011).
 
 **Older rate (in the CurrencySheet)**:
 A cached rate whose day is not today. The CurrencySheet shows each currency's newest cached rate against the Default Currency, never fetches, and marks an older one with a clock and "from 15 Dec". "Today" is the phone's calendar day; the 6-hour freshness window of ADR 0017 belongs to fetching and doesn't apply to a list that never fetches. A currency with no cached rate shows no rate line and is still pickable.
@@ -411,7 +415,7 @@ The mark of when a record last changed. Stamps made on different phones can be c
 _Avoid_: Timestamp, version
 
 **Stable id**:
-The id of a record that every phone creates on its own, such as a built-in Category or the Cash Wallet for a currency. It is the same on every phone, so a Merge sees one record, not two.
+The id of a record that every phone creates on its own, such as a built-in Category or the auto-created Default Cash Wallet for a currency (extra Cash Wallets get random ids, ADR 0036). It is the same on every phone, so a Merge sees one record, not two.
 
 ## Settings
 

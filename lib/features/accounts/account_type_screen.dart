@@ -1,35 +1,27 @@
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/motion/page_route.dart';
-import '../../core/save_or_show_error.dart';
-import '../../core/widgets/currency_sheet.dart';
 import '../../core/widgets/info_banner.dart';
-import '../../data/providers.dart';
 import '../../domain/account.dart';
 import 'account_display.dart';
 import 'account_form_screen.dart';
+import 'cash_wallet_sheet.dart';
 
 /// "What are you adding?": three large cards. Bank Account and Credit Card
 /// replace this screen with their form (so back returns to the Accounts tab);
 /// Cash Wallet asks for a currency and creates that currency's wallet, which
 /// has no form of its own.
-class AccountTypeScreen extends ConsumerWidget {
+class AccountTypeScreen extends StatelessWidget {
   const AccountTypeScreen({super.key});
 
-  Future<void> _wallet(BuildContext context, WidgetRef ref) async {
-    final currency = await showCurrencySheet(context);
-    if (currency == null || !context.mounted) return;
-    final created = await saveOrShowError(
-      context,
-      () => ref.read(accountsRepositoryProvider).ensureCashWallet(currency),
-    );
+  Future<void> _wallet(BuildContext context) async {
+    final created = await showCashWalletSheet(context);
     if (created && context.mounted) Navigator.of(context).pop();
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final theme = Theme.of(context);
     void form(AccountType type) => Navigator.of(context).pushReplacement(
       MotionPageRoute<void>(builder: (_) => AccountFormScreen(type: type)),
@@ -74,7 +66,7 @@ class AccountTypeScreen extends ConsumerWidget {
               type: AccountType.cashWallet,
               title: context.tr('cashWallet'),
               blurb: context.tr('cashBlurb'),
-              onTap: () => _wallet(context, ref),
+              onTap: () => _wallet(context),
             ),
             const SizedBox(height: 20),
             InfoBanner(

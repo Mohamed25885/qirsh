@@ -2,13 +2,15 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/database.dart';
+import '../../core/widgets/account_sheet.dart';
 
 export '../../core/widgets/account_sheet.dart' show accountIcon;
+export '../../core/widgets/account_sheet.dart' show accountPickerName;
 
 /// What the user sees as the Account's name. A Cash Wallet has none of its
-/// own, so it is told apart by its currency.
+/// own, so it reads "Cash" (its title once it has one, ADR 0036).
 String accountName(BuildContext context, Account account) =>
-    account.name ?? '${context.tr('cashWallet')} · ${account.currency}';
+    accountPickerName(context, account);
 
 /// A day of the month the way it is said: "20th" in English. The number is
 /// in [digits]; the suffix is a translation, empty in Arabic (ordinalSt...).

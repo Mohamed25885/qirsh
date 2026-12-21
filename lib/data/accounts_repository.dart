@@ -58,54 +58,281 @@ class AccountsRepository {
   final AppDatabase _db;
   final HlcClock _hlc;
 
-  /// The Cash Wallet for [currency] has the same id on every device.
+  /// The id the auto-created Cash Wallet for [currency] has on every device
+  /// (ADR 0009, ADR 0036). A wallet the user adds gets a random id.
   static String cashWalletId(String currency) =>
       stableId('cash-wallet/$currency');
 
-  /// Creates the Cash Wallet for [currency] unless it already exists.
-  Future<void> ensureCashWallet(String currency) => _db
-      .into(_db.accounts)
-      .insert(
-        AccountsCompanion.insert(
-          id: cashWalletId(currency),
-          hlc: _hlc.stamp(),
-          type: AccountType.cashWallet,
-          currency: currency,
-        ),
-        mode: InsertMode.insertOrIgnore,
-      );
+  /// Makes sure [currency] has its default Cash Wallet, and creates it if it
+  /// has none (ADR 0036). If the stable-id wallet's default flag is missing
+  /// (data from before v17), a wallet is promoted instead. A deleted
+  /// stable-id wallet is revived as an untitled default when no wallet
+  /// remains.
+  Future<void> ensureCashWallet(String currency) async {
+    if (!Money.currencies.contains(currency)) {
+      throw ArgumentError.value(currency, 'currency');
+    }
+    await _db.transaction(() async {
+      if (await _defaultWallet(currency) != null) return;
+      final wallets = await _liveWallets(currency);
+      if (wallets.isNotEmpty) {
+        final stable = wallets.where((w) => w.id == cashWalletId(currency));
+        final chosen = stable.firstOrNull ?? wallets.first;
+        await _write(chosen.id, const AccountsCompanion(isDefault: Value(true)));
+        return;
+      }
+      final id = cashWalletId(currency);
+      final marker = await (_db.select(
+        _db.accounts,
+      )..where((a) => a.id.equals(id))).getSingleOrNull();
+      if (marker != null) {
+        await _write(
+          id,
+          const AccountsCompanion(
+            deleted: Value(false),
+            isDefault: Value(true),
+            name: Value(null),
+          ),
+        );
+        return;
+      }
+      await _db
+          .into(_db.accounts)
+          .insert(
+            AccountsCompanion.insert(
+              id: id,
+              hlc: _hlc.stamp(),
+              type: AccountType.cashWallet,
+              currency: currency,
+              isDefault: const Value(true),
+            ),
+          );
+    });
+  }
 
-  /// The Cash Wallet for [currency] as it is, or as it will be once an Entry
-  /// is saved to it: nothing is written, so picking a currency and backing out
-  /// leaves no wallet behind. Entries create it in their own save transaction.
+  /// The default Cash Wallet of [currency], if it has one; otherwise a wallet
+  /// as it will be once an Entry is saved to it. Nothing is written, so
+  /// picking a currency and backing out leaves no wallet behind. Entries
+  /// create it in their own save transaction.
   Future<Account> pendingCashWallet(String currency) async {
     if (!Money.currencies.contains(currency)) {
       throw ArgumentError.value(currency, 'currency');
     }
-    final id = cashWalletId(currency);
-    return await (_db.select(
-          _db.accounts,
-        )..where((a) => a.id.equals(id))).getSingleOrNull() ??
+    return await _defaultWallet(currency) ??
         Account(
-          id: id,
+          id: cashWalletId(currency),
           hlc: '',
           deleted: false,
           type: AccountType.cashWallet,
           currency: currency,
           openingBalance: 0,
+          isDefault: true,
         );
   }
 
-  /// The Cash Wallet for [currency], created first if this is the first time
-  /// the currency is used.
+  /// The default Cash Wallet of [currency], created first if this is the
+  /// first time the currency is used.
   Future<Account> cashWallet(String currency) async {
+    await ensureCashWallet(currency);
+    return (await _defaultWallet(currency))!;
+  }
+
+  /// The default live Cash Wallet of [currency], or null when there is none.
+  Future<Account?> defaultCashWallet(String currency) =>
+      _defaultWallet(currency);
+
+  Future<Account?> _defaultWallet(String currency) =>
+      (_db.select(_db.accounts)
+            ..where(
+              (a) =>
+                  a.deleted.not() &
+                  a.type.equalsValue(AccountType.cashWallet) &
+                  a.currency.equals(currency) &
+                  a.isDefault.equals(true),
+            )
+            ..orderBy([
+              (a) => OrderingTerm.asc(a.hlc),
+              (a) => OrderingTerm.asc(a.id),
+            ])
+            ..limit(1))
+          .getSingleOrNull();
+
+  /// The live Cash Wallets of [currency], the one least recently changed
+  /// first.
+  Future<List<Account>> _liveWallets(String currency) =>
+      (_db.select(_db.accounts)
+            ..where(
+              (a) =>
+                  a.deleted.not() &
+                  a.type.equalsValue(AccountType.cashWallet) &
+                  a.currency.equals(currency),
+            )
+            ..orderBy([
+              (a) => OrderingTerm.asc(a.hlc),
+              (a) => OrderingTerm.asc(a.id),
+            ]))
+          .get();
+
+  /// Adds a Cash Wallet the user asked for (ADR 0036). The first wallet of a
+  /// currency is its default. A second wallet in a currency needs a [title];
+  /// [makeDefault] makes it the default instead of the one the currency had.
+  Future<String> createCashWallet({
+    required String currency,
+    String? title,
+    bool makeDefault = false,
+    Money? openingBalance,
+  }) async {
     if (!Money.currencies.contains(currency)) {
       throw ArgumentError.value(currency, 'currency');
     }
-    await ensureCashWallet(currency);
-    return (_db.select(
+    if (openingBalance != null && openingBalance.currency != currency) {
+      throw ArgumentError.value(openingBalance, 'openingBalance');
+    }
+    final trimmed = _optionalTitle(title);
+    return _db.transaction(() async {
+      final wallets = await _liveWallets(currency);
+      final first = wallets.isEmpty;
+      if (!first && trimmed == null) {
+        throw ArgumentError.value(
+          title,
+          'title',
+          'A second wallet needs a title',
+        );
+      }
+      final id = _uuid.v4();
+      final makeItDefault = first || makeDefault;
+      if (makeItDefault && !first) await _clearDefault(currency);
+      await _db
+          .into(_db.accounts)
+          .insert(
+            AccountsCompanion.insert(
+              id: id,
+              hlc: _hlc.stamp(),
+              type: AccountType.cashWallet,
+              currency: currency,
+              name: Value(trimmed),
+              openingBalance: Value(openingBalance?.minorUnits ?? 0),
+              isDefault: Value(makeItDefault),
+            ),
+          );
+      return id;
+    });
+  }
+
+  /// Edits a Cash Wallet's title and makes it the default when [makeDefault]
+  /// is set. The currency can't change. When its currency has more than one
+  /// wallet it needs a title; the default stays the default until another
+  /// wallet is made the default.
+  Future<void> updateCashWallet(
+    String id, {
+    String? title,
+    bool makeDefault = false,
+  }) async {
+    await _db.transaction(() async {
+      final wallet = await _liveCashWallet(id);
+      final wallets = await _liveWallets(wallet.currency);
+      final trimmed = _optionalTitle(title);
+      final anotherUntitled = wallets.any(
+        (w) =>
+            w.id != id &&
+            (w.name == null || w.name!.trim().isEmpty),
+      );
+      if (trimmed == null && anotherUntitled) {
+        throw ArgumentError.value(title, 'title', 'A wallet needs a title');
+      }
+      final becomesDefault = makeDefault && !wallet.isDefault;
+      if (becomesDefault) await _clearDefault(wallet.currency);
+      await _write(
+        id,
+        AccountsCompanion(
+          name: Value(trimmed),
+          isDefault: Value(wallet.isDefault || becomesDefault),
+        ),
+      );
+    });
+  }
+
+  /// Deletes an empty Cash Wallet (ADR 0036). Its Entries stay in the
+  /// history. When it was the default, the stable-id wallet if it is still
+  /// live, else the oldest stamp, becomes the default.
+  Future<void> deleteCashWallet(String id) async {
+    await _db.transaction(() async {
+      final wallet = await _liveCashWallet(id);
+      if (await _settledBalance(id) != 0) throw AccountNotSettledException();
+      await _write(
+        id,
+        const AccountsCompanion(deleted: Value(true), isDefault: Value(false)),
+      );
+      if (wallet.isDefault) {
+        final rest = await _liveWallets(wallet.currency);
+        if (rest.isNotEmpty) {
+          final stable = rest.where(
+            (w) => w.id == cashWalletId(wallet.currency),
+          );
+          final promoted = stable.firstOrNull ?? rest.first;
+          await _write(
+            promoted.id,
+            const AccountsCompanion(isDefault: Value(true)),
+          );
+        }
+      }
+    });
+  }
+
+  /// The balance of a live Account: its opening balance plus the legs of
+  /// Confirmed Entries that aren't deleted (ADR 0005, ADR 0022).
+  Future<Money> balanceOf(String accountId) async {
+    final account = await (_db.select(
       _db.accounts,
-    )..where((a) => a.id.equals(cashWalletId(currency)))).getSingle();
+    )..where((a) => a.id.equals(accountId) & a.deleted.not())).getSingle();
+    return Money(await _settledBalance(accountId), account.currency);
+  }
+
+  Future<int> _settledBalance(String accountId) async {
+    final row = await _db
+        .customSelect(
+          'SELECT COALESCE(SUM(amount), 0) AS legs FROM legs WHERE account_id = ? '
+          'AND entry_id IN (SELECT id FROM entries '
+          "WHERE deleted = 0 AND status = $confirmedStatusSql)",
+          variables: [Variable.withString(accountId)],
+        )
+        .getSingle();
+    final account = await (_db.select(
+      _db.accounts,
+    )..where((a) => a.id.equals(accountId))).getSingle();
+    return account.openingBalance + row.read<int>('legs');
+  }
+
+  /// Clears the default flag on every Cash Wallet of [currency].
+  Future<void> _clearDefault(String currency) =>
+      (_db.update(_db.accounts)..where(
+            (a) =>
+                a.deleted.not() &
+                a.type.equalsValue(AccountType.cashWallet) &
+                a.currency.equals(currency) &
+                a.isDefault.equals(true),
+          ))
+          .write(
+            AccountsCompanion(
+              isDefault: const Value(false),
+              hlc: Value(_hlc.stamp()),
+            ),
+          );
+
+  Future<Account> _liveCashWallet(String id) async {
+    final wallet = await (_db.select(_db.accounts)..where(
+          (a) =>
+              a.id.equals(id) &
+              a.deleted.not() &
+              a.type.equalsValue(AccountType.cashWallet),
+        )).getSingleOrNull();
+    if (wallet == null) throw ArgumentError.value(id, 'id');
+    return wallet;
+  }
+
+  static String? _optionalTitle(String? title) {
+    final trimmed = title?.trim();
+    return trimmed == null || trimmed.isEmpty ? null : trimmed;
   }
 
   /// Creates a Bank Account. [openingBalance], if given, must be in
@@ -245,15 +472,7 @@ class AccountsRepository {
   /// the totals (ADR 0015).
   Future<void> delete(String id) => _db.transaction(() async {
     final account = await _live(id);
-    final row = await _db
-        .customSelect(
-          'SELECT COALESCE(SUM(amount), 0) AS legs FROM legs WHERE account_id = ? '
-          'AND entry_id IN (SELECT id FROM entries '
-          "WHERE deleted = 0 AND status = $confirmedStatusSql)",
-          variables: [Variable.withString(id)],
-        )
-        .getSingle();
-    if (account.openingBalance + row.read<int>('legs') != 0) {
+    if (await _settledBalance(account.id) != 0) {
       throw AccountNotSettledException();
     }
     await _write(id, const AccountsCompanion(deleted: Value(true)));

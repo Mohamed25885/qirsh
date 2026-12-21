@@ -37,10 +37,20 @@ class HomeScreen extends ConsumerWidget {
     final settings = ref.watch(settingsProvider).value;
     final currency = settings?.defaultCurrency;
     final display = settings?.displayCurrency;
-    // Expenses are logged from the Cash Wallet in the Default Currency.
-    final walletId = currency == null
-        ? null
-        : AccountsRepository.cashWalletId(currency);
+    // Expenses are logged from the default Cash Wallet of the Default
+    // Currency (ADR 0036).
+    final wallets = currency == null
+        ? const <AccountBalance>[]
+        : balances
+              .where(
+                (b) =>
+                    b.account.type == AccountType.cashWallet &&
+                    b.account.currency == currency,
+              )
+              .toList();
+    final wallet =
+        wallets.where((b) => b.account.isDefault).firstOrNull ??
+        wallets.firstOrNull;
     final flow = ref.watch(thisMonthCashFlowProvider).value;
     final pending = ref.watch(pendingCountProvider).value ?? 0;
     // The Display Currency is set in Settings (#39); Home only shows it.
@@ -48,7 +58,6 @@ class HomeScreen extends ConsumerWidget {
     void openInbox() => Navigator.of(
       context,
     ).push(MotionPageRoute<void>(builder: (_) => const InboxScreen()));
-    final wallet = balances.where((b) => b.account.id == walletId).firstOrNull;
     return Scaffold(
       appBar: AppBar(
         // The logo, 26 px, next to the title (ADR 0029).

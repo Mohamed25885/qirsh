@@ -10,6 +10,7 @@ class NavRow extends StatelessWidget {
     this.icon,
     this.subtitle,
     this.subtitleWidget,
+    this.titleTrailing,
     this.value,
     this.onTap,
     this.chevron = true,
@@ -22,6 +23,9 @@ class NavRow extends StatelessWidget {
 
   /// A richer muted line than [subtitle] (a Wrap of amounts); wins over it.
   final Widget? subtitleWidget;
+
+  /// A small mark after the title, such as the Default tag on a wallet.
+  final Widget? titleTrailing;
   final String? value;
   final VoidCallback? onTap;
 
@@ -58,7 +62,15 @@ class NavRow extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(title, style: titleStyle),
+                      Row(
+                        children: [
+                          Flexible(child: Text(title, style: titleStyle)),
+                          if (titleTrailing != null) ...[
+                            const SizedBox(width: 8),
+                            titleTrailing!,
+                          ],
+                        ],
+                      ),
                       if (subtitleWidget != null)
                         DefaultTextStyle.merge(
                           style: muted,

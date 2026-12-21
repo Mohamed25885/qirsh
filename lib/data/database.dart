@@ -72,7 +72,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 16;
+  int get schemaVersion => 17;
 
   /// Gives each Entry saved before Titles existed its Category's name, else
   /// its type's. A built-in Category's or a type's name is fixed English text,
@@ -233,6 +233,15 @@ class AppDatabase extends _$AppDatabase {
       }
       // v16 (GLOSSARY, Debit Card): an Expense may say which card paid it.
       if (from < 16) await m.addColumn(entries, entries.debitCardId);
+      // v17 (ADR 0036): several Cash Wallets per currency, one of them the
+      // default. The one wallet each currency had becomes its default.
+      if (from < 17) {
+        await m.addColumn(accounts, accounts.isDefault);
+        await customStatement(
+          "UPDATE accounts SET is_default = 1 WHERE type = 'cashWallet' "
+          'AND deleted = 0',
+        );
+      }
     },
     onCreate: (m) async {
       await m.createAll();

@@ -477,6 +477,81 @@ class EntriesRepository {
     return account;
   }
 
+  /// Carries the whole balance of Cash Wallet [walletId] to [toAccountId] and
+  /// deletes the wallet, in one transaction (ADR 0036). In the same currency
+  /// it is a Transfer. In another currency it is an Exchange at [rate] (the
+  /// destination's currency against the wallet's), with an optional [fee]
+  /// taken from the wallet first, so the wallet ends at exactly zero. A fee
+  /// in a wallet that isn't the Default Currency needs [feeRate].
+  Future<void> moveWalletAndDelete({
+    required String title,
+    String? feeTitle,
+    required String walletId,
+    required String toAccountId,
+    required CalendarDay paidDate,
+    Rate? rate,
+    Money? fee,
+    DayRate? feeRate,
+  }) async {
+    final wallet = await _live(walletId);
+    if (wallet.type != AccountType.cashWallet) {
+      throw ArgumentError.value(walletId, 'walletId', 'Not a Cash Wallet');
+    }
+    final to = await _live(toAccountId);
+    if (to.type == AccountType.creditCard) {
+      throw ArgumentError.value(
+        toAccountId,
+        'toAccountId',
+        'Not a Cash Wallet or Bank Account',
+      );
+    }
+    if (to.id == walletId) {
+      throw ArgumentError.value(toAccountId, 'toAccountId');
+    }
+    final accounts = AccountsRepository(_db, _hlc);
+    final balance = await accounts.balanceOf(walletId);
+    if (balance.minorUnits <= 0) {
+      throw ArgumentError.value(walletId, 'walletId', 'The wallet is empty');
+    }
+    final same = wallet.currency == to.currency;
+    final feeAmount = same || fee == null || fee.minorUnits == 0 ? null : fee;
+    final sent = feeAmount == null
+        ? balance
+        : Money(balance.minorUnits - feeAmount.minorUnits, wallet.currency);
+    if (!same) {
+      if (rate == null) throw ArgumentError.value(rate, 'rate');
+      if (sent.minorUnits <= 0) throw ArgumentError.value(fee, 'fee');
+    }
+    await _db.transaction(() async {
+      if (same) {
+        await logTransfer(
+          title: title,
+          fromAccountId: walletId,
+          toAccountId: toAccountId,
+          amount: balance,
+          paidDate: paidDate,
+        );
+      } else {
+        final received = rate!.inverse().convert(sent, to.currency);
+        if (received.minorUnits <= 0) {
+          throw ArgumentError.value(rate, 'rate', 'Too small to convert');
+        }
+        await logExchange(
+          title: title,
+          feeTitle: feeTitle,
+          fromAccountId: walletId,
+          toAccountId: toAccountId,
+          sent: sent,
+          received: received,
+          paidDate: paidDate,
+          fee: feeAmount,
+          feeRate: feeRate,
+        );
+      }
+      await accounts.deleteCashWallet(walletId);
+    });
+  }
+
   /// The Leg's Account, or the Cash Wallet it would create: a wallet exists
   /// only once an Entry in its currency is saved ([_insert] creates it).
   Future<Account> _liveOrNewWallet(LegDraft leg) async {

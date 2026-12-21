@@ -31,6 +31,7 @@ import 'package:qirsh/domain/recurrence.dart';
 import 'package:qirsh/domain/recurring_rule.dart';
 import 'package:qirsh/features/accounts/account_form_screen.dart';
 import 'package:qirsh/features/accounts/account_type_screen.dart';
+import 'package:qirsh/features/accounts/cash_wallet_sheet.dart';
 import 'package:qirsh/features/entries/add_entry_screen.dart';
 import 'package:qirsh/features/entries/edit_entry_screen.dart';
 import 'package:qirsh/features/entries/debit_card_chips.dart';
@@ -81,6 +82,16 @@ Future<void> _seed(ProviderContainer c, FakeClock clock) async {
   final accounts = c.read(accountsRepositoryProvider);
   final entries = c.read(entriesRepositoryProvider);
   await accounts.ensureCashWallet('EGP');
+  // A second EGP wallet and a USD wallet, for the Cash Wallets screens.
+  await accounts.createCashWallet(
+    currency: 'EGP',
+    title: 'Travel cash',
+    openingBalance: egp(1200),
+  );
+  await accounts.createCashWallet(
+    currency: 'USD',
+    openingBalance: Money(12000, 'USD'),
+  );
   final wallet = AccountsRepository.cashWalletId('EGP');
   final food = (await latest(
     c,
@@ -292,7 +303,9 @@ void main() {
         final clock = FakeClock()..now = DateTime(2026, 12, 13, 9);
         final c = makeContainer(
           clock: clock,
-          rates: FakeRateSource()..rates['EGP>USD'] = '0.0203',
+          rates: FakeRateSource()
+            ..rates['EGP>USD'] = '0.0203'
+            ..rates['USD>EGP'] = '49.3',
           splash: splash,
           // The splash holds on its finished frame, for the shot.
           overrides: [if (splash) appReadyProvider.overrideWithValue(false)],
@@ -562,6 +575,45 @@ void main() {
 
         await tab(tester, 2);
         await shoot(tester, '07_accounts');
+        // Cash Wallets: edit, delete with carry, the rate state, and New.
+        final walletsNow = (await tester.runAsync(
+          () => c.read(accountsRepositoryProvider).watchBalances().first,
+        ))!;
+        final travelCash = walletsNow
+            .firstWhere((b) => b.account.name == 'Travel cash')
+            .account;
+        final usdCash = walletsNow
+            .firstWhere(
+              (b) =>
+                  b.account.type == AccountType.cashWallet &&
+                  b.account.currency == 'USD',
+            )
+            .account;
+        showCashWalletSheet(nav(tester).context, wallet: travelCash);
+        await _drain(tester);
+        await shoot(tester, '22_edit_cash_wallet');
+        await tester.ensureVisible(find.byKey(const Key('deleteWallet')));
+        await tester.tap(find.byKey(const Key('deleteWallet')));
+        await _drain(tester);
+        await shoot(tester, '22_delete_cash_wallet');
+        await tester.tap(find.byKey(Key('walletDest.${usdCash.id}')));
+        await _drain(tester);
+        await shoot(tester, '22_delete_cash_wallet_rate');
+        await tester.tapAt(const Offset(2, 2));
+        await _drain(tester);
+        await tester.tapAt(const Offset(2, 2));
+        await _drain(tester);
+        showCashWalletSheet(nav(tester).context);
+        await _drain(tester);
+        await shoot(tester, '22_new_cash_wallet_title');
+        await tester.enterText(
+          find.byKey(const Key('walletTitle')),
+          'Travel cash',
+        );
+        await _drain(tester);
+        await shoot(tester, '22_new_cash_wallet');
+        await tester.tapAt(const Offset(2, 2));
+        await _drain(tester);
         await open(
           tester,
           AccountFormScreen(

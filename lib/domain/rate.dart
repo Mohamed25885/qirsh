@@ -116,6 +116,23 @@ final class Rate {
 
   @override
   int get hashCode => Object.hash(_units, _scale);
+
+  /// The rate the other way round, rounded half up to 10 significant digits
+  /// (an exact decimal's inverse is rarely exact). Used when a rate is shown
+  /// and fetched as the quote currency against the one being converted.
+  Rate inverse() {
+    final ten = BigInt.from(10);
+    final num = ten.pow(_scale);
+    final den = _units;
+    for (var scale = 0; scale <= _maxScale; scale++) {
+      final scaled = num * ten.pow(scale);
+      if (scaled ~/ den >= ten.pow(9)) {
+        final q = (scaled * BigInt.two + den) ~/ (den * BigInt.two);
+        return _make(q, scale)!;
+      }
+    }
+    throw ArgumentError('Rate out of range');
+  }
 }
 
 /// The Day's Rate kept on an Entry: [rate] converts the Entry's currency into
