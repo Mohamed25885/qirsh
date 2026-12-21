@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/motion/motion.dart';
 import '../../core/widgets/qirsh_mark.dart';
 import '../../data/providers.dart';
+import '../app_lock/app_lock_gate.dart';
+import '../app_lock/app_lock_providers.dart';
 
 /// True until the splash has handed off, once per process: a cold start. It is
 /// the only state the splash keeps, so a resume (the same process, the same
@@ -30,7 +32,8 @@ final appReadyProvider = Provider<bool>((ref) {
 
 /// The animated splash (ADR 0029; docs/design/theme.md, "Brand"): the Ledger Q
 /// drawn in from the start side, the wordmark fading up, then a 200 ms fade
-/// through to whatever the app shows. It lays itself over [child] on a cold
+/// through to whatever the app shows; when that is App Lock, the mark flies
+/// into the lock screen's instead (300 ms). It lays itself over [child] on a cold
 /// start and is gone for good after that.
 class ColdStartSplash extends ConsumerStatefulWidget {
   const ColdStartSplash({super.key, required this.child});
@@ -67,6 +70,11 @@ class _ColdStartSplashState extends ConsumerState<ColdStartSplash>
   bool _drawn = false;
   bool _leaving = false;
   bool _started = false;
+
+  final _markKey = GlobalKey(debugLabel: 'splashMark');
+
+  /// The mark's way to the lock screen's, when the app opens locked.
+  RectTween? _flight;
 
   // The timeline (ms), as the design of record: the lines 280 ms each, 80 ms
   // apart (0 to 520); the tail 500 to 700; the wordmark 720 to 1000, rising 10.
@@ -118,12 +126,27 @@ class _ColdStartSplashState extends ConsumerState<ColdStartSplash>
   void _maybeLeave() {
     if (!mounted || _leaving || !_drawn || !ref.read(appReadyProvider)) return;
     _leaving = true;
-    // shortcut: a plain fade. TODO(#17): App Lock's App Lock hands the mark over with a Hero
-    // into the lock icon here, when the app opens locked; until it exists
-    // there is nothing to fly to.
+    if (ref.read(appLockProvider).locked && !_reduced) {
+      final from = _rectOf(_markKey), to = _rectOf(lockMarkKey);
+      if (from != null && to != null) {
+        setState(() => _flight = RectTween(begin: from, end: to));
+        _out.duration = Motion.long;
+      }
+    }
     _out.forward().then((_) {
       if (mounted) ref.read(splashPendingProvider.notifier).done();
     });
+  }
+
+  /// Where the widget with [key] is, on this splash.
+  Rect? _rectOf(GlobalKey key) {
+    final box = key.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null || !box.hasSize) return null;
+    return box.localToGlobal(
+          Offset.zero,
+          ancestor: context.findRenderObject(),
+        ) &
+        box.size;
   }
 
   @override
@@ -154,10 +177,26 @@ class _ColdStartSplashState extends ConsumerState<ColdStartSplash>
             ignoring: _leaving,
             child: AnimatedBuilder(
               animation: Listenable.merge([_draw, _out, _fadeIn]),
-              builder: (context, _) => Opacity(
-                opacity: 1 - Motion.standard.transform(_out.value),
-                child: _frame(context),
-              ),
+              builder: (context, _) {
+                final flight = _flight;
+                final frame = Opacity(
+                  opacity: 1 - Motion.standard.transform(_out.value),
+                  child: _frame(context),
+                );
+                if (flight == null) return frame;
+                final rect = flight.transform(
+                  Motion.emphasizedDecelerate.transform(_out.value),
+                )!;
+                return Stack(
+                  children: [
+                    frame,
+                    Positioned.fromRect(
+                      rect: rect,
+                      child: QirshMark(size: rect.width),
+                    ),
+                  ],
+                );
+              },
             ),
           ),
       ],
@@ -194,10 +233,17 @@ class _ColdStartSplashState extends ConsumerState<ColdStartSplash>
                   (50 - bounds.center.dx) * _unit,
                   (50 - bounds.center.dy) * _unit,
                 ),
-                child: QirshMark(
-                  size: box,
-                  lines: lines,
-                  tail: _reduced ? 1 : _span(t, _tailFromMs, _tailToMs, curve),
+                child: Opacity(
+                  // Its own copy is on its way to the lock screen.
+                  opacity: _flight == null ? 1 : 0,
+                  child: QirshMark(
+                    key: _markKey,
+                    size: box,
+                    lines: lines,
+                    tail: _reduced
+                        ? 1
+                        : _span(t, _tailFromMs, _tailToMs, curve),
+                  ),
                 ),
               ),
             ),

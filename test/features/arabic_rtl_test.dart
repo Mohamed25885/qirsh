@@ -52,15 +52,8 @@ void main() {
       await settle(tester);
       await tester.tap(find.text('متابعة'));
       await settle(tester);
-      // "Set a PIN" waits for App Lock; "Not now" finishes.
-      expect(
-        tester
-            .widget<FilledButton>(
-              find.widgetWithText(FilledButton, 'تعيين رمز · قريبًا'),
-            )
-            .onPressed,
-        isNull,
-      );
+      // App Lock is only suggested; "Not now" finishes.
+      expect(find.widgetWithText(FilledButton, 'تعيين رمز'), findsOneWidget);
       await tester.tap(find.text('ليس الآن'));
       await settle(tester);
 

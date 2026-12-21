@@ -377,12 +377,12 @@ void main() {
     expect(scheduler.permissionAsks, 1);
   });
 
-  testWidgets('App Lock and Backup are shown but disabled, "Coming soon"', (
+  testWidgets('Backup is shown but disabled, "Coming soon"', (
     tester,
   ) async {
     final handle = tester.ensureSemantics();
     await start(tester);
-    for (final key in ['settingsAppLock', 'settingsBackup']) {
+    for (final key in ['settingsBackup']) {
       final row = find.byKey(Key(key));
       await tester.scrollUntilVisible(row, 150);
       expect(
@@ -398,7 +398,7 @@ void main() {
       );
       final title = find.descendant(
         of: row,
-        matching: find.text(key == 'settingsAppLock' ? 'App Lock' : 'Backup'),
+        matching: find.text('Backup'),
       );
       expect(
         tester.widget<Text>(title).style!.color,

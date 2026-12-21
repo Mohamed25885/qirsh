@@ -6,6 +6,7 @@ import 'core/device_preferences.dart';
 import 'core/languages.dart';
 import 'core/theme.dart';
 import 'data/providers.dart';
+import 'features/app_lock/app_lock_gate.dart';
 import 'features/inbox/import_listener.dart';
 import 'features/splash/splash_screen.dart';
 import 'features/shell/main_shell.dart';
@@ -29,7 +30,7 @@ class QirshApp extends StatelessWidget {
       // phone, never in the synced database (ADR 0011). Until one is picked,
       // the phone's language is used.
       saveLocale: true,
-      child: const _App(),
+      child: const AppLockScope(child: _App()),
     );
   }
 }
@@ -57,9 +58,12 @@ class _App extends ConsumerWidget {
       // Dark or Light (docs/design/theme.md).
       themeMode: ref.watch(themeModeProvider).value ?? ThemeMode.system,
       // Above onboarding, so a share that starts the app is held, not lost.
-      // The splash lies over everything on a cold start (never on resume).
+      // The lock lies over every screen and dialog, and the splash over
+      // everything on a cold start (never on resume).
       builder: (context, child) => ImportListener(
-        child: ColdStartSplash(child: child ?? const SizedBox.shrink()),
+        child: ColdStartSplash(
+          child: AppLockGate(child: child ?? const SizedBox.shrink()),
+        ),
       ),
       theme: qirshTheme(Brightness.light),
       darkTheme: qirshTheme(Brightness.dark),

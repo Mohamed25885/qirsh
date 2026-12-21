@@ -1,12 +1,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:qirsh/core/app_lock.dart';
 import 'package:qirsh/data/database.dart';
 import 'package:qirsh/data/providers.dart';
 import 'package:qirsh/data/rate_source.dart';
 import 'package:qirsh/domain/calendar_day.dart';
 import 'package:qirsh/domain/rate.dart';
 import 'package:qirsh/domain/reminders.dart';
+import 'package:qirsh/features/app_lock/app_lock_providers.dart';
 import 'package:qirsh/features/reminders/reminders_providers.dart';
 import 'package:qirsh/features/inbox/incoming.dart';
 import 'package:qirsh/features/splash/splash_screen.dart';
@@ -55,6 +57,9 @@ ProviderContainer makeContainer({
   FakeClock? clock,
   FakeRateSource? rates,
   IncomingSource? incoming,
+  FakeAppLockStore? appLockStore,
+  FakeBiometrics? biometrics,
+  PinHasher? hasher,
   FakeReminderScheduler? reminders,
 
   /// Tests skip the cold-start splash unless they are about it.
@@ -62,6 +67,7 @@ ProviderContainer makeContainer({
   List<Override> overrides = const [],
 }) {
   final db = AppDatabase.encrypted(key: testKey);
+  final lockStore = appLockStore ?? FakeAppLockStore();
   final container = ProviderContainer(
     overrides: [
       databaseProvider.overrideWithValue(db),
@@ -72,6 +78,12 @@ ProviderContainer makeContainer({
       reminderSchedulerProvider.overrideWithValue(
         reminders ?? FakeReminderScheduler(),
       ),
+      appLockStoreProvider.overrideWithValue(lockStore),
+      initialAppLockProvider.overrideWithValue(
+        lockStore.saved == null ? null : AppLock.fromJson(lockStore.saved!),
+      ),
+      pinHasherProvider.overrideWithValue(hasher ?? PlainPinHasher()),
+      biometricsProvider.overrideWithValue(biometrics ?? FakeBiometrics()),
       if (!splash) splashPendingProvider.overrideWith(SplashOff.new),
       ...overrides,
     ],
@@ -118,6 +130,49 @@ class FakeReminderScheduler implements ReminderScheduler {
   Future<void> replaceAll(List<Reminder> reminders) async {
     replaceCalls++;
     scheduled = reminders;
+  }
+}
+
+/// Secure storage in memory.
+class FakeAppLockStore implements AppLockStore {
+  FakeAppLockStore([this.saved]);
+
+  /// App Lock already on, with [pin], as [PlainPinHasher] stores it.
+  FakeAppLockStore.on({String pin = '1234', bool fingerprint = false})
+    : saved = AppLock(
+        pinHash: 'plain:$pin',
+        pinLength: pin.length,
+        fingerprint: fingerprint,
+      ).toJson();
+
+  String? saved;
+
+  @override
+  Future<String?> read() async => saved;
+  @override
+  Future<void> write(String? json) async => saved = json;
+}
+
+/// No isolate, so widget tests can wait for it.
+class PlainPinHasher implements PinHasher {
+  @override
+  Future<String> hash(String pin) async => 'plain:$pin';
+  @override
+  Future<bool> matches(String pin, String hash) async => hash == 'plain:$pin';
+}
+
+/// A fingerprint reader that answers as told.
+class FakeBiometrics implements Biometrics {
+  bool enrolled = true;
+  bool passes = true;
+  int asks = 0;
+
+  @override
+  Future<bool> available() async => enrolled;
+  @override
+  Future<bool> authenticate(FingerprintWords words) async {
+    asks++;
+    return passes;
   }
 }
 

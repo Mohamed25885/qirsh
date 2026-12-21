@@ -18,6 +18,7 @@ import '../../core/widgets/widgets.dart';
 import '../../data/providers.dart';
 import '../../domain/money.dart';
 import '../../domain/number_marks.dart';
+import '../app_lock/app_lock_providers.dart';
 import '../budgets/budgets_providers.dart';
 import '../budgets/budgets_screen.dart';
 import '../entries/entries_providers.dart';
@@ -27,6 +28,7 @@ import '../manage/manage_categories_screen.dart';
 import '../manage/manage_tags_screen.dart';
 import '../recurring/recurring_rules_screen.dart';
 import '../reminders/reminder_permission.dart';
+import 'security_screen.dart';
 
 /// The Number format's two forced styles, shown as a sample number.
 const _commaSample = '1,000.50', _dotSample = '1.000,50';
@@ -43,7 +45,7 @@ const _themeOptions = [
 ];
 
 /// Settings: Money settings (synced, ADR 0011), Manage, This phone (Device
-/// preferences), Security and backup (not built yet) and About.
+/// preferences), Security and backup (Backup not built yet) and About.
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
@@ -342,15 +344,16 @@ class SettingsScreen extends ConsumerWidget {
           _caption(context, context.tr('settingsSecurity')),
           InsetGroupedRows(
             children: [
-              // Disabled until App Lock (#17) and Backup (#18) exist.
               NavRow(
                 key: const Key('settingsAppLock'),
                 icon: Icons.lock_outline,
                 title: context.tr('appLock'),
-                value: context.tr('comingSoon'),
-                chevron: false,
-                enabled: false,
+                value: context.tr(
+                  ref.watch(appLockProvider).isOn ? 'appLockOn' : 'appLockOff',
+                ),
+                onTap: () => _open(context, const SecurityScreen()),
               ),
+              // Disabled until Backup (#18) exists.
               NavRow(
                 key: const Key('settingsBackup'),
                 icon: Icons.shield_outlined,

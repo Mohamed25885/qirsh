@@ -138,10 +138,10 @@ void main() {
     expect(find.text('People'), findsNothing);
     expect(find.text('On-device models'), findsNothing);
     expect(find.text('Bank Messages'), findsNothing);
-    // App Lock and Backup stay disabled until #17 and #18.
-    final lock = find.byKey(const Key('settingsAppLock'));
-    await tester.scrollUntilVisible(lock, 150);
-    expect(tester.widget<NavRow>(lock).enabled, isFalse);
+    // Backup stays disabled until #18.
+    final backup = find.byKey(const Key('settingsBackup'));
+    await tester.scrollUntilVisible(backup, 150);
+    expect(tester.widget<NavRow>(backup).enabled, isFalse);
   });
 
   testWidgets('Accounts offers New Installment Plan and opens its route', (

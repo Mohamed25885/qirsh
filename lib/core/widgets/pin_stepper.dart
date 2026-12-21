@@ -4,11 +4,7 @@ import 'package:material_ui/material_ui.dart';
 /// "New", "Repeat", the current one filled with secondaryContainer and
 /// semi-bold, the rest muted.
 class PinStepper extends StatelessWidget {
-  const PinStepper({
-    super.key,
-    required this.steps,
-    required this.current,
-  });
+  const PinStepper({super.key, required this.steps, required this.current});
 
   final List<String> steps;
   final int current;
@@ -17,32 +13,36 @@ class PinStepper extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      spacing: 6,
-      children: [
-        for (final (i, label) in steps.indexed)
-          Container(
-            key: Key('pinStep.$i'),
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(
-              color: i == current
-                  ? scheme.secondaryContainer
-                  : Colors.transparent,
-              borderRadius: BorderRadius.circular(999),
-            ),
-            child: Text(
-              label,
-              style: theme.textTheme.bodySmall!.copyWith(
-                fontSize: 12,
-                fontWeight: i == current ? FontWeight.w600 : FontWeight.w400,
+    // Shrinks rather than overflows at a large text size.
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        spacing: 6,
+        children: [
+          for (final (i, label) in steps.indexed)
+            Container(
+              key: Key('pinStep.$i'),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
                 color: i == current
-                    ? scheme.onSurface
-                    : scheme.onSurfaceVariant,
+                    ? scheme.secondaryContainer
+                    : Colors.transparent,
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Text(
+                label,
+                style: theme.textTheme.bodySmall!.copyWith(
+                  fontSize: 12,
+                  fontWeight: i == current ? FontWeight.w600 : FontWeight.w400,
+                  color: i == current
+                      ? scheme.onSurface
+                      : scheme.onSurfaceVariant,
+                ),
               ),
             ),
-          ),
-      ],
+        ],
+      ),
     );
   }
 }

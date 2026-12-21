@@ -49,6 +49,8 @@ import 'package:qirsh/features/manage/edit_tag_screen.dart';
 import 'package:qirsh/features/manage/manage_tags_screen.dart';
 import 'package:qirsh/features/recurring/recurring_rule_form.dart';
 import 'package:qirsh/features/recurring/recurring_rules_screen.dart';
+import 'package:qirsh/features/app_lock/pin_flow_screen.dart';
+import 'package:qirsh/features/settings/security_screen.dart';
 import 'package:qirsh/features/splash/splash_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
@@ -344,6 +346,8 @@ void main() {
         WidgetTester tester, {
         bool seeded = true,
         bool splash = false,
+        FakeAppLockStore? appLock,
+        FakeBiometrics? biometrics,
       }) async {
         tester.view.physicalSize = const Size(780, 1688);
         tester.view.devicePixelRatio = 2;
@@ -368,6 +372,8 @@ void main() {
             ..rates['EGP>USD'] = '0.0203'
             ..rates['USD>EGP'] = '49.3',
           splash: splash,
+          appLockStore: appLock,
+          biometrics: biometrics,
           // The splash holds on its finished frame, for the shot.
           overrides: [if (splash) appReadyProvider.overrideWithValue(false)],
         );
@@ -434,6 +440,53 @@ void main() {
         await tester.tap(find.text(arabic ? 'متابعة' : 'Continue'));
         await _drain(tester);
         await shoot(tester, '01_onboarding_3_lock');
+      });
+
+      testWidgets('app lock $variant', (tester) async {
+        Future<void> type(String pin) async {
+          for (final d in pin.split('')) {
+            await tester.tap(find.byKey(Key('pinKey.$d')));
+            await tester.pump();
+          }
+          await _drain(tester);
+        }
+
+        Future<void> flow(PinFlow flow) =>
+            open(tester, PinFlowScreen(flow: flow));
+
+        await start(tester, appLock: FakeAppLockStore.on(fingerprint: true));
+        await open(tester, const SecurityScreen());
+        await shoot(tester, '27_security');
+        await flow(PinFlow.change);
+        await type('1');
+        await shoot(tester, '27_pin_change');
+        await back(tester);
+        await flow(PinFlow.set);
+        await type('12');
+        await shoot(tester, '27_pin_set');
+        await type('34');
+        await tester.tap(find.byKey(const Key('pinKey.corner')));
+        await _drain(tester);
+        await type('1111');
+        await shoot(tester, '27_pin_mismatch');
+        await type('1234');
+        await tester.tap(find.byKey(const Key('pinKey.corner')));
+        await _drain(tester);
+        await type('1234');
+        await shoot(tester, '27_pin_fingerprint');
+      });
+
+      testWidgets('locked $variant', (tester) async {
+        await start(
+          tester,
+          seeded: false,
+          appLock: FakeAppLockStore.on(fingerprint: true),
+          biometrics: FakeBiometrics()..passes = false,
+        );
+        await tester.tap(find.byKey(const Key('pinKey.1')));
+        await tester.pump();
+        await tester.tap(find.byKey(const Key('pinKey.2')));
+        await shoot(tester, '27_app_lock');
       });
 
       testWidgets('every screen $variant', (tester) async {

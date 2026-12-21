@@ -6,9 +6,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'app.dart';
+import 'core/app_lock.dart';
 import 'core/device_secrets.dart';
 import 'data/database.dart';
 import 'data/providers.dart';
+import 'features/app_lock/app_lock_providers.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -18,6 +20,7 @@ Future<void> main() async {
   // it then keeps, so the picker doesn't follow the digits setting.
   DateFormat.useNativeDigitsByDefaultFor('ar', false);
   final secrets = await loadDeviceSecrets();
+  final lock = await const SecureAppLockStore().read();
   final dir = await getApplicationSupportDirectory();
   final db = AppDatabase.encrypted(
     key: secrets.databaseKey,
@@ -29,6 +32,9 @@ Future<void> main() async {
       overrides: [
         databaseProvider.overrideWithValue(db),
         hlcNodeProvider.overrideWithValue(secrets.hlcNode),
+        initialAppLockProvider.overrideWithValue(
+          lock == null ? null : AppLock.fromJson(lock),
+        ),
       ],
       child: const QirshApp(),
     ),

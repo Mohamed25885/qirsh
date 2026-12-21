@@ -1,5 +1,6 @@
 package com.qirsh.app
 
-import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.android.FlutterFragmentActivity
 
-class MainActivity : FlutterActivity()
+// A FragmentActivity: the fingerprint dialog needs one (ADR 0042).
+class MainActivity : FlutterFragmentActivity()

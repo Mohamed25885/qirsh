@@ -319,11 +319,11 @@ A setting that describes the user's data, such as the Default Currency, the Disp
 _Avoid_: Synced preference
 
 **Device preference**:
-A setting that describes one phone: language, digits, theme (System, Dark or Light) and Reminders on or off. It stays on that phone and never enters the database (ADR 0011).
+A setting that describes one phone: language, digits, theme (System, Dark or Light), Reminders on or off, and App Lock. It stays on that phone and never enters the database (ADR 0011).
 _Avoid_: Local setting
 
 **Settings screen**:
-Opened from the gear in Home's app bar. Groups: Money settings, Manage (Categories, Tags, Recurring Rules), This phone (Device preferences), Security and backup (App Lock and Backup, disabled "Coming soon" until #17 and #18) and About (version and licences).
+Opened from the gear in Home's app bar. Groups: Money settings, Manage (Categories, Tags, Recurring Rules), This phone (Device preferences), Security and backup (App Lock, and Backup, disabled "Coming soon" until #18) and About (version and licences).
 
 **Display Currency**:
 An optional second currency whose equivalent is shown next to totals. It must differ from the Default Currency, so Settings leaves the Default Currency out of its picker, and a Display Currency that equals a newly chosen Default Currency is cleared.
@@ -436,7 +436,7 @@ The Reports line for money moved into Goal Accounts in a period, shown apart fro
 ## Security
 
 **App Lock**:
-The PIN or biometric check that opens Qirsh.
+The check that opens Qirsh: a PIN of 4 to 6 digits, with the phone's fingerprint or face beside it when the user turns that on. It asks at launch and whenever Qirsh comes back to the screen. A Device preference, off until the user sets a PIN; only the PIN's hash is stored (ADR 0042).
 
 **Passphrase**:
 The user's secret that protects the data for Backups and device pairing.
@@ -481,7 +481,7 @@ The id of a record that every phone creates on its own, such as a built-in Categ
 Settings that describe the user's money, such as the Default Currency. They travel with a Backup and a Merge, so all of the user's phones share them.
 
 **Device preferences**:
-Settings that describe one phone, such as the language, the digits (Western or Arabic-Indic) and, later, the App Lock. They stay on that phone and never travel with a Backup or a Merge.
+Settings that describe one phone, such as the language, the digits (Western or Arabic-Indic) and App Lock. They stay on that phone and never travel with a Backup or a Merge.
 _Avoid_: Local settings
 
 **Onboarding**:
