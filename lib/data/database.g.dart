@@ -8105,6 +8105,1358 @@ class InstallmentPaymentsCompanion
   }
 }
 
+class $InstallmentFeesTable extends InstallmentFees
+    with TableInfo<$InstallmentFeesTable, InstallmentFeeRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $InstallmentFeesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _hlcMeta = const VerificationMeta('hlc');
+  @override
+  late final GeneratedColumn<String> hlc = GeneratedColumn<String>(
+    'hlc',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedMeta = const VerificationMeta(
+    'deleted',
+  );
+  @override
+  late final GeneratedColumn<bool> deleted = GeneratedColumn<bool>(
+    'deleted',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("deleted" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _planIdMeta = const VerificationMeta('planId');
+  @override
+  late final GeneratedColumn<String> planId = GeneratedColumn<String>(
+    'plan_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES installment_plans (id)',
+    ),
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<FeeKind, String> kind =
+      GeneratedColumn<String>(
+        'kind',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<FeeKind>($InstallmentFeesTable.$converterkind);
+  static const VerificationMeta _labelMeta = const VerificationMeta('label');
+  @override
+  late final GeneratedColumn<String> label = GeneratedColumn<String>(
+    'label',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _amountMeta = const VerificationMeta('amount');
+  @override
+  late final GeneratedColumn<int> amount = GeneratedColumn<int>(
+    'amount',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _currencyMeta = const VerificationMeta(
+    'currency',
+  );
+  @override
+  late final GeneratedColumn<String> currency = GeneratedColumn<String>(
+    'currency',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<PaymentTiming, String> timing =
+      GeneratedColumn<String>(
+        'timing',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<PaymentTiming>($InstallmentFeesTable.$convertertiming);
+  @override
+  late final GeneratedColumnWithTypeConverter<RecurrenceUnit?, String> unit =
+      GeneratedColumn<String>(
+        'unit',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      ).withConverter<RecurrenceUnit?>($InstallmentFeesTable.$converterunitn);
+  static const VerificationMeta _everyMeta = const VerificationMeta('every');
+  @override
+  late final GeneratedColumn<int> every = GeneratedColumn<int>(
+    'every',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    hlc,
+    deleted,
+    planId,
+    kind,
+    label,
+    amount,
+    currency,
+    timing,
+    unit,
+    every,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'installment_fees';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<InstallmentFeeRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('hlc')) {
+      context.handle(
+        _hlcMeta,
+        hlc.isAcceptableOrUnknown(data['hlc']!, _hlcMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_hlcMeta);
+    }
+    if (data.containsKey('deleted')) {
+      context.handle(
+        _deletedMeta,
+        deleted.isAcceptableOrUnknown(data['deleted']!, _deletedMeta),
+      );
+    }
+    if (data.containsKey('plan_id')) {
+      context.handle(
+        _planIdMeta,
+        planId.isAcceptableOrUnknown(data['plan_id']!, _planIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_planIdMeta);
+    }
+    if (data.containsKey('label')) {
+      context.handle(
+        _labelMeta,
+        label.isAcceptableOrUnknown(data['label']!, _labelMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_labelMeta);
+    }
+    if (data.containsKey('amount')) {
+      context.handle(
+        _amountMeta,
+        amount.isAcceptableOrUnknown(data['amount']!, _amountMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_amountMeta);
+    }
+    if (data.containsKey('currency')) {
+      context.handle(
+        _currencyMeta,
+        currency.isAcceptableOrUnknown(data['currency']!, _currencyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_currencyMeta);
+    }
+    if (data.containsKey('every')) {
+      context.handle(
+        _everyMeta,
+        every.isAcceptableOrUnknown(data['every']!, _everyMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  InstallmentFeeRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return InstallmentFeeRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      hlc: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}hlc'],
+      )!,
+      deleted: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}deleted'],
+      )!,
+      planId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}plan_id'],
+      )!,
+      kind: $InstallmentFeesTable.$converterkind.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}kind'],
+        )!,
+      ),
+      label: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}label'],
+      )!,
+      amount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}amount'],
+      )!,
+      currency: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}currency'],
+      )!,
+      timing: $InstallmentFeesTable.$convertertiming.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}timing'],
+        )!,
+      ),
+      unit: $InstallmentFeesTable.$converterunitn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}unit'],
+        ),
+      ),
+      every: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}every'],
+      ),
+    );
+  }
+
+  @override
+  $InstallmentFeesTable createAlias(String alias) {
+    return $InstallmentFeesTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<FeeKind, String, String> $converterkind =
+      const EnumNameConverter<FeeKind>(FeeKind.values);
+  static JsonTypeConverter2<PaymentTiming, String, String> $convertertiming =
+      const EnumNameConverter<PaymentTiming>(PaymentTiming.values);
+  static JsonTypeConverter2<RecurrenceUnit, String, String> $converterunit =
+      const EnumNameConverter<RecurrenceUnit>(RecurrenceUnit.values);
+  static JsonTypeConverter2<RecurrenceUnit?, String?, String?> $converterunitn =
+      JsonTypeConverter2.asNullable($converterunit);
+}
+
+class InstallmentFeeRow extends DataClass
+    implements Insertable<InstallmentFeeRow> {
+  final String id;
+  final String hlc;
+  final bool deleted;
+  final String planId;
+  final FeeKind kind;
+
+  /// The name shown in the Entry Title (`"<plan> · <label>"`).
+  final String label;
+  final int amount;
+  final String currency;
+  final PaymentTiming timing;
+
+  /// A recurring fee's recurrence; null otherwise. Never a second system:
+  /// the same [Recurrence] a Recurring Rule uses (ADR 0023).
+  final RecurrenceUnit? unit;
+  final int? every;
+  const InstallmentFeeRow({
+    required this.id,
+    required this.hlc,
+    required this.deleted,
+    required this.planId,
+    required this.kind,
+    required this.label,
+    required this.amount,
+    required this.currency,
+    required this.timing,
+    this.unit,
+    this.every,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['hlc'] = Variable<String>(hlc);
+    map['deleted'] = Variable<bool>(deleted);
+    map['plan_id'] = Variable<String>(planId);
+    {
+      map['kind'] = Variable<String>(
+        $InstallmentFeesTable.$converterkind.toSql(kind),
+      );
+    }
+    map['label'] = Variable<String>(label);
+    map['amount'] = Variable<int>(amount);
+    map['currency'] = Variable<String>(currency);
+    {
+      map['timing'] = Variable<String>(
+        $InstallmentFeesTable.$convertertiming.toSql(timing),
+      );
+    }
+    if (!nullToAbsent || unit != null) {
+      map['unit'] = Variable<String>(
+        $InstallmentFeesTable.$converterunitn.toSql(unit),
+      );
+    }
+    if (!nullToAbsent || every != null) {
+      map['every'] = Variable<int>(every);
+    }
+    return map;
+  }
+
+  InstallmentFeesCompanion toCompanion(bool nullToAbsent) {
+    return InstallmentFeesCompanion(
+      id: Value(id),
+      hlc: Value(hlc),
+      deleted: Value(deleted),
+      planId: Value(planId),
+      kind: Value(kind),
+      label: Value(label),
+      amount: Value(amount),
+      currency: Value(currency),
+      timing: Value(timing),
+      unit: unit == null && nullToAbsent ? const Value.absent() : Value(unit),
+      every: every == null && nullToAbsent
+          ? const Value.absent()
+          : Value(every),
+    );
+  }
+
+  factory InstallmentFeeRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return InstallmentFeeRow(
+      id: serializer.fromJson<String>(json['id']),
+      hlc: serializer.fromJson<String>(json['hlc']),
+      deleted: serializer.fromJson<bool>(json['deleted']),
+      planId: serializer.fromJson<String>(json['planId']),
+      kind: $InstallmentFeesTable.$converterkind.fromJson(
+        serializer.fromJson<String>(json['kind']),
+      ),
+      label: serializer.fromJson<String>(json['label']),
+      amount: serializer.fromJson<int>(json['amount']),
+      currency: serializer.fromJson<String>(json['currency']),
+      timing: $InstallmentFeesTable.$convertertiming.fromJson(
+        serializer.fromJson<String>(json['timing']),
+      ),
+      unit: $InstallmentFeesTable.$converterunitn.fromJson(
+        serializer.fromJson<String?>(json['unit']),
+      ),
+      every: serializer.fromJson<int?>(json['every']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'hlc': serializer.toJson<String>(hlc),
+      'deleted': serializer.toJson<bool>(deleted),
+      'planId': serializer.toJson<String>(planId),
+      'kind': serializer.toJson<String>(
+        $InstallmentFeesTable.$converterkind.toJson(kind),
+      ),
+      'label': serializer.toJson<String>(label),
+      'amount': serializer.toJson<int>(amount),
+      'currency': serializer.toJson<String>(currency),
+      'timing': serializer.toJson<String>(
+        $InstallmentFeesTable.$convertertiming.toJson(timing),
+      ),
+      'unit': serializer.toJson<String?>(
+        $InstallmentFeesTable.$converterunitn.toJson(unit),
+      ),
+      'every': serializer.toJson<int?>(every),
+    };
+  }
+
+  InstallmentFeeRow copyWith({
+    String? id,
+    String? hlc,
+    bool? deleted,
+    String? planId,
+    FeeKind? kind,
+    String? label,
+    int? amount,
+    String? currency,
+    PaymentTiming? timing,
+    Value<RecurrenceUnit?> unit = const Value.absent(),
+    Value<int?> every = const Value.absent(),
+  }) => InstallmentFeeRow(
+    id: id ?? this.id,
+    hlc: hlc ?? this.hlc,
+    deleted: deleted ?? this.deleted,
+    planId: planId ?? this.planId,
+    kind: kind ?? this.kind,
+    label: label ?? this.label,
+    amount: amount ?? this.amount,
+    currency: currency ?? this.currency,
+    timing: timing ?? this.timing,
+    unit: unit.present ? unit.value : this.unit,
+    every: every.present ? every.value : this.every,
+  );
+  InstallmentFeeRow copyWithCompanion(InstallmentFeesCompanion data) {
+    return InstallmentFeeRow(
+      id: data.id.present ? data.id.value : this.id,
+      hlc: data.hlc.present ? data.hlc.value : this.hlc,
+      deleted: data.deleted.present ? data.deleted.value : this.deleted,
+      planId: data.planId.present ? data.planId.value : this.planId,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      label: data.label.present ? data.label.value : this.label,
+      amount: data.amount.present ? data.amount.value : this.amount,
+      currency: data.currency.present ? data.currency.value : this.currency,
+      timing: data.timing.present ? data.timing.value : this.timing,
+      unit: data.unit.present ? data.unit.value : this.unit,
+      every: data.every.present ? data.every.value : this.every,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('InstallmentFeeRow(')
+          ..write('id: $id, ')
+          ..write('hlc: $hlc, ')
+          ..write('deleted: $deleted, ')
+          ..write('planId: $planId, ')
+          ..write('kind: $kind, ')
+          ..write('label: $label, ')
+          ..write('amount: $amount, ')
+          ..write('currency: $currency, ')
+          ..write('timing: $timing, ')
+          ..write('unit: $unit, ')
+          ..write('every: $every')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    hlc,
+    deleted,
+    planId,
+    kind,
+    label,
+    amount,
+    currency,
+    timing,
+    unit,
+    every,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is InstallmentFeeRow &&
+          other.id == this.id &&
+          other.hlc == this.hlc &&
+          other.deleted == this.deleted &&
+          other.planId == this.planId &&
+          other.kind == this.kind &&
+          other.label == this.label &&
+          other.amount == this.amount &&
+          other.currency == this.currency &&
+          other.timing == this.timing &&
+          other.unit == this.unit &&
+          other.every == this.every);
+}
+
+class InstallmentFeesCompanion extends UpdateCompanion<InstallmentFeeRow> {
+  final Value<String> id;
+  final Value<String> hlc;
+  final Value<bool> deleted;
+  final Value<String> planId;
+  final Value<FeeKind> kind;
+  final Value<String> label;
+  final Value<int> amount;
+  final Value<String> currency;
+  final Value<PaymentTiming> timing;
+  final Value<RecurrenceUnit?> unit;
+  final Value<int?> every;
+  final Value<int> rowid;
+  const InstallmentFeesCompanion({
+    this.id = const Value.absent(),
+    this.hlc = const Value.absent(),
+    this.deleted = const Value.absent(),
+    this.planId = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.label = const Value.absent(),
+    this.amount = const Value.absent(),
+    this.currency = const Value.absent(),
+    this.timing = const Value.absent(),
+    this.unit = const Value.absent(),
+    this.every = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  InstallmentFeesCompanion.insert({
+    required String id,
+    required String hlc,
+    this.deleted = const Value.absent(),
+    required String planId,
+    required FeeKind kind,
+    required String label,
+    required int amount,
+    required String currency,
+    required PaymentTiming timing,
+    this.unit = const Value.absent(),
+    this.every = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       hlc = Value(hlc),
+       planId = Value(planId),
+       kind = Value(kind),
+       label = Value(label),
+       amount = Value(amount),
+       currency = Value(currency),
+       timing = Value(timing);
+  static Insertable<InstallmentFeeRow> custom({
+    Expression<String>? id,
+    Expression<String>? hlc,
+    Expression<bool>? deleted,
+    Expression<String>? planId,
+    Expression<String>? kind,
+    Expression<String>? label,
+    Expression<int>? amount,
+    Expression<String>? currency,
+    Expression<String>? timing,
+    Expression<String>? unit,
+    Expression<int>? every,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (hlc != null) 'hlc': hlc,
+      if (deleted != null) 'deleted': deleted,
+      if (planId != null) 'plan_id': planId,
+      if (kind != null) 'kind': kind,
+      if (label != null) 'label': label,
+      if (amount != null) 'amount': amount,
+      if (currency != null) 'currency': currency,
+      if (timing != null) 'timing': timing,
+      if (unit != null) 'unit': unit,
+      if (every != null) 'every': every,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  InstallmentFeesCompanion copyWith({
+    Value<String>? id,
+    Value<String>? hlc,
+    Value<bool>? deleted,
+    Value<String>? planId,
+    Value<FeeKind>? kind,
+    Value<String>? label,
+    Value<int>? amount,
+    Value<String>? currency,
+    Value<PaymentTiming>? timing,
+    Value<RecurrenceUnit?>? unit,
+    Value<int?>? every,
+    Value<int>? rowid,
+  }) {
+    return InstallmentFeesCompanion(
+      id: id ?? this.id,
+      hlc: hlc ?? this.hlc,
+      deleted: deleted ?? this.deleted,
+      planId: planId ?? this.planId,
+      kind: kind ?? this.kind,
+      label: label ?? this.label,
+      amount: amount ?? this.amount,
+      currency: currency ?? this.currency,
+      timing: timing ?? this.timing,
+      unit: unit ?? this.unit,
+      every: every ?? this.every,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (hlc.present) {
+      map['hlc'] = Variable<String>(hlc.value);
+    }
+    if (deleted.present) {
+      map['deleted'] = Variable<bool>(deleted.value);
+    }
+    if (planId.present) {
+      map['plan_id'] = Variable<String>(planId.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(
+        $InstallmentFeesTable.$converterkind.toSql(kind.value),
+      );
+    }
+    if (label.present) {
+      map['label'] = Variable<String>(label.value);
+    }
+    if (amount.present) {
+      map['amount'] = Variable<int>(amount.value);
+    }
+    if (currency.present) {
+      map['currency'] = Variable<String>(currency.value);
+    }
+    if (timing.present) {
+      map['timing'] = Variable<String>(
+        $InstallmentFeesTable.$convertertiming.toSql(timing.value),
+      );
+    }
+    if (unit.present) {
+      map['unit'] = Variable<String>(
+        $InstallmentFeesTable.$converterunitn.toSql(unit.value),
+      );
+    }
+    if (every.present) {
+      map['every'] = Variable<int>(every.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('InstallmentFeesCompanion(')
+          ..write('id: $id, ')
+          ..write('hlc: $hlc, ')
+          ..write('deleted: $deleted, ')
+          ..write('planId: $planId, ')
+          ..write('kind: $kind, ')
+          ..write('label: $label, ')
+          ..write('amount: $amount, ')
+          ..write('currency: $currency, ')
+          ..write('timing: $timing, ')
+          ..write('unit: $unit, ')
+          ..write('every: $every, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $InstallmentFeePaymentsTable extends InstallmentFeePayments
+    with TableInfo<$InstallmentFeePaymentsTable, InstallmentFeePaymentRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $InstallmentFeePaymentsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _hlcMeta = const VerificationMeta('hlc');
+  @override
+  late final GeneratedColumn<String> hlc = GeneratedColumn<String>(
+    'hlc',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedMeta = const VerificationMeta(
+    'deleted',
+  );
+  @override
+  late final GeneratedColumn<bool> deleted = GeneratedColumn<bool>(
+    'deleted',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("deleted" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _planIdMeta = const VerificationMeta('planId');
+  @override
+  late final GeneratedColumn<String> planId = GeneratedColumn<String>(
+    'plan_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES installment_plans (id)',
+    ),
+  );
+  static const VerificationMeta _feeIdMeta = const VerificationMeta('feeId');
+  @override
+  late final GeneratedColumn<String> feeId = GeneratedColumn<String>(
+    'fee_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES installment_fees (id)',
+    ),
+  );
+  static const VerificationMeta _occurrenceIndexMeta = const VerificationMeta(
+    'occurrenceIndex',
+  );
+  @override
+  late final GeneratedColumn<int> occurrenceIndex = GeneratedColumn<int>(
+    'occurrence_index',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _amountMeta = const VerificationMeta('amount');
+  @override
+  late final GeneratedColumn<int> amount = GeneratedColumn<int>(
+    'amount',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _currencyMeta = const VerificationMeta(
+    'currency',
+  );
+  @override
+  late final GeneratedColumn<String> currency = GeneratedColumn<String>(
+    'currency',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _accountIdMeta = const VerificationMeta(
+    'accountId',
+  );
+  @override
+  late final GeneratedColumn<String> accountId = GeneratedColumn<String>(
+    'account_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _paidDateMeta = const VerificationMeta(
+    'paidDate',
+  );
+  @override
+  late final GeneratedColumn<String> paidDate = GeneratedColumn<String>(
+    'paid_date',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _entryIdMeta = const VerificationMeta(
+    'entryId',
+  );
+  @override
+  late final GeneratedColumn<String> entryId = GeneratedColumn<String>(
+    'entry_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    hlc,
+    deleted,
+    planId,
+    feeId,
+    occurrenceIndex,
+    amount,
+    currency,
+    accountId,
+    paidDate,
+    entryId,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'installment_fee_payments';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<InstallmentFeePaymentRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('hlc')) {
+      context.handle(
+        _hlcMeta,
+        hlc.isAcceptableOrUnknown(data['hlc']!, _hlcMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_hlcMeta);
+    }
+    if (data.containsKey('deleted')) {
+      context.handle(
+        _deletedMeta,
+        deleted.isAcceptableOrUnknown(data['deleted']!, _deletedMeta),
+      );
+    }
+    if (data.containsKey('plan_id')) {
+      context.handle(
+        _planIdMeta,
+        planId.isAcceptableOrUnknown(data['plan_id']!, _planIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_planIdMeta);
+    }
+    if (data.containsKey('fee_id')) {
+      context.handle(
+        _feeIdMeta,
+        feeId.isAcceptableOrUnknown(data['fee_id']!, _feeIdMeta),
+      );
+    }
+    if (data.containsKey('occurrence_index')) {
+      context.handle(
+        _occurrenceIndexMeta,
+        occurrenceIndex.isAcceptableOrUnknown(
+          data['occurrence_index']!,
+          _occurrenceIndexMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_occurrenceIndexMeta);
+    }
+    if (data.containsKey('amount')) {
+      context.handle(
+        _amountMeta,
+        amount.isAcceptableOrUnknown(data['amount']!, _amountMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_amountMeta);
+    }
+    if (data.containsKey('currency')) {
+      context.handle(
+        _currencyMeta,
+        currency.isAcceptableOrUnknown(data['currency']!, _currencyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_currencyMeta);
+    }
+    if (data.containsKey('account_id')) {
+      context.handle(
+        _accountIdMeta,
+        accountId.isAcceptableOrUnknown(data['account_id']!, _accountIdMeta),
+      );
+    }
+    if (data.containsKey('paid_date')) {
+      context.handle(
+        _paidDateMeta,
+        paidDate.isAcceptableOrUnknown(data['paid_date']!, _paidDateMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_paidDateMeta);
+    }
+    if (data.containsKey('entry_id')) {
+      context.handle(
+        _entryIdMeta,
+        entryId.isAcceptableOrUnknown(data['entry_id']!, _entryIdMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  InstallmentFeePaymentRow map(
+    Map<String, dynamic> data, {
+    String? tablePrefix,
+  }) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return InstallmentFeePaymentRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      hlc: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}hlc'],
+      )!,
+      deleted: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}deleted'],
+      )!,
+      planId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}plan_id'],
+      )!,
+      feeId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}fee_id'],
+      ),
+      occurrenceIndex: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}occurrence_index'],
+      )!,
+      amount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}amount'],
+      )!,
+      currency: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}currency'],
+      )!,
+      accountId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}account_id'],
+      ),
+      paidDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}paid_date'],
+      )!,
+      entryId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}entry_id'],
+      ),
+    );
+  }
+
+  @override
+  $InstallmentFeePaymentsTable createAlias(String alias) {
+    return $InstallmentFeePaymentsTable(attachedDatabase, alias);
+  }
+}
+
+class InstallmentFeePaymentRow extends DataClass
+    implements Insertable<InstallmentFeePaymentRow> {
+  final String id;
+  final String hlc;
+  final bool deleted;
+  final String planId;
+
+  /// The fee this pays; null for the plan's own commission.
+  final String? feeId;
+
+  /// Which occurrence of the fee, 0-based.
+  final int occurrenceIndex;
+
+  /// In the plan's currency's smallest unit, above zero.
+  final int amount;
+  final String currency;
+
+  /// The Account the money came from; null for External.
+  final String? accountId;
+  final String paidDate;
+
+  /// The Confirmed expense Entry that moved the money, if it came from an
+  /// Account.
+  final String? entryId;
+  const InstallmentFeePaymentRow({
+    required this.id,
+    required this.hlc,
+    required this.deleted,
+    required this.planId,
+    this.feeId,
+    required this.occurrenceIndex,
+    required this.amount,
+    required this.currency,
+    this.accountId,
+    required this.paidDate,
+    this.entryId,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['hlc'] = Variable<String>(hlc);
+    map['deleted'] = Variable<bool>(deleted);
+    map['plan_id'] = Variable<String>(planId);
+    if (!nullToAbsent || feeId != null) {
+      map['fee_id'] = Variable<String>(feeId);
+    }
+    map['occurrence_index'] = Variable<int>(occurrenceIndex);
+    map['amount'] = Variable<int>(amount);
+    map['currency'] = Variable<String>(currency);
+    if (!nullToAbsent || accountId != null) {
+      map['account_id'] = Variable<String>(accountId);
+    }
+    map['paid_date'] = Variable<String>(paidDate);
+    if (!nullToAbsent || entryId != null) {
+      map['entry_id'] = Variable<String>(entryId);
+    }
+    return map;
+  }
+
+  InstallmentFeePaymentsCompanion toCompanion(bool nullToAbsent) {
+    return InstallmentFeePaymentsCompanion(
+      id: Value(id),
+      hlc: Value(hlc),
+      deleted: Value(deleted),
+      planId: Value(planId),
+      feeId: feeId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(feeId),
+      occurrenceIndex: Value(occurrenceIndex),
+      amount: Value(amount),
+      currency: Value(currency),
+      accountId: accountId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(accountId),
+      paidDate: Value(paidDate),
+      entryId: entryId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(entryId),
+    );
+  }
+
+  factory InstallmentFeePaymentRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return InstallmentFeePaymentRow(
+      id: serializer.fromJson<String>(json['id']),
+      hlc: serializer.fromJson<String>(json['hlc']),
+      deleted: serializer.fromJson<bool>(json['deleted']),
+      planId: serializer.fromJson<String>(json['planId']),
+      feeId: serializer.fromJson<String?>(json['feeId']),
+      occurrenceIndex: serializer.fromJson<int>(json['occurrenceIndex']),
+      amount: serializer.fromJson<int>(json['amount']),
+      currency: serializer.fromJson<String>(json['currency']),
+      accountId: serializer.fromJson<String?>(json['accountId']),
+      paidDate: serializer.fromJson<String>(json['paidDate']),
+      entryId: serializer.fromJson<String?>(json['entryId']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'hlc': serializer.toJson<String>(hlc),
+      'deleted': serializer.toJson<bool>(deleted),
+      'planId': serializer.toJson<String>(planId),
+      'feeId': serializer.toJson<String?>(feeId),
+      'occurrenceIndex': serializer.toJson<int>(occurrenceIndex),
+      'amount': serializer.toJson<int>(amount),
+      'currency': serializer.toJson<String>(currency),
+      'accountId': serializer.toJson<String?>(accountId),
+      'paidDate': serializer.toJson<String>(paidDate),
+      'entryId': serializer.toJson<String?>(entryId),
+    };
+  }
+
+  InstallmentFeePaymentRow copyWith({
+    String? id,
+    String? hlc,
+    bool? deleted,
+    String? planId,
+    Value<String?> feeId = const Value.absent(),
+    int? occurrenceIndex,
+    int? amount,
+    String? currency,
+    Value<String?> accountId = const Value.absent(),
+    String? paidDate,
+    Value<String?> entryId = const Value.absent(),
+  }) => InstallmentFeePaymentRow(
+    id: id ?? this.id,
+    hlc: hlc ?? this.hlc,
+    deleted: deleted ?? this.deleted,
+    planId: planId ?? this.planId,
+    feeId: feeId.present ? feeId.value : this.feeId,
+    occurrenceIndex: occurrenceIndex ?? this.occurrenceIndex,
+    amount: amount ?? this.amount,
+    currency: currency ?? this.currency,
+    accountId: accountId.present ? accountId.value : this.accountId,
+    paidDate: paidDate ?? this.paidDate,
+    entryId: entryId.present ? entryId.value : this.entryId,
+  );
+  InstallmentFeePaymentRow copyWithCompanion(
+    InstallmentFeePaymentsCompanion data,
+  ) {
+    return InstallmentFeePaymentRow(
+      id: data.id.present ? data.id.value : this.id,
+      hlc: data.hlc.present ? data.hlc.value : this.hlc,
+      deleted: data.deleted.present ? data.deleted.value : this.deleted,
+      planId: data.planId.present ? data.planId.value : this.planId,
+      feeId: data.feeId.present ? data.feeId.value : this.feeId,
+      occurrenceIndex: data.occurrenceIndex.present
+          ? data.occurrenceIndex.value
+          : this.occurrenceIndex,
+      amount: data.amount.present ? data.amount.value : this.amount,
+      currency: data.currency.present ? data.currency.value : this.currency,
+      accountId: data.accountId.present ? data.accountId.value : this.accountId,
+      paidDate: data.paidDate.present ? data.paidDate.value : this.paidDate,
+      entryId: data.entryId.present ? data.entryId.value : this.entryId,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('InstallmentFeePaymentRow(')
+          ..write('id: $id, ')
+          ..write('hlc: $hlc, ')
+          ..write('deleted: $deleted, ')
+          ..write('planId: $planId, ')
+          ..write('feeId: $feeId, ')
+          ..write('occurrenceIndex: $occurrenceIndex, ')
+          ..write('amount: $amount, ')
+          ..write('currency: $currency, ')
+          ..write('accountId: $accountId, ')
+          ..write('paidDate: $paidDate, ')
+          ..write('entryId: $entryId')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    hlc,
+    deleted,
+    planId,
+    feeId,
+    occurrenceIndex,
+    amount,
+    currency,
+    accountId,
+    paidDate,
+    entryId,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is InstallmentFeePaymentRow &&
+          other.id == this.id &&
+          other.hlc == this.hlc &&
+          other.deleted == this.deleted &&
+          other.planId == this.planId &&
+          other.feeId == this.feeId &&
+          other.occurrenceIndex == this.occurrenceIndex &&
+          other.amount == this.amount &&
+          other.currency == this.currency &&
+          other.accountId == this.accountId &&
+          other.paidDate == this.paidDate &&
+          other.entryId == this.entryId);
+}
+
+class InstallmentFeePaymentsCompanion
+    extends UpdateCompanion<InstallmentFeePaymentRow> {
+  final Value<String> id;
+  final Value<String> hlc;
+  final Value<bool> deleted;
+  final Value<String> planId;
+  final Value<String?> feeId;
+  final Value<int> occurrenceIndex;
+  final Value<int> amount;
+  final Value<String> currency;
+  final Value<String?> accountId;
+  final Value<String> paidDate;
+  final Value<String?> entryId;
+  final Value<int> rowid;
+  const InstallmentFeePaymentsCompanion({
+    this.id = const Value.absent(),
+    this.hlc = const Value.absent(),
+    this.deleted = const Value.absent(),
+    this.planId = const Value.absent(),
+    this.feeId = const Value.absent(),
+    this.occurrenceIndex = const Value.absent(),
+    this.amount = const Value.absent(),
+    this.currency = const Value.absent(),
+    this.accountId = const Value.absent(),
+    this.paidDate = const Value.absent(),
+    this.entryId = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  InstallmentFeePaymentsCompanion.insert({
+    required String id,
+    required String hlc,
+    this.deleted = const Value.absent(),
+    required String planId,
+    this.feeId = const Value.absent(),
+    required int occurrenceIndex,
+    required int amount,
+    required String currency,
+    this.accountId = const Value.absent(),
+    required String paidDate,
+    this.entryId = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       hlc = Value(hlc),
+       planId = Value(planId),
+       occurrenceIndex = Value(occurrenceIndex),
+       amount = Value(amount),
+       currency = Value(currency),
+       paidDate = Value(paidDate);
+  static Insertable<InstallmentFeePaymentRow> custom({
+    Expression<String>? id,
+    Expression<String>? hlc,
+    Expression<bool>? deleted,
+    Expression<String>? planId,
+    Expression<String>? feeId,
+    Expression<int>? occurrenceIndex,
+    Expression<int>? amount,
+    Expression<String>? currency,
+    Expression<String>? accountId,
+    Expression<String>? paidDate,
+    Expression<String>? entryId,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (hlc != null) 'hlc': hlc,
+      if (deleted != null) 'deleted': deleted,
+      if (planId != null) 'plan_id': planId,
+      if (feeId != null) 'fee_id': feeId,
+      if (occurrenceIndex != null) 'occurrence_index': occurrenceIndex,
+      if (amount != null) 'amount': amount,
+      if (currency != null) 'currency': currency,
+      if (accountId != null) 'account_id': accountId,
+      if (paidDate != null) 'paid_date': paidDate,
+      if (entryId != null) 'entry_id': entryId,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  InstallmentFeePaymentsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? hlc,
+    Value<bool>? deleted,
+    Value<String>? planId,
+    Value<String?>? feeId,
+    Value<int>? occurrenceIndex,
+    Value<int>? amount,
+    Value<String>? currency,
+    Value<String?>? accountId,
+    Value<String>? paidDate,
+    Value<String?>? entryId,
+    Value<int>? rowid,
+  }) {
+    return InstallmentFeePaymentsCompanion(
+      id: id ?? this.id,
+      hlc: hlc ?? this.hlc,
+      deleted: deleted ?? this.deleted,
+      planId: planId ?? this.planId,
+      feeId: feeId ?? this.feeId,
+      occurrenceIndex: occurrenceIndex ?? this.occurrenceIndex,
+      amount: amount ?? this.amount,
+      currency: currency ?? this.currency,
+      accountId: accountId ?? this.accountId,
+      paidDate: paidDate ?? this.paidDate,
+      entryId: entryId ?? this.entryId,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (hlc.present) {
+      map['hlc'] = Variable<String>(hlc.value);
+    }
+    if (deleted.present) {
+      map['deleted'] = Variable<bool>(deleted.value);
+    }
+    if (planId.present) {
+      map['plan_id'] = Variable<String>(planId.value);
+    }
+    if (feeId.present) {
+      map['fee_id'] = Variable<String>(feeId.value);
+    }
+    if (occurrenceIndex.present) {
+      map['occurrence_index'] = Variable<int>(occurrenceIndex.value);
+    }
+    if (amount.present) {
+      map['amount'] = Variable<int>(amount.value);
+    }
+    if (currency.present) {
+      map['currency'] = Variable<String>(currency.value);
+    }
+    if (accountId.present) {
+      map['account_id'] = Variable<String>(accountId.value);
+    }
+    if (paidDate.present) {
+      map['paid_date'] = Variable<String>(paidDate.value);
+    }
+    if (entryId.present) {
+      map['entry_id'] = Variable<String>(entryId.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('InstallmentFeePaymentsCompanion(')
+          ..write('id: $id, ')
+          ..write('hlc: $hlc, ')
+          ..write('deleted: $deleted, ')
+          ..write('planId: $planId, ')
+          ..write('feeId: $feeId, ')
+          ..write('occurrenceIndex: $occurrenceIndex, ')
+          ..write('amount: $amount, ')
+          ..write('currency: $currency, ')
+          ..write('accountId: $accountId, ')
+          ..write('paidDate: $paidDate, ')
+          ..write('entryId: $entryId, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $LegsTable extends Legs with TableInfo<$LegsTable, Leg> {
   @override
   final GeneratedDatabase attachedDatabase;
@@ -9063,6 +10415,11 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   );
   late final $InstallmentPaymentsTable installmentPayments =
       $InstallmentPaymentsTable(this);
+  late final $InstallmentFeesTable installmentFees = $InstallmentFeesTable(
+    this,
+  );
+  late final $InstallmentFeePaymentsTable installmentFeePayments =
+      $InstallmentFeePaymentsTable(this);
   late final $LegsTable legs = $LegsTable(this);
   late final $DeleteMarkersTable deleteMarkers = $DeleteMarkersTable(this);
   late final $CachedRatesTable cachedRates = $CachedRatesTable(this);
@@ -9084,6 +10441,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     recurringRules,
     installmentPlans,
     installmentPayments,
+    installmentFees,
+    installmentFeePayments,
     legs,
     deleteMarkers,
     cachedRates,
@@ -13999,6 +15358,51 @@ final class $$InstallmentPlansTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<$InstallmentFeesTable, List<InstallmentFeeRow>>
+  _installmentFeesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.installmentFees,
+    aliasName: 'installment_plans__id__installment_fees__plan_id',
+  );
+
+  $$InstallmentFeesTableProcessedTableManager get installmentFeesRefs {
+    final manager = $$InstallmentFeesTableTableManager(
+      $_db,
+      $_db.installmentFees,
+    ).filter((f) => f.planId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _installmentFeesRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<
+    $InstallmentFeePaymentsTable,
+    List<InstallmentFeePaymentRow>
+  >
+  _installmentFeePaymentsRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.installmentFeePayments,
+        aliasName: 'installment_plans__id__installment_fee_payments__plan_id',
+      );
+
+  $$InstallmentFeePaymentsTableProcessedTableManager
+  get installmentFeePaymentsRefs {
+    final manager = $$InstallmentFeePaymentsTableTableManager(
+      $_db,
+      $_db.installmentFeePayments,
+    ).filter((f) => f.planId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _installmentFeePaymentsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$InstallmentPlansTableFilterComposer
@@ -14169,6 +15573,57 @@ class $$InstallmentPlansTableFilterComposer
                 $removeJoinBuilderFromRootComposer,
           ),
     );
+    return f(composer);
+  }
+
+  Expression<bool> installmentFeesRefs(
+    Expression<bool> Function($$InstallmentFeesTableFilterComposer f) f,
+  ) {
+    final $$InstallmentFeesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.installmentFees,
+      getReferencedColumn: (t) => t.planId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$InstallmentFeesTableFilterComposer(
+            $db: $db,
+            $table: $db.installmentFees,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> installmentFeePaymentsRefs(
+    Expression<bool> Function($$InstallmentFeePaymentsTableFilterComposer f) f,
+  ) {
+    final $$InstallmentFeePaymentsTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.installmentFeePayments,
+          getReferencedColumn: (t) => t.planId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$InstallmentFeePaymentsTableFilterComposer(
+                $db: $db,
+                $table: $db.installmentFeePayments,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
     return f(composer);
   }
 }
@@ -14463,6 +15918,57 @@ class $$InstallmentPlansTableAnnotationComposer
         );
     return f(composer);
   }
+
+  Expression<T> installmentFeesRefs<T extends Object>(
+    Expression<T> Function($$InstallmentFeesTableAnnotationComposer a) f,
+  ) {
+    final $$InstallmentFeesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.installmentFees,
+      getReferencedColumn: (t) => t.planId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$InstallmentFeesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.installmentFees,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> installmentFeePaymentsRefs<T extends Object>(
+    Expression<T> Function($$InstallmentFeePaymentsTableAnnotationComposer a) f,
+  ) {
+    final $$InstallmentFeePaymentsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.installmentFeePayments,
+          getReferencedColumn: (t) => t.planId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$InstallmentFeePaymentsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.installmentFeePayments,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
 }
 
 class $$InstallmentPlansTableTableManager
@@ -14478,7 +15984,12 @@ class $$InstallmentPlansTableTableManager
           $$InstallmentPlansTableUpdateCompanionBuilder,
           (InstallmentPlanRow, $$InstallmentPlansTableReferences),
           InstallmentPlanRow,
-          PrefetchHooks Function({bool accountId, bool installmentPaymentsRefs})
+          PrefetchHooks Function({
+            bool accountId,
+            bool installmentPaymentsRefs,
+            bool installmentFeesRefs,
+            bool installmentFeePaymentsRefs,
+          })
         > {
   $$InstallmentPlansTableTableManager(
     _$AppDatabase db,
@@ -14608,11 +16119,18 @@ class $$InstallmentPlansTableTableManager
               )
               .toList(),
           prefetchHooksCallback:
-              ({accountId = false, installmentPaymentsRefs = false}) {
+              ({
+                accountId = false,
+                installmentPaymentsRefs = false,
+                installmentFeesRefs = false,
+                installmentFeePaymentsRefs = false,
+              }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
                     if (installmentPaymentsRefs) db.installmentPayments,
+                    if (installmentFeesRefs) db.installmentFees,
+                    if (installmentFeePaymentsRefs) db.installmentFeePayments,
                   ],
                   addJoins:
                       <
@@ -14666,6 +16184,46 @@ class $$InstallmentPlansTableTableManager
                           referencedColumn: 'plan_id',
                           typedResults: items,
                         ),
+                      if (installmentFeesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          InstallmentPlanRow,
+                          $InstallmentPlansTable,
+                          InstallmentFeeRow,
+                          $InstallmentFeesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$InstallmentPlansTableReferences
+                              ._installmentFeesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$InstallmentPlansTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).installmentFeesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'plan_id',
+                          typedResults: items,
+                        ),
+                      if (installmentFeePaymentsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          InstallmentPlanRow,
+                          $InstallmentPlansTable,
+                          InstallmentFeePaymentRow,
+                          $InstallmentFeePaymentsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$InstallmentPlansTableReferences
+                              ._installmentFeePaymentsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$InstallmentPlansTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).installmentFeePaymentsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'plan_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -14686,7 +16244,12 @@ typedef $$InstallmentPlansTableProcessedTableManager =
       $$InstallmentPlansTableUpdateCompanionBuilder,
       (InstallmentPlanRow, $$InstallmentPlansTableReferences),
       InstallmentPlanRow,
-      PrefetchHooks Function({bool accountId, bool installmentPaymentsRefs})
+      PrefetchHooks Function({
+        bool accountId,
+        bool installmentPaymentsRefs,
+        bool installmentFeesRefs,
+        bool installmentFeePaymentsRefs,
+      })
     >;
 typedef $$InstallmentPaymentsTableCreateCompanionBuilder =
     InstallmentPaymentsCompanion Function({
@@ -15119,6 +16682,1093 @@ typedef $$InstallmentPaymentsTableProcessedTableManager =
       (InstallmentPaymentRow, $$InstallmentPaymentsTableReferences),
       InstallmentPaymentRow,
       PrefetchHooks Function({bool planId})
+    >;
+typedef $$InstallmentFeesTableCreateCompanionBuilder =
+    InstallmentFeesCompanion Function({
+      required String id,
+      required String hlc,
+      Value<bool> deleted,
+      required String planId,
+      required FeeKind kind,
+      required String label,
+      required int amount,
+      required String currency,
+      required PaymentTiming timing,
+      Value<RecurrenceUnit?> unit,
+      Value<int?> every,
+      Value<int> rowid,
+    });
+typedef $$InstallmentFeesTableUpdateCompanionBuilder =
+    InstallmentFeesCompanion Function({
+      Value<String> id,
+      Value<String> hlc,
+      Value<bool> deleted,
+      Value<String> planId,
+      Value<FeeKind> kind,
+      Value<String> label,
+      Value<int> amount,
+      Value<String> currency,
+      Value<PaymentTiming> timing,
+      Value<RecurrenceUnit?> unit,
+      Value<int?> every,
+      Value<int> rowid,
+    });
+
+final class $$InstallmentFeesTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $InstallmentFeesTable,
+          InstallmentFeeRow
+        > {
+  $$InstallmentFeesTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $InstallmentPlansTable _planIdTable(_$AppDatabase db) => db
+      .installmentPlans
+      .createAlias('installment_fees__plan_id__installment_plans__id');
+
+  $$InstallmentPlansTableProcessedTableManager get planId {
+    final $_column = $_itemColumn<String>('plan_id')!;
+
+    final manager = $$InstallmentPlansTableTableManager(
+      $_db,
+      $_db.installmentPlans,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_planIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static MultiTypedResultKey<
+    $InstallmentFeePaymentsTable,
+    List<InstallmentFeePaymentRow>
+  >
+  _installmentFeePaymentsRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.installmentFeePayments,
+        aliasName: 'installment_fees__id__installment_fee_payments__fee_id',
+      );
+
+  $$InstallmentFeePaymentsTableProcessedTableManager
+  get installmentFeePaymentsRefs {
+    final manager = $$InstallmentFeePaymentsTableTableManager(
+      $_db,
+      $_db.installmentFeePayments,
+    ).filter((f) => f.feeId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _installmentFeePaymentsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$InstallmentFeesTableFilterComposer
+    extends Composer<_$AppDatabase, $InstallmentFeesTable> {
+  $$InstallmentFeesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get hlc => $composableBuilder(
+    column: $table.hlc,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<FeeKind, FeeKind, String> get kind =>
+      $composableBuilder(
+        column: $table.kind,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<String> get label => $composableBuilder(
+    column: $table.label,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get currency => $composableBuilder(
+    column: $table.currency,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<PaymentTiming, PaymentTiming, String>
+  get timing => $composableBuilder(
+    column: $table.timing,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<RecurrenceUnit?, RecurrenceUnit, String>
+  get unit => $composableBuilder(
+    column: $table.unit,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnFilters<int> get every => $composableBuilder(
+    column: $table.every,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$InstallmentPlansTableFilterComposer get planId {
+    final $$InstallmentPlansTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.planId,
+      referencedTable: $db.installmentPlans,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$InstallmentPlansTableFilterComposer(
+            $db: $db,
+            $table: $db.installmentPlans,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<bool> installmentFeePaymentsRefs(
+    Expression<bool> Function($$InstallmentFeePaymentsTableFilterComposer f) f,
+  ) {
+    final $$InstallmentFeePaymentsTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.installmentFeePayments,
+          getReferencedColumn: (t) => t.feeId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$InstallmentFeePaymentsTableFilterComposer(
+                $db: $db,
+                $table: $db.installmentFeePayments,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+}
+
+class $$InstallmentFeesTableOrderingComposer
+    extends Composer<_$AppDatabase, $InstallmentFeesTable> {
+  $$InstallmentFeesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get hlc => $composableBuilder(
+    column: $table.hlc,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get label => $composableBuilder(
+    column: $table.label,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get currency => $composableBuilder(
+    column: $table.currency,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get timing => $composableBuilder(
+    column: $table.timing,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get unit => $composableBuilder(
+    column: $table.unit,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get every => $composableBuilder(
+    column: $table.every,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$InstallmentPlansTableOrderingComposer get planId {
+    final $$InstallmentPlansTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.planId,
+      referencedTable: $db.installmentPlans,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$InstallmentPlansTableOrderingComposer(
+            $db: $db,
+            $table: $db.installmentPlans,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$InstallmentFeesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $InstallmentFeesTable> {
+  $$InstallmentFeesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get hlc =>
+      $composableBuilder(column: $table.hlc, builder: (column) => column);
+
+  GeneratedColumn<bool> get deleted =>
+      $composableBuilder(column: $table.deleted, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<FeeKind, String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<String> get label =>
+      $composableBuilder(column: $table.label, builder: (column) => column);
+
+  GeneratedColumn<int> get amount =>
+      $composableBuilder(column: $table.amount, builder: (column) => column);
+
+  GeneratedColumn<String> get currency =>
+      $composableBuilder(column: $table.currency, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<PaymentTiming, String> get timing =>
+      $composableBuilder(column: $table.timing, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<RecurrenceUnit?, String> get unit =>
+      $composableBuilder(column: $table.unit, builder: (column) => column);
+
+  GeneratedColumn<int> get every =>
+      $composableBuilder(column: $table.every, builder: (column) => column);
+
+  $$InstallmentPlansTableAnnotationComposer get planId {
+    final $$InstallmentPlansTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.planId,
+      referencedTable: $db.installmentPlans,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$InstallmentPlansTableAnnotationComposer(
+            $db: $db,
+            $table: $db.installmentPlans,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<T> installmentFeePaymentsRefs<T extends Object>(
+    Expression<T> Function($$InstallmentFeePaymentsTableAnnotationComposer a) f,
+  ) {
+    final $$InstallmentFeePaymentsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.installmentFeePayments,
+          getReferencedColumn: (t) => t.feeId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$InstallmentFeePaymentsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.installmentFeePayments,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+}
+
+class $$InstallmentFeesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $InstallmentFeesTable,
+          InstallmentFeeRow,
+          $$InstallmentFeesTableFilterComposer,
+          $$InstallmentFeesTableOrderingComposer,
+          $$InstallmentFeesTableAnnotationComposer,
+          $$InstallmentFeesTableCreateCompanionBuilder,
+          $$InstallmentFeesTableUpdateCompanionBuilder,
+          (InstallmentFeeRow, $$InstallmentFeesTableReferences),
+          InstallmentFeeRow,
+          PrefetchHooks Function({bool planId, bool installmentFeePaymentsRefs})
+        > {
+  $$InstallmentFeesTableTableManager(
+    _$AppDatabase db,
+    $InstallmentFeesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$InstallmentFeesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$InstallmentFeesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$InstallmentFeesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> hlc = const Value.absent(),
+                Value<bool> deleted = const Value.absent(),
+                Value<String> planId = const Value.absent(),
+                Value<FeeKind> kind = const Value.absent(),
+                Value<String> label = const Value.absent(),
+                Value<int> amount = const Value.absent(),
+                Value<String> currency = const Value.absent(),
+                Value<PaymentTiming> timing = const Value.absent(),
+                Value<RecurrenceUnit?> unit = const Value.absent(),
+                Value<int?> every = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => InstallmentFeesCompanion(
+                id: id,
+                hlc: hlc,
+                deleted: deleted,
+                planId: planId,
+                kind: kind,
+                label: label,
+                amount: amount,
+                currency: currency,
+                timing: timing,
+                unit: unit,
+                every: every,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String hlc,
+                Value<bool> deleted = const Value.absent(),
+                required String planId,
+                required FeeKind kind,
+                required String label,
+                required int amount,
+                required String currency,
+                required PaymentTiming timing,
+                Value<RecurrenceUnit?> unit = const Value.absent(),
+                Value<int?> every = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => InstallmentFeesCompanion.insert(
+                id: id,
+                hlc: hlc,
+                deleted: deleted,
+                planId: planId,
+                kind: kind,
+                label: label,
+                amount: amount,
+                currency: currency,
+                timing: timing,
+                unit: unit,
+                every: every,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$InstallmentFeesTable, InstallmentFeeRow>(table),
+                  $$InstallmentFeesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({planId = false, installmentFeePaymentsRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (installmentFeePaymentsRefs) db.installmentFeePayments,
+                  ],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (planId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.planId,
+                            referencedTable: $$InstallmentFeesTableReferences
+                                ._planIdTable(db),
+                            referencedColumn: $$InstallmentFeesTableReferences
+                                ._planIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (installmentFeePaymentsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          InstallmentFeeRow,
+                          $InstallmentFeesTable,
+                          InstallmentFeePaymentRow,
+                          $InstallmentFeePaymentsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$InstallmentFeesTableReferences
+                              ._installmentFeePaymentsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$InstallmentFeesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).installmentFeePaymentsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'fee_id',
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$InstallmentFeesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $InstallmentFeesTable,
+      InstallmentFeeRow,
+      $$InstallmentFeesTableFilterComposer,
+      $$InstallmentFeesTableOrderingComposer,
+      $$InstallmentFeesTableAnnotationComposer,
+      $$InstallmentFeesTableCreateCompanionBuilder,
+      $$InstallmentFeesTableUpdateCompanionBuilder,
+      (InstallmentFeeRow, $$InstallmentFeesTableReferences),
+      InstallmentFeeRow,
+      PrefetchHooks Function({bool planId, bool installmentFeePaymentsRefs})
+    >;
+typedef $$InstallmentFeePaymentsTableCreateCompanionBuilder =
+    InstallmentFeePaymentsCompanion Function({
+      required String id,
+      required String hlc,
+      Value<bool> deleted,
+      required String planId,
+      Value<String?> feeId,
+      required int occurrenceIndex,
+      required int amount,
+      required String currency,
+      Value<String?> accountId,
+      required String paidDate,
+      Value<String?> entryId,
+      Value<int> rowid,
+    });
+typedef $$InstallmentFeePaymentsTableUpdateCompanionBuilder =
+    InstallmentFeePaymentsCompanion Function({
+      Value<String> id,
+      Value<String> hlc,
+      Value<bool> deleted,
+      Value<String> planId,
+      Value<String?> feeId,
+      Value<int> occurrenceIndex,
+      Value<int> amount,
+      Value<String> currency,
+      Value<String?> accountId,
+      Value<String> paidDate,
+      Value<String?> entryId,
+      Value<int> rowid,
+    });
+
+final class $$InstallmentFeePaymentsTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $InstallmentFeePaymentsTable,
+          InstallmentFeePaymentRow
+        > {
+  $$InstallmentFeePaymentsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $InstallmentPlansTable _planIdTable(_$AppDatabase db) => db
+      .installmentPlans
+      .createAlias('installment_fee_payments__plan_id__installment_plans__id');
+
+  $$InstallmentPlansTableProcessedTableManager get planId {
+    final $_column = $_itemColumn<String>('plan_id')!;
+
+    final manager = $$InstallmentPlansTableTableManager(
+      $_db,
+      $_db.installmentPlans,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_planIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $InstallmentFeesTable _feeIdTable(_$AppDatabase db) => db
+      .installmentFees
+      .createAlias('installment_fee_payments__fee_id__installment_fees__id');
+
+  $$InstallmentFeesTableProcessedTableManager? get feeId {
+    final $_column = $_itemColumn<String>('fee_id');
+    if ($_column == null) return null;
+    final manager = $$InstallmentFeesTableTableManager(
+      $_db,
+      $_db.installmentFees,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_feeIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$InstallmentFeePaymentsTableFilterComposer
+    extends Composer<_$AppDatabase, $InstallmentFeePaymentsTable> {
+  $$InstallmentFeePaymentsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get hlc => $composableBuilder(
+    column: $table.hlc,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get occurrenceIndex => $composableBuilder(
+    column: $table.occurrenceIndex,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get currency => $composableBuilder(
+    column: $table.currency,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get accountId => $composableBuilder(
+    column: $table.accountId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get paidDate => $composableBuilder(
+    column: $table.paidDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get entryId => $composableBuilder(
+    column: $table.entryId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$InstallmentPlansTableFilterComposer get planId {
+    final $$InstallmentPlansTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.planId,
+      referencedTable: $db.installmentPlans,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$InstallmentPlansTableFilterComposer(
+            $db: $db,
+            $table: $db.installmentPlans,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$InstallmentFeesTableFilterComposer get feeId {
+    final $$InstallmentFeesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.feeId,
+      referencedTable: $db.installmentFees,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$InstallmentFeesTableFilterComposer(
+            $db: $db,
+            $table: $db.installmentFees,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$InstallmentFeePaymentsTableOrderingComposer
+    extends Composer<_$AppDatabase, $InstallmentFeePaymentsTable> {
+  $$InstallmentFeePaymentsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get hlc => $composableBuilder(
+    column: $table.hlc,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get occurrenceIndex => $composableBuilder(
+    column: $table.occurrenceIndex,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get currency => $composableBuilder(
+    column: $table.currency,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get accountId => $composableBuilder(
+    column: $table.accountId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get paidDate => $composableBuilder(
+    column: $table.paidDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get entryId => $composableBuilder(
+    column: $table.entryId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$InstallmentPlansTableOrderingComposer get planId {
+    final $$InstallmentPlansTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.planId,
+      referencedTable: $db.installmentPlans,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$InstallmentPlansTableOrderingComposer(
+            $db: $db,
+            $table: $db.installmentPlans,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$InstallmentFeesTableOrderingComposer get feeId {
+    final $$InstallmentFeesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.feeId,
+      referencedTable: $db.installmentFees,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$InstallmentFeesTableOrderingComposer(
+            $db: $db,
+            $table: $db.installmentFees,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$InstallmentFeePaymentsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $InstallmentFeePaymentsTable> {
+  $$InstallmentFeePaymentsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get hlc =>
+      $composableBuilder(column: $table.hlc, builder: (column) => column);
+
+  GeneratedColumn<bool> get deleted =>
+      $composableBuilder(column: $table.deleted, builder: (column) => column);
+
+  GeneratedColumn<int> get occurrenceIndex => $composableBuilder(
+    column: $table.occurrenceIndex,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get amount =>
+      $composableBuilder(column: $table.amount, builder: (column) => column);
+
+  GeneratedColumn<String> get currency =>
+      $composableBuilder(column: $table.currency, builder: (column) => column);
+
+  GeneratedColumn<String> get accountId =>
+      $composableBuilder(column: $table.accountId, builder: (column) => column);
+
+  GeneratedColumn<String> get paidDate =>
+      $composableBuilder(column: $table.paidDate, builder: (column) => column);
+
+  GeneratedColumn<String> get entryId =>
+      $composableBuilder(column: $table.entryId, builder: (column) => column);
+
+  $$InstallmentPlansTableAnnotationComposer get planId {
+    final $$InstallmentPlansTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.planId,
+      referencedTable: $db.installmentPlans,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$InstallmentPlansTableAnnotationComposer(
+            $db: $db,
+            $table: $db.installmentPlans,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$InstallmentFeesTableAnnotationComposer get feeId {
+    final $$InstallmentFeesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.feeId,
+      referencedTable: $db.installmentFees,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$InstallmentFeesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.installmentFees,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$InstallmentFeePaymentsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $InstallmentFeePaymentsTable,
+          InstallmentFeePaymentRow,
+          $$InstallmentFeePaymentsTableFilterComposer,
+          $$InstallmentFeePaymentsTableOrderingComposer,
+          $$InstallmentFeePaymentsTableAnnotationComposer,
+          $$InstallmentFeePaymentsTableCreateCompanionBuilder,
+          $$InstallmentFeePaymentsTableUpdateCompanionBuilder,
+          (InstallmentFeePaymentRow, $$InstallmentFeePaymentsTableReferences),
+          InstallmentFeePaymentRow,
+          PrefetchHooks Function({bool planId, bool feeId})
+        > {
+  $$InstallmentFeePaymentsTableTableManager(
+    _$AppDatabase db,
+    $InstallmentFeePaymentsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$InstallmentFeePaymentsTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$InstallmentFeePaymentsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$InstallmentFeePaymentsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> hlc = const Value.absent(),
+                Value<bool> deleted = const Value.absent(),
+                Value<String> planId = const Value.absent(),
+                Value<String?> feeId = const Value.absent(),
+                Value<int> occurrenceIndex = const Value.absent(),
+                Value<int> amount = const Value.absent(),
+                Value<String> currency = const Value.absent(),
+                Value<String?> accountId = const Value.absent(),
+                Value<String> paidDate = const Value.absent(),
+                Value<String?> entryId = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => InstallmentFeePaymentsCompanion(
+                id: id,
+                hlc: hlc,
+                deleted: deleted,
+                planId: planId,
+                feeId: feeId,
+                occurrenceIndex: occurrenceIndex,
+                amount: amount,
+                currency: currency,
+                accountId: accountId,
+                paidDate: paidDate,
+                entryId: entryId,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String hlc,
+                Value<bool> deleted = const Value.absent(),
+                required String planId,
+                Value<String?> feeId = const Value.absent(),
+                required int occurrenceIndex,
+                required int amount,
+                required String currency,
+                Value<String?> accountId = const Value.absent(),
+                required String paidDate,
+                Value<String?> entryId = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => InstallmentFeePaymentsCompanion.insert(
+                id: id,
+                hlc: hlc,
+                deleted: deleted,
+                planId: planId,
+                feeId: feeId,
+                occurrenceIndex: occurrenceIndex,
+                amount: amount,
+                currency: currency,
+                accountId: accountId,
+                paidDate: paidDate,
+                entryId: entryId,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<
+                    $InstallmentFeePaymentsTable,
+                    InstallmentFeePaymentRow
+                  >(table),
+                  $$InstallmentFeePaymentsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({planId = false, feeId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (planId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.planId,
+                        referencedTable: $$InstallmentFeePaymentsTableReferences
+                            ._planIdTable(db),
+                        referencedColumn:
+                            $$InstallmentFeePaymentsTableReferences
+                                ._planIdTable(db)
+                                .id,
+                      ) as T;
+                    }
+                    if (feeId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.feeId,
+                        referencedTable: $$InstallmentFeePaymentsTableReferences
+                            ._feeIdTable(db),
+                        referencedColumn:
+                            $$InstallmentFeePaymentsTableReferences
+                                ._feeIdTable(db)
+                                .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$InstallmentFeePaymentsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $InstallmentFeePaymentsTable,
+      InstallmentFeePaymentRow,
+      $$InstallmentFeePaymentsTableFilterComposer,
+      $$InstallmentFeePaymentsTableOrderingComposer,
+      $$InstallmentFeePaymentsTableAnnotationComposer,
+      $$InstallmentFeePaymentsTableCreateCompanionBuilder,
+      $$InstallmentFeePaymentsTableUpdateCompanionBuilder,
+      (InstallmentFeePaymentRow, $$InstallmentFeePaymentsTableReferences),
+      InstallmentFeePaymentRow,
+      PrefetchHooks Function({bool planId, bool feeId})
     >;
 typedef $$LegsTableCreateCompanionBuilder = LegsCompanion Function({
   required String id,
@@ -15907,6 +18557,13 @@ class $AppDatabaseManager {
       $$InstallmentPlansTableTableManager(_db, _db.installmentPlans);
   $$InstallmentPaymentsTableTableManager get installmentPayments =>
       $$InstallmentPaymentsTableTableManager(_db, _db.installmentPayments);
+  $$InstallmentFeesTableTableManager get installmentFees =>
+      $$InstallmentFeesTableTableManager(_db, _db.installmentFees);
+  $$InstallmentFeePaymentsTableTableManager get installmentFeePayments =>
+      $$InstallmentFeePaymentsTableTableManager(
+        _db,
+        _db.installmentFeePayments,
+      );
   $$LegsTableTableManager get legs => $$LegsTableTableManager(_db, _db.legs);
   $$DeleteMarkersTableTableManager get deleteMarkers =>
       $$DeleteMarkersTableTableManager(_db, _db.deleteMarkers);

@@ -165,29 +165,16 @@ class EntriesRepository {
     required String? accountId,
     required Money amount,
     required CalendarDay paidDate,
-  }) async {
-    if (await _occurrenceExists(id)) return false;
-    if (amount.minorUnits <= 0) {
-      throw ArgumentError.value(amount, 'amount');
-    }
-    final draft = await _draft(
-      EntryType.installment,
-      accountId == null
-          ? const []
-          : [LegDraft(accountId, -amount)],
-      paidDate,
-      status: EntryStatus.pending,
-      id: id,
-      title: title,
-      installmentPlanId: planId,
-      installmentIndex: installmentIndex,
-    );
-    return _db.transaction(() async {
-      if (await _occurrenceExists(id)) return false;
-      await _insert(draft);
-      return true;
-    });
-  }
+  }) => _logPending(
+    id: id,
+    type: EntryType.installment,
+    title: title,
+    accountId: accountId,
+    amount: amount,
+    paidDate: paidDate,
+    installmentPlanId: planId,
+    installmentIndex: installmentIndex,
+  );
 
   /// Records a Confirmed payment of an Installment (ADR 0038) under [id]: a
   /// Leg from [accountId] and its payment record, saved together. Called
@@ -220,6 +207,114 @@ class EntriesRepository {
       paidDate: paidDate,
     );
   }
+
+  /// Makes the Pending projection of a posted fee occurrence (ADR 0022,
+  /// 0041): a Pending `expense` in the Fees Category under the fixed id
+  /// [id], counting toward nothing and showing in the Inbox. Safe to run
+  /// twice. Returns whether it was made.
+  Future<bool> logPendingFee({
+    required String id,
+    required String title,
+    required String? accountId,
+    required Money amount,
+    required CalendarDay paidDate,
+  }) => _logPending(
+    id: id,
+    type: EntryType.expense,
+    title: title,
+    accountId: accountId,
+    amount: amount,
+    paidDate: paidDate,
+    categoryId: stableId('category/fees'),
+  );
+
+  /// Makes a fixed-id Pending Entry once (ADR 0022): it counts toward
+  /// nothing until it is confirmed. Shared by a Pending Installment and a
+  /// Pending fee projection (ADR 0038, 0041). Safe to run twice.
+  Future<bool> _logPending({
+    required String id,
+    required EntryType type,
+    required String title,
+    required String? accountId,
+    required Money amount,
+    required CalendarDay paidDate,
+    String? categoryId,
+    String? installmentPlanId,
+    int? installmentIndex,
+  }) async {
+    if (await _occurrenceExists(id)) return false;
+    if (amount.minorUnits <= 0) {
+      throw ArgumentError.value(amount, 'amount');
+    }
+    final draft = await _draft(
+      type,
+      accountId == null ? const [] : [LegDraft(accountId, -amount)],
+      paidDate,
+      status: EntryStatus.pending,
+      id: id,
+      title: title,
+      categoryId: categoryId,
+      installmentPlanId: installmentPlanId,
+      installmentIndex: installmentIndex,
+    );
+    return _db.transaction(() async {
+      if (await _occurrenceExists(id)) return false;
+      await _insert(draft);
+      return true;
+    });
+  }
+
+  /// Records a Confirmed payment of a fee obligation (ADR 0041) under [id]: a
+  /// Confirmed `expense` in the Fees Category, titled [title], paid from
+  /// [accountId]. Called inside a transaction.
+  Future<void> logFeePayment({
+    required String id,
+    required String title,
+    required String accountId,
+    required Money amount,
+    required CalendarDay paidDate,
+  }) async {
+    final draft = await _draft(
+      EntryType.expense,
+      [LegDraft(accountId, -amount)],
+      paidDate,
+      id: id,
+      title: title,
+      categoryId: stableId('category/fees'),
+    );
+    await _insert(draft);
+  }
+
+  /// Rewrites the Pending fee projection [id] to [amount], keeping its id,
+  /// Title, Category and Account (ADR 0041). Used when a partial payment
+  /// leaves a remainder, so the same projection is never duplicated.
+  Future<void> rewritePendingFee({
+    required String id,
+    required Money amount,
+  }) => _db.transaction(() async {
+    await requirePending(id);
+    final old = await (_db.select(
+      _db.legs,
+    )..where((l) => l.entryId.equals(id))).get();
+    final accountId = old.isEmpty ? null : old.first.accountId;
+    await (_db.update(_db.entries)..where((e) => e.id.equals(id))).write(
+      EntriesCompanion(hlc: Value(_hlc.stamp())),
+    );
+    await (_db.delete(_db.legs)..where((l) => l.entryId.equals(id))).go();
+    if (accountId != null) {
+      await _db
+          .into(_db.legs)
+          .insert(
+            LegsCompanion.insert(
+              id: _uuid.v4(),
+              entryId: id,
+              accountId: accountId,
+              amount: -amount.minorUnits,
+              currency: amount.currency,
+            ),
+          );
+    }
+  });
 
   /// Keeps the fixed-id Entry of Installment [index] of [planId] equal to
   /// what is still owed on it (ADR 0038): rewritten to the remaining amount

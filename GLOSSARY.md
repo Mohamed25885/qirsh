@@ -225,6 +225,13 @@ One dated step in a **Payment obligation**'s life (ADR 0040): created, posted, d
 
 **Payment timing**:
 When a charge falls relative to a plan (ADR 0040): **Upfront**, **first payment**, **recurring** (every period, per its Recurrence) or **final payment**. Stored on a fee from ticket #103.
+
+**Fee** (a plan charge):
+A charge a plan adds beside its principal Installments (ADR 0041): a kind (`commission`, `processing`, `admin`, `insurance`, `other`), an amount, a **Payment timing** and — when recurring — a **Recurrence**. Each occurrence makes its own **Payment obligation**. It is **not** interest and is **never** spread across the principal Installments, and it is not the Exchange **Fee**: this one is a plan charge.
+_Avoid_: Interest, charge (on its own)
+
+**Fee projection**:
+The Pending `expense` posting a fee occurrence (or the plan's own commission) makes on the charged Account (ADR 0022, 0041): it shows in the Inbox as projected and counts toward nothing, under the fixed id `installment-fee/<fee id>/<occurrence>` (`installment-fee/commission/<plan id>` for the plan's own commission). It carries a Leg so confirming it knows the Account, but a Pending Leg is never summed. Paying it from an Account discards it and records a Confirmed Fees `expense` titled `"<plan> · <fee label>"`; a partial payment rewrites it to the remainder.
 _Avoid_: Schedule
 
 **Schedule policy**:

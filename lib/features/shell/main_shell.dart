@@ -58,6 +58,15 @@ class _MainShellState extends ConsumerState<MainShell>
           debugPrint('Installments failed: $e');
           return 0;
         });
+    // Posted fees and the plan's own commission become Pending projections
+    // (ADR 0041).
+    ref
+        .read(installmentsRepositoryProvider)
+        .generateFeeDue(today)
+        .catchError((Object e) {
+          debugPrint('Fees failed: $e');
+          return 0;
+        });
   }
 
   @override

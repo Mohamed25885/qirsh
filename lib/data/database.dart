@@ -10,6 +10,7 @@ import '../domain/coverage.dart';
 import '../domain/entry.dart';
 import '../domain/hlc.dart';
 import '../domain/installment.dart';
+import '../domain/installment_fee.dart';
 import '../domain/obligation.dart';
 import '../domain/rate.dart';
 import '../domain/recurrence.dart';
@@ -32,6 +33,8 @@ part 'database.g.dart';
     RecurringRules,
     InstallmentPlans,
     InstallmentPayments,
+    InstallmentFees,
+    InstallmentFeePayments,
     Legs,
     DeleteMarkers,
     CachedRates,
@@ -79,7 +82,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 22;
+  int get schemaVersion => 23;
 
   /// Gives each Entry saved before Titles existed its Category's name, else
   /// its type's. A built-in Category's or a type's name is fixed English text,
@@ -299,6 +302,12 @@ class AppDatabase extends _$AppDatabase {
           installmentPlans,
           installmentPlans.graceDaysCommission,
         );
+      }
+      // v23 (ADR 0041): a plan's fees and their payments. A fee's posted
+      // charge is a Pending projection Entry (ADR 0022), not its own table.
+      if (from < 23) {
+        await m.createTable(installmentFees);
+        await m.createTable(installmentFeePayments);
       }
     },
     onCreate: (m) async {

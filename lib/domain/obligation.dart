@@ -73,6 +73,7 @@ final class PaymentObligation {
     required this.cancelled,
     this.paidDate,
     this.label,
+    this.feeId,
   });
 
   /// What it is for.
@@ -107,6 +108,9 @@ final class PaymentObligation {
   /// A commission's or fee's name, for the `expense` Title; null for a
   /// principal Installment.
   final String? label;
+
+  /// The fee this obligation belongs to, when it is a fee; null otherwise.
+  final String? feeId;
 
   /// The day it is really due: the policy due date plus the grace days. Grace
   /// **shifts** the due date; it is not a tolerance window (ADR 0040).
@@ -175,6 +179,8 @@ enum SchedulePolicyKind { simple, nbe }
 List<PaymentObligation> planObligations({
   required InstallmentPlan plan,
   required int? cardDueDay,
+  int commissionPaidMinorUnits = 0,
+  CalendarDay? commissionPaidDate,
 }) {
   final schedule = plan.schedule;
   final obligations = <PaymentObligation>[];
@@ -212,7 +218,8 @@ List<PaymentObligation> planObligations({
             postingDate: request,
             policyDueDate: request.firstOfNextMonth.nextDayOfMonth(cardDueDay),
             graceDays: plan.policy.graceDaysCommission,
-            paidMinorUnits: 0,
+            paidMinorUnits: commissionPaidMinorUnits,
+            paidDate: commissionPaidDate,
             cancelled: false,
             label: 'commission',
           ),

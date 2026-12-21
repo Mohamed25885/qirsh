@@ -6,6 +6,7 @@ import '../domain/budget.dart';
 import '../domain/coverage.dart';
 import '../domain/entry.dart';
 import '../domain/installment.dart';
+import '../domain/installment_fee.dart';
 import '../domain/obligation.dart';
 import '../domain/rate.dart';
 import '../domain/recurrence.dart';
@@ -388,6 +389,52 @@ class InstallmentPayments extends Table with SyncRecord {
   TextColumn get paidDate => text()();
 
   /// The Transfer Entry that moved the money, if it came from an Account.
+  TextColumn get entryId => text().nullable()();
+}
+
+/// A fee a plan charges beside its principal Installments (ADR 0041): a kind,
+/// an amount, a payment timing and — for a recurring fee — its recurrence.
+@DataClassName('InstallmentFeeRow')
+class InstallmentFees extends Table with SyncRecord {
+  TextColumn get planId => text().references(InstallmentPlans, #id)();
+  TextColumn get kind => textEnum<FeeKind>()();
+
+  /// The name shown in the Entry Title (`"<plan> · <label>"`).
+  TextColumn get label => text()();
+  IntColumn get amount => integer()();
+  TextColumn get currency => text()();
+  TextColumn get timing => textEnum<PaymentTiming>()();
+
+  /// A recurring fee's recurrence; null otherwise. Never a second system:
+  /// the same [Recurrence] a Recurring Rule uses (ADR 0023).
+  TextColumn get unit => textEnum<RecurrenceUnit>().nullable()();
+  IntColumn get every => integer().nullable()();
+}
+
+/// One payment toward a fee occurrence (ADR 0041), or toward the plan's own
+/// commission ([feeId] null). A payment from an Account also has a linked
+/// Confirmed `expense` Entry in the Fees Category ([entryId]); a payment from
+/// External has none.
+@DataClassName('InstallmentFeePaymentRow')
+class InstallmentFeePayments extends Table with SyncRecord {
+  TextColumn get planId => text().references(InstallmentPlans, #id)();
+
+  /// The fee this pays; null for the plan's own commission.
+  TextColumn get feeId => text().nullable().references(InstallmentFees, #id)();
+
+  /// Which occurrence of the fee, 0-based.
+  IntColumn get occurrenceIndex => integer()();
+
+  /// In the plan's currency's smallest unit, above zero.
+  IntColumn get amount => integer()();
+  TextColumn get currency => text()();
+
+  /// The Account the money came from; null for External.
+  TextColumn get accountId => text().nullable()();
+  TextColumn get paidDate => text()();
+
+  /// The Confirmed expense Entry that moved the money, if it came from an
+  /// Account.
   TextColumn get entryId => text().nullable()();
 }
 
