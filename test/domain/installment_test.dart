@@ -132,6 +132,30 @@ void main() {
   });
 
   group('rate basis', () {
+    test('an interest method allows Annual or Monthly, a commission method '
+        'only One-time (#110)', () {
+      expect(rateBasesFor(FinancingMethod.flat), [
+        RateBasis.annual,
+        RateBasis.monthly,
+      ]);
+      expect(rateBasesFor(FinancingMethod.reducing), [
+        RateBasis.annual,
+        RateBasis.monthly,
+      ]);
+      expect(rateBasesFor(FinancingMethod.upfrontCommission), [
+        RateBasis.oneTime,
+      ]);
+      expect(rateBasesFor(FinancingMethod.financedCommission), [
+        RateBasis.oneTime,
+      ]);
+    });
+
+    test('each method starts on a basis it allows', () {
+      for (final m in FinancingMethod.values) {
+        expect(rateBasesFor(m), contains(defaultBasisFor(m)), reason: '$m');
+      }
+    });
+
     test('a monthly rate is read as twelve times itself', () {
       final monthly = installmentScheduleFor(
         InstallmentTerms(

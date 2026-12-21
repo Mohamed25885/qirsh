@@ -45,6 +45,23 @@ const maxInstallmentMonths = 360;
 /// still accepts 1 to [maxInstallmentMonths]; this is only what the UI shows.
 const installmentDurations = [3, 6, 9, 10, 12, 18, 24, 30, 36, 40, 48];
 
+/// The rate bases a [method] allows (#110): an interest method is quoted a
+/// year or a month at a time, a commission method is always a one-time
+/// fraction of the principal. The form offers only these, so a contradictory
+/// combination cannot be chosen.
+List<RateBasis> rateBasesFor(FinancingMethod method) => switch (method) {
+  FinancingMethod.flat || FinancingMethod.reducing => const [
+    RateBasis.annual,
+    RateBasis.monthly,
+  ],
+  FinancingMethod.upfrontCommission ||
+  FinancingMethod.financedCommission => const [RateBasis.oneTime],
+};
+
+/// The rate basis a [method] starts on (the first of [rateBasesFor]).
+RateBasis defaultBasisFor(FinancingMethod method) =>
+    rateBasesFor(method).first;
+
 /// The annual True Cost of a plan (ADR 0038), in percent: the [nominalPercent]
 /// headline (twelve times the monthly rate) and the [effectivePercent]
 /// ((1 + monthly rate)¹² − 1), shown alongside whenever the two differ.
