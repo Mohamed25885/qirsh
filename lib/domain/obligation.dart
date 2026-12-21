@@ -173,6 +173,19 @@ final class SchedulePolicy {
 /// Which posting/due rule a plan uses (ADR 0040).
 enum SchedulePolicyKind { simple, nbe }
 
+/// What a set of payments adds up to, and the day of the latest one.
+({int minorUnits, CalendarDay? lastDate}) paidToward(
+  Iterable<(Money, CalendarDay)> payments,
+) {
+  var paid = 0;
+  CalendarDay? last;
+  for (final (amount, date) in payments) {
+    paid += amount.minorUnits;
+    if (last == null || date > last) last = date;
+  }
+  return (minorUnits: paid, lastDate: last);
+}
+
 /// Every obligation a plan creates (ADR 0040): its own commission, when the
 /// method charges one separately, then one per principal Installment with what
 /// [payments] have paid toward it. [cardDueDay] is the charged Credit Card's
@@ -217,13 +230,11 @@ List<PaymentObligation> planObligations({
   var nbePosting = nbe ? policy.requestDate!.firstOfNextMonth : null;
   for (var i = 0; i < plan.months; i++) {
     final posting = nbePosting ?? plan.dueDate(i);
-    var paid = 0;
-    CalendarDay? paidDate;
-    for (final p in payments) {
-      if (p.planId != plan.id || p.installmentIndex != i) continue;
-      paid += p.amount.minorUnits;
-      if (paidDate == null || p.paidDate > paidDate) paidDate = p.paidDate;
-    }
+    final paid = paidToward([
+      for (final p in payments)
+        if (p.planId == plan.id && p.installmentIndex == i)
+          (p.amount, p.paidDate),
+    ]);
     obligations.add(
       PaymentObligation(
         kind: ObligationKind.principal,
@@ -232,8 +243,8 @@ List<PaymentObligation> planObligations({
         postingDate: posting,
         policyDueDate: dueAfter(posting),
         graceDays: policy.graceDaysPrincipal,
-        paidMinorUnits: paid,
-        paidDate: paidDate,
+        paidMinorUnits: paid.minorUnits,
+        paidDate: paid.lastDate,
         cancelled: false,
       ),
     );

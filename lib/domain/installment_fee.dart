@@ -92,13 +92,11 @@ List<PaymentObligation> feeObligations({
     final postings = _feePostings(plan, fee);
     for (var i = 0; i < postings.length; i++) {
       final posting = postings[i];
-      var paid = 0;
-      CalendarDay? paidDate;
-      for (final p in payments) {
-        if (p.feeId != fee.id || p.occurrenceIndex != i) continue;
-        paid += p.amount.minorUnits;
-        paidDate = p.paidDate;
-      }
+      final paid = paidToward([
+        for (final p in payments)
+          if (p.feeId == fee.id && p.occurrenceIndex == i)
+            (p.amount, p.paidDate),
+      ]);
       obligations.add(
         PaymentObligation(
           kind: fee.obligationKind,
@@ -109,8 +107,8 @@ List<PaymentObligation> feeObligations({
               ? posting
               : posting.firstOfNextMonth.nextDayOfMonth(cardDueDay),
           graceDays: graceDays,
-          paidMinorUnits: paid,
-          paidDate: paidDate,
+          paidMinorUnits: paid.minorUnits,
+          paidDate: paid.lastDate,
           cancelled: false,
           label: fee.label,
           feeId: fee.id,
@@ -134,19 +132,16 @@ List<PaymentObligation> planCharges({
     for (final p in payments)
       if (p.planId == plan.id) p,
   ];
-  var paid = 0;
-  CalendarDay? paidDate;
-  for (final p in own) {
-    if (p.feeId != null) continue;
-    paid += p.amount.minorUnits;
-    if (paidDate == null || p.paidDate > paidDate) paidDate = p.paidDate;
-  }
+  final commission = paidToward([
+    for (final p in own)
+      if (p.feeId == null) (p.amount, p.paidDate),
+  ]);
   return [
     ...planObligations(
       plan: plan,
       cardDueDay: cardDueDay,
-      commissionPaidMinorUnits: paid,
-      commissionPaidDate: paidDate,
+      commissionPaidMinorUnits: commission.minorUnits,
+      commissionPaidDate: commission.lastDate,
     ).where((o) => o.kind == ObligationKind.commission),
     ...feeObligations(
       plan: plan,

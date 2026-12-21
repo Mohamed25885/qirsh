@@ -255,6 +255,7 @@
   "recentlyDeleted": "Recently deleted",
   "restore": "Restore",
   "restoreBlocked": "Can't restore this Entry: one of its Accounts was deleted.",
+  "restoreAlreadyPaid": "Can't restore this Entry: what it paid has been paid again since.",
   "confirmBlocked": "Can't confirm this Entry: one of its Accounts was deleted.",
   "deletedForGood": {
     "zero": "Deleted for good today",

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qirsh/data/accounts_repository.dart';
+import 'package:qirsh/data/entries_repository.dart';
 import 'package:qirsh/data/installments_repository.dart';
 import 'package:qirsh/data/providers.dart';
 import 'package:qirsh/data/tables.dart';
@@ -471,5 +472,84 @@ void main() {
     expect(await pending(), hasLength(2));
     await plans().deletePlan(planId);
     expect(await pending(), isEmpty);
+  });
+
+  test('restoring a payment whose charge was paid again meanwhile is refused',
+      () async {
+    final planId = await upfront();
+    final entries = c.read(entriesRepositoryProvider);
+    await payCommission(planId, 7563);
+    final id = (await plans().watchFeePayments().first).single.entryId!;
+    await entries.delete(id);
+    await payCommission(planId, 7563);
+    await expectLater(
+      entries.restore(id),
+      throwsA(
+        isA<RestoreBlockedException>().having(
+          (e) => e.reason,
+          'reason',
+          RestoreBlock.alreadyPaid,
+        ),
+      ),
+    );
+    expect(await balance(visa), egp(-7563));
+    expect(await owed(), egp(89500));
+  });
+
+  test('restoring an Installment payment that was paid again is refused',
+      () async {
+    final planId = await upfront();
+    final entries = c.read(entriesRepositoryProvider);
+    final due = (await plans().watchPlans().first).single.schedule.amounts[0];
+    Future<void> pay() => plans().payInstallment(
+      planId: planId,
+      index: 0,
+      amount: due,
+      accountId: visa,
+      paidDate: d(2026, 3, 1),
+      today: d(2026, 3, 1),
+    );
+    await pay();
+    final id = (await plans().watchPayments().first).single.entryId!;
+    await entries.delete(id);
+    await pay();
+    await expectLater(
+      entries.restore(id),
+      throwsA(isA<RestoreBlockedException>()),
+    );
+    expect(await balance(visa), egp(-due.minorUnits));
+  });
+
+  test('a plan whose charged Account was deleted can still be paid from '
+      'another', () async {
+    final planId = await upfront();
+    await plans().addFee(
+      planId: planId,
+      kind: FeeKind.processing,
+      label: 'processing',
+      amount: egp(5000),
+      timing: PaymentTiming.upfront,
+    );
+    final bank = await c
+        .read(accountsRepositoryProvider)
+        .createBankAccount(name: 'CIB', currency: 'EGP');
+    await c.read(accountsRepositoryProvider).delete(visa);
+    await plans().payFee(
+      planId: planId,
+      feeId: null,
+      index: 0,
+      amount: egp(7563),
+      accountId: bank,
+      paidDate: d(2026, 2, 6),
+    );
+    await plans().payInstallment(
+      planId: planId,
+      index: 0,
+      amount: egp(100),
+      accountId: bank,
+      paidDate: d(2026, 3, 2),
+      today: d(2026, 3, 2),
+    );
+    expect(await balance(bank), egp(-7663));
   });
 }

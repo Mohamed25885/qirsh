@@ -33,12 +33,23 @@ typedef ExpenseSummary = ({
   Money amount,
 });
 
-/// An Entry can't be restored because one of its Accounts is deleted.
+/// Why an Entry can't be restored.
+enum RestoreBlock {
+  /// One of its Accounts was deleted.
+  accountDeleted,
+
+  /// What it paid toward an Installment Plan was paid again since.
+  alreadyPaid,
+}
+
+/// An Entry can't be restored, for [reason].
 class RestoreBlockedException implements Exception {
-  const RestoreBlockedException();
+  const RestoreBlockedException(this.reason);
+
+  final RestoreBlock reason;
 
   @override
-  String toString() => 'RestoreBlockedException';
+  String toString() => 'RestoreBlockedException(${reason.name})';
 }
 
 /// A Pending Entry can't be confirmed because one of its Accounts is deleted.
@@ -428,6 +439,7 @@ class EntriesRepository {
     )..where((e) => e.id.equals(id))).getSingleOrNull();
     if (entry == null) {
       if (charge.postingDate > today || charge.isPaid) return false;
+      if (!await _accountIsLive(plan.accountId)) return false;
       return logPendingFee(
         id: id,
         title: chargeTitle(plan, charge),
@@ -496,7 +508,8 @@ class EntriesRepository {
 
   /// Keeps the fixed-id Entry of Installment [index] of [planId] equal to
   /// what is still owed on it (ADR 0038): rewritten to the remaining amount
-  /// while Pending, made when it is due and missing, left alone once Confirmed, and never brought back once discarded.
+  /// while Pending, made when it is due and missing, left alone once
+  /// Confirmed, and never brought back once discarded.
   Future<void> syncPendingInstallment(String planId, int index) async {
     final row = await (_db.select(_db.installmentPlans)..where(
           (p) => p.id.equals(planId) & p.deleted.not(),
@@ -534,6 +547,7 @@ class EntriesRepository {
         index,
       );
       if (due > CalendarDay.of(_hlc.now)) return;
+      if (!await _accountIsLive(row.accountId)) return;
       await logPendingInstallment(
         id: id,
         planId: planId,
@@ -1294,9 +1308,15 @@ class EntriesRepository {
   /// Brings back an Entry deleted less than 30 days ago. False when it
   /// isn't deleted, doesn't exist, or its time has passed. Throws
   /// [RestoreBlockedException] when one of its Accounts has been deleted
-  /// since: its Legs would count in an Account that is gone.
+  /// since (its Legs would count in an Account that is gone), or when the
+  /// Installment or fee it paid was paid again meanwhile (ADR 0041).
   Future<bool> restore(String id) => _db.transaction(() async {
-    if (await _usesDeletedAccount(id)) throw const RestoreBlockedException();
+    if (await _usesDeletedAccount(id)) {
+      throw const RestoreBlockedException(RestoreBlock.accountDeleted);
+    }
+    if (await _wouldOverpay(id)) {
+      throw const RestoreBlockedException(RestoreBlock.alreadyPaid);
+    }
     final restored =
         await (_db.update(_db.entries)..where(
               (e) =>
@@ -1360,6 +1380,57 @@ class EntriesRepository {
         payment?.planId ?? (await _projectedCharge(entryId))?.plan.id;
     if (planId != null) await syncChargesOf(planId);
   }
+
+  /// Whether bringing back the plan payment Entry [entryId] made would pay
+  /// more than is left on its Installment or fee.
+  Future<bool> _wouldOverpay(String entryId) async {
+    Future<InstallmentPlan?> livePlan(String id) async {
+      final row = await (_db.select(
+        _db.installmentPlans,
+      )..where((p) => p.id.equals(id) & p.deleted.not())).getSingleOrNull();
+      return row == null ? null : planOfRow(row);
+    }
+
+    final fee =
+        await (_db.select(_db.installmentFeePayments)
+              ..where((p) => p.entryId.equals(entryId) & p.deleted)
+              ..limit(1))
+            .getSingleOrNull();
+    if (fee != null) {
+      final plan = await livePlan(fee.planId);
+      if (plan == null) return false;
+      final charge = (await chargesOf(plan))
+          .where((o) => o.feeId == fee.feeId && o.index == fee.occurrenceIndex)
+          .firstOrNull;
+      return charge != null && fee.amount > charge.remaining.minorUnits;
+    }
+    final payment =
+        await (_db.select(_db.installmentPayments)
+              ..where((p) => p.entryId.equals(entryId) & p.deleted)
+              ..limit(1))
+            .getSingleOrNull();
+    final plan = payment == null ? null : await livePlan(payment.planId);
+    if (payment == null || plan == null) return false;
+    final others =
+        await (_db.select(_db.installmentPayments)..where(
+              (p) =>
+                  p.planId.equals(plan.id) &
+                  p.installmentIndex.equals(payment.installmentIndex) &
+                  p.deleted.not(),
+            ))
+            .get();
+    final paid = others.fold(0, (sum, p) => sum + p.amount);
+    return paid + payment.amount >
+        plan.schedule.amounts[payment.installmentIndex].minorUnits;
+  }
+
+  /// Whether Account [id] is there to charge. A plan outlives its Account:
+  /// it is then paid from others and makes no more Pending Entries.
+  Future<bool> _accountIsLive(String id) async =>
+      await (_db.select(
+        _db.accounts,
+      )..where((a) => a.id.equals(id) & a.deleted.not())).getSingleOrNull() !=
+      null;
 
   Future<bool> _usesDeletedAccount(String id) async =>
       (await _db

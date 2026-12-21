@@ -23,7 +23,11 @@ Future<bool> saveOrShowError(
           'rateUnavailable',
           args: [from, to],
         ),
-        RestoreBlockedException() => context.tr('restoreBlocked'),
+        RestoreBlockedException(reason: RestoreBlock.accountDeleted) =>
+          context.tr('restoreBlocked'),
+        RestoreBlockedException(reason: RestoreBlock.alreadyPaid) => context.tr(
+          'restoreAlreadyPaid',
+        ),
         ConfirmBlockedException() => context.tr('confirmBlocked'),
         _ => context.tr('saveFailed'),
       };

@@ -43,3 +43,5 @@ The Inbox shows the projected posted fees; Home Upcoming shows due obligations; 
 - **The payment follows its Entry**, as an Installment's does (ADR 0038): deleting the Entry makes the charge owed again, restoring pays it again, editing its amount, Account or Paid Date changes the payment, and purging removes it.
 - **Deleting a plan discards its waiting fee projections** too.
 - **What a plan owes is one figure everywhere**: `installmentPlanOwed` counts what is left on the Installments, the commission and the fees, on the plan screen, the plan list and the Accounts tab.
+- **A charge is paid once, through restore too.** Restoring a payment whose Installment or fee was paid again meanwhile is refused with its own message; the Entry stays in Recently deleted.
+- **A plan outlives its charged Account.** Once that Account is deleted, the plan makes no more Pending Entries, and what is left can still be paid from other Accounts or External.

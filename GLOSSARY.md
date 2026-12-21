@@ -197,11 +197,11 @@ One scheduled repayment of an Installment Plan, due a month apart. Each becomes 
 _Avoid_: Instalment, EMI, payment plan
 
 **True Cost**:
-The real annual cost of an Installment Plan, in two figures (ADR 0038). The **nominal** annual cost is twelve times the monthly rate at which the Installments' present value equals the principal, to one decimal of a percent; it is the headline. The **effective** annual cost is the same monthly rate compounded over twelve months, (1 + r)¹² − 1, shown alongside whenever the two differ. Both come from the plan's dated cash flows: the purchase at the purchase date, each repayment at its period. 18% flat over 12 months is 31.7% a year nominal and 36.8% effective; a reducing plan's nominal True Cost is its quoted rate; a 0% plan is 0%. It is never capped.
+The real annual cost of an Installment Plan, in two figures (ADR 0038). The **nominal** annual cost is twelve times the monthly rate at which the Installments' present value equals the principal, to one decimal of a percent; it is the headline. The **effective** annual cost is the same monthly rate compounded over twelve months, (1 + r)¹² − 1, shown alongside whenever the two differ. Both come from the plan's dated cash flows: the purchase at the purchase date, each repayment in the calendar month it is really due, counted from the request month when the plan has one. 18% flat over 12 months is 31.7% a year nominal and 36.8% effective; a reducing plan's nominal True Cost is its quoted rate; a 0% plan is 0%. It is never capped.
 _Arabic_: التكلفة الحقيقية
 
 **Owed on an Installment Plan**:
-The schedule's total less everything paid toward the plan, never below zero, with how many Installments are not paid in full. It counts as part of what the user owes, shown under a Credit Card when the plan is charged to one (ADR 0038).
+What is left on each Installment, plus what is left on the plan's commission and fees, each counted once and never below zero (ADR 0041), with how many Installments are not paid in full. It counts as part of what the user owes, shown under a Credit Card when the plan is charged to one (ADR 0038).
 
 **Purchase currency** / **Repayment currency**:
 The currency an Installment Plan's purchase was made in, and the currency it is repaid in (ADR 0039). They are the same for a same-currency plan. For a cross-currency plan the purchase amount is stored in the **Purchase currency** and the repayment principal in the **Repayment currency** (the charged Account's), and the schedule is always worked out in the Repayment currency.
@@ -226,12 +226,16 @@ One dated step in a **Payment obligation**'s life (ADR 0040): created, posted, d
 **Payment timing**:
 When a charge falls relative to a plan (ADR 0040): **Upfront**, **first payment**, **recurring** (every period, per its Recurrence) or **final payment**. Stored on a fee from ticket #103.
 
+**Plan charges**:
+A plan's commission and its Fees together: every **Payment obligation** beside the principal Installments (ADR 0041).
+_Avoid_: charge (on its own)
+
 **Fee** (a plan charge):
 A charge a plan adds beside its principal Installments (ADR 0041): a kind (`commission`, `processing`, `admin`, `insurance`, `other`), an amount, a **Payment timing** and — when recurring — a **Recurrence**. Each occurrence makes its own **Payment obligation**. It is **not** interest and is **never** spread across the principal Installments, and it is not the Exchange **Fee**: this one is a plan charge.
 _Avoid_: Interest, charge (on its own)
 
 **Fee projection**:
-The Pending `expense` posting a fee occurrence (or the plan's own commission) makes on the charged Account (ADR 0022, 0041): it shows in the Inbox as projected and counts toward nothing, under the fixed id `installment-fee/<fee id>/<occurrence>` (`installment-fee/commission/<plan id>` for the plan's own commission). It carries a Leg so confirming it knows the Account, but a Pending Leg is never summed. Paying it from an Account discards it and records a Confirmed Fees `expense` titled `"<plan> · <fee label>"`; a partial payment rewrites it to the remainder.
+The Pending `expense` posting a fee occurrence (or the plan's own commission) makes on the charged Account (ADR 0022, 0041): it shows in the Inbox as projected and counts toward nothing, under the fixed id `installment-fee/<fee id>/<occurrence>` (`installment-fee/commission/<plan id>` for the plan's own commission). It carries a Leg so confirming it knows the Account, but a Pending Leg is never summed. Paying it from an Account discards it and records a Confirmed Fees `expense` titled `"<plan> · <fee label>"`; a partial payment rewrites it to the remainder. Confirming it in the Inbox is a payment too: the projection's own Entry becomes the Confirmed expense, and the fee payment follows that Entry through edit, delete and restore.
 _Avoid_: Schedule
 
 **Schedule policy**:
