@@ -18,6 +18,7 @@ import '../domain/restore_window.dart';
 import '../domain/ledger.dart';
 import '../domain/money.dart';
 import '../domain/rate.dart';
+import '../domain/recurrence.dart';
 import 'accounts_repository.dart';
 import 'database.dart';
 import 'installment_rows.dart';
@@ -40,6 +41,9 @@ enum RestoreBlock {
 
   /// What it paid toward an Installment Plan was paid again since.
   alreadyPaid,
+
+  /// Its Recurring Rule has a live Entry in the same Period.
+  periodTaken,
 }
 
 /// An Entry can't be restored, for [reason].
@@ -1309,13 +1313,17 @@ class EntriesRepository {
   /// isn't deleted, doesn't exist, or its time has passed. Throws
   /// [RestoreBlockedException] when one of its Accounts has been deleted
   /// since (its Legs would count in an Account that is gone), or when the
-  /// Installment or fee it paid was paid again meanwhile (ADR 0041).
+  /// Installment or fee it paid was paid again meanwhile (ADR 0041), or when
+  /// it was discarded and its Period has another by now (ADR 0023).
   Future<bool> restore(String id) => _db.transaction(() async {
     if (await _usesDeletedAccount(id)) {
       throw const RestoreBlockedException(RestoreBlock.accountDeleted);
     }
     if (await _wouldOverpay(id)) {
       throw const RestoreBlockedException(RestoreBlock.alreadyPaid);
+    }
+    if (await _periodTaken(id)) {
+      throw const RestoreBlockedException(RestoreBlock.periodTaken);
     }
     final restored =
         await (_db.update(_db.entries)..where(
@@ -1442,6 +1450,34 @@ class EntriesRepository {
               )
               .get())
           .isNotEmpty;
+
+  /// Whether the discarded occurrence [id] has a live Entry of its Recurring
+  /// Rule in its Period. One that was confirmed is a real payment, so it
+  /// always comes back.
+  Future<bool> _periodTaken(String id) async {
+    final e =
+        await (_db.select(_db.entries)..where(
+              (e) =>
+                  e.id.equals(id) &
+                  e.status.equalsValue(EntryStatus.pending) &
+                  e.recurringRuleId.isNotNull(),
+            ))
+            .getSingleOrNull();
+    if (e == null) return false;
+    final rule = await (_db.select(
+      _db.recurringRules,
+    )..where((r) => r.id.equals(e.recurringRuleId!))).getSingleOrNull();
+    if (rule == null) return false;
+    final start = CalendarDay.parse(rule.startDate);
+    int period(Entry e) => Recurrence(
+      rule.unit,
+      rule.every,
+    ).periodOf(start, CalendarDay.parse(e.paidDate));
+    final live = await (_db.select(
+      _db.entries,
+    )..where((o) => o.recurringRuleId.equals(rule.id) & o.deleted.not())).get();
+    return live.any((o) => period(o) == period(e));
+  }
 
   /// Removes the content of every Entry deleted over 30 days ago, its Legs
   /// and Tag links, and returns how many (ADR 0019). A bare Delete Marker (id

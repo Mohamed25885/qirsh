@@ -53,4 +53,5 @@ We first mapped each Entry to the nearest date on the new schedule and wrote Del
 
 **Known gaps.**
 - `edited_on` is part of the rule record. Backup, Merge and sync must carry it once that code exists, and a Merge from a client that doesn't know the column must not reset it to null: that would let `generateDue` backfill the periods before the edit.
-- Restoring a discarded Entry from Recently deleted can leave two live Entries in one period. Nothing guards against it yet; the user can discard one again.
+
+**Restoring a discarded one (#92, 2026-12-22).** A discarded occurrence is restored only while its rule has no live Entry, Pending or Confirmed, in its period under the rule's present schedule. Otherwise the restore is refused with a message and it stays in Recently deleted. A deleted rule still holds its periods. An occurrence that was *confirmed* and then deleted always comes back: it records money that moved, so a later change of schedule must not keep it away.

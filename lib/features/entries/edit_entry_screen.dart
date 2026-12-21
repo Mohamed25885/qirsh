@@ -144,7 +144,6 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
     final id = _entry.id;
     final done = context.tr('entryDeleted');
     final undo = context.tr('undo');
-    final blocked = context.tr('restoreBlocked');
     final wait = Motion.duration(context, Motion.medium);
     final route = ModalRoute.of(context);
     if (!await saveOrShowError(context, () => repo.delete(id))) return;
@@ -159,7 +158,6 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
       id,
       done: done,
       undo: undo,
-      blocked: blocked,
     );
   }
 

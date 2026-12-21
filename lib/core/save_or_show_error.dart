@@ -17,22 +17,25 @@ Future<bool> saveOrShowError(
   } catch (error) {
     debugPrint('Save failed: $error');
     if (context.mounted) {
-      // Say what is missing when a rate is: the user can type one.
-      final text = switch (error) {
-        RateUnavailableException(:final from?, :final to?) => context.tr(
-          'rateUnavailable',
-          args: [from, to],
-        ),
-        RestoreBlockedException(reason: RestoreBlock.accountDeleted) =>
-          context.tr('restoreBlocked'),
-        RestoreBlockedException(reason: RestoreBlock.alreadyPaid) => context.tr(
-          'restoreAlreadyPaid',
-        ),
-        ConfirmBlockedException() => context.tr('confirmBlocked'),
-        _ => context.tr('saveFailed'),
-      };
-      showInfoSnackbar(ScaffoldMessenger.of(context), text);
+      showInfoSnackbar(ScaffoldMessenger.of(context), saveErrorText(error));
     }
     return false;
   }
 }
+
+/// Why a save failed, in the user's language. It needs no context, so it
+/// works after the screen that asked has closed.
+String saveErrorText(Object error) => switch (error) {
+  // Say what is missing when a rate is: the user can type one.
+  RateUnavailableException(:final from?, :final to?) => tr(
+    'rateUnavailable',
+    args: [from, to],
+  ),
+  RestoreBlockedException(:final reason) => tr(switch (reason) {
+    RestoreBlock.accountDeleted => 'restoreBlocked',
+    RestoreBlock.alreadyPaid => 'restoreAlreadyPaid',
+    RestoreBlock.periodTaken => 'restorePeriodTaken',
+  }),
+  ConfirmBlockedException() => tr('confirmBlocked'),
+  _ => tr('saveFailed'),
+};
