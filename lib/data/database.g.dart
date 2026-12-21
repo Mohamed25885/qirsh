@@ -3912,6 +3912,48 @@ class $EntriesTable extends Entries with TableInfo<$EntriesTable, Entry> {
         type: DriftSqlType.string,
         requiredDuringInsert: false,
       ).withConverter<RateKind?>($EntriesTable.$converterdayRateKindn);
+  static const VerificationMeta _originalAmountMeta = const VerificationMeta(
+    'originalAmount',
+  );
+  @override
+  late final GeneratedColumn<int> originalAmount = GeneratedColumn<int>(
+    'original_amount',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _originalCurrencyMeta = const VerificationMeta(
+    'originalCurrency',
+  );
+  @override
+  late final GeneratedColumn<String> originalCurrency = GeneratedColumn<String>(
+    'original_currency',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _originalRateMeta = const VerificationMeta(
+    'originalRate',
+  );
+  @override
+  late final GeneratedColumn<String> originalRate = GeneratedColumn<String>(
+    'original_rate',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<RateKind?, String>
+  originalRateKind = GeneratedColumn<String>(
+    'original_rate_kind',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  ).withConverter<RateKind?>($EntriesTable.$converteroriginalRateKindn);
   static const VerificationMeta _recurringRuleIdMeta = const VerificationMeta(
     'recurringRuleId',
   );
@@ -3990,6 +4032,10 @@ class $EntriesTable extends Entries with TableInfo<$EntriesTable, Entry> {
     dayRate,
     dayRateTo,
     dayRateKind,
+    originalAmount,
+    originalCurrency,
+    originalRate,
+    originalRateKind,
     recurringRuleId,
     estimated,
     debitCardId,
@@ -4093,6 +4139,33 @@ class $EntriesTable extends Entries with TableInfo<$EntriesTable, Entry> {
       context.handle(
         _dayRateToMeta,
         dayRateTo.isAcceptableOrUnknown(data['day_rate_to']!, _dayRateToMeta),
+      );
+    }
+    if (data.containsKey('original_amount')) {
+      context.handle(
+        _originalAmountMeta,
+        originalAmount.isAcceptableOrUnknown(
+          data['original_amount']!,
+          _originalAmountMeta,
+        ),
+      );
+    }
+    if (data.containsKey('original_currency')) {
+      context.handle(
+        _originalCurrencyMeta,
+        originalCurrency.isAcceptableOrUnknown(
+          data['original_currency']!,
+          _originalCurrencyMeta,
+        ),
+      );
+    }
+    if (data.containsKey('original_rate')) {
+      context.handle(
+        _originalRateMeta,
+        originalRate.isAcceptableOrUnknown(
+          data['original_rate']!,
+          _originalRateMeta,
+        ),
       );
     }
     if (data.containsKey('recurring_rule_id')) {
@@ -4218,6 +4291,24 @@ class $EntriesTable extends Entries with TableInfo<$EntriesTable, Entry> {
           data['${effectivePrefix}day_rate_kind'],
         ),
       ),
+      originalAmount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}original_amount'],
+      ),
+      originalCurrency: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}original_currency'],
+      ),
+      originalRate: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}original_rate'],
+      ),
+      originalRateKind: $EntriesTable.$converteroriginalRateKindn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}original_rate_kind'],
+        ),
+      ),
       recurringRuleId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}recurring_rule_id'],
@@ -4262,6 +4353,14 @@ class $EntriesTable extends Entries with TableInfo<$EntriesTable, Entry> {
       const EnumNameConverter<RateKind>(RateKind.values);
   static JsonTypeConverter2<RateKind?, String?, String?>
   $converterdayRateKindn = JsonTypeConverter2.asNullable($converterdayRateKind);
+  static JsonTypeConverter2<RateKind, String, String>
+  $converteroriginalRateKind = const EnumNameConverter<RateKind>(
+    RateKind.values,
+  );
+  static JsonTypeConverter2<RateKind?, String?, String?>
+  $converteroriginalRateKindn = JsonTypeConverter2.asNullable(
+    $converteroriginalRateKind,
+  );
 }
 
 class Entry extends DataClass implements Insertable<Entry> {
@@ -4302,6 +4401,15 @@ class Entry extends DataClass implements Insertable<Entry> {
   final String? dayRateTo;
   final RateKind? dayRateKind;
 
+  /// What was really paid, when that is in another currency than the Account
+  /// (ADR 0025): the amount in its smallest unit, above zero, its currency,
+  /// and the exact rate that turned it into the Leg. All four are null, or
+  /// all set.
+  final int? originalAmount;
+  final String? originalCurrency;
+  final String? originalRate;
+  final RateKind? originalRateKind;
+
   /// The Recurring Rule that made this Entry, if one did (ADR 0023). Never a
   /// foreign key: the Entry outlives its rule.
   final String? recurringRuleId;
@@ -4337,6 +4445,10 @@ class Entry extends DataClass implements Insertable<Entry> {
     this.dayRate,
     this.dayRateTo,
     this.dayRateKind,
+    this.originalAmount,
+    this.originalCurrency,
+    this.originalRate,
+    this.originalRateKind,
     this.recurringRuleId,
     required this.estimated,
     this.debitCardId,
@@ -4388,6 +4500,20 @@ class Entry extends DataClass implements Insertable<Entry> {
     if (!nullToAbsent || dayRateKind != null) {
       map['day_rate_kind'] = Variable<String>(
         $EntriesTable.$converterdayRateKindn.toSql(dayRateKind),
+      );
+    }
+    if (!nullToAbsent || originalAmount != null) {
+      map['original_amount'] = Variable<int>(originalAmount);
+    }
+    if (!nullToAbsent || originalCurrency != null) {
+      map['original_currency'] = Variable<String>(originalCurrency);
+    }
+    if (!nullToAbsent || originalRate != null) {
+      map['original_rate'] = Variable<String>(originalRate);
+    }
+    if (!nullToAbsent || originalRateKind != null) {
+      map['original_rate_kind'] = Variable<String>(
+        $EntriesTable.$converteroriginalRateKindn.toSql(originalRateKind),
       );
     }
     if (!nullToAbsent || recurringRuleId != null) {
@@ -4442,6 +4568,18 @@ class Entry extends DataClass implements Insertable<Entry> {
       dayRateKind: dayRateKind == null && nullToAbsent
           ? const Value.absent()
           : Value(dayRateKind),
+      originalAmount: originalAmount == null && nullToAbsent
+          ? const Value.absent()
+          : Value(originalAmount),
+      originalCurrency: originalCurrency == null && nullToAbsent
+          ? const Value.absent()
+          : Value(originalCurrency),
+      originalRate: originalRate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(originalRate),
+      originalRateKind: originalRateKind == null && nullToAbsent
+          ? const Value.absent()
+          : Value(originalRateKind),
       recurringRuleId: recurringRuleId == null && nullToAbsent
           ? const Value.absent()
           : Value(recurringRuleId),
@@ -4488,6 +4626,12 @@ class Entry extends DataClass implements Insertable<Entry> {
       dayRateKind: $EntriesTable.$converterdayRateKindn.fromJson(
         serializer.fromJson<String?>(json['dayRateKind']),
       ),
+      originalAmount: serializer.fromJson<int?>(json['originalAmount']),
+      originalCurrency: serializer.fromJson<String?>(json['originalCurrency']),
+      originalRate: serializer.fromJson<String?>(json['originalRate']),
+      originalRateKind: $EntriesTable.$converteroriginalRateKindn.fromJson(
+        serializer.fromJson<String?>(json['originalRateKind']),
+      ),
       recurringRuleId: serializer.fromJson<String?>(json['recurringRuleId']),
       estimated: serializer.fromJson<bool>(json['estimated']),
       debitCardId: serializer.fromJson<String?>(json['debitCardId']),
@@ -4525,6 +4669,12 @@ class Entry extends DataClass implements Insertable<Entry> {
       'dayRateKind': serializer.toJson<String?>(
         $EntriesTable.$converterdayRateKindn.toJson(dayRateKind),
       ),
+      'originalAmount': serializer.toJson<int?>(originalAmount),
+      'originalCurrency': serializer.toJson<String?>(originalCurrency),
+      'originalRate': serializer.toJson<String?>(originalRate),
+      'originalRateKind': serializer.toJson<String?>(
+        $EntriesTable.$converteroriginalRateKindn.toJson(originalRateKind),
+      ),
       'recurringRuleId': serializer.toJson<String?>(recurringRuleId),
       'estimated': serializer.toJson<bool>(estimated),
       'debitCardId': serializer.toJson<String?>(debitCardId),
@@ -4550,6 +4700,10 @@ class Entry extends DataClass implements Insertable<Entry> {
     Value<String?> dayRate = const Value.absent(),
     Value<String?> dayRateTo = const Value.absent(),
     Value<RateKind?> dayRateKind = const Value.absent(),
+    Value<int?> originalAmount = const Value.absent(),
+    Value<String?> originalCurrency = const Value.absent(),
+    Value<String?> originalRate = const Value.absent(),
+    Value<RateKind?> originalRateKind = const Value.absent(),
     Value<String?> recurringRuleId = const Value.absent(),
     bool? estimated,
     Value<String?> debitCardId = const Value.absent(),
@@ -4576,6 +4730,16 @@ class Entry extends DataClass implements Insertable<Entry> {
     dayRate: dayRate.present ? dayRate.value : this.dayRate,
     dayRateTo: dayRateTo.present ? dayRateTo.value : this.dayRateTo,
     dayRateKind: dayRateKind.present ? dayRateKind.value : this.dayRateKind,
+    originalAmount: originalAmount.present
+        ? originalAmount.value
+        : this.originalAmount,
+    originalCurrency: originalCurrency.present
+        ? originalCurrency.value
+        : this.originalCurrency,
+    originalRate: originalRate.present ? originalRate.value : this.originalRate,
+    originalRateKind: originalRateKind.present
+        ? originalRateKind.value
+        : this.originalRateKind,
     recurringRuleId: recurringRuleId.present
         ? recurringRuleId.value
         : this.recurringRuleId,
@@ -4620,6 +4784,18 @@ class Entry extends DataClass implements Insertable<Entry> {
       dayRateKind: data.dayRateKind.present
           ? data.dayRateKind.value
           : this.dayRateKind,
+      originalAmount: data.originalAmount.present
+          ? data.originalAmount.value
+          : this.originalAmount,
+      originalCurrency: data.originalCurrency.present
+          ? data.originalCurrency.value
+          : this.originalCurrency,
+      originalRate: data.originalRate.present
+          ? data.originalRate.value
+          : this.originalRate,
+      originalRateKind: data.originalRateKind.present
+          ? data.originalRateKind.value
+          : this.originalRateKind,
       recurringRuleId: data.recurringRuleId.present
           ? data.recurringRuleId.value
           : this.recurringRuleId,
@@ -4655,6 +4831,10 @@ class Entry extends DataClass implements Insertable<Entry> {
           ..write('dayRate: $dayRate, ')
           ..write('dayRateTo: $dayRateTo, ')
           ..write('dayRateKind: $dayRateKind, ')
+          ..write('originalAmount: $originalAmount, ')
+          ..write('originalCurrency: $originalCurrency, ')
+          ..write('originalRate: $originalRate, ')
+          ..write('originalRateKind: $originalRateKind, ')
           ..write('recurringRuleId: $recurringRuleId, ')
           ..write('estimated: $estimated, ')
           ..write('debitCardId: $debitCardId, ')
@@ -4682,6 +4862,10 @@ class Entry extends DataClass implements Insertable<Entry> {
     dayRate,
     dayRateTo,
     dayRateKind,
+    originalAmount,
+    originalCurrency,
+    originalRate,
+    originalRateKind,
     recurringRuleId,
     estimated,
     debitCardId,
@@ -4708,6 +4892,10 @@ class Entry extends DataClass implements Insertable<Entry> {
           other.dayRate == this.dayRate &&
           other.dayRateTo == this.dayRateTo &&
           other.dayRateKind == this.dayRateKind &&
+          other.originalAmount == this.originalAmount &&
+          other.originalCurrency == this.originalCurrency &&
+          other.originalRate == this.originalRate &&
+          other.originalRateKind == this.originalRateKind &&
           other.recurringRuleId == this.recurringRuleId &&
           other.estimated == this.estimated &&
           other.debitCardId == this.debitCardId &&
@@ -4732,6 +4920,10 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
   final Value<String?> dayRate;
   final Value<String?> dayRateTo;
   final Value<RateKind?> dayRateKind;
+  final Value<int?> originalAmount;
+  final Value<String?> originalCurrency;
+  final Value<String?> originalRate;
+  final Value<RateKind?> originalRateKind;
   final Value<String?> recurringRuleId;
   final Value<bool> estimated;
   final Value<String?> debitCardId;
@@ -4755,6 +4947,10 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
     this.dayRate = const Value.absent(),
     this.dayRateTo = const Value.absent(),
     this.dayRateKind = const Value.absent(),
+    this.originalAmount = const Value.absent(),
+    this.originalCurrency = const Value.absent(),
+    this.originalRate = const Value.absent(),
+    this.originalRateKind = const Value.absent(),
     this.recurringRuleId = const Value.absent(),
     this.estimated = const Value.absent(),
     this.debitCardId = const Value.absent(),
@@ -4779,6 +4975,10 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
     this.dayRate = const Value.absent(),
     this.dayRateTo = const Value.absent(),
     this.dayRateKind = const Value.absent(),
+    this.originalAmount = const Value.absent(),
+    this.originalCurrency = const Value.absent(),
+    this.originalRate = const Value.absent(),
+    this.originalRateKind = const Value.absent(),
     this.recurringRuleId = const Value.absent(),
     this.estimated = const Value.absent(),
     this.debitCardId = const Value.absent(),
@@ -4806,6 +5006,10 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
     Expression<String>? dayRate,
     Expression<String>? dayRateTo,
     Expression<String>? dayRateKind,
+    Expression<int>? originalAmount,
+    Expression<String>? originalCurrency,
+    Expression<String>? originalRate,
+    Expression<String>? originalRateKind,
     Expression<String>? recurringRuleId,
     Expression<bool>? estimated,
     Expression<String>? debitCardId,
@@ -4830,6 +5034,10 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
       if (dayRate != null) 'day_rate': dayRate,
       if (dayRateTo != null) 'day_rate_to': dayRateTo,
       if (dayRateKind != null) 'day_rate_kind': dayRateKind,
+      if (originalAmount != null) 'original_amount': originalAmount,
+      if (originalCurrency != null) 'original_currency': originalCurrency,
+      if (originalRate != null) 'original_rate': originalRate,
+      if (originalRateKind != null) 'original_rate_kind': originalRateKind,
       if (recurringRuleId != null) 'recurring_rule_id': recurringRuleId,
       if (estimated != null) 'estimated': estimated,
       if (debitCardId != null) 'debit_card_id': debitCardId,
@@ -4856,6 +5064,10 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
     Value<String?>? dayRate,
     Value<String?>? dayRateTo,
     Value<RateKind?>? dayRateKind,
+    Value<int?>? originalAmount,
+    Value<String?>? originalCurrency,
+    Value<String?>? originalRate,
+    Value<RateKind?>? originalRateKind,
     Value<String?>? recurringRuleId,
     Value<bool>? estimated,
     Value<String?>? debitCardId,
@@ -4880,6 +5092,10 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
       dayRate: dayRate ?? this.dayRate,
       dayRateTo: dayRateTo ?? this.dayRateTo,
       dayRateKind: dayRateKind ?? this.dayRateKind,
+      originalAmount: originalAmount ?? this.originalAmount,
+      originalCurrency: originalCurrency ?? this.originalCurrency,
+      originalRate: originalRate ?? this.originalRate,
+      originalRateKind: originalRateKind ?? this.originalRateKind,
       recurringRuleId: recurringRuleId ?? this.recurringRuleId,
       estimated: estimated ?? this.estimated,
       debitCardId: debitCardId ?? this.debitCardId,
@@ -4948,6 +5164,20 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
         $EntriesTable.$converterdayRateKindn.toSql(dayRateKind.value),
       );
     }
+    if (originalAmount.present) {
+      map['original_amount'] = Variable<int>(originalAmount.value);
+    }
+    if (originalCurrency.present) {
+      map['original_currency'] = Variable<String>(originalCurrency.value);
+    }
+    if (originalRate.present) {
+      map['original_rate'] = Variable<String>(originalRate.value);
+    }
+    if (originalRateKind.present) {
+      map['original_rate_kind'] = Variable<String>(
+        $EntriesTable.$converteroriginalRateKindn.toSql(originalRateKind.value),
+      );
+    }
     if (recurringRuleId.present) {
       map['recurring_rule_id'] = Variable<String>(recurringRuleId.value);
     }
@@ -4988,6 +5218,10 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
           ..write('dayRate: $dayRate, ')
           ..write('dayRateTo: $dayRateTo, ')
           ..write('dayRateKind: $dayRateKind, ')
+          ..write('originalAmount: $originalAmount, ')
+          ..write('originalCurrency: $originalCurrency, ')
+          ..write('originalRate: $originalRate, ')
+          ..write('originalRateKind: $originalRateKind, ')
           ..write('recurringRuleId: $recurringRuleId, ')
           ..write('estimated: $estimated, ')
           ..write('debitCardId: $debitCardId, ')
@@ -13883,6 +14117,10 @@ typedef $$EntriesTableCreateCompanionBuilder = EntriesCompanion Function({
   Value<String?> dayRate,
   Value<String?> dayRateTo,
   Value<RateKind?> dayRateKind,
+  Value<int?> originalAmount,
+  Value<String?> originalCurrency,
+  Value<String?> originalRate,
+  Value<RateKind?> originalRateKind,
   Value<String?> recurringRuleId,
   Value<bool> estimated,
   Value<String?> debitCardId,
@@ -13907,6 +14145,10 @@ typedef $$EntriesTableUpdateCompanionBuilder = EntriesCompanion Function({
   Value<String?> dayRate,
   Value<String?> dayRateTo,
   Value<RateKind?> dayRateKind,
+  Value<int?> originalAmount,
+  Value<String?> originalCurrency,
+  Value<String?> originalRate,
+  Value<RateKind?> originalRateKind,
   Value<String?> recurringRuleId,
   Value<bool> estimated,
   Value<String?> debitCardId,
@@ -14073,6 +14315,27 @@ class $$EntriesTableFilterComposer
         column: $table.dayRateKind,
         builder: (column) => ColumnWithTypeConverterFilters(column),
       );
+
+  ColumnFilters<int> get originalAmount => $composableBuilder(
+    column: $table.originalAmount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get originalCurrency => $composableBuilder(
+    column: $table.originalCurrency,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get originalRate => $composableBuilder(
+    column: $table.originalRate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<RateKind?, RateKind, String>
+  get originalRateKind => $composableBuilder(
+    column: $table.originalRateKind,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
 
   ColumnFilters<String> get recurringRuleId => $composableBuilder(
     column: $table.recurringRuleId,
@@ -14275,6 +14538,26 @@ class $$EntriesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get originalAmount => $composableBuilder(
+    column: $table.originalAmount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get originalCurrency => $composableBuilder(
+    column: $table.originalCurrency,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get originalRate => $composableBuilder(
+    column: $table.originalRate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get originalRateKind => $composableBuilder(
+    column: $table.originalRateKind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get recurringRuleId => $composableBuilder(
     column: $table.recurringRuleId,
     builder: (column) => ColumnOrderings(column),
@@ -14407,6 +14690,27 @@ class $$EntriesTableAnnotationComposer
   GeneratedColumnWithTypeConverter<RateKind?, String> get dayRateKind =>
       $composableBuilder(
         column: $table.dayRateKind,
+        builder: (column) => column,
+      );
+
+  GeneratedColumn<int> get originalAmount => $composableBuilder(
+    column: $table.originalAmount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get originalCurrency => $composableBuilder(
+    column: $table.originalCurrency,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get originalRate => $composableBuilder(
+    column: $table.originalRate,
+    builder: (column) => column,
+  );
+
+  GeneratedColumnWithTypeConverter<RateKind?, String> get originalRateKind =>
+      $composableBuilder(
+        column: $table.originalRateKind,
         builder: (column) => column,
       );
 
@@ -14579,6 +14883,10 @@ class $$EntriesTableTableManager
                 Value<String?> dayRate = const Value.absent(),
                 Value<String?> dayRateTo = const Value.absent(),
                 Value<RateKind?> dayRateKind = const Value.absent(),
+                Value<int?> originalAmount = const Value.absent(),
+                Value<String?> originalCurrency = const Value.absent(),
+                Value<String?> originalRate = const Value.absent(),
+                Value<RateKind?> originalRateKind = const Value.absent(),
                 Value<String?> recurringRuleId = const Value.absent(),
                 Value<bool> estimated = const Value.absent(),
                 Value<String?> debitCardId = const Value.absent(),
@@ -14602,6 +14910,10 @@ class $$EntriesTableTableManager
                 dayRate: dayRate,
                 dayRateTo: dayRateTo,
                 dayRateKind: dayRateKind,
+                originalAmount: originalAmount,
+                originalCurrency: originalCurrency,
+                originalRate: originalRate,
+                originalRateKind: originalRateKind,
                 recurringRuleId: recurringRuleId,
                 estimated: estimated,
                 debitCardId: debitCardId,
@@ -14627,6 +14939,10 @@ class $$EntriesTableTableManager
                 Value<String?> dayRate = const Value.absent(),
                 Value<String?> dayRateTo = const Value.absent(),
                 Value<RateKind?> dayRateKind = const Value.absent(),
+                Value<int?> originalAmount = const Value.absent(),
+                Value<String?> originalCurrency = const Value.absent(),
+                Value<String?> originalRate = const Value.absent(),
+                Value<RateKind?> originalRateKind = const Value.absent(),
                 Value<String?> recurringRuleId = const Value.absent(),
                 Value<bool> estimated = const Value.absent(),
                 Value<String?> debitCardId = const Value.absent(),
@@ -14650,6 +14966,10 @@ class $$EntriesTableTableManager
                 dayRate: dayRate,
                 dayRateTo: dayRateTo,
                 dayRateKind: dayRateKind,
+                originalAmount: originalAmount,
+                originalCurrency: originalCurrency,
+                originalRate: originalRate,
+                originalRateKind: originalRateKind,
                 recurringRuleId: recurringRuleId,
                 estimated: estimated,
                 debitCardId: debitCardId,

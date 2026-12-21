@@ -82,8 +82,11 @@ class EntriesRepository {
   static const _uuid = Uuid();
 
   /// Records a Confirmed Expense of [amount] paid from [accountId], and
-  /// returns its id. The amount must be in the Account's currency: a Cash
-  /// Wallet holds exactly one. [debitCardId], if given, is one of that Bank
+  /// returns its id. An amount in another currency than the Account's is
+  /// converted at [conversion] if the user typed a rate, else at the Day's
+  /// Rate, and may have a foreign transaction [fee] in the Account's currency:
+  /// its own Expense in Fees, titled [feeTitle], saved together with this one
+  /// or not at all (ADR 0025). [debitCardId], if given, is one of that Bank
   /// Account's cards: a detail only, the Legs are the same.
   Future<String> logExpense({
     required String title,
@@ -93,21 +96,54 @@ class EntriesRepository {
     required String categoryId,
     required CalendarDay paidDate,
     DayRate? dayRate,
+    DayRate? conversion,
+    Money? fee,
+    String? feeTitle,
     Set<String> tagIds = const {},
     Coverage? coverage,
     String? debitCardId,
-  }) => _record(
-    EntryType.expense,
-    expenseLegs(from: accountId, amount: amount),
-    paidDate,
-    categoryId: categoryId,
-    dayRate: dayRate,
-    tagIds: tagIds,
-    coverage: coverage,
-    title: title,
-    description: description,
-    debitCardId: debitCardId,
-  );
+  }) async {
+    final draft = await _draft(
+      EntryType.expense,
+      expenseLegs(from: accountId, amount: amount),
+      paidDate,
+      categoryId: categoryId,
+      dayRate: dayRate,
+      conversion: conversion,
+      tagIds: tagIds,
+      coverage: coverage,
+      title: title,
+      description: description,
+      debitCardId: debitCardId,
+    );
+    final feeDraft = await _foreignFee(draft, fee, feeTitle);
+    await _db.transaction(() async {
+      await _insert(draft);
+      if (feeDraft != null) await _insert(feeDraft);
+    });
+    return draft.id;
+  }
+
+  /// The Expense in Fees for the foreign transaction [fee] on [spend], in the
+  /// currency of the Account that paid it; null when there is no fee.
+  Future<_Draft?> _foreignFee(_Draft spend, Money? fee, String? title) async {
+    if (fee == null) return null;
+    if (spend.original == null || fee.minorUnits <= 0) {
+      throw ArgumentError.value(fee, 'fee', 'Only on a foreign amount');
+    }
+    final leg = spend.legs.single;
+    if (fee.currency != leg.amount.currency) {
+      throw ArgumentError.value(fee, 'fee', 'Must be in the Account currency');
+    }
+    return _draft(
+      EntryType.expense,
+      expenseLegs(from: leg.accountId, amount: fee),
+      spend.paidDate,
+      categoryId: stableId('category/fees'),
+      dayRate: spend.dayRate,
+      title: title ?? defaultTitle(type: EntryType.expense, fee: true),
+    );
+  }
 
   /// Records a Pending Expense, which an import made: it waits in the Inbox
   /// and counts toward nothing until [confirm]ed (ADR 0022). A foreign one
@@ -196,8 +232,9 @@ class EntriesRepository {
   );
 
   /// Records a Confirmed payment of an Installment (ADR 0038) under [id]: a
-  /// Leg from [accountId] and its payment record, saved together. Called
-  /// inside a transaction.
+  /// Leg from [accountId] and its payment record, saved together. The payment
+  /// is always in the plan's currency; an Account in another one is charged
+  /// the converted amount, as an Expense is (ADR 0025).
   Future<void> logInstallmentPayment({
     required String id,
     required String planId,
@@ -206,6 +243,9 @@ class EntriesRepository {
     required String accountId,
     required Money amount,
     required CalendarDay paidDate,
+    DayRate? conversion,
+    Money? fee,
+    String? feeTitle,
   }) async {
     final draft = await _draft(
       EntryType.installment,
@@ -213,18 +253,24 @@ class EntriesRepository {
       paidDate,
       id: id,
       title: title,
+      conversion: conversion,
       installmentPlanId: planId,
       installmentIndex: installmentIndex,
     );
-    await _insert(draft);
-    await _insertPayment(
-      entryId: id,
-      planId: planId,
-      installmentIndex: installmentIndex,
-      amount: amount,
-      accountId: accountId,
-      paidDate: paidDate,
-    );
+    final feeDraft = await _foreignFee(draft, fee, feeTitle);
+    await _db.transaction(() async {
+      await _insert(draft);
+      if (feeDraft != null) await _insert(feeDraft);
+      await _insertPayment(
+        entryId: id,
+        planId: planId,
+        installmentIndex: installmentIndex,
+        amount: amount,
+        accountId: accountId,
+        paidDate: paidDate,
+      );
+      await syncPendingInstallment(planId, installmentIndex);
+    });
   }
 
   /// Makes the Pending projection of a posted fee occurrence (ADR 0022,
@@ -283,15 +329,22 @@ class EntriesRepository {
     });
   }
 
-  /// Records a Confirmed payment of a fee obligation (ADR 0041) under [id]: a
-  /// Confirmed `expense` in the Fees Category, titled [title], paid from
-  /// [accountId]. Called inside a transaction.
+  /// Records a Confirmed payment of [charge] of plan [planId] (ADR 0041) under
+  /// [id]: a Confirmed `expense` in the Fees Category, titled [title], paid
+  /// from [accountId], with its payment record. The payment is in the charge's
+  /// currency; an Account in another one is charged the converted amount
+  /// (ADR 0025).
   Future<void> logFeePayment({
     required String id,
+    required String planId,
+    required PaymentObligation charge,
     required String title,
     required String accountId,
     required Money amount,
     required CalendarDay paidDate,
+    DayRate? conversion,
+    Money? fee,
+    String? feeTitle,
   }) async {
     final draft = await _draft(
       EntryType.expense,
@@ -299,9 +352,23 @@ class EntriesRepository {
       paidDate,
       id: id,
       title: title,
+      conversion: conversion,
       categoryId: stableId('category/fees'),
     );
-    await _insert(draft);
+    final feeDraft = await _foreignFee(draft, fee, feeTitle);
+    await _db.transaction(() async {
+      await _insert(draft);
+      if (feeDraft != null) await _insert(feeDraft);
+      await insertFeePayment(
+        planId: planId,
+        charge: charge,
+        amount: amount,
+        accountId: accountId,
+        paidDate: paidDate,
+        entryId: id,
+      );
+      await syncChargesOf(planId);
+    });
   }
 
   /// Rewrites the Pending fee projection [id] to [amount], keeping its id,
@@ -1122,7 +1189,10 @@ class EntriesRepository {
 
   /// Checks an Entry and settles its Day's Rate, before anything is written
   /// (the network is never used inside a transaction). Every Leg's Account
-  /// must exist and hold the Leg's currency. An Entry in a foreign currency
+  /// must exist. A single Leg in another currency than its Account's is
+  /// converted into it, at [conversion] if given, else at the rate for the
+  /// Paid Date, and the original amount is kept (ADR 0025). An Entry in a
+  /// foreign currency
   /// keeps [dayRate] if given, otherwise the rate for its Paid Date, or this
   /// throws [RateUnavailableException] when there is none to use and the user
   /// has to type one. An Entry with two Legs needs none for its totals.
@@ -1135,6 +1205,7 @@ class EntriesRepository {
     String? categoryId,
     String? refundOfEntryId,
     DayRate? dayRate,
+    DayRate? conversion,
     Set<String> tagIds = const {},
     Coverage? coverage,
     EntryStatus status = EntryStatus.confirmed,
@@ -1152,15 +1223,31 @@ class EntriesRepository {
     if (type == EntryType.installment && installmentPlanId == null) {
       throw ArgumentError.value(installmentPlanId, 'installmentPlanId');
     }
+    Money? original;
+    DayRate? originalRate;
     for (final leg in legs) {
       final account = await _liveOrNewWallet(leg);
-      if (account.currency != leg.amount.currency) {
+      if (account.currency == leg.amount.currency) continue;
+      if (type != EntryType.expense && type != EntryType.installment) {
         throw ArgumentError.value(
           leg.amount,
           'amount',
           'Must be in the Account currency, ${account.currency}',
         );
       }
+      original = -leg.amount;
+      originalRate = await _conversion(
+        original.currency,
+        account.currency,
+        paidDate,
+        conversion,
+      );
+    }
+    if (original != null) {
+      legs = [_convertedLeg(legs.single.accountId, original, originalRate!)];
+      dayRate ??= await _homeRateOf(original.currency, originalRate);
+    } else if (conversion != null) {
+      throw ArgumentError.value(conversion, 'conversion', 'Nothing to convert');
     }
     final rate = legs.isEmpty
         ? null
@@ -1171,7 +1258,8 @@ class EntriesRepository {
             paidDate,
             dayRate,
             status,
-          );    return _Draft(
+          );
+    return _Draft(
       id ?? _uuid.v4(),
       type,
       legs,
@@ -1189,7 +1277,50 @@ class EntriesRepository {
       debitCardId,
       installmentPlanId,
       installmentIndex,
+      original,
+      originalRate,
     );
+  }
+
+  /// The rate that turns [from] into the Account's currency [to]: [typed] if
+  /// the user typed one, else the cached or fetched one for [day]. Throws
+  /// [RateUnavailableException] with none, so the user is asked to type it.
+  Future<DayRate> _conversion(
+    String from,
+    String to,
+    CalendarDay day,
+    DayRate? typed,
+  ) async {
+    if (typed != null && typed.to != to) {
+      throw ArgumentError.value(typed.to, 'conversion', 'Must convert to $to');
+    }
+    final rate = typed ?? await _rates.dayRate(from, to, day);
+    if (rate == null) throw RateUnavailableException(from: from, to: to);
+    return rate;
+  }
+
+  /// What leaves [accountId] for [original] at [rate].
+  static LegDraft _convertedLeg(
+    String accountId,
+    Money original,
+    DayRate rate,
+  ) {
+    final charged = rate.rate.convert(original, rate.to);
+    if (charged.minorUnits <= 0) {
+      throw ArgumentError.value(rate.rate, 'conversion', 'Too small');
+    }
+    return LegDraft(accountId, -charged);
+  }
+
+  /// The Day's Rate of an Entry whose original is in the Default Currency: the
+  /// same rate the other way round, so its value there is what was paid. Null
+  /// for any other original.
+  Future<DayRate?> _homeRateOf(String original, DayRate rate) async {
+    final home = (await _db.select(_db.appSettings).getSingleOrNull())
+        ?.defaultCurrency;
+    return original == home
+        ? DayRate(rate.rate.inverse(), original, rate.kind)
+        : null;
   }
 
   /// Whether [cardId] is a live Debit Card of the Bank Account [accountId].
@@ -1258,6 +1389,10 @@ class EntriesRepository {
             dayRate: Value(d.dayRate?.rate.toString()),
             dayRateTo: Value(d.dayRate?.to),
             dayRateKind: Value(d.dayRate?.kind),
+            originalAmount: Value(d.original?.minorUnits),
+            originalCurrency: Value(d.original?.currency),
+            originalRate: Value(d.originalRate?.rate.toString()),
+            originalRateKind: Value(d.originalRate?.kind),
           ),
         );
     for (final tag in d.tagIds) {
@@ -1542,7 +1677,9 @@ class EntriesRepository {
   /// [clearCoverage] removes it (ADR 0020); other types have none.
   /// [debitCard] sets an Expense's Debit Card (`Value(id)`) or removes it
   /// (`Value(null)`); absent leaves it. Moving the Expense to another Account
-  /// removes it too.
+  /// removes it too. On a converted Entry (ADR 0025) [amount] is what was
+  /// really paid, in its own currency, and [conversion] is a new rate into the
+  /// Account's currency; either one converts it again.
   Future<void> update(
     String id, {
     String? title,
@@ -1553,6 +1690,7 @@ class EntriesRepository {
     CalendarDay? paidDate,
     Set<String>? tagIds,
     DayRate? dayRate,
+    DayRate? conversion,
     Coverage? coverage,
     bool clearCoverage = false,
     Value<String?> debitCard = const Value.absent(),
@@ -1567,6 +1705,12 @@ class EntriesRepository {
     )..where((l) => l.entryId.equals(id))).get();
     if (legs.isEmpty) throw ArgumentError.value(id, 'id', 'Has no Legs');
     final currency = legs.first.currency;
+    final original = _storedOriginal(entry);
+    final oldRate = _storedOriginalRate(entry, currency);
+    if (conversion != null && (original == null || conversion.to != currency)) {
+      throw ArgumentError.value(conversion, 'conversion', 'Nothing to convert');
+    }
+    final paidCurrency = original?.currency ?? currency;
     final single =
         legs.length == 1 &&
         const [
@@ -1579,11 +1723,11 @@ class EntriesRepository {
       if (entry.type == EntryType.exchange) {
         throw ArgumentError('An Exchange keeps its amounts');
       }
-      if (amount.minorUnits <= 0 || amount.currency != currency) {
+      if (amount.minorUnits <= 0 || amount.currency != paidCurrency) {
         throw ArgumentError.value(
           amount,
           'amount',
-          'Must be above zero, in $currency',
+          'Must be above zero, in $paidCurrency',
         );
       }
     }
@@ -1641,6 +1785,22 @@ class EntriesRepository {
         throw ArgumentError.value(dayRate, 'dayRate', 'This Entry has no rate');
       }
     }
+    // A converted Entry is converted again when its amount or rate changes.
+    final converts =
+        original != null && (amount != null || conversion != null);
+    final newOriginal = amount ?? original;
+    final charged = converts
+        ? -_convertedLeg(
+            newAccount,
+            newOriginal!,
+            conversion ?? oldRate!,
+          ).amount
+        : amount;
+    final homeRate =
+        dayRate ??
+        (conversion == null
+            ? null
+            : await _homeRateOf(original!.currency, conversion));
     // A Coverage column is set, cleared to null, or left alone.
     Value<T?> change<T>(T? set) => set != null
         ? Value(set)
@@ -1669,22 +1829,33 @@ class EntriesRepository {
             : movedAway
             ? const Value(null)
             : const Value.absent(),
-        dayRate: dayRate == null
+        dayRate: homeRate == null
             ? const Value.absent()
-            : Value(dayRate.rate.toString()),
-        dayRateTo: dayRate == null ? const Value.absent() : Value(dayRate.to),
-        dayRateKind: dayRate == null
+            : Value(homeRate.rate.toString()),
+        dayRateTo: homeRate == null ? const Value.absent() : Value(homeRate.to),
+        dayRateKind: homeRate == null
             ? const Value.absent()
-            : Value(dayRate.kind),
+            : Value(homeRate.kind),
+        originalAmount: converts
+            ? Value(newOriginal!.minorUnits)
+            : const Value.absent(),
+        originalRate: conversion == null
+            ? const Value.absent()
+            : Value(conversion.rate.toString()),
+        originalRateKind: conversion == null
+            ? const Value.absent()
+            : Value(conversion.kind),
       ),
     );
     for (final leg in legs) {
-      if (amount == null && accountId == null) break;
+      if (charged == null && accountId == null) break;
       await (_db.update(_db.legs)..where((l) => l.id.equals(leg.id))).write(
         LegsCompanion(
-          amount: amount == null
+          amount: charged == null
               ? const Value.absent()
-              : Value(leg.amount < 0 ? -amount.minorUnits : amount.minorUnits),
+              : Value(
+                  leg.amount < 0 ? -charged.minorUnits : charged.minorUnits,
+                ),
           accountId: accountId == null
               ? const Value.absent()
               : Value(accountId),
@@ -1705,7 +1876,8 @@ class EntriesRepository {
     if (entry.type == EntryType.installment &&
         entry.installmentPlanId != null &&
         entry.installmentIndex != null) {
-      final paid = amount ?? Money(
+      // In the plan's currency, whatever the Account's is.
+      final paid = newOriginal ?? Money(
         legs.length == 1
             ? (legs.first.amount < 0 ? -legs.first.amount : legs.first.amount)
             : 0,
@@ -1736,7 +1908,9 @@ class EntriesRepository {
             _db.installmentFeePayments,
           )..where((p) => p.entryId.equals(id))).write(
             InstallmentFeePaymentsCompanion(
-              amount: Value(amount?.minorUnits ?? legs.first.amount.abs()),
+              amount: Value(
+                newOriginal?.minorUnits ?? legs.first.amount.abs(),
+              ),
               accountId: Value(newAccount),
               paidDate: Value(paidDate?.toString() ?? entry.paidDate),
               hlc: Value(_hlc.stamp()),
@@ -1775,9 +1949,11 @@ class EntriesRepository {
     final card = e.debitCardId;
     final keepCard =
         card != null && await _isLiveCardOf(card, legs.first.accountId);
+    final original = _storedOriginal(e);
     return _record(
       e.type,
-      legs,
+      // Spent again, so converted again.
+      original == null ? legs : [LegDraft(legs.single.accountId, -original)],
       CalendarDay.of(_hlc.now),
       debitCardId: keepCard ? card : null,
       title: e.title,
@@ -1852,6 +2028,11 @@ class EntriesRepository {
               refundOfEntryId: e.refundOfEntryId,
               tagIds: tags[e.id] ?? const {},
               dayRate: _storedRate(e),
+              original: _storedOriginal(e),
+              originalRate: _storedOriginalRate(
+                e,
+                legs[e.id]?.firstOrNull?.amount.currency,
+              ),
               coverage: _storedCoverage(e),
               estimated: e.estimated,
               debitCardId: e.debitCardId,
@@ -1882,6 +2063,20 @@ class EntriesRepository {
     final rate = Rate.tryParse(e.dayRate ?? '');
     final to = e.dayRateTo, kind = e.dayRateKind;
     return rate == null || to == null || kind == null
+        ? null
+        : DayRate(rate, to, kind);
+  }
+
+  static Money? _storedOriginal(Entry e) {
+    final amount = e.originalAmount, currency = e.originalCurrency;
+    return amount == null || currency == null ? null : Money(amount, currency);
+  }
+
+  /// The rate that made the Leg, in [to], from the original.
+  static DayRate? _storedOriginalRate(Entry e, String? to) {
+    final rate = Rate.tryParse(e.originalRate ?? '');
+    final kind = e.originalRateKind;
+    return rate == null || kind == null || to == null
         ? null
         : DayRate(rate, to, kind);
   }
@@ -1982,6 +2177,8 @@ class _Draft {
     this.debitCardId,
     this.installmentPlanId,
     this.installmentIndex,
+    this.original,
+    this.originalRate,
   );
 
   final String id;
@@ -2001,4 +2198,6 @@ class _Draft {
   final String? debitCardId;
   final String? installmentPlanId;
   final int? installmentIndex;
+  final Money? original;
+  final DayRate? originalRate;
 }

@@ -285,6 +285,15 @@ class Entries extends Table with SyncRecord {
   TextColumn get dayRateTo => text().nullable()();
   TextColumn get dayRateKind => textEnum<RateKind>().nullable()();
 
+  /// What was really paid, when that is in another currency than the Account
+  /// (ADR 0025): the amount in its smallest unit, above zero, its currency,
+  /// and the exact rate that turned it into the Leg. All four are null, or
+  /// all set.
+  IntColumn get originalAmount => integer().nullable()();
+  TextColumn get originalCurrency => text().nullable()();
+  TextColumn get originalRate => text().nullable()();
+  TextColumn get originalRateKind => textEnum<RateKind>().nullable()();
+
   /// The Recurring Rule that made this Entry, if one did (ADR 0023). Never a
   /// foreign key: the Entry outlives its rule.
   TextColumn get recurringRuleId => text().nullable()();

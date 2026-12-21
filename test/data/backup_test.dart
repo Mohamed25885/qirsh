@@ -154,7 +154,7 @@ void main() {
   });
 
   test('a Backup from an older Qirsh is brought up to date', () async {
-    // A database as version 22 had it: no fee tables yet.
+    // A database as version 22 had it.
     final file = File('${temp.path}/old.db');
     final db = AppDatabase.encrypted(key: 'ab' * 32, file: file);
     await db.customStatement(
@@ -163,6 +163,13 @@ void main() {
     );
     await db.customStatement('DROP TABLE installment_fee_payments');
     await db.customStatement('DROP TABLE installment_fees');
+    await db.customStatement('DROP TABLE merge_seen');
+    await db.customStatement('DROP TABLE merge_conflicts');
+    for (final column in ['amount', 'currency', 'rate', 'rate_kind']) {
+      await db.customStatement(
+        'ALTER TABLE entries DROP COLUMN original_$column',
+      );
+    }
     await db.customStatement('PRAGMA user_version = 22');
     await db.close();
     final sealed = await crypto.seal(

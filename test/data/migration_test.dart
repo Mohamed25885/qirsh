@@ -892,10 +892,46 @@ void main() {
     expect(db.installmentPlans.policyKind.name, 'policy_kind');
   });
 
+  test('a version 24 database upgrades to 25: an Entry has no original '
+      'amount', () async {
+    final db = AppDatabase(
+      NativeDatabase.memory(
+        setup: (raw) {
+          raw.execute(entriesTableBeforeDebitCard);
+          for (final column in [
+            'debit_card_id TEXT NULL',
+            'installment_plan_id TEXT NULL',
+            'installment_index INTEGER NULL',
+          ]) {
+            raw.execute('ALTER TABLE entries ADD COLUMN $column');
+          }
+          raw.execute(
+            'INSERT INTO entries (id, hlc, type, title, paid_date) '
+            "VALUES ('e', '2026-12-01T09:00:00.000Z-0000-a', 'expense', "
+            "'Dinner', '2026-12-01')",
+          );
+          raw.userVersion = 24;
+        },
+      ),
+    );
+    addTearDown(db.close);
+    final e = await db.select(db.entries).getSingle();
+    expect(e.title, 'Dinner');
+    expect(
+      [e.originalAmount, e.originalCurrency, e.originalRate, e.originalRateKind],
+      everyElement(isNull),
+    );
+  });
+
   test('a version 23 database upgrades to 24: it gains what a Merge '
       'keeps', () async {
     final db = AppDatabase(
-      NativeDatabase.memory(setup: (raw) => raw.userVersion = 23),
+      NativeDatabase.memory(
+        setup: (raw) {
+          raw.execute(entriesTableBeforeDebitCard);
+          raw.userVersion = 23;
+        },
+      ),
     );
     addTearDown(db.close);
     expect(await db.select(db.mergeSeen).get(), isEmpty);

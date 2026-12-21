@@ -19,6 +19,8 @@ final class EntryItem {
     this.description,
     this.tagIds = const {},
     this.dayRate,
+    this.original,
+    this.originalRate,
     this.coverage,
     this.estimated = false,
     this.debitCardId,
@@ -43,6 +45,14 @@ final class EntryItem {
   final String? refundOfEntryId;
   final Set<String> tagIds;
   final DayRate? dayRate;
+
+  /// What was really paid, when that is in another currency than the Account
+  /// (ADR 0025), and the rate that turned it into the Leg. Both or neither.
+  final Money? original;
+  final DayRate? originalRate;
+
+  /// The amount the user edits: what was really paid.
+  Money get paid => original ?? amount;
 
   /// The days an Expense is for, if more than its Paid Date.
   final Coverage? coverage;
@@ -85,15 +95,20 @@ final class EntryItem {
     return leg.amount.minorUnits < 0 ? -leg.amount : leg.amount;
   }
 
-  /// [amount] in [home] when the Entry kept a rate into it, with the original
-  /// underneath; otherwise just [amount].
+  /// [amount] in [home] when the Entry kept a rate into it, with what was
+  /// really paid underneath when that was another currency; otherwise just
+  /// [amount].
   ({Money amount, Money? original}) shownIn(String home) {
     final own = amount;
     final rate = dayRate;
     if (own.currency != home && rate != null && rate.to == home) {
-      return (amount: rate.rate.convert(own, home), original: own);
+      return (
+        amount: rate.rate.convert(own, home),
+        // Paid in [home] itself: what the Account was charged says more.
+        original: original?.currency == home ? own : original ?? own,
+      );
     }
-    return (amount: own, original: null);
+    return (amount: own, original: original);
   }
 
   /// The Entry's type and net Legs in [home], for [CashFlow.of]. One that

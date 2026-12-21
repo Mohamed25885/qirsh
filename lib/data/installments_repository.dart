@@ -11,6 +11,7 @@ import '../domain/installment_fee.dart';
 import '../domain/installment_plan.dart';
 import '../domain/money.dart';
 import '../domain/obligation.dart';
+import '../domain/rate.dart';
 import '../domain/recurrence.dart';
 import 'database.dart';
 import 'accounts_repository.dart';
@@ -212,7 +213,8 @@ class InstallmentsRepository {
   /// `<plan> · <fee label>` and confirms the projection; a payment from
   /// External records only the payment row, with no Entry (ADR 0041). Throws
   /// [ArgumentError] for an amount that is not above zero or is more than what
-  /// is left, so the same charge is never paid twice.
+  /// is left, so the same charge is never paid twice. An Account in another
+  /// currency pays as in [payInstallment].
   Future<void> payFee({
     required String planId,
     required String? feeId,
@@ -220,6 +222,9 @@ class InstallmentsRepository {
     required Money amount,
     required String? accountId,
     required CalendarDay paidDate,
+    DayRate? conversion,
+    Money? fee,
+    String? feeTitle,
   }) async {
     if (amount.minorUnits <= 0) throw ArgumentError.value(amount, 'amount');
     final planRow = await (_db.select(
@@ -242,31 +247,35 @@ class InstallmentsRepository {
       final account = await (_db.select(
         _db.accounts,
       )..where((a) => a.id.equals(accountId) & a.deleted.not())).getSingleOrNull();
-      if (account == null || account.currency != obligation.currency) {
-        throw ArgumentError.value(accountId, 'accountId');
-      }
+      if (account == null) throw ArgumentError.value(accountId, 'accountId');
+    } else if (fee != null || conversion != null) {
+      throw ArgumentError('External is never converted');
     }
-    final entryId = accountId == null ? null : _uuid.v4();
+    // Money left an Account: a Confirmed Entry records it. The projection is
+    // rewritten to the remainder, or removed when paid in full (ADR 0041).
+    if (accountId != null) {
+      return _entries.logFeePayment(
+        id: _uuid.v4(),
+        planId: planId,
+        charge: obligation,
+        title: EntriesRepository.chargeTitle(plan, obligation),
+        accountId: accountId,
+        amount: amount,
+        paidDate: paidDate,
+        conversion: conversion,
+        fee: fee,
+        feeTitle: feeTitle,
+      );
+    }
     await _db.transaction(() async {
-      if (entryId != null) {
-        await _entries.logFeePayment(
-          id: entryId,
-          title: EntriesRepository.chargeTitle(plan, obligation),
-          accountId: accountId!,
-          amount: amount,
-          paidDate: paidDate,
-        );
-      }
       await _entries.insertFeePayment(
         planId: planId,
         charge: obligation,
         amount: amount,
-        accountId: accountId,
+        accountId: null,
         paidDate: paidDate,
-        entryId: entryId,
+        entryId: null,
       );
-      // Keep the Pending projection in step: rewritten to the remainder, or
-      // removed when the charge is paid in full (ADR 0041).
       await _entries.syncChargesOf(planId);
     });
   }
@@ -410,6 +419,11 @@ class InstallmentsRepository {
   /// Pending Entry in step: rewritten to what is left, or removed when the
   /// Installment is paid in full. Throws [ArgumentError] for an amount that
   /// isn't above zero or is more than what is left.
+  ///
+  /// [amount] is in the plan's currency. An Account in another one is charged
+  /// it at [conversion], if the user typed a rate, else at the Day's Rate, and
+  /// may have a foreign transaction [fee] in its own currency, saved as an
+  /// Expense in Fees with it (ADR 0025).
   Future<String> payInstallment({
     required String planId,
     required int index,
@@ -417,6 +431,9 @@ class InstallmentsRepository {
     required String? accountId,
     required CalendarDay paidDate,
     required CalendarDay today,
+    DayRate? conversion,
+    Money? fee,
+    String? feeTitle,
   }) async {
     final row = await (_db.select(_db.installmentPlans)..where(
           (p) => p.id.equals(planId) & p.deleted.not(),
@@ -439,41 +456,43 @@ class InstallmentsRepository {
       final account = await (_db.select(
         _db.accounts,
       )..where((a) => a.id.equals(accountId) & a.deleted.not())).getSingleOrNull();
-      if (account == null || account.currency != plan.currency) {
-        throw ArgumentError.value(accountId, 'accountId');
-      }
+      if (account == null) throw ArgumentError.value(accountId, 'accountId');
+      final entryId = _uuid.v4();
+      // Money left an Account: a Confirmed Entry records it (ADR 0038).
+      await _entries.logInstallmentPayment(
+        id: entryId,
+        planId: planId,
+        installmentIndex: index,
+        title: plan.name,
+        accountId: accountId,
+        amount: amount,
+        paidDate: paidDate,
+        conversion: conversion,
+        fee: fee,
+        feeTitle: feeTitle,
+      );
+      return entryId;
     }
-    final entryId = accountId == null ? null : _uuid.v4();
+    if (fee != null || conversion != null) {
+      throw ArgumentError('External is never converted');
+    }
     await _db.transaction(() async {
-      if (entryId != null) {
-        // Money left an Account: a Confirmed Entry records it (ADR 0038).
-        await _entries.logInstallmentPayment(
-          id: entryId,
-          planId: planId,
-          installmentIndex: index,
-          title: plan.name,
-          accountId: accountId!,
-          amount: amount,
-          paidDate: paidDate,
-        );
-      } else {
-        // From External: no Account moves, so only the payment is recorded.
-        await _db
-            .into(_db.installmentPayments)
-            .insert(
-              InstallmentPaymentsCompanion.insert(
-                id: _uuid.v4(),
-                hlc: _hlc.stamp(),
-                planId: planId,
-                installmentIndex: index,
-                amount: amount.minorUnits,
-                currency: plan.currency,
-                paidDate: paidDate.toString(),
-              ),
-            );
-      }
+      // From External: no Account moves, so only the payment is recorded.
+      await _db
+          .into(_db.installmentPayments)
+          .insert(
+            InstallmentPaymentsCompanion.insert(
+              id: _uuid.v4(),
+              hlc: _hlc.stamp(),
+              planId: planId,
+              installmentIndex: index,
+              amount: amount.minorUnits,
+              currency: plan.currency,
+              paidDate: paidDate.toString(),
+            ),
+          );
       await _entries.syncPendingInstallment(planId, index);
     });
-    return entryId ?? '';
+    return '';
   }
 }
