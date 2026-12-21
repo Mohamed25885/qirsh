@@ -11,6 +11,7 @@ const _english = {
   'kind.exchange': 'Exchange',
   'kind.cardPayment': 'Card Payment',
   'kind.fee': 'Fee',
+  'kind.installment': 'Installment',
 };
 
 /// The Title an Entry gets when none was typed (ADR 0027): its Category's

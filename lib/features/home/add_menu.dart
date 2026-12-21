@@ -5,6 +5,7 @@ import '../../core/motion/page_route.dart';
 import '../../core/widgets/qirsh_sheet.dart';
 import '../../data/database.dart';
 import '../entries/add_entry_screen.dart';
+import '../installments/new_installment_screen.dart';
 import '../stubs/stub_screen.dart';
 
 /// The "+" Add menu (canvas row 19 `AddMenu`): Add Expense, New Installment
@@ -50,10 +51,7 @@ class AddMenuSheet extends StatelessWidget {
             icon: Icons.percent,
             title: context.tr('newInstallmentPlan'),
             subtitle: context.tr('newInstallmentPlanSub'),
-            onTap: () => _go(
-              context,
-              StubScreen(title: context.tr('newInstallmentPlan')),
-            ),
+            onTap: () => _go(context, const NewInstallmentScreen()),
           ),
           _MenuRow(
             key: const Key('addMenu.trip'),

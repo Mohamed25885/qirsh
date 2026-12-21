@@ -4,6 +4,7 @@ import 'package:qirsh/data/database.dart';
 import 'package:qirsh/domain/account.dart';
 import 'package:qirsh/domain/budget.dart';
 import 'package:qirsh/domain/entry.dart';
+import 'package:qirsh/domain/installment.dart';
 
 /// The `entries` table as an old version created it: the shared columns, then
 /// [columns] for what that version had besides.
@@ -610,6 +611,8 @@ void main() {
         setup: (raw) {
           raw.execute(accountsTableV2To13);
           raw.execute('ALTER TABLE accounts ADD COLUMN last4 TEXT');
+          // Every real database has an entries table; later migrations touch it.
+          raw.execute(entriesTableBeforeDebitCard);
           raw.execute(
             "INSERT INTO accounts (id, hlc, type, currency) "
             "VALUES ('w', 'h', 'cashWallet', 'EGP')",
@@ -633,6 +636,7 @@ void main() {
     final db = AppDatabase(
       NativeDatabase.memory(
         setup: (raw) {
+          raw.execute(entriesTableBeforeDebitCard);
           raw.execute('PRAGMA user_version = 17');
         },
       ),
@@ -668,5 +672,55 @@ void main() {
     expect(limit.kind, LimitKind.category);
     expect(limit.targetId, 'food');
     expect(limit.amount, 150000);
+  });
+
+  test('a version 18 database upgrades to 19: it gains Installment Plans, '
+      'payments, and the Entry link columns', () async {
+    final db = AppDatabase(
+      NativeDatabase.memory(
+        setup: (raw) {
+          raw.execute(entriesTableBeforeDebitCard);
+          raw.execute('PRAGMA user_version = 18');
+        },
+      ),
+    );
+    addTearDown(db.close);
+    await db
+        .into(db.installmentPlans)
+        .insert(
+          InstallmentPlansCompanion.insert(
+            id: 'p',
+            hlc: 'h',
+            name: 'Laptop',
+            principal: 3600000,
+            currency: 'EGP',
+            rateBp: 1800,
+            rateType: RateType.flat,
+            months: 12,
+            firstDue: '2026-10-25',
+            accountId: 'a',
+          ),
+        );
+    await db
+        .into(db.installmentPayments)
+        .insert(
+          InstallmentPaymentsCompanion.insert(
+            id: 'pay',
+            hlc: 'h',
+            planId: 'p',
+            installmentIndex: 0,
+            amount: 354000,
+            currency: 'EGP',
+            paidDate: '2026-10-25',
+          ),
+        );
+    final plan = await db.select(db.installmentPlans).getSingle();
+    expect(plan.name, 'Laptop');
+    expect(plan.rateType, RateType.flat);
+    final payment = await db.select(db.installmentPayments).getSingle();
+    expect(payment.installmentIndex, 0);
+    expect(payment.accountId, isNull);
+    expect(db.entries.installmentPlanId.name, 'installment_plan_id');
+    expect(db.entries.installmentIndex.name, 'installment_index');
   });
 }

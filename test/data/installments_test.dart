@@ -1,0 +1,381 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:qirsh/data/accounts_repository.dart';
+import 'package:qirsh/data/entries_repository.dart';
+import 'package:qirsh/data/installments_repository.dart';
+import 'package:qirsh/data/providers.dart';
+import 'package:qirsh/domain/calendar_day.dart';
+import 'package:qirsh/domain/entry.dart';
+import 'package:qirsh/domain/entry_item.dart';
+import 'package:qirsh/domain/installment.dart';
+import 'package:qirsh/domain/installment_plan.dart';
+import 'package:qirsh/domain/money.dart';
+import 'package:qirsh/features/installments/installments_providers.dart';
+
+import '../helpers.dart';
+
+Money egp(int minor) => Money(minor, 'EGP');
+CalendarDay d(int y, int m, int day) => CalendarDay(y, m, day);
+
+void main() {
+  late ProviderContainer c;
+  late FakeClock clock;
+  late String visa, cib;
+
+  setUp(() async {
+    clock = FakeClock()..now = DateTime(2026, 10, 20, 9);
+    c = makeContainer(clock: clock);
+    await c
+        .read(settingsRepositoryProvider)
+        .completeOnboarding(defaultCurrency: 'EGP');
+    final accounts = c.read(accountsRepositoryProvider);
+    cib = await accounts.createBankAccount(
+      name: 'CIB',
+      currency: 'EGP',
+      openingBalance: egp(10000000),
+    );
+    visa = await accounts.createCreditCard(
+      name: 'Visa',
+      terms: CreditCardTerms(
+        limit: egp(5000000),
+        statementDay: 5,
+        dueDay: 20,
+        last4: '4521',
+      ),
+    );
+  });
+
+  InstallmentsRepository plans() => c.read(installmentsRepositoryProvider);
+  EntriesRepository entries() => c.read(entriesRepositoryProvider);
+
+  Future<String> laptop({CalendarDay? firstDue, int months = 12}) =>
+      plans().addPlan(
+        name: 'Laptop · Valu',
+        principal: egp(3600000),
+        rateBp: 1800,
+        rateType: RateType.flat,
+        months: months,
+        firstDue: firstDue ?? d(2026, 10, 25),
+        accountId: visa,
+      );
+
+  Future<List<EntryItem>> pending() =>
+      c.read(entriesRepositoryProvider).watchPending().first;
+  Future<List<EntryItem>> live() =>
+      c.read(entriesRepositoryProvider).watchEntries().first;
+  Future<Money> balance(String id) async => (await latest(
+    c,
+    balancesProvider.future,
+  )).firstWhere((b) => b.account.id == id).balance;
+
+  test('a plan is saved with its terms and makes no Entry by itself', () async {
+    final id = await laptop();
+    final plan = (await plans().watchPlans().first).single;
+    expect(plan.id, id);
+    expect(plan.name, 'Laptop · Valu');
+    expect(plan.principal, egp(3600000));
+    expect(plan.rateBp, 1800);
+    expect(plan.rateType, RateType.flat);
+    expect(plan.months, 12);
+    expect(plan.firstDue, d(2026, 10, 25));
+    expect(plan.accountId, visa);
+    expect(await pending(), isEmpty);
+    expect(await live(), isEmpty);
+    expect(await balance(visa), egp(0));
+  });
+
+  test('impossible plans are refused and nothing is saved', () async {
+    Future<String> attempt({
+      String name = 'Laptop',
+      Money? principal,
+      int rateBp = 1800,
+      int months = 12,
+      String? accountId,
+    }) => plans().addPlan(
+      name: name,
+      principal: principal ?? egp(3600000),
+      rateBp: rateBp,
+      rateType: RateType.flat,
+      months: months,
+      firstDue: d(2026, 10, 25),
+      accountId: accountId ?? visa,
+    );
+    await expectLater(attempt(name: '  '), throwsArgumentError);
+    await expectLater(attempt(principal: egp(0)), throwsArgumentError);
+    await expectLater(attempt(rateBp: 10001), throwsArgumentError);
+    await expectLater(attempt(rateBp: -1), throwsArgumentError);
+    await expectLater(attempt(months: 0), throwsArgumentError);
+    await expectLater(attempt(accountId: 'nope'), throwsArgumentError);
+    // The principal is in the charged Account's currency.
+    final usd = await c
+        .read(accountsRepositoryProvider)
+        .createBankAccount(name: 'USD', currency: 'USD');
+    await expectLater(
+      attempt(accountId: usd),
+      throwsArgumentError,
+    );
+    expect(await plans().watchPlans().first, isEmpty);
+  });
+
+  test('Installments become Pending on their due dates, once each, with the '
+      'fixed id', () async {
+    final id = await laptop();
+    // Nothing is due on the day the plan is made.
+    expect(await plans().generateDue(d(2026, 10, 24)), 0);
+    expect(await pending(), isEmpty);
+    // The first one is due on the 25th.
+    expect(await plans().generateDue(d(2026, 10, 25)), 1);
+    var p = await pending();
+    expect(p, hasLength(1));
+    expect(p.single.type, EntryType.installment);
+    expect(p.single.title, 'Laptop · Valu');
+    expect(p.single.paidDate, d(2026, 10, 25));
+    expect(p.single.amount, egp(354000));
+    expect(p.single.installmentPlanId, id);
+    expect(p.single.installmentIndex, 0);
+    expect(p.single.legs.single.accountId, visa);
+    // Running again makes nothing new.
+    expect(await plans().generateDue(d(2026, 10, 25)), 0);
+    expect(await plans().generateDue(d(2026, 12, 25)), 2);
+    p = await pending();
+    expect(p.map((e) => e.installmentIndex).toSet(), {0, 1, 2});
+    expect(p.map((e) => e.paidDate), contains(d(2026, 12, 25)));
+    // Nothing counts toward a balance until it is confirmed.
+    expect(await balance(visa), egp(0));
+    // After months closed, every missed one appears once.
+    expect(await plans().generateDue(d(2027, 9, 30)), 9);
+    expect(await pending(), hasLength(12));
+  });
+
+  test('a Pending Installment counts for nothing; confirming it pays that '
+      'Installment from the charged Account', () async {
+    final id = await laptop();
+    await plans().generateDue(d(2026, 10, 25));
+    final p = (await pending()).single;
+    // Confirm from the Inbox.
+    await entries().confirm(p.id);
+    expect(await pending(), isEmpty);
+    expect(await balance(visa), egp(-354000));
+    final payments = await plans().watchPayments().first;
+    expect(payments, hasLength(1));
+    expect(payments.single.planId, id);
+    expect(payments.single.installmentIndex, 0);
+    expect(payments.single.amount, egp(354000));
+    expect(payments.single.accountId, visa);
+    expect(payments.single.entryId, p.id);
+    final plan = (await plans().watchPlans().first).single;
+    final lines = installmentLines(plan, payments);
+    expect(lines[0].state, InstallmentState.paid);
+    expect(lines[1].state, InstallmentState.scheduled);
+    expect(installmentPlanOwed(plan, payments), egp(4248000 - 354000));
+    expect(installmentsLeft(plan, payments), 11);
+    // The paid one is never made again.
+    expect(await plans().generateDue(d(2026, 10, 26)), 0);
+  });
+
+  test('a partial payment from another Account leaves the rest owed and '
+      'Pending for its due date', () async {
+    final id = await laptop();
+    await plans().generateDue(d(2026, 12, 25));
+    // 25 Dec is due: its Pending Entry is there, EGP 3,540.
+    final dec = (await pending()).firstWhere((e) => e.installmentIndex == 2);
+    expect(dec.amount, egp(354000));
+    await plans().payInstallment(
+      planId: id,
+      index: 2,
+      amount: egp(200000),
+      accountId: cib,
+      paidDate: d(2026, 12, 25),
+      today: d(2026, 12, 25),
+    );
+    // Money left CIB, not the card.
+    expect(await balance(cib), egp(10000000 - 200000));
+    expect(await balance(visa), egp(0));
+    // The Pending Entry stays, now for what is left, still on the card.
+    final stillPending = (await pending()).firstWhere(
+      (e) => e.installmentIndex == 2,
+    );
+    expect(stillPending.id, dec.id);
+    expect(stillPending.amount, egp(154000));
+    expect(stillPending.legs.single.accountId, visa);
+    final plan = (await plans().watchPlans().first).single;
+    final payments = await plans().watchPayments().first;
+    final line = installmentLines(plan, payments)[2];
+    expect(line.state, InstallmentState.partial);
+    expect(line.paid, egp(200000));
+    expect(line.remaining, egp(154000));
+    expect(installmentPlanOwed(plan, payments), egp(4248000 - 200000));
+    // Paying more than is left is refused.
+    await expectLater(
+      plans().payInstallment(
+        planId: id,
+        index: 2,
+        amount: egp(154001),
+        accountId: cib,
+        paidDate: d(2026, 12, 26),
+        today: d(2026, 12, 26),
+      ),
+      throwsArgumentError,
+    );
+  });
+
+  test('paying the rest clears the Pending Entry and pays from the Account '
+      'picked', () async {
+    final id = await laptop();
+    await plans().generateDue(d(2026, 10, 25));
+    await plans().payInstallment(
+      planId: id,
+      index: 0,
+      amount: egp(200000),
+      accountId: cib,
+      paidDate: d(2026, 10, 25),
+      today: d(2026, 10, 25),
+    );
+    final rest = (await pending()).single;
+    expect(rest.amount, egp(154000));
+    await plans().payInstallment(
+      planId: id,
+      index: 0,
+      amount: egp(154000),
+      accountId: cib,
+      paidDate: d(2026, 10, 26),
+      today: d(2026, 10, 26),
+    );
+    expect(await pending(), isEmpty);
+    expect(await balance(cib), egp(10000000 - 354000));
+    expect(await balance(visa), egp(0));
+    final plan = (await plans().watchPlans().first).single;
+    final payments = await plans().watchPayments().first;
+    final line = installmentLines(plan, payments)[0];
+    expect(line.state, InstallmentState.paid);
+    // Two Confirmed payments; the fixed-id Entry was the one that finished it.
+    expect(line.paid, egp(354000));
+    final liveEntries = await live();
+    expect(liveEntries.where((e) => e.type == EntryType.installment), hasLength(2));
+    // The next two Installments come due; the paid one is never made again.
+    expect(await plans().generateDue(d(2026, 12, 31)), 2);
+    expect(
+      (await pending()).map((e) => e.installmentIndex),
+      isNot(contains(0)),
+    );
+  });
+
+  test('a payment from External moves no Account but still settles the '
+      'Installment', () async {
+    final id = await laptop();
+    await plans().payInstallment(
+      planId: id,
+      index: 0,
+      amount: egp(354000),
+      accountId: null,
+      paidDate: d(2026, 10, 24),
+      today: d(2026, 10, 24),
+    );
+    expect(await balance(visa), egp(0));
+    expect(await balance(cib), egp(10000000));
+    final plan = (await plans().watchPlans().first).single;
+    final payments = await plans().watchPayments().first;
+    expect(payments.single.accountId, isNull);
+    expect(payments.single.entryId, isNull);
+    expect(installmentLines(plan, payments)[0].state, InstallmentState.paid);
+    // No Account moved, so no Entry was recorded for it.
+    expect(await live(), isEmpty);
+    // Its due date comes: no Pending Entry is made for the paid one.
+    expect(await plans().generateDue(d(2026, 10, 25)), 0);
+    expect(await pending(), isEmpty);
+  });
+
+  test('what the user owes is the remaining Installment debt, and it drops '
+      'as payments are made', () async {
+    final id = await laptop();
+    final empty = await plans().watchPayments().first;
+    expect(empty, isEmpty);
+    final plan = (await plans().watchPlans().first).single;
+    expect(installmentPlanOwed(plan, empty), egp(4248000));
+    expect(installmentsLeft(plan, empty), 12);
+    await plans().payInstallment(
+      planId: id,
+      index: 0,
+      amount: egp(354000),
+      accountId: cib,
+      paidDate: d(2026, 10, 25),
+      today: d(2026, 10, 25),
+    );
+    final after = await plans().watchPayments().first;
+    expect(installmentPlanOwed(plan, after), egp(4248000 - 354000));
+    expect(installmentsLeft(plan, after), 11);
+    final sub = c.listen(plansOwedProvider, (_, _) {});
+    addTearDown(sub.close);
+    await pumpEventQueue();
+    expect(sub.read(), {id: egp(4248000 - 354000)});
+  });
+
+  test('a payment Entry deleted brings the Installment back to owed; '
+      'restoring pays it again', () async {
+    final _ = await laptop();
+    await plans().generateDue(d(2026, 10, 25));
+    final p = (await pending()).single;
+    await entries().confirm(p.id);
+    expect(await balance(visa), egp(-354000));
+    var plan = (await plans().watchPlans().first).single;
+    var payments = await plans().watchPayments().first;
+    expect(installmentLines(plan, payments)[0].state, InstallmentState.paid);
+
+    await entries().delete(p.id);
+    expect(await balance(visa), egp(0));
+    plan = (await plans().watchPlans().first).single;
+    payments = await plans().watchPayments().first;
+    expect(installmentLines(plan, payments)[0].state, InstallmentState.scheduled);
+    expect(installmentPlanOwed(plan, payments), egp(4248000));
+
+    expect(await entries().restore(p.id), isTrue);
+    expect(await balance(visa), egp(-354000));
+    plan = (await plans().watchPlans().first).single;
+    payments = await plans().watchPayments().first;
+    expect(installmentLines(plan, payments)[0].state, InstallmentState.paid);
+  });
+
+  test('editing a payment Entry keeps its payment in step', () async {
+    final id = await laptop();
+    await plans().payInstallment(
+      planId: id,
+      index: 0,
+      amount: egp(354000),
+      accountId: cib,
+      paidDate: d(2026, 10, 25),
+      today: d(2026, 10, 25),
+    );
+    final e = (await live()).single;
+    clock.now = DateTime(2026, 10, 26, 9);
+    await entries().update(
+      e.id,
+      amount: egp(300000),
+      accountId: visa,
+      paidDate: d(2026, 10, 26),
+    );
+    final plan = (await plans().watchPlans().first).single;
+    final payments = await plans().watchPayments().first;
+    expect(payments.single.amount, egp(300000));
+    expect(payments.single.accountId, visa);
+    expect(payments.single.paidDate, d(2026, 10, 26));
+    expect(installmentLines(plan, payments)[0].state, InstallmentState.partial);
+    expect(await balance(visa), egp(-300000));
+    expect(await balance(cib), egp(10000000));
+    // The rest is still owed, so its Pending Entry comes back for its day.
+    await pumpEventQueue();
+    final pendingNow = await pending();
+    expect(pendingNow.single.installmentIndex, 0);
+    expect(pendingNow.single.amount, egp(54000));
+  });
+
+  test('deleting a plan stops its Pending Installments and keeps its '
+      'history', () async {
+    final id = await laptop();
+    await plans().generateDue(d(2026, 12, 25));
+    await plans().deletePlan(id);
+    expect(await plans().watchPlans().first, isEmpty);
+    expect(await pending(), isEmpty);
+    // Its payments (none yet) and Confirmed Entries would stay.
+    expect(await plans().generateDue(d(2027, 3, 25)), 0);
+  });
+}

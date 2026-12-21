@@ -21,6 +21,8 @@ import '../../domain/number_marks.dart';
 import '../budgets/budgets_providers.dart';
 import '../budgets/budgets_screen.dart';
 import '../entries/entries_providers.dart';
+import '../installments/installment_plans_screen.dart';
+import '../installments/installments_providers.dart';
 import '../manage/manage_categories_screen.dart';
 import '../manage/manage_tags_screen.dart';
 import '../recurring/recurring_rules_screen.dart';
@@ -246,14 +248,15 @@ class SettingsScreen extends ConsumerWidget {
                 value: count(ref.watch(recurringRulesProvider).value?.length),
                 onTap: () => _open(context, const RecurringRulesScreen()),
               ),
-              // Disabled until Installment Plans (#11) lands.
+              // Installment Plans (#11).
               NavRow(
                 key: const Key('settingsInstallmentPlans'),
                 icon: Icons.percent,
                 title: context.tr('installmentPlans'),
-                value: context.tr('comingSoon'),
-                chevron: false,
-                enabled: false,
+                value: count(
+                  ref.watch(installmentPlansProvider).value?.length,
+                ),
+                onTap: () => _open(context, const InstallmentPlansScreen()),
               ),
             ],
           ),

@@ -9,6 +9,7 @@ import '../domain/budget.dart';
 import '../domain/coverage.dart';
 import '../domain/entry.dart';
 import '../domain/hlc.dart';
+import '../domain/installment.dart';
 import '../domain/rate.dart';
 import '../domain/recurrence.dart';
 import 'tables.dart';
@@ -28,6 +29,8 @@ part 'database.g.dart';
     EntryTags,
     Entries,
     RecurringRules,
+    InstallmentPlans,
+    InstallmentPayments,
     Legs,
     DeleteMarkers,
     CachedRates,
@@ -75,7 +78,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 18;
+  int get schemaVersion => 19;
 
   /// Gives each Entry saved before Titles existed its Category's name, else
   /// its type's. A built-in Category's or a type's name is fixed English text,
@@ -250,6 +253,14 @@ class AppDatabase extends _$AppDatabase {
       if (from < 18) {
         await m.createTable(monthlyBudgets);
         await m.createTable(limits);
+      }
+      // v19 (ADR 0038): Installment Plans, their payments, and which plan and
+      // Installment a Pending payment is for.
+      if (from < 19) {
+        await m.createTable(installmentPlans);
+        await m.createTable(installmentPayments);
+        await m.addColumn(entries, entries.installmentPlanId);
+        await m.addColumn(entries, entries.installmentIndex);
       }
     },
     onCreate: (m) async {

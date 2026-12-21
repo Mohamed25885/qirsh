@@ -22,6 +22,8 @@ final class EntryItem {
     this.coverage,
     this.estimated = false,
     this.debitCardId,
+    this.installmentPlanId,
+    this.installmentIndex,
     this.deletedAt,
   });
 
@@ -52,6 +54,11 @@ final class EntryItem {
   /// The Debit Card an Expense was paid with, if the user said. It may be
   /// one since deleted: the row then shows nothing.
   final String? debitCardId;
+
+  /// The Installment Plan and Installment (0-based) a Pending payment is for
+  /// (ADR 0038); null on every other Entry.
+  final String? installmentPlanId;
+  final int? installmentIndex;
 
   /// When a deleted Entry was deleted (its delete marker's time); null for a
   /// live one.

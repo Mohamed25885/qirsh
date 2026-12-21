@@ -41,13 +41,21 @@ class _MainShellState extends ConsumerState<MainShell>
   /// Occurrences that came round become Pending Entries (ADR 0023): at start
   /// and each time the app returns to the foreground, so a phone left on
   /// across midnight makes today's. Idempotent, so a failure or a repeat does
-  /// no harm.
+  /// no harm. Installments that came due become Pending too (ADR 0038).
   void _generate() {
+    final today = CalendarDay.of(ref.read(clockProvider)());
     ref
         .read(recurringRepositoryProvider)
-        .generateDue(CalendarDay.of(ref.read(clockProvider)()))
+        .generateDue(today)
         .catchError((Object e) {
           debugPrint('Recurring Rules failed: $e');
+          return 0;
+        });
+    ref
+        .read(installmentsRepositoryProvider)
+        .generateDue(today)
+        .catchError((Object e) {
+          debugPrint('Installments failed: $e');
           return 0;
         });
   }

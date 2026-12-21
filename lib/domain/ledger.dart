@@ -130,6 +130,10 @@ final class CashFlow {
           income += net;
         case EntryType.expense:
           out -= net;
+        case EntryType.installment:
+          // Money left an Account to pay an Installment: spending, as an
+          // Expense is (ADR 0038).
+          out -= net;
         case EntryType.refund:
           out -= net;
         case EntryType.exchange:

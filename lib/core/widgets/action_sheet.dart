@@ -11,16 +11,20 @@ enum EntryAction { edit, duplicate, moveToTrip, delete }
 Future<EntryAction?> showEntryActionSheet(
   BuildContext context, {
   required String title,
+  bool canDuplicate = true,
 }) => showQirshSheet<EntryAction>(
   context,
   title: title,
-  builder: (_) => const ActionSheet(),
+  builder: (_) => ActionSheet(canDuplicate: canDuplicate),
 );
 
 /// The actions of an Entry, from a long-press on its row: Edit, Duplicate,
 /// Move to Trip, then a divider and Delete, last and amber.
 class ActionSheet extends StatelessWidget {
-  const ActionSheet({super.key});
+  const ActionSheet({super.key, this.canDuplicate = true});
+
+  /// False for an Entry that is not duplicated (an Installment payment).
+  final bool canDuplicate;
 
   @override
   Widget build(BuildContext context) {
@@ -69,6 +73,7 @@ class ActionSheet extends StatelessWidget {
           EntryAction.duplicate,
           Icons.copy_outlined,
           context.tr('duplicate'),
+          enabled: canDuplicate,
         ),
         // shortcut: disabled until Trips exist (#12), when it opens a Trip
         // picker and moves the Entry into the chosen Trip.
