@@ -34,19 +34,23 @@ class InstallmentsRepository {
     required String name,
     required Money principal,
     required int rateBp,
-    required RateType rateType,
+    required FinancingMethod method,
     required int months,
     required CalendarDay firstDue,
     required String accountId,
+    RateBasis rateBasis = RateBasis.annual,
   }) async {
     final clean = name.trim();
     if (clean.isEmpty) throw ArgumentError.value(name, 'name');
     // Throws ArgumentError for impossible terms.
-    installmentSchedule(
-      principal: principal,
-      rateBp: rateBp,
-      rateType: rateType,
-      months: months,
+    installmentScheduleFor(
+      InstallmentTerms(
+        principal: principal,
+        method: method,
+        rateBp: rateBp,
+        rateBasis: rateBasis,
+        months: months,
+      ),
     );
     final account = await (_db.select(
       _db.accounts,
@@ -65,7 +69,8 @@ class InstallmentsRepository {
             principal: principal.minorUnits,
             currency: principal.currency,
             rateBp: rateBp,
-            rateType: rateType,
+            rateType: method,
+            rateBasis: Value(rateBasis),
             months: months,
             firstDue: firstDue.toString(),
             accountId: accountId,
@@ -117,7 +122,8 @@ class InstallmentsRepository {
     name: r.name,
     principal: Money(r.principal, r.currency),
     rateBp: r.rateBp,
-    rateType: r.rateType,
+    method: r.rateType,
+    rateBasis: r.rateBasis,
     months: r.months,
     firstDue: CalendarDay.parse(r.firstDue),
     accountId: r.accountId,

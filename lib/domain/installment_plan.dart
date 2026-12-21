@@ -10,10 +10,11 @@ final class InstallmentPlan {
     required this.name,
     required this.principal,
     required this.rateBp,
-    required this.rateType,
+    required this.method,
     required this.months,
     required this.firstDue,
     required this.accountId,
+    this.rateBasis = RateBasis.annual,
   });
 
   final String id;
@@ -22,7 +23,11 @@ final class InstallmentPlan {
 
   /// The quoted rate in basis points (18% is 1800).
   final int rateBp;
-  final RateType rateType;
+  final FinancingMethod method;
+
+  /// What the quoted rate is quoted against; annual for a plan saved before
+  /// rate bases existed (ADR 0038).
+  final RateBasis rateBasis;
   final int months;
   final CalendarDay firstDue;
 
@@ -32,11 +37,14 @@ final class InstallmentPlan {
   String get currency => principal.currency;
 
   /// The schedule: each Installment's amount, the total and the True Cost.
-  InstallmentSchedule get schedule => installmentSchedule(
-    principal: principal,
-    rateBp: rateBp,
-    rateType: rateType,
-    months: months,
+  InstallmentSchedule get schedule => installmentScheduleFor(
+    InstallmentTerms(
+      principal: principal,
+      method: method,
+      rateBp: rateBp,
+      rateBasis: rateBasis,
+      months: months,
+    ),
   );
 
   /// The due date of Installment [index] (0 is [firstDue]).

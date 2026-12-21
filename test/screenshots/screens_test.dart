@@ -296,7 +296,7 @@ Future<void> _seed(ProviderContainer c, FakeClock clock) async {
     name: 'Laptop · Valu',
     principal: egp(36000),
     rateBp: 1800,
-    rateType: RateType.flat,
+    method: FinancingMethod.flat,
     months: 12,
     firstDue: CalendarDay(2026, 9, 25),
     accountId: visa,

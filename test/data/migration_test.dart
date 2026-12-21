@@ -695,7 +695,7 @@ void main() {
             principal: 3600000,
             currency: 'EGP',
             rateBp: 1800,
-            rateType: RateType.flat,
+            rateType: FinancingMethod.flat,
             months: 12,
             firstDue: '2026-10-25',
             accountId: 'a',
@@ -716,11 +716,63 @@ void main() {
         );
     final plan = await db.select(db.installmentPlans).getSingle();
     expect(plan.name, 'Laptop');
-    expect(plan.rateType, RateType.flat);
+    expect(plan.rateType, FinancingMethod.flat);
     final payment = await db.select(db.installmentPayments).getSingle();
     expect(payment.installmentIndex, 0);
     expect(payment.accountId, isNull);
     expect(db.entries.installmentPlanId.name, 'installment_plan_id');
     expect(db.entries.installmentIndex.name, 'installment_index');
+  });
+
+  test('a version 19 database upgrades to 20: a plan gains its rate basis, '
+      'defaulting to annual', () async {
+    // The installment_plans table as version 19 created it (before
+    // `rate_basis`).
+    const installmentPlansV19 =
+        'CREATE TABLE installment_plans (id TEXT NOT NULL PRIMARY KEY, '
+        'hlc TEXT NOT NULL, deleted INTEGER NOT NULL DEFAULT 0 '
+        'CHECK ("deleted" IN (0, 1)), name TEXT NOT NULL, '
+        'principal INTEGER NOT NULL, currency TEXT NOT NULL, '
+        'rate_bp INTEGER NOT NULL, rate_type TEXT NOT NULL, '
+        'months INTEGER NOT NULL, first_due TEXT NOT NULL, '
+        'account_id TEXT NOT NULL) ';
+    final db = AppDatabase(
+      NativeDatabase.memory(
+        setup: (raw) {
+          raw.execute(entriesTableBeforeDebitCard);
+          raw.execute(
+            'CREATE TABLE app_settings (id TEXT NOT NULL PRIMARY KEY, '
+            'hlc TEXT NOT NULL, deleted INTEGER NOT NULL DEFAULT 0 '
+            'CHECK ("deleted" IN (0, 1)), default_currency TEXT NOT NULL, '
+            'display_currency TEXT NULL)',
+          );
+          raw.execute(accountsTableV2To13);
+          raw.execute(installmentPlansV19);
+          raw.execute(
+            'CREATE TABLE installment_payments (id TEXT NOT NULL PRIMARY KEY, '
+            'hlc TEXT NOT NULL, deleted INTEGER NOT NULL DEFAULT 0 '
+            'CHECK ("deleted" IN (0, 1)), plan_id TEXT NOT NULL, '
+            'installment_index INTEGER NOT NULL, amount INTEGER NOT NULL, '
+            'currency TEXT NOT NULL, account_id TEXT NULL, '
+            'paid_date TEXT NOT NULL, entry_id TEXT NULL)',
+          );
+          raw.execute(
+            "INSERT INTO installment_plans (id, hlc, name, principal, "
+            "currency, rate_bp, rate_type, months, first_due, account_id) "
+            "VALUES ('p', 'h', 'Laptop', 3600000, 'EGP', 1800, 'flat', 12, "
+            "'2026-10-25', 'a')",
+          );
+          raw.execute('PRAGMA user_version = 19');
+        },
+      ),
+    );
+    addTearDown(db.close);
+    // A query that reads the new column forces the migration to run.
+    final plan = await db.select(db.installmentPlans).getSingle();
+    expect(plan.name, 'Laptop');
+    expect(plan.rateBp, 1800);
+    expect(plan.rateType, FinancingMethod.flat);
+    expect(plan.rateBasis, RateBasis.annual);
+    expect(db.installmentPlans.rateBasis.name, 'rate_basis');
   });
 }

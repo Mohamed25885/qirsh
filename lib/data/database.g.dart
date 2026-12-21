@@ -6176,14 +6176,24 @@ class $InstallmentPlansTable extends InstallmentPlans
     requiredDuringInsert: true,
   );
   @override
-  late final GeneratedColumnWithTypeConverter<RateType, String> rateType =
+  late final GeneratedColumnWithTypeConverter<FinancingMethod, String>
+  rateType = GeneratedColumn<String>(
+    'rate_type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  ).withConverter<FinancingMethod>($InstallmentPlansTable.$converterrateType);
+  @override
+  late final GeneratedColumnWithTypeConverter<RateBasis, String> rateBasis =
       GeneratedColumn<String>(
-        'rate_type',
+        'rate_basis',
         aliasedName,
         false,
         type: DriftSqlType.string,
-        requiredDuringInsert: true,
-      ).withConverter<RateType>($InstallmentPlansTable.$converterrateType);
+        requiredDuringInsert: false,
+        defaultValue: Constant(RateBasis.annual.name),
+      ).withConverter<RateBasis>($InstallmentPlansTable.$converterrateBasis);
   static const VerificationMeta _monthsMeta = const VerificationMeta('months');
   @override
   late final GeneratedColumn<int> months = GeneratedColumn<int>(
@@ -6228,6 +6238,7 @@ class $InstallmentPlansTable extends InstallmentPlans
     currency,
     rateBp,
     rateType,
+    rateBasis,
     months,
     firstDue,
     accountId,
@@ -6362,6 +6373,12 @@ class $InstallmentPlansTable extends InstallmentPlans
           data['${effectivePrefix}rate_type'],
         )!,
       ),
+      rateBasis: $InstallmentPlansTable.$converterrateBasis.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}rate_basis'],
+        )!,
+      ),
       months: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}months'],
@@ -6382,8 +6399,12 @@ class $InstallmentPlansTable extends InstallmentPlans
     return $InstallmentPlansTable(attachedDatabase, alias);
   }
 
-  static JsonTypeConverter2<RateType, String, String> $converterrateType =
-      const EnumNameConverter<RateType>(RateType.values);
+  static JsonTypeConverter2<FinancingMethod, String, String>
+  $converterrateType = const EnumNameConverter<FinancingMethod>(
+    FinancingMethod.values,
+  );
+  static JsonTypeConverter2<RateBasis, String, String> $converterrateBasis =
+      const EnumNameConverter<RateBasis>(RateBasis.values);
 }
 
 class InstallmentPlanRow extends DataClass
@@ -6397,10 +6418,17 @@ class InstallmentPlanRow extends DataClass
   final int principal;
   final String currency;
 
-  /// The quoted rate in basis points (hundredths of a percent): 18% is 1800.
-  /// 0 to 10000.
+  /// The quoted rate in basis points (hundredths of a percent): 18% is 1800,
+  /// 8.45% is 845. 0 to 40000.
   final int rateBp;
-  final RateType rateType;
+
+  /// How the cost is charged. The column keeps the old name so a plan saved
+  /// as a flat or reducing rate type stays readable (ADR 0038).
+  final FinancingMethod rateType;
+
+  /// What the quoted rate is quoted against: annual for every plan saved
+  /// before rate bases existed (ADR 0038).
+  final RateBasis rateBasis;
 
   /// How many monthly Installments the plan has.
   final int months;
@@ -6419,6 +6447,7 @@ class InstallmentPlanRow extends DataClass
     required this.currency,
     required this.rateBp,
     required this.rateType,
+    required this.rateBasis,
     required this.months,
     required this.firstDue,
     required this.accountId,
@@ -6438,6 +6467,11 @@ class InstallmentPlanRow extends DataClass
         $InstallmentPlansTable.$converterrateType.toSql(rateType),
       );
     }
+    {
+      map['rate_basis'] = Variable<String>(
+        $InstallmentPlansTable.$converterrateBasis.toSql(rateBasis),
+      );
+    }
     map['months'] = Variable<int>(months);
     map['first_due'] = Variable<String>(firstDue);
     map['account_id'] = Variable<String>(accountId);
@@ -6454,6 +6488,7 @@ class InstallmentPlanRow extends DataClass
       currency: Value(currency),
       rateBp: Value(rateBp),
       rateType: Value(rateType),
+      rateBasis: Value(rateBasis),
       months: Value(months),
       firstDue: Value(firstDue),
       accountId: Value(accountId),
@@ -6476,6 +6511,9 @@ class InstallmentPlanRow extends DataClass
       rateType: $InstallmentPlansTable.$converterrateType.fromJson(
         serializer.fromJson<String>(json['rateType']),
       ),
+      rateBasis: $InstallmentPlansTable.$converterrateBasis.fromJson(
+        serializer.fromJson<String>(json['rateBasis']),
+      ),
       months: serializer.fromJson<int>(json['months']),
       firstDue: serializer.fromJson<String>(json['firstDue']),
       accountId: serializer.fromJson<String>(json['accountId']),
@@ -6495,6 +6533,9 @@ class InstallmentPlanRow extends DataClass
       'rateType': serializer.toJson<String>(
         $InstallmentPlansTable.$converterrateType.toJson(rateType),
       ),
+      'rateBasis': serializer.toJson<String>(
+        $InstallmentPlansTable.$converterrateBasis.toJson(rateBasis),
+      ),
       'months': serializer.toJson<int>(months),
       'firstDue': serializer.toJson<String>(firstDue),
       'accountId': serializer.toJson<String>(accountId),
@@ -6509,7 +6550,8 @@ class InstallmentPlanRow extends DataClass
     int? principal,
     String? currency,
     int? rateBp,
-    RateType? rateType,
+    FinancingMethod? rateType,
+    RateBasis? rateBasis,
     int? months,
     String? firstDue,
     String? accountId,
@@ -6522,6 +6564,7 @@ class InstallmentPlanRow extends DataClass
     currency: currency ?? this.currency,
     rateBp: rateBp ?? this.rateBp,
     rateType: rateType ?? this.rateType,
+    rateBasis: rateBasis ?? this.rateBasis,
     months: months ?? this.months,
     firstDue: firstDue ?? this.firstDue,
     accountId: accountId ?? this.accountId,
@@ -6536,6 +6579,7 @@ class InstallmentPlanRow extends DataClass
       currency: data.currency.present ? data.currency.value : this.currency,
       rateBp: data.rateBp.present ? data.rateBp.value : this.rateBp,
       rateType: data.rateType.present ? data.rateType.value : this.rateType,
+      rateBasis: data.rateBasis.present ? data.rateBasis.value : this.rateBasis,
       months: data.months.present ? data.months.value : this.months,
       firstDue: data.firstDue.present ? data.firstDue.value : this.firstDue,
       accountId: data.accountId.present ? data.accountId.value : this.accountId,
@@ -6553,6 +6597,7 @@ class InstallmentPlanRow extends DataClass
           ..write('currency: $currency, ')
           ..write('rateBp: $rateBp, ')
           ..write('rateType: $rateType, ')
+          ..write('rateBasis: $rateBasis, ')
           ..write('months: $months, ')
           ..write('firstDue: $firstDue, ')
           ..write('accountId: $accountId')
@@ -6570,6 +6615,7 @@ class InstallmentPlanRow extends DataClass
     currency,
     rateBp,
     rateType,
+    rateBasis,
     months,
     firstDue,
     accountId,
@@ -6586,6 +6632,7 @@ class InstallmentPlanRow extends DataClass
           other.currency == this.currency &&
           other.rateBp == this.rateBp &&
           other.rateType == this.rateType &&
+          other.rateBasis == this.rateBasis &&
           other.months == this.months &&
           other.firstDue == this.firstDue &&
           other.accountId == this.accountId);
@@ -6599,7 +6646,8 @@ class InstallmentPlansCompanion extends UpdateCompanion<InstallmentPlanRow> {
   final Value<int> principal;
   final Value<String> currency;
   final Value<int> rateBp;
-  final Value<RateType> rateType;
+  final Value<FinancingMethod> rateType;
+  final Value<RateBasis> rateBasis;
   final Value<int> months;
   final Value<String> firstDue;
   final Value<String> accountId;
@@ -6613,6 +6661,7 @@ class InstallmentPlansCompanion extends UpdateCompanion<InstallmentPlanRow> {
     this.currency = const Value.absent(),
     this.rateBp = const Value.absent(),
     this.rateType = const Value.absent(),
+    this.rateBasis = const Value.absent(),
     this.months = const Value.absent(),
     this.firstDue = const Value.absent(),
     this.accountId = const Value.absent(),
@@ -6626,7 +6675,8 @@ class InstallmentPlansCompanion extends UpdateCompanion<InstallmentPlanRow> {
     required int principal,
     required String currency,
     required int rateBp,
-    required RateType rateType,
+    required FinancingMethod rateType,
+    this.rateBasis = const Value.absent(),
     required int months,
     required String firstDue,
     required String accountId,
@@ -6650,6 +6700,7 @@ class InstallmentPlansCompanion extends UpdateCompanion<InstallmentPlanRow> {
     Expression<String>? currency,
     Expression<int>? rateBp,
     Expression<String>? rateType,
+    Expression<String>? rateBasis,
     Expression<int>? months,
     Expression<String>? firstDue,
     Expression<String>? accountId,
@@ -6664,6 +6715,7 @@ class InstallmentPlansCompanion extends UpdateCompanion<InstallmentPlanRow> {
       if (currency != null) 'currency': currency,
       if (rateBp != null) 'rate_bp': rateBp,
       if (rateType != null) 'rate_type': rateType,
+      if (rateBasis != null) 'rate_basis': rateBasis,
       if (months != null) 'months': months,
       if (firstDue != null) 'first_due': firstDue,
       if (accountId != null) 'account_id': accountId,
@@ -6679,7 +6731,8 @@ class InstallmentPlansCompanion extends UpdateCompanion<InstallmentPlanRow> {
     Value<int>? principal,
     Value<String>? currency,
     Value<int>? rateBp,
-    Value<RateType>? rateType,
+    Value<FinancingMethod>? rateType,
+    Value<RateBasis>? rateBasis,
     Value<int>? months,
     Value<String>? firstDue,
     Value<String>? accountId,
@@ -6694,6 +6747,7 @@ class InstallmentPlansCompanion extends UpdateCompanion<InstallmentPlanRow> {
       currency: currency ?? this.currency,
       rateBp: rateBp ?? this.rateBp,
       rateType: rateType ?? this.rateType,
+      rateBasis: rateBasis ?? this.rateBasis,
       months: months ?? this.months,
       firstDue: firstDue ?? this.firstDue,
       accountId: accountId ?? this.accountId,
@@ -6730,6 +6784,11 @@ class InstallmentPlansCompanion extends UpdateCompanion<InstallmentPlanRow> {
         $InstallmentPlansTable.$converterrateType.toSql(rateType.value),
       );
     }
+    if (rateBasis.present) {
+      map['rate_basis'] = Variable<String>(
+        $InstallmentPlansTable.$converterrateBasis.toSql(rateBasis.value),
+      );
+    }
     if (months.present) {
       map['months'] = Variable<int>(months.value);
     }
@@ -6756,6 +6815,7 @@ class InstallmentPlansCompanion extends UpdateCompanion<InstallmentPlanRow> {
           ..write('currency: $currency, ')
           ..write('rateBp: $rateBp, ')
           ..write('rateType: $rateType, ')
+          ..write('rateBasis: $rateBasis, ')
           ..write('months: $months, ')
           ..write('firstDue: $firstDue, ')
           ..write('accountId: $accountId, ')
@@ -13183,7 +13243,8 @@ typedef $$InstallmentPlansTableCreateCompanionBuilder =
       required int principal,
       required String currency,
       required int rateBp,
-      required RateType rateType,
+      required FinancingMethod rateType,
+      Value<RateBasis> rateBasis,
       required int months,
       required String firstDue,
       required String accountId,
@@ -13198,7 +13259,8 @@ typedef $$InstallmentPlansTableUpdateCompanionBuilder =
       Value<int> principal,
       Value<String> currency,
       Value<int> rateBp,
-      Value<RateType> rateType,
+      Value<FinancingMethod> rateType,
+      Value<RateBasis> rateBasis,
       Value<int> months,
       Value<String> firstDue,
       Value<String> accountId,
@@ -13304,9 +13366,15 @@ class $$InstallmentPlansTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnWithTypeConverterFilters<RateType, RateType, String> get rateType =>
+  ColumnWithTypeConverterFilters<FinancingMethod, FinancingMethod, String>
+  get rateType => $composableBuilder(
+    column: $table.rateType,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<RateBasis, RateBasis, String> get rateBasis =>
       $composableBuilder(
-        column: $table.rateType,
+        column: $table.rateBasis,
         builder: (column) => ColumnWithTypeConverterFilters(column),
       );
 
@@ -13418,6 +13486,11 @@ class $$InstallmentPlansTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get rateBasis => $composableBuilder(
+    column: $table.rateBasis,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get months => $composableBuilder(
     column: $table.months,
     builder: (column) => ColumnOrderings(column),
@@ -13482,8 +13555,11 @@ class $$InstallmentPlansTableAnnotationComposer
   GeneratedColumn<int> get rateBp =>
       $composableBuilder(column: $table.rateBp, builder: (column) => column);
 
-  GeneratedColumnWithTypeConverter<RateType, String> get rateType =>
+  GeneratedColumnWithTypeConverter<FinancingMethod, String> get rateType =>
       $composableBuilder(column: $table.rateType, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<RateBasis, String> get rateBasis =>
+      $composableBuilder(column: $table.rateBasis, builder: (column) => column);
 
   GeneratedColumn<int> get months =>
       $composableBuilder(column: $table.months, builder: (column) => column);
@@ -13578,7 +13654,8 @@ class $$InstallmentPlansTableTableManager
                 Value<int> principal = const Value.absent(),
                 Value<String> currency = const Value.absent(),
                 Value<int> rateBp = const Value.absent(),
-                Value<RateType> rateType = const Value.absent(),
+                Value<FinancingMethod> rateType = const Value.absent(),
+                Value<RateBasis> rateBasis = const Value.absent(),
                 Value<int> months = const Value.absent(),
                 Value<String> firstDue = const Value.absent(),
                 Value<String> accountId = const Value.absent(),
@@ -13592,6 +13669,7 @@ class $$InstallmentPlansTableTableManager
                 currency: currency,
                 rateBp: rateBp,
                 rateType: rateType,
+                rateBasis: rateBasis,
                 months: months,
                 firstDue: firstDue,
                 accountId: accountId,
@@ -13606,7 +13684,8 @@ class $$InstallmentPlansTableTableManager
                 required int principal,
                 required String currency,
                 required int rateBp,
-                required RateType rateType,
+                required FinancingMethod rateType,
+                Value<RateBasis> rateBasis = const Value.absent(),
                 required int months,
                 required String firstDue,
                 required String accountId,
@@ -13620,6 +13699,7 @@ class $$InstallmentPlansTableTableManager
                 currency: currency,
                 rateBp: rateBp,
                 rateType: rateType,
+                rateBasis: rateBasis,
                 months: months,
                 firstDue: firstDue,
                 accountId: accountId,

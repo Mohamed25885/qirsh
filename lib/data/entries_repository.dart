@@ -230,11 +230,14 @@ class EntriesRepository {
           (p) => p.id.equals(planId) & p.deleted.not(),
         )).getSingleOrNull();
     if (row == null) return;
-    final schedule = installmentSchedule(
-      principal: Money(row.principal, row.currency),
-      rateBp: row.rateBp,
-      rateType: row.rateType,
-      months: row.months,
+    final schedule = installmentScheduleFor(
+      InstallmentTerms(
+        principal: Money(row.principal, row.currency),
+        method: row.rateType,
+        rateBp: row.rateBp,
+        rateBasis: row.rateBasis,
+        months: row.months,
+      ),
     );
     if (index < 0 || index >= row.months) return;
     final payments = await (_db.select(_db.installmentPayments)..where(

@@ -179,15 +179,25 @@ _Avoid_: Alert, push notification
 The one interface through which Qirsh asks the phone to show Reminders. Tests use a fake one (ADR 0024).
 
 **Installment Plan**:
-A purchase repaid in scheduled Installments. It has a name, a principal, a quoted rate (0 to 100%), a rate type (flat or reducing balance), a period in months, a first due date and the Account it is charged to, whose currency is the plan's. Its schedule is worked out from those terms, never stored: a flat rate charges interest on the whole principal for the whole period, a reducing rate only on what is still owed; 0% is an ordinary plan. Due dates are monthly from the first, clamping to a short month's last day. Deleting a plan discards its Pending Installments and keeps the payments already made (ADR 0038).
+A purchase repaid in scheduled Installments. It has a name, a principal, a quoted rate (0 to 400%), a financing method and a rate basis, a period in months, a first due date and the Account it is charged to, whose currency is the plan's. Its schedule is worked out from those terms, never stored: a flat rate charges interest on the whole principal for the whole period, a reducing rate only on what is still owed; 0% is an ordinary plan. Due dates are monthly from the first, clamping to a short month's last day. Deleting a plan discards its Pending Installments and keeps the payments already made (ADR 0038).
 _Avoid_: Loan, financing
+
+**Financing method**:
+How an Installment Plan's cost is charged (ADR 0038): **flat** (interest on the whole principal for the whole period), **reducing** (interest only on what is still owed), **upfront commission** (a commission charged once and separately, never spread across the principal installments) or **financed commission** (a commission added to the financed balance and distributed across the installments). Flat and reducing keep the names the old rate type used.
+_Avoid_: Rate type (the old name)
+
+**Rate basis**:
+What an Installment Plan's quoted rate is quoted against (ADR 0038): **annual** (18% a year), **monthly** (1.5% a month) or **one-time** (a single charge). A plan saved before rate bases existed is annual. A commission method's rate is always a one-time fraction of the principal, whatever the basis says.
+
+**Commission**:
+A charge a provider takes for financing a purchase, a fraction of the principal, separate from interest (ADR 0038). With the **upfront commission** method it is charged once on top of the principal installments and is never spread across them; with **financed commission** it sits inside the financed balance. It is not interest, and it is not the Exchange **Fee**.
 
 **Installment**:
 One scheduled repayment of an Installment Plan, due a month apart. Each becomes a Pending `installment` Entry on its due date, with the fixed id `stableId('installment/<plan id>/<index>')`, and is made once while something is still owed on it. It is spending (money out), has no Category, and is paid in part or in full from any Account in the plan's currency or from External. A partial payment leaves the same Pending Entry in the Inbox, rewritten to what is left; a payment from External moves no Account, so it has no Entry. Deleting a payment Entry stops it counting and brings the Installment back to owed (ADR 0038).
 _Avoid_: Instalment, EMI, payment plan
 
 **True Cost**:
-The real annual cost of an Installment Plan, shown alongside a flat-rate quote: twelve times the monthly rate at which the Installments' present value equals the principal (the nominal annual rate), to one decimal of a percent. 18% flat over 12 months is 31.7% a year; a reducing plan's True Cost is its quoted rate; a 0% plan is 0%.
+The real annual cost of an Installment Plan, in two figures (ADR 0038). The **nominal** annual cost is twelve times the monthly rate at which the Installments' present value equals the principal, to one decimal of a percent; it is the headline. The **effective** annual cost is the same monthly rate compounded over twelve months, (1 + r)¹² − 1, shown alongside whenever the two differ. Both come from the plan's dated cash flows: the purchase at the purchase date, each repayment at its period. 18% flat over 12 months is 31.7% a year nominal and 36.8% effective; a reducing plan's nominal True Cost is its quoted rate; a 0% plan is 0%. It is never capped.
 _Arabic_: التكلفة الحقيقية
 
 **Owed on an Installment Plan**:

@@ -139,11 +139,11 @@ void main() {
       '36000',
     );
     await tester.pump();
-    // An invalid rate: amber error, placeholder, still disabled.
-    await tester.enterText(find.byKey(const Key('installmentRate')), '180');
+    // A rate above 400% is refused: amber error, placeholder, still disabled.
+    await tester.enterText(find.byKey(const Key('installmentRate')), '401');
     await tester.pump();
-    expect(shown(tester, 'Enter a rate from 0 to 100'), isTrue);
-    final error = textWidget(tester, 'Enter a rate from 0 to 100');
+    expect(shown(tester, 'Enter a rate from 0 to 400'), isTrue);
+    final error = textWidget(tester, 'Enter a rate from 0 to 400');
     final scheme = Theme.of(
       tester.element(find.byType(NewInstallmentScreen)),
     ).colorScheme;
@@ -230,7 +230,7 @@ void main() {
           name: 'Laptop · Valu',
           principal: egp(3600000),
           rateBp: 1800,
-          rateType: RateType.flat,
+          method: FinancingMethod.flat,
           months: 12,
           firstDue: d(2026, 10, 25),
           accountId: visa,
@@ -327,7 +327,7 @@ void main() {
               name: 'Laptop · Valu',
               principal: egp(3600000),
               rateBp: 1800,
-              rateType: RateType.flat,
+              method: FinancingMethod.flat,
               months: 12,
               firstDue: d(2027, 1, 25),
               accountId: visa,
@@ -370,7 +370,7 @@ void main() {
           name: 'لابتوب · ڤاليو',
           principal: egp(3600000),
           rateBp: 1800,
-          rateType: RateType.flat,
+          method: FinancingMethod.flat,
           months: 12,
           firstDue: d(2026, 10, 25),
           accountId: visa,
