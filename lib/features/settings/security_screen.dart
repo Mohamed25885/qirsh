@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/save_or_show_error.dart';
 import '../../core/widgets/rows.dart';
 import '../../core/widgets/widgets.dart';
 import '../app_lock/app_lock_providers.dart';
@@ -40,9 +41,15 @@ class SecurityScreen extends ConsumerWidget {
                   icon: Icons.fingerprint,
                   title: context.tr('unlockWithFingerprint'),
                   value: lock.fingerprint,
-                  onChanged: (on) => ref
-                      .read(appLockProvider.notifier)
-                      .setFingerprint(on, words: fingerprintWords(context)),
+                  onChanged: (on) {
+                    final words = fingerprintWords(context);
+                    saveOrShowError(
+                      context,
+                      () => ref
+                          .read(appLockProvider.notifier)
+                          .setFingerprint(on, words: words),
+                    );
+                  },
                 ),
               if (lock != null)
                 NavRow(

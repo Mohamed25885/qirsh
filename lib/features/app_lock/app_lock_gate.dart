@@ -116,6 +116,9 @@ class LockScreen extends ConsumerStatefulWidget {
 class _LockScreenState extends ConsumerState<LockScreen>
     with WidgetsBindingObserver {
   bool _asked = false;
+
+  /// Changes when the app is left, so no half-typed PIN waits for the return.
+  int _visit = 0;
   bool _asking = false;
 
   @override
@@ -136,7 +139,10 @@ class _LockScreenState extends ConsumerState<LockScreen>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     // Asked once each time the app comes back, not each time its own dialog
     // closes: a cancelled one would open again for ever.
-    if (state == AppLifecycleState.paused) _asked = false;
+    if (state == AppLifecycleState.paused) {
+      _asked = false;
+      setState(() => _visit++);
+    }
     if (state == AppLifecycleState.resumed) _askOnce();
   }
 
@@ -172,6 +178,7 @@ class _LockScreenState extends ConsumerState<LockScreen>
       color: Theme.of(context).colorScheme.surface,
       child: SafeArea(
         child: CurrentPinEntry(
+          key: ValueKey(_visit),
           top: Opacity(
             // The splash's mark is on its way here.
             opacity: ref.watch(splashPendingProvider) ? 0 : 1,

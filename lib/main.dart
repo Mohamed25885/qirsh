@@ -20,11 +20,15 @@ Future<void> main() async {
   // it then keeps, so the picker doesn't follow the digits setting.
   DateFormat.useNativeDigitsByDefaultFor('ar', false);
   final secrets = await loadDeviceSecrets();
-  final lock = await const SecureAppLockStore().read();
   final dir = await getApplicationSupportDirectory();
+  final file = File('${dir.path}/qirsh.db');
+  final lock = await loadAppLock(
+    const SecureAppLockStore(),
+    hasData: await file.exists(),
+  );
   final db = AppDatabase.encrypted(
     key: secrets.databaseKey,
-    file: File('${dir.path}/qirsh.db'),
+    file: file,
     hlcNode: secrets.hlcNode,
   );
   runApp(
@@ -32,9 +36,7 @@ Future<void> main() async {
       overrides: [
         databaseProvider.overrideWithValue(db),
         hlcNodeProvider.overrideWithValue(secrets.hlcNode),
-        initialAppLockProvider.overrideWithValue(
-          lock == null ? null : AppLock.fromJson(lock),
-        ),
+        initialAppLockProvider.overrideWithValue(lock),
       ],
       child: const QirshApp(),
     ),

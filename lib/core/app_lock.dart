@@ -85,6 +85,21 @@ abstract interface class AppLockStore {
   Future<void> write(String? json);
 }
 
+/// App Lock as this phone keeps it; null is off. An iPhone keeps its Keychain
+/// when the app is deleted, so without any data here ([hasData]) it is a new
+/// install: the old PIN guards nothing, and may be why it was reinstalled.
+Future<AppLock?> loadAppLock(
+  AppLockStore store, {
+  required bool hasData,
+}) async {
+  if (!hasData) {
+    await store.write(null);
+    return null;
+  }
+  final json = await store.read();
+  return json == null ? null : AppLock.fromJson(json);
+}
+
 class SecureAppLockStore implements AppLockStore {
   const SecureAppLockStore();
 

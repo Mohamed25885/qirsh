@@ -72,6 +72,26 @@ void main() {
     expect(state(c).isOn, isFalse);
   });
 
+  test('leaving while the PIN is being checked keeps it locked', () async {
+    final c = launch();
+    await lock(c).setPin('1234');
+    lock(c).lockNow();
+    final unlocking = lock(c).unlock('1234');
+    lock(c).lockNow();
+    expect(await unlocking, isTrue);
+    expect(state(c).locked, isTrue);
+    expect(await lock(c).unlock('1234'), isTrue);
+    expect(state(c).locked, isFalse);
+  });
+
+  test('a new install forgets the lock an iPhone kept', () async {
+    store.saved = FakeAppLockStore.on().saved;
+    expect(await loadAppLock(store, hasData: true), isNotNull);
+    expect(await loadAppLock(store, hasData: false), isNull);
+    expect(store.saved, isNull);
+    expect(await loadAppLock(store, hasData: true), isNull);
+  });
+
   test('a wrong PIN stays locked', () async {
     await lock(launch()).setPin('1234');
     final c = launch();

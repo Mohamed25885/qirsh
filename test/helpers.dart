@@ -150,7 +150,12 @@ class FakeAppLockStore implements AppLockStore {
   @override
   Future<String?> read() async => saved;
   @override
-  Future<void> write(String? json) async => saved = json;
+  Future<void> write(String? json) async {
+    if (fails) throw StateError('no Keystore');
+    saved = json;
+  }
+
+  bool fails = false;
 }
 
 /// No isolate, so widget tests can wait for it.

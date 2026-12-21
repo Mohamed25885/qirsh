@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/digits.dart';
 import '../../core/motion/page_route.dart';
+import '../../core/save_or_show_error.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/pin_stepper.dart';
 import '../../core/widgets/qirsh_sheet.dart';
@@ -88,7 +89,12 @@ class _PinFlowScreenState extends ConsumerState<PinFlowScreen> {
       builder: (_) => const _FingerprintSheet(),
     );
     if (use != true || !mounted) return;
-    await _lock.setFingerprint(true, words: fingerprintWords(context));
+    // The PIN is on already: a failure here is told, and the flow still ends.
+    final words = fingerprintWords(context);
+    await saveOrShowError(
+      context,
+      () => _lock.setFingerprint(true, words: words),
+    );
   }
 
   @override

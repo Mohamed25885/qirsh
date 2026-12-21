@@ -53,8 +53,12 @@ class AppLockNotifier extends Notifier<AppLockState> {
     state = AppLockState(lock: lock, locked: state.locked);
   }
 
+  /// How many times the app has been left.
+  int _left = 0;
+
   /// Locks the app, when App Lock is on.
   void lockNow() {
+    _left++;
     if (state.isOn) state = AppLockState(lock: state.lock, locked: true);
   }
 
@@ -86,10 +90,11 @@ class AppLockNotifier extends Notifier<AppLockState> {
     return right;
   }
 
-  /// Opens the app with [pin].
+  /// Opens the app with [pin], unless it was left while the PIN was checked.
   Future<bool> unlock(String pin) async {
+    final left = _left;
     final right = await check(pin);
-    if (right) _open();
+    if (right && left == _left) _open();
     return right;
   }
 

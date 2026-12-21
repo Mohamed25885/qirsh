@@ -266,6 +266,23 @@ void main() {
     expect(find.text('Change PIN'), findsOneWidget);
   });
 
+  testWidgets('a fingerprint that cannot be saved is told, and the PIN stays '
+      'on', (tester) async {
+    final store = FakeAppLockStore();
+    final c = await _start(tester, store: store);
+    await _openSecurity(tester);
+    await _tap(tester, find.byKey(const Key('securityAppLock')));
+    await _type(tester, '1234');
+    await tester.tap(find.byKey(const Key('pinKey.corner')));
+    await settle(tester);
+    await _type(tester, '1234');
+    store.fails = true;
+    await _tap(tester, find.text('Use fingerprint'));
+    expect(find.byType(PinFlowScreen), findsNothing);
+    expect(find.text("Couldn't save. Please try again."), findsOneWidget);
+    expect(c.read(appLockProvider).lock!.fingerprint, isFalse);
+  });
+
   testWidgets('PINs that differ turn amber, and the next digit starts over', (
     tester,
   ) async {
