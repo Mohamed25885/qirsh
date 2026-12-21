@@ -40,7 +40,7 @@ class _NewInstallmentScreenState extends ConsumerState<NewInstallmentScreen> {
   final _name = TextEditingController();
   final _principal = TextEditingController();
   final _rate = TextEditingController();
-  RateType _rateType = RateType.flat;
+  FinancingMethod _method = FinancingMethod.flat;
   int _months = 12;
   String? _accountId;
   late DateTime _firstDue;
@@ -114,7 +114,7 @@ class _NewInstallmentScreenState extends ConsumerState<NewInstallmentScreen> {
               name: name,
               principal: principal,
               rateBp: rateBp,
-              rateType: _rateType,
+              method: _method,
               months: _months,
               firstDue: CalendarDay.of(_firstDue),
               accountId: accountId,
@@ -228,7 +228,7 @@ class _NewInstallmentScreenState extends ConsumerState<NewInstallmentScreen> {
                     CaptionedField(
                       caption: context.tr('rateAsQuoted'),
                       errorText: rateInvalid
-                          ? context.tr('rateInvalid')
+                          ? context.tr('rateInvalid400')
                           : null,
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.center,
@@ -236,21 +236,21 @@ class _NewInstallmentScreenState extends ConsumerState<NewInstallmentScreen> {
                           SizedBox(width: 110, child: rateField),
                           const SizedBox(width: 10),
                           Expanded(
-                            child: SegmentedControl<RateType>(
+                            child: SegmentedControl<FinancingMethod>(
                               key: const Key('rateType'),
                               options: [
                                 SegmentedOption(
-                                  RateType.flat,
+                                  FinancingMethod.flat,
                                   context.tr('rateFlat'),
                                 ),
                                 SegmentedOption(
-                                  RateType.reducing,
+                                  FinancingMethod.reducing,
                                   context.tr('rateReducing'),
                                 ),
                               ],
-                              selected: _rateType,
+                              selected: _method,
                               onChanged: (t) =>
-                                  setState(() => _rateType = t),
+                                  setState(() => _method = t),
                             ),
                           ),
                         ],
@@ -343,7 +343,7 @@ class _NewInstallmentScreenState extends ConsumerState<NewInstallmentScreen> {
                       InstallmentPreviewCard(
                         principal: principal,
                         rateBp: rateBp,
-                        rateType: _rateType,
+                        method: _method,
                         months: _months,
                         firstDue: CalendarDay.of(_firstDue),
                       )

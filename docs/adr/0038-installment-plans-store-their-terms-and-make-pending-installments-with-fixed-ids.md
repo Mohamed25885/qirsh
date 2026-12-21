@@ -38,3 +38,19 @@ Accounts tab: the Installment Plans section lists every plan with its True Cost 
 - **Making an Installment an Expense.** It would need a Category it doesn't have, and would blur the plan's own ledger. A new `installment` Entry type keeps the link explicit.
 - **Paying from External as a Transfer from External.** External has no balance, and the money never entered an Account; recording only the payment keeps it out of spending.
 - **True Cost as an effective annual rate.** The canvas shows 31.7% for 18% flat over 12 months, which is the nominal rate (12 × the monthly rate); the effective rate would be 36.8%. The nominal rate is what the design uses, so it is what is shipped.
+
+## Amendment (2026-12-21): financing methods, rate bases, a 400% cap and a bracketing solver (#100)
+
+Schema **v20**. The quoted rate is no longer assumed to be an annual interest rate, and more than two financing structures can be expressed. The schedule is still worked out from the terms and never stored, so nothing else about the plan changes.
+
+- **`FinancingMethod` replaces `RateType`**: `flat`, `reducing`, `upfrontCommission`, `financedCommission`. The enum **values** `flat` and `reducing` are kept, so a plan persisted before this amendment stays readable; the column is still called `rate_type` for the same reason.
+- **`RateBasis`**: `annual`, `monthly`, `oneTime`. A new `rate_basis` column defaults to `annual`, which is what every existing plan is.
+- **`InstallmentTerms` + `installmentScheduleFor(...)`** are the entry point; `installmentSchedule({principal, rateBp, method, months})` stays a thin wrapper so every existing caller keeps working and the existing flat/reducing numbers are unchanged.
+- **The four methods**: *flat* is interest on the whole principal for the whole period; *reducing* is equal monthly payments on the balance still owed; *upfront commission* is a commission of `principal × rate` charged **once and separately**, with the monthly installment `principal ÷ months` and the commission **never spread across it**; *financed commission* adds the commission to the financed balance and distributes the total across the installments.
+- **One rounding policy everywhere**: each installment is `round-half-up(principal ÷ months)` and the **last absorbs the remainder**, so the installments sum exactly and none is negative. 895 ÷ 6 → 149.17 × 5 + 149.15; the canonical 36,000 ÷ 12 and 10,000 ÷ 12 are unaffected. This changes only the split, and only where `principal ÷ months` rounds up.
+- **Rate cap 0–400%** (`maxRateBp = 40000`); `parseRateBp()` and `formatRateBp()` handle values above 100%.
+- **The True-Cost solver expands its upper bound** instead of bisecting a fixed `[0, 1.0]` monthly range, so a short plan with a high one-time charge (a monthly rate above 100%) still solves; `solveTrueCost` returns null when no rate solves the flows. No annual figure is ever capped.
+- **True Cost is a pair**: the **nominal** annual rate (twelve times the monthly rate) is the headline, and the **effective** annual rate ((1 + monthly rate)¹² − 1) is shown alongside whenever the two differ. Both come from the same dated cash flows (purchase outflow at the purchase date, each repayment at its period). For 18% flat over 12 months, nominal ≈ 31.7% and effective ≈ 36.8%.
+
+The rest of the amendment the spec lists — the ledger rule, derived statuses, grace and the NBE posting policy — arrives with the later tickets in this spec (#101–#104).
+

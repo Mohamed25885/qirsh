@@ -102,7 +102,7 @@ class _InstallmentPlanScreenState
         ? '0%'
         : '${schedule.trueCostPercent.toStringAsFixed(1)}%';
     final quoteType = context.tr(
-      plan.rateType == RateType.flat ? 'rateFlat' : 'rateReducing',
+      plan.method == FinancingMethod.flat ? 'rateFlat' : 'rateReducing',
     );
     return Scaffold(
       appBar: AppBar(
@@ -189,7 +189,7 @@ class _InstallmentPlanScreenState
                 ref,
                 principal: plan.principal,
                 rateBp: plan.rateBp,
-                rateType: plan.rateType,
+                method: plan.method,
                 trueCostPercent: schedule.trueCostPercent,
               ),
               notes: [

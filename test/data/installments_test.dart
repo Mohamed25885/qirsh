@@ -53,7 +53,7 @@ void main() {
         name: 'Laptop · Valu',
         principal: egp(3600000),
         rateBp: 1800,
-        rateType: RateType.flat,
+        method: FinancingMethod.flat,
         months: months,
         firstDue: firstDue ?? d(2026, 10, 25),
         accountId: visa,
@@ -75,7 +75,7 @@ void main() {
     expect(plan.name, 'Laptop · Valu');
     expect(plan.principal, egp(3600000));
     expect(plan.rateBp, 1800);
-    expect(plan.rateType, RateType.flat);
+    expect(plan.method, FinancingMethod.flat);
     expect(plan.months, 12);
     expect(plan.firstDue, d(2026, 10, 25));
     expect(plan.accountId, visa);
@@ -95,14 +95,14 @@ void main() {
       name: name,
       principal: principal ?? egp(3600000),
       rateBp: rateBp,
-      rateType: RateType.flat,
+      method: FinancingMethod.flat,
       months: months,
       firstDue: d(2026, 10, 25),
       accountId: accountId ?? visa,
     );
     await expectLater(attempt(name: '  '), throwsArgumentError);
     await expectLater(attempt(principal: egp(0)), throwsArgumentError);
-    await expectLater(attempt(rateBp: 10001), throwsArgumentError);
+    await expectLater(attempt(rateBp: 40001), throwsArgumentError);
     await expectLater(attempt(rateBp: -1), throwsArgumentError);
     await expectLater(attempt(months: 0), throwsArgumentError);
     await expectLater(attempt(accountId: 'nope'), throwsArgumentError);

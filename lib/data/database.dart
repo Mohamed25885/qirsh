@@ -78,7 +78,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 19;
+  int get schemaVersion => 20;
 
   /// Gives each Entry saved before Titles existed its Category's name, else
   /// its type's. A built-in Category's or a type's name is fixed English text,
@@ -261,6 +261,12 @@ class AppDatabase extends _$AppDatabase {
         await m.createTable(installmentPayments);
         await m.addColumn(entries, entries.installmentPlanId);
         await m.addColumn(entries, entries.installmentIndex);
+      }
+      // v20 (ADR 0038 amendment): an Installment Plan's quoted rate carries a
+      // basis; every plan saved before it is annual. A table created above
+      // (from < 19) already has the column.
+      if (from >= 19 && from < 20) {
+        await m.addColumn(installmentPlans, installmentPlans.rateBasis);
       }
     },
     onCreate: (m) async {

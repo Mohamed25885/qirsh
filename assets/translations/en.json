@@ -216,6 +216,7 @@
   "rateTyped": "Typed by you",
   "typeRate": "Type the rate",
   "rateInvalid": "Enter a rate from 0 to 100",
+  "rateInvalid400": "Enter a rate from 0 to 400",
   "about": "about",
   "sent": "Sent",
   "received": "Received",

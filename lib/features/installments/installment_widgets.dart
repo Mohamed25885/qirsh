@@ -18,7 +18,7 @@ Widget trueCostExplanation(
   WidgetRef ref, {
   required Money principal,
   required int rateBp,
-  required RateType rateType,
+  required FinancingMethod method,
   required double trueCostPercent,
 }) {
   final locale = Localizations.localeOf(context).toLanguageTag();
@@ -29,7 +29,7 @@ Widget trueCostExplanation(
     marks: ref.marks,
   );
   final quote = context.tr(
-    rateType == RateType.flat ? 'rateFlat' : 'rateReducing',
+    method == FinancingMethod.flat ? 'rateFlat' : 'rateReducing',
   );
   final quoted = rateBp == 0
       ? null
@@ -43,7 +43,7 @@ Widget trueCostExplanation(
       ),
     );
   }
-  final body = rateType == RateType.flat
+  final body = method == FinancingMethod.flat
       ? context.tr('flatExplain', args: [money(principal)])
       : context.tr('reducingExplain');
   return Text.rich(
@@ -66,15 +66,15 @@ Widget trueCostExplanation(
 String previewNote(
   BuildContext context, {
   required int rateBp,
-  required RateType rateType,
+  required FinancingMethod method,
   String? zeroText,
 }) {
   if (rateBp == 0) return zeroText ?? '';
   final quote = '${formatRateBp(rateBp)}% ${context.tr(
-    rateType == RateType.flat ? 'rateFlat' : 'rateReducing',
+    method == FinancingMethod.flat ? 'rateFlat' : 'rateReducing',
   )}';
   return context.tr(
-    rateType == RateType.flat ? 'flatPreviewNote' : 'reducingPreviewNote',
+    method == FinancingMethod.flat ? 'flatPreviewNote' : 'reducingPreviewNote',
     args: [quote],
   );
 }
@@ -87,14 +87,14 @@ class InstallmentPreviewCard extends ConsumerWidget {
     super.key,
     required this.principal,
     required this.rateBp,
-    required this.rateType,
+    required this.method,
     required this.months,
     required this.firstDue,
   });
 
   final Money principal;
   final int rateBp;
-  final RateType rateType;
+  final FinancingMethod method;
   final int months;
   final CalendarDay firstDue;
 
@@ -112,7 +112,7 @@ class InstallmentPreviewCard extends ConsumerWidget {
     final schedule = installmentSchedule(
       principal: principal,
       rateBp: rateBp,
-      rateType: rateType,
+      method: method,
       months: months,
     );
     final navy = QirshColours.navy02;
@@ -215,7 +215,7 @@ class InstallmentPreviewCard extends ConsumerWidget {
             previewNote(
               context,
               rateBp: rateBp,
-              rateType: rateType,
+              method: method,
               zeroText: context.tr('zeroExplain', args: [money(principal)]),
             ),
             style: small,

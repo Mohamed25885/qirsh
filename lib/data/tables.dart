@@ -304,8 +304,8 @@ class Entries extends Table with SyncRecord {
 }
 
 /// An Installment Plan: a purchase repaid in scheduled Installments, with a
-/// principal, a quoted rate, a rate type and a period (ADR 0038). Its
-/// schedule is worked out from these terms, never stored.
+/// principal, a quoted rate, a financing method, a rate basis and a period
+/// (ADR 0038). Its schedule is worked out from these terms, never stored.
 @DataClassName('InstallmentPlanRow')
 class InstallmentPlans extends Table with SyncRecord {
   TextColumn get name => text()();
@@ -314,10 +314,19 @@ class InstallmentPlans extends Table with SyncRecord {
   IntColumn get principal => integer()();
   TextColumn get currency => text()();
 
-  /// The quoted rate in basis points (hundredths of a percent): 18% is 1800.
-  /// 0 to 10000.
+  /// The quoted rate in basis points (hundredths of a percent): 18% is 1800,
+  /// 8.45% is 845. 0 to 40000.
   IntColumn get rateBp => integer()();
-  TextColumn get rateType => textEnum<RateType>()();
+
+  /// How the cost is charged. The column keeps the old name so a plan saved
+  /// as a flat or reducing rate type stays readable (ADR 0038).
+  TextColumn get rateType => textEnum<FinancingMethod>()();
+
+  /// What the quoted rate is quoted against: annual for every plan saved
+  /// before rate bases existed (ADR 0038).
+  TextColumn get rateBasis => textEnum<RateBasis>().withDefault(
+    Constant(RateBasis.annual.name),
+  )();
 
   /// How many monthly Installments the plan has.
   IntColumn get months => integer()();
