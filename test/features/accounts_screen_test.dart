@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qirsh/data/accounts_repository.dart';
 import 'package:qirsh/core/widgets/dialogs.dart';
+import 'package:qirsh/core/widgets/account_sheet.dart';
 import 'package:qirsh/core/widgets/rows.dart';
 import 'package:qirsh/core/widgets/widgets.dart';
 import 'package:qirsh/data/providers.dart';
@@ -59,6 +60,24 @@ Future<void> _reveal(WidgetTester tester, Finder finder) async {
     scrollable: find.byType(Scrollable).first,
   );
   Scrollable.ensureVisible(tester.element(finder), alignment: 0.5);
+  await settle(tester);
+}
+
+/// Opens the Account field's sheet on a form and picks [name].
+Future<void> _pickAccount(WidgetTester tester, String name) async {
+  final field = find.descendant(
+    of: find.byKey(const Key('accountField')),
+    matching: find.byType(InkWell),
+  );
+  await _reveal(tester, field);
+  await tester.tap(field);
+  await settle(tester);
+  await tester.tap(
+    find.descendant(
+      of: find.byType(AccountSheet),
+      matching: find.text(name),
+    ),
+  );
   await settle(tester);
 }
 
@@ -339,11 +358,13 @@ void main() {
     await settle(tester);
     expect(find.text('Add Transfer'), findsWidgets);
     // From is already CIB (the Cash Wallet would be the default).
-    final from = tester
-        .widgetList<AccountChip>(find.byType(AccountChip))
-        .where((chip) => chip.selected)
-        .map((chip) => chip.name);
-    expect(from, contains('CIB'));
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('fromAccountField')),
+        matching: find.text('CIB'),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('Home shows every Account balance, warns below zero, and an '
@@ -373,9 +394,7 @@ void main() {
 
     await tester.tap(find.byTooltip('Log Expense'));
     await settle(tester);
-    await _reveal(tester, find.text('Platinum'));
-    await tester.tap(find.text('Platinum'));
-    await settle(tester);
+    await _pickAccount(tester, 'Platinum');
     await tester.enterText(find.byKey(const Key('amount')), '30');
     await tester.enterText(find.byKey(const Key('title')), 'Test');
     await tester.tap(find.text('Save'));
@@ -426,8 +445,7 @@ void main() {
     await pumpQirsh(tester, c, phoneStorage: {'locale': 'en'});
     await tester.tap(find.byTooltip('Log Expense'));
     await settle(tester);
-    await tester.tap(find.text('CIB'));
-    await settle(tester);
+    await _pickAccount(tester, 'CIB');
     await tester.enterText(find.byKey(const Key('amount')), '50');
     await tester.enterText(find.byKey(const Key('title')), 'Test');
     await tester.tap(find.text('Save'));

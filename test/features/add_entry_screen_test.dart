@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:qirsh/core/widgets/account_sheet.dart';
 import 'package:qirsh/core/widgets/widgets.dart';
 import 'package:qirsh/data/providers.dart';
 import 'package:qirsh/domain/money.dart';
-import 'package:qirsh/features/entries/add_entry_screen.dart';
 import 'package:qirsh/features/entries/entries_providers.dart';
 
 import '../helpers.dart';
@@ -52,7 +52,7 @@ void main() {
     expect(find.text('0'), findsNothing);
   });
 
-  testWidgets('many Accounts scroll on the Expense form in Arabic at 1.3x', (
+  testWidgets('many Accounts fit the AccountSheet in Arabic at 1.3x', (
     tester,
   ) async {
     final c = makeContainer();
@@ -71,19 +71,26 @@ void main() {
     await pumpQirsh(tester, c, textScale: 1.3, phoneStorage: {'locale': 'ar'});
     await tester.tap(find.byTooltip('تسجيل مصروف'));
     await settle(tester);
-    expect(
-      find.descendant(
-        of: find.byType(AddEntryScreen),
-        matching: find.byType(AccountChip, skipOffstage: false),
-      ),
-      findsNWidgets(6),
+    final field = find.descendant(
+      of: find.byKey(const Key('accountField')),
+      matching: find.byType(InkWell),
     );
-    // The last chip is reachable by scrolling the row.
-    await tester.dragUntilVisible(
+    await tester.ensureVisible(field);
+    await tester.pumpAndSettle();
+    await tester.tap(field);
+    await settle(tester);
+    expect(find.byType(AccountSheet), findsOneWidget);
+    // Every Account is listed, and the last is reachable by scrolling.
+    final sheet = find.byType(AccountSheet);
+    await tester.scrollUntilVisible(
       find.text('حساب بنكي رقم 5'),
-      find.byType(Scrollable).at(1),
-      const Offset(300, 0),
+      100,
+      scrollable: find.descendant(
+        of: sheet,
+        matching: find.byType(Scrollable),
+      ),
     );
+    expect(find.text('حساب بنكي رقم 5'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

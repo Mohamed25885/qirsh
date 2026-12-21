@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:qirsh/core/widgets/account_sheet.dart';
 import 'package:qirsh/data/database.dart';
 import 'package:qirsh/data/providers.dart';
 import 'package:qirsh/domain/calendar_day.dart';
@@ -58,6 +59,24 @@ void main() {
     await settle(tester);
   }
 
+  /// Opens the AccountSheet from the Account field and picks [name].
+  Future<void> pickAccount(WidgetTester tester, String name) async {
+    await tapIt(
+      tester,
+      find.descendant(
+        of: find.byKey(const Key('accountField')),
+        matching: find.byType(InkWell),
+      ),
+    );
+    await tapIt(
+      tester,
+      find.descendant(
+        of: find.byType(AccountSheet),
+        matching: find.text(name),
+      ),
+    );
+  }
+
   Finder chip(String id) => find.byKey(Key('debitCard.$id'));
   bool selected(WidgetTester tester, String id) =>
       tester.widget<ChoiceChip>(chip(id)).selected;
@@ -79,7 +98,7 @@ void main() {
       await settle(tester);
       // The Cash Wallet has no cards.
       expect(chip(visa), findsNothing);
-      await tapIt(tester, find.text('CIB'));
+      await pickAccount(tester, 'CIB');
       expect(chip(visa), findsOneWidget);
       expect(chip(meeza), findsOneWidget);
       expect(find.textContaining('••1234'), findsOneWidget);
@@ -94,9 +113,9 @@ void main() {
       expect(selected(tester, meeza), isFalse);
       // Another Account clears the card, and one with no cards shows none.
       await tapIt(tester, chip(visa));
-      await tapIt(tester, find.text('NBE'));
+      await pickAccount(tester, 'NBE');
       expect(chip(visa), findsNothing);
-      await tapIt(tester, find.text('CIB'));
+      await pickAccount(tester, 'CIB');
       expect(selected(tester, visa), isFalse);
     });
 
@@ -112,7 +131,7 @@ void main() {
       );
       await tester.tap(find.byTooltip(log));
       await settle(tester);
-      await tapIt(tester, find.text('CIB'));
+      await pickAccount(tester, 'CIB');
       await tapIt(tester, chip(meeza));
       await tester.enterText(find.byKey(const Key('amount')), '10');
       await tester.enterText(find.byKey(const Key('title')), 'Test');

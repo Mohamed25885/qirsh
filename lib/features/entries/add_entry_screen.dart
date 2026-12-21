@@ -9,6 +9,8 @@ import '../../core/format_day.dart';
 import '../../core/motion/motion.dart';
 import '../../core/save_or_show_error.dart';
 import '../../core/format_money.dart';
+import '../../core/widgets/account_field_row.dart';
+import '../../core/widgets/account_sheet.dart';
 import '../../core/widgets/currency_sheet.dart';
 import '../../core/widgets/captioned_field.dart';
 import '../../core/widgets/hero_amount_field.dart';
@@ -28,7 +30,6 @@ import '../../domain/calendar_day.dart';
 import '../../domain/coverage.dart';
 import '../../domain/money.dart';
 import '../../domain/rate.dart';
-import '../accounts/account_display.dart';
 import 'category_display.dart';
 import 'coverage_tile.dart';
 import 'debit_card_chips.dart';
@@ -362,6 +363,156 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
     });
   }
 
+  /// The balance of [account] when the ledger has it; null for a pending
+  /// Cash Wallet not saved yet.
+  Money? _balanceOf(List<AccountBalance> accounts, Account account) =>
+      accounts.where((b) => b.account.id == account.id).firstOrNull?.balance;
+
+  AccountFieldRow _accountField({
+    required Key key,
+    required String caption,
+    required Account account,
+    required Money? balance,
+    required VoidCallback onTap,
+  }) => AccountFieldRow(
+    key: key,
+    caption: caption,
+    icon: accountIcon(account.type),
+    name: accountPickerName(context, account),
+    balance: balance,
+    owed: account.type.owesBelowZero,
+    warn: balance != null && account.type.warnsBelowZero(balance),
+    onTap: onTap,
+  );
+
+  AccountFieldRow _externalField({
+    required Key key,
+    required String caption,
+    required VoidCallback onTap,
+  }) => AccountFieldRow(
+    key: key,
+    caption: caption,
+    icon: Icons.public,
+    name: context.tr('external'),
+    detail: context.tr('outsideAccounts'),
+    onTap: onTap,
+  );
+
+  /// Opens the AccountSheet for an Expense, Income or Refund.
+  Future<void> _pickSourceAccount(List<AccountBalance> accounts) async {
+    final entries = [
+      for (final b in accounts)
+        AccountSheetEntry(account: b.account, balance: b.balance),
+      // A wallet picked for a new currency isn't in the list until it is
+      // saved.
+      if (accounts.every((b) => b.account.id != _account.id))
+        AccountSheetEntry(account: _account),
+    ];
+    final picked = await showAccountSheet(
+      context,
+      entries: entries,
+      selectedId: _account.id,
+    );
+    if (picked == null || picked.isEmpty || picked == _account.id) return;
+    final account = entries.firstWhere((e) => e.account.id == picked).account;
+    if (!mounted) return;
+    setState(() {
+      _debitCardId = null;
+      _account = account;
+      // A Refund's Expense is in one currency.
+      if (_linked?.amount.currency != account.currency) _linked = null;
+    });
+  }
+
+  /// Opens the AccountSheet for the From side of a Transfer or Exchange.
+  Future<void> _pickFromAccount(
+    List<AccountBalance> accounts, {
+    required Account? to,
+    required bool exchange,
+  }) async {
+    // In a Transfer the other side can't be the same Account. An Exchange
+    // changes its destination to fit whatever Account is picked here.
+    final disabledId =
+        _kind == _Kind.transfer && _external != _Side.to ? to?.id : null;
+    final entries = [
+      for (final b in accounts)
+        AccountSheetEntry(
+          account: b.account,
+          balance: b.balance,
+          enabled: b.account.id != disabledId,
+          note: b.account.id == disabledId ? context.tr('alreadyToSide') : null,
+        ),
+      if (accounts.every((b) => b.account.id != _account.id))
+        AccountSheetEntry(
+          account: _account,
+          enabled: _account.id != disabledId,
+          note: _account.id == disabledId ? context.tr('alreadyToSide') : null,
+        ),
+    ];
+    final picked = await showAccountSheet(
+      context,
+      entries: entries,
+      selectedId: _fromExternal ? null : _account.id,
+      includeExternal: !exchange,
+      externalSelected: _fromExternal,
+    );
+    if (picked == null) return;
+    if (!mounted) return;
+    if (picked.isEmpty) {
+      setState(() => _external = _Side.from);
+      return;
+    }
+    final account = entries.firstWhere((e) => e.account.id == picked).account;
+    setState(() {
+      _account = account;
+      if (_fromExternal) _external = null;
+    });
+  }
+
+  /// Opens the AccountSheet for the To side of a Transfer or Exchange.
+  Future<void> _pickToAccount(
+    List<AccountBalance> accounts, {
+    required Account? to,
+    required bool exchange,
+  }) async {
+    final fromId = _fromExternal ? null : _account.id;
+    final allowed = {for (final a in _toOptions(accounts)) a.id};
+    final entries = [
+      for (final b in accounts)
+        AccountSheetEntry(
+          account: b.account,
+          balance: b.balance,
+          enabled: allowed.contains(b.account.id),
+          note: b.account.id == fromId ? context.tr('alreadyFromSide') : null,
+        ),
+      if (_toAccount != null &&
+          accounts.every((b) => b.account.id != _toAccount!.id))
+        AccountSheetEntry(
+          account: _toAccount!,
+          enabled: allowed.contains(_toAccount!.id),
+        ),
+    ];
+    final picked = await showAccountSheet(
+      context,
+      entries: entries,
+      selectedId: _external == _Side.to ? null : to?.id,
+      // Never External to External, and never in an Exchange.
+      includeExternal: !exchange && !_fromExternal,
+      externalSelected: _external == _Side.to,
+    );
+    if (picked == null) return;
+    if (!mounted) return;
+    if (picked.isEmpty) {
+      setState(() => _external = _Side.to);
+      return;
+    }
+    final account = entries.firstWhere((e) => e.account.id == picked).account;
+    setState(() {
+      _toAccount = account;
+      if (_external == _Side.to) _external = null;
+    });
+  }
+
   /// The currency of the amount: the Account's, or for a Transfer from
   /// External, the destination's.
   String _currency(Account? to) =>
@@ -450,36 +601,6 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
     final showCategories =
         _kind == _Kind.expense || (_kind == _Kind.refund && _linked == null);
 
-    Widget accountRow({
-      required String? selectedId,
-      required List<Account> choices,
-      required ValueChanged<Account> onAccount,
-      VoidCallback? onExternal,
-    }) => ChipRow(
-      inset: 16,
-      children: [
-        for (final a in choices)
-          AccountChip(
-            icon: accountIcon(a.type),
-            name: accountName(context, a),
-            selected: a.id == selectedId,
-            onPressed: () => onAccount(a),
-          ),
-        if (onExternal != null)
-          AccountChip(
-            icon: Icons.public,
-            name: context.tr('external'),
-            selected: selectedId == null,
-            onPressed: onExternal,
-          ),
-      ],
-    );
-
-    // A wallet picked for a new currency isn't in the list until it is saved.
-    final all = [
-      for (final b in accounts) b.account,
-      if (!accounts.any((b) => b.account.id == _account.id)) _account,
-    ];
     final linked = _linked;
     final linkedCategory = linked == null
         ? null
@@ -584,18 +705,12 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
                         ),
                       ),
                       if (!transfer && !exchange) ...[
-                        SectionCaption(context.tr('account')),
-                        accountRow(
-                          selectedId: _account.id,
-                          choices: all,
-                          onAccount: (a) => setState(() {
-                            if (a.id != _account.id) _debitCardId = null;
-                            _account = a;
-                            // A Refund's Expense is in one currency.
-                            if (_linked?.amount.currency != a.currency) {
-                              _linked = null;
-                            }
-                          }),
+                        _accountField(
+                          key: const Key('accountField'),
+                          caption: context.tr('account'),
+                          account: _account,
+                          balance: _balanceOf(accounts, _account),
+                          onTap: () => _pickSourceAccount(accounts),
                         ),
                         if (_kind == _Kind.expense)
                           DebitCardChips(
@@ -605,31 +720,62 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
                                 setState(() => _debitCardId = id),
                           ),
                       ] else ...[
-                        SectionCaption(context.tr('from')),
-                        accountRow(
-                          selectedId: _fromExternal ? null : _account.id,
-                          choices: all,
-                          onAccount: (a) => setState(() {
-                            _account = a;
-                            if (_fromExternal) _external = null;
-                          }),
-                          onExternal: exchange
-                              ? null
-                              : () => setState(() => _external = _Side.from),
-                        ),
-                        SectionCaption(context.tr('to')),
-                        accountRow(
-                          selectedId: to?.id,
-                          choices: _toOptions(accounts),
-                          onAccount: (a) => setState(() {
-                            _toAccount = a;
-                            if (_external == _Side.to) _external = null;
-                          }),
-                          // Not External to External, and never in an Exchange.
-                          onExternal: _fromExternal || exchange
-                              ? null
-                              : () => setState(() => _external = _Side.to),
-                        ),
+                        if (_fromExternal)
+                          _externalField(
+                            key: const Key('fromAccountField'),
+                            caption: context.tr('from'),
+                            onTap: () => _pickFromAccount(
+                              accounts,
+                              to: to,
+                              exchange: exchange,
+                            ),
+                          )
+                        else
+                          _accountField(
+                            key: const Key('fromAccountField'),
+                            caption: context.tr('from'),
+                            account: _account,
+                            balance: _balanceOf(accounts, _account),
+                            onTap: () => _pickFromAccount(
+                              accounts,
+                              to: to,
+                              exchange: exchange,
+                            ),
+                          ),
+                        if (_external == _Side.to)
+                          _externalField(
+                            key: const Key('toAccountField'),
+                            caption: context.tr('to'),
+                            onTap: () => _pickToAccount(
+                              accounts,
+                              to: to,
+                              exchange: exchange,
+                            ),
+                          )
+                        else if (to == null)
+                          AccountFieldRow(
+                            key: const Key('toAccountField'),
+                            caption: context.tr('to'),
+                            icon: Icons.account_balance_outlined,
+                            name: context.tr('chooseAccount'),
+                            onTap: () => _pickToAccount(
+                              accounts,
+                              to: to,
+                              exchange: exchange,
+                            ),
+                          )
+                        else
+                          _accountField(
+                            key: const Key('toAccountField'),
+                            caption: context.tr('to'),
+                            account: to,
+                            balance: _balanceOf(accounts, to),
+                            onTap: () => _pickToAccount(
+                              accounts,
+                              to: to,
+                              exchange: exchange,
+                            ),
+                          ),
                         if (exchange) ...[
                           CaptionedField(
                             caption: context.tr('received'),
