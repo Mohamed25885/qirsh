@@ -1,5 +1,3 @@
-import 'dart:ui' show Tristate;
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -7,13 +5,13 @@ import 'package:qirsh/core/device_preferences.dart';
 import 'package:qirsh/core/digits.dart';
 import 'package:qirsh/core/number_marks.dart';
 import 'package:qirsh/domain/number_marks.dart';
-import 'package:qirsh/core/widgets/rows.dart';
 import 'package:qirsh/core/widgets/segmented_control.dart';
 import 'package:qirsh/data/database.dart';
 import 'package:qirsh/data/providers.dart';
 import 'package:qirsh/features/manage/manage_categories_screen.dart';
 import 'package:qirsh/features/manage/manage_tags_screen.dart';
 import 'package:qirsh/features/recurring/recurring_rules_screen.dart';
+import 'package:qirsh/features/settings/security_screen.dart';
 import 'package:qirsh/features/settings/settings_screen.dart';
 
 import '../helpers.dart';
@@ -377,35 +375,15 @@ void main() {
     expect(scheduler.permissionAsks, 1);
   });
 
-  testWidgets('Backup is shown but disabled, "Coming soon"', (
-    tester,
-  ) async {
-    final handle = tester.ensureSemantics();
+  testWidgets('Backup opens Security and backup', (tester) async {
     await start(tester);
-    for (final key in ['settingsBackup']) {
-      final row = find.byKey(Key(key));
-      await tester.scrollUntilVisible(row, 150);
-      expect(
-        find.descendant(of: row, matching: find.text('Coming soon')),
-        findsOneWidget,
-      );
-      expect(tester.widget<NavRow>(row).enabled, isFalse);
-      expect(tester.widget<NavRow>(row).onTap, isNull);
-      // Read out as disabled, and drawn muted.
-      expect(
-        tester.getSemantics(row).getSemanticsData().flagsCollection.isEnabled,
-        Tristate.isFalse,
-      );
-      final title = find.descendant(
-        of: row,
-        matching: find.text('Backup'),
-      );
-      expect(
-        tester.widget<Text>(title).style!.color,
-        Theme.of(tester.element(row)).colorScheme.onSurfaceVariant,
-      );
-    }
-    handle.dispose();
+    final row = find.byKey(const Key('settingsBackup'));
+    await tester.scrollUntilVisible(row, 150);
+    await tester.ensureVisible(row);
+    await settle(tester);
+    await tester.tap(row);
+    await settle(tester);
+    expect(find.byType(SecurityScreen), findsOneWidget);
   });
 
   testWidgets('About shows the version and opens the licence page', (

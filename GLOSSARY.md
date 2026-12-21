@@ -323,7 +323,7 @@ A setting that describes one phone: language, digits, theme (System, Dark or Lig
 _Avoid_: Local setting
 
 **Settings screen**:
-Opened from the gear in Home's app bar. Groups: Money settings, Manage (Categories, Tags, Recurring Rules), This phone (Device preferences), Security and backup (App Lock, and Backup, disabled "Coming soon" until #18) and About (version and licences).
+Opened from the gear in Home's app bar. Groups: Money settings, Manage (Categories, Tags, Recurring Rules), This phone (Device preferences), Security and backup (App Lock and Backup, both on the Security screen) and About (version and licences).
 
 **Display Currency**:
 An optional second currency whose equivalent is shown next to totals. It must differ from the Default Currency, so Settings leaves the Default Currency out of its picker, and a Display Currency that equals a newly chosen Default Currency is cleared.
@@ -439,19 +439,19 @@ The Reports line for money moved into Goal Accounts in a period, shown apart fro
 The check that opens Qirsh: a PIN of 4 to 6 digits, with the phone's fingerprint or face beside it when the user turns that on. It asks at launch and whenever Qirsh comes back to the screen. A Device preference, off until the user sets a PIN; only the PIN's hash is stored (ADR 0042).
 
 **Passphrase**:
-The user's secret that protects the data for Backups and device pairing.
+The user's secret that protects the data for Backups and device pairing. Chosen at the first export, at least 8 characters; Qirsh can't recover it (ADR 0043).
 _Avoid_: Password, PIN
 
 **Recovery Code**:
-A generated code that restores access if the Passphrase is forgotten.
+A generated code, 24 letters and digits, that opens a Backup if the Passphrase is forgotten. It stays the same when the Passphrase changes (ADR 0043).
 _Arabic_: رمز الاسترداد
 
 **Backup**:
-An encrypted file holding all data, restorable on another device with the Passphrase.
+An encrypted `.qirsh` file holding all data, delete markers included, restorable on another device with the Passphrase or the Recovery Code. Device preferences are not in it (ADR 0043).
 _Avoid_: Export (unless you mean a non-encrypted report)
 
 **Replace Import**:
-Importing a Backup so that it wipes and replaces all of this device's data.
+Importing a Backup so that it wipes and replaces all of this device's data, after a warning. A Backup that can't be opened changes nothing.
 _Arabic_: استيراد مع استبدال
 _Avoid_: Restore
 

@@ -1,0 +1,121 @@
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path_provider/path_provider.dart';
+
+import '../../core/backup_crypto.dart';
+import '../../data/backup_repository.dart';
+import '../../data/providers.dart';
+import '../../domain/calendar_day.dart';
+
+/// The phone's own save and open dialogs. Tests use a fake.
+abstract interface class PhoneFiles {
+  /// Lets the user save [bytes] where they like. False when they cancel.
+  Future<bool> save(String name, Uint8List bytes, String mimeType);
+
+  /// The contents of a file the user picks, or null.
+  Future<Uint8List?> pick();
+}
+
+class PickerPhoneFiles implements PhoneFiles {
+  const PickerPhoneFiles();
+
+  @override
+  Future<bool> save(String name, Uint8List bytes, String mimeType) async =>
+      await FilePicker.saveFile(
+        fileName: name,
+        bytes: bytes,
+        mimeType: mimeType,
+      ) !=
+      null;
+
+  // Any file: phones don't know the .qirsh type, so the Backup's own first
+  // bytes decide.
+  @override
+  Future<Uint8List?> pick() async =>
+      (await FilePicker.pickFile())?.readAsBytes();
+}
+
+final phoneFilesProvider = Provider<PhoneFiles>(
+  (ref) => const PickerPhoneFiles(),
+);
+
+/// Where a Backup's copy of the database is for a moment, encrypted.
+final tempDirProvider = Provider<Future<Directory> Function()>(
+  (ref) => getTemporaryDirectory,
+);
+
+final backupCryptoProvider = Provider((ref) => const BackupCrypto());
+
+final backupStoreProvider = Provider<BackupStore>(
+  (ref) => const SecureBackupStore(),
+);
+
+final backupRepositoryProvider = Provider(
+  (ref) => BackupRepository(
+    ref.watch(databaseProvider),
+    ref.watch(backupCryptoProvider),
+    ref.watch(clockProvider),
+    hlcNode: ref.watch(hlcNodeProvider),
+    tempDir: ref.watch(tempDirProvider),
+  ),
+);
+
+/// What the Security screen shows: the keys once the first Backup set them,
+/// and the last export.
+typedef BackupState = ({BackupKeys? keys, BackupSummary? last});
+
+final backupProvider = AsyncNotifierProvider<BackupNotifier, BackupState>(
+  BackupNotifier.new,
+);
+
+class BackupNotifier extends AsyncNotifier<BackupState> {
+  BackupStore get _store => ref.read(backupStoreProvider);
+  BackupRepository get _repo => ref.read(backupRepositoryProvider);
+
+  @override
+  Future<BackupState> build() async =>
+      (keys: await _store.keys(), last: await _store.lastExport());
+
+  Future<void> saveKeys(BackupKeys keys) async {
+    await _store.saveKeys(keys);
+    state = AsyncData((keys: keys, last: state.value?.last));
+  }
+
+  /// Locks later Backups with [passphrase]. A new data key too, so whoever
+  /// knows the old Passphrase can't open them. The Recovery Code stays.
+  Future<void> changePassphrase(String passphrase) async => saveKeys(
+    await ref
+        .read(backupCryptoProvider)
+        .newKeys(
+          passphrase: passphrase,
+          recoveryCode: (await future).keys!.recoveryCode,
+        ),
+  );
+
+  /// Makes a Backup and lets the user save it. False when they cancel.
+  Future<bool> export() async {
+    final (:keys, last: _) = await future;
+    final (:file, :summary) = await _repo.export(keys!);
+    final name = 'qirsh-${CalendarDay.of(summary.made)}.qirsh';
+    if (!await ref
+        .read(phoneFilesProvider)
+        .save(name, file, 'application/octet-stream')) {
+      return false;
+    }
+    await _store.saveLastExport(summary);
+    state = AsyncData((keys: keys, last: summary));
+    return true;
+  }
+
+  /// Replace Import: wipes this phone's data and restores [file].
+  Future<void> replaceWith(Uint8List file, BackupSecret secret) async {
+    await _repo.replaceWith(file, secret);
+    // As at each start: what came due since the Backup was made.
+    final today = CalendarDay.of(ref.read(clockProvider)());
+    await ref.read(recurringRepositoryProvider).generateDue(today);
+    await ref.read(installmentsRepositoryProvider).generateDue(today);
+  }
+}

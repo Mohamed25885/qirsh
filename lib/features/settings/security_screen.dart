@@ -2,12 +2,21 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/backup_crypto.dart';
+import '../../core/digits.dart';
+import '../../core/format_day.dart';
+import '../../core/motion/page_route.dart';
 import '../../core/save_or_show_error.dart';
 import '../../core/widgets/rows.dart';
+import '../../core/widgets/snackbars.dart';
 import '../../core/widgets/widgets.dart';
 import '../app_lock/app_lock_providers.dart';
 import '../app_lock/pin_entry.dart';
 import '../app_lock/pin_flow_screen.dart';
+import '../backup/backup_providers.dart';
+import '../backup/import_sheet.dart';
+import '../backup/passphrase_screen.dart';
+import '../backup/recovery_code_screen.dart';
 
 /// Security and backup, from Settings (canvas Security).
 class SecurityScreen extends ConsumerWidget {
@@ -69,8 +78,144 @@ class SecurityScreen extends ConsumerWidget {
               ),
             ),
           ),
+          const SizedBox(height: 16),
+          const _BackupRows(),
         ],
       ),
+    );
+  }
+}
+
+/// Backup and Import a Backup (canvas Security).
+class _BackupRows extends ConsumerStatefulWidget {
+  const _BackupRows();
+
+  @override
+  ConsumerState<_BackupRows> createState() => _BackupRowsState();
+}
+
+class _BackupRowsState extends ConsumerState<_BackupRows> {
+  /// One Backup job at a time.
+  bool _busy = false;
+
+  Future<void> _run(Future<void> Function() job) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    await saveOrShowError(context, job);
+    if (mounted) setState(() => _busy = false);
+  }
+
+  Future<T?> _open<T>(Widget screen) =>
+      Navigator.of(context).push<T>(MotionPageRoute(builder: (_) => screen));
+
+  /// The first export sets the Passphrase and shows the Recovery Code; the
+  /// keys are kept only once the user says the code is saved.
+  Future<void> _export() async {
+    final backup = ref.read(backupProvider.notifier);
+    if ((await ref.read(backupProvider.future)).keys == null) {
+      if (!mounted) return;
+      final keys = await _open<BackupKeys>(const PassphraseScreen());
+      if (keys == null || !mounted) return;
+      final saved = await _open<bool>(
+        RecoveryCodeScreen(code: keys.recoveryCode),
+      );
+      if (saved != true) return;
+      await backup.saveKeys(keys);
+    }
+    if (await backup.export()) _say('backupSaved');
+  }
+
+  Future<void> _replace() async {
+    final file = await ref.read(phoneFilesProvider).pick();
+    if (file == null) return;
+    final repo = ref.read(backupRepositoryProvider);
+    final header = repo.readHeader(file);
+    final here = await repo.countRecords();
+    if (!mounted) return;
+    if (await showReplaceImportSheet(
+      context,
+      file: file,
+      header: header,
+      recordsHere: here,
+    )) {
+      _say('backupRestored');
+    }
+  }
+
+  void _say(String key) {
+    if (!mounted) return;
+    showInfoSnackbar(ScaffoldMessenger.of(context), context.tr(key));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final (:keys, :last) =
+        ref.watch(backupProvider).value ?? (keys: null, last: null);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionCaption(context.tr('backup')),
+        InsetGroupedRows(
+          children: [
+            NavRow(
+              key: const Key('exportBackup'),
+              icon: Icons.download_outlined,
+              title: context.tr('exportBackup'),
+              subtitle: _busy
+                  ? context.tr('working')
+                  : last == null
+                  ? context.tr('noBackupYet')
+                  : context.tr(
+                      'lastBackup',
+                      args: [
+                        formatDay(
+                          last.made.toLocal(),
+                          Localizations.localeOf(context).toString(),
+                          arabicIndicDigits: ref.arabicIndic,
+                        ),
+                        recordCount(context, ref, last.records),
+                      ],
+                    ),
+              onTap: () => _run(_export),
+            ),
+            if (keys != null) ...[
+              NavRow(
+                key: const Key('recoveryCodeRow'),
+                icon: Icons.shield_outlined,
+                title: context.tr('recoveryCode'),
+                value: context.tr('saved'),
+                onTap: () =>
+                    _open<bool>(RecoveryCodeScreen(code: keys.recoveryCode)),
+              ),
+              NavRow(
+                key: const Key('changePassphrase'),
+                icon: Icons.password_outlined,
+                title: context.tr('changePassphrase'),
+                onTap: () async {
+                  if (await _open<bool>(PassphraseScreen(current: keys)) ??
+                      false) {
+                    _say('passphraseChanged');
+                  }
+                },
+              ),
+            ],
+          ],
+        ),
+        const SizedBox(height: 16),
+        SectionCaption(context.tr('importBackup')),
+        InsetGroupedRows(
+          children: [
+            NavRow(
+              key: const Key('replaceImport'),
+              icon: Icons.restore_outlined,
+              iconColor: Theme.of(context).colorScheme.error,
+              title: context.tr('replaceImport'),
+              subtitle: context.tr('replaceImportHint'),
+              onTap: () => _run(_replace),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }

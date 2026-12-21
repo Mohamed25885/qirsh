@@ -1,7 +1,12 @@
+import 'dart:io';
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qirsh/core/app_lock.dart';
+import 'package:qirsh/core/backup_crypto.dart';
+import 'package:qirsh/data/backup_repository.dart';
 import 'package:qirsh/data/database.dart';
 import 'package:qirsh/data/providers.dart';
 import 'package:qirsh/data/rate_source.dart';
@@ -9,6 +14,7 @@ import 'package:qirsh/domain/calendar_day.dart';
 import 'package:qirsh/domain/rate.dart';
 import 'package:qirsh/domain/reminders.dart';
 import 'package:qirsh/features/app_lock/app_lock_providers.dart';
+import 'package:qirsh/features/backup/backup_providers.dart';
 import 'package:qirsh/features/reminders/reminders_providers.dart';
 import 'package:qirsh/features/inbox/incoming.dart';
 import 'package:qirsh/features/splash/splash_screen.dart';
@@ -61,6 +67,8 @@ ProviderContainer makeContainer({
   FakeBiometrics? biometrics,
   PinHasher? hasher,
   FakeReminderScheduler? reminders,
+  FakeBackupStore? backupStore,
+  FakePhoneFiles? phoneFiles,
 
   /// Tests skip the cold-start splash unless they are about it.
   bool splash = false,
@@ -84,6 +92,9 @@ ProviderContainer makeContainer({
       ),
       pinHasherProvider.overrideWithValue(hasher ?? PlainPinHasher()),
       biometricsProvider.overrideWithValue(biometrics ?? FakeBiometrics()),
+      backupStoreProvider.overrideWithValue(backupStore ?? FakeBackupStore()),
+      phoneFilesProvider.overrideWithValue(phoneFiles ?? FakePhoneFiles()),
+      tempDirProvider.overrideWithValue(() async => Directory.systemTemp),
       if (!splash) splashPendingProvider.overrideWith(SplashOff.new),
       ...overrides,
     ],
@@ -156,6 +167,38 @@ class FakeAppLockStore implements AppLockStore {
   }
 
   bool fails = false;
+}
+
+/// The Keystore's Backup keys, in memory.
+class FakeBackupStore implements BackupStore {
+  BackupKeys? savedKeys;
+  BackupSummary? last;
+
+  @override
+  Future<BackupKeys?> keys() async => savedKeys;
+  @override
+  Future<void> saveKeys(BackupKeys keys) async => savedKeys = keys;
+  @override
+  Future<BackupSummary?> lastExport() async => last;
+  @override
+  Future<void> saveLastExport(BackupSummary summary) async => last = summary;
+}
+
+/// The phone's save and open dialogs: what was saved, and what will be picked.
+class FakePhoneFiles implements PhoneFiles {
+  final saved = <String, Uint8List>{};
+  Uint8List? picks;
+  bool cancels = false;
+
+  @override
+  Future<bool> save(String name, Uint8List bytes, String mimeType) async {
+    if (cancels) return false;
+    saved[name] = bytes;
+    return true;
+  }
+
+  @override
+  Future<Uint8List?> pick() async => picks;
 }
 
 /// No isolate, so widget tests can wait for it.

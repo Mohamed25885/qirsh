@@ -353,14 +353,11 @@ class SettingsScreen extends ConsumerWidget {
                 ),
                 onTap: () => _open(context, const SecurityScreen()),
               ),
-              // Disabled until Backup (#18) exists.
               NavRow(
                 key: const Key('settingsBackup'),
                 icon: Icons.shield_outlined,
                 title: context.tr('backup'),
-                value: context.tr('comingSoon'),
-                chevron: false,
-                enabled: false,
+                onTap: () => _open(context, const SecurityScreen()),
               ),
             ],
           ),

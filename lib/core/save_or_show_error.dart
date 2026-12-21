@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/entries_repository.dart';
 import '../data/rate_source.dart';
+import 'backup_crypto.dart';
 import 'widgets/snackbars.dart';
 
 /// Runs [save]. If it fails, logs why and tells the user, in their language,
@@ -37,5 +38,11 @@ String saveErrorText(Object error) => switch (error) {
     RestoreBlock.periodTaken => 'restorePeriodTaken',
   }),
   ConfirmBlockedException() => tr('confirmBlocked'),
+  BackupException(:final problem) => tr(switch (problem) {
+    BackupProblem.notABackup => 'notABackup',
+    BackupProblem.tooNew => 'backupTooNew',
+    BackupProblem.wrongSecret => 'didNotOpen',
+    BackupProblem.damaged => 'backupDamaged',
+  }),
   _ => tr('saveFailed'),
 };

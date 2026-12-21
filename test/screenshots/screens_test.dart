@@ -7,6 +7,7 @@
 @Tags(['screenshots'])
 library;
 
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:drift/drift.dart' show Value;
@@ -50,6 +51,12 @@ import 'package:qirsh/features/manage/manage_tags_screen.dart';
 import 'package:qirsh/features/recurring/recurring_rule_form.dart';
 import 'package:qirsh/features/recurring/recurring_rules_screen.dart';
 import 'package:qirsh/features/app_lock/pin_flow_screen.dart';
+import 'package:qirsh/core/backup_crypto.dart';
+import 'package:qirsh/core/widgets/pill_button.dart';
+import 'package:qirsh/features/backup/backup_providers.dart';
+import 'package:qirsh/features/backup/import_sheet.dart';
+import 'package:qirsh/features/backup/passphrase_screen.dart';
+import 'package:qirsh/features/backup/recovery_code_screen.dart';
 import 'package:qirsh/features/settings/security_screen.dart';
 import 'package:qirsh/features/splash/splash_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -284,11 +291,7 @@ Future<void> _seed(ProviderContainer c, FakeClock clock) async {
       amount: egp(pounds),
     );
   }
-  await budgets.setLimit(
-    kind: LimitKind.tag,
-    targetId: subs,
-    amount: egp(800),
-  );
+  await budgets.setLimit(kind: LimitKind.tag, targetId: subs, amount: egp(800));
   // The canvas Installment Plan (#11): Laptop · Valu, EGP 36,000 at 18% flat
   // over 12 months, charged to Visa, first due 25 Sep. September and October
   // are paid, November is paid in part from CIB, December is Pending, so
@@ -347,6 +350,7 @@ void main() {
         bool seeded = true,
         bool splash = false,
         FakeAppLockStore? appLock,
+        FakeBackupStore? backupStore,
         FakeBiometrics? biometrics,
       }) async {
         tester.view.physicalSize = const Size(780, 1688);
@@ -373,6 +377,7 @@ void main() {
             ..rates['USD>EGP'] = '49.3',
           splash: splash,
           appLockStore: appLock,
+          backupStore: backupStore,
           biometrics: biometrics,
           // The splash holds on its finished frame, for the shot.
           overrides: [if (splash) appReadyProvider.overrideWithValue(false)],
@@ -440,6 +445,65 @@ void main() {
         await tester.tap(find.text(arabic ? 'متابعة' : 'Continue'));
         await _drain(tester);
         await shoot(tester, '01_onboarding_3_lock');
+      });
+
+      testWidgets('backup $variant', (tester) async {
+        final keys = (await tester.runAsync(
+          () => const BackupCrypto().newKeys(
+            passphrase: 'ful with a lot of tahini',
+            recoveryCode: 'K7QM2XRT9BHDWP4NVJ6CE8FS',
+          ),
+        ))!;
+        final store = FakeBackupStore()
+          ..savedKeys = keys
+          ..last = (made: DateTime(2026, 12, 6), records: 2418);
+        final c = await start(tester, backupStore: store);
+        await open(tester, const SecurityScreen());
+        await shoot(tester, '28_security_backup');
+        await open(tester, RecoveryCodeScreen(code: keys.recoveryCode));
+        await shoot(tester, '28_recovery_code');
+        await back(tester);
+
+        Future<void> type(String key, String text) async {
+          await tester.enterText(find.byKey(Key(key)), text);
+          await _drain(tester);
+        }
+
+        await open(tester, const PassphraseScreen());
+        await type('passphrase', 'koshary with crispy onions');
+        await type('repeatPassphrase', 'koshary with crispy onions');
+        await shoot(tester, '28_passphrase_set');
+        await back(tester);
+        await open(tester, PassphraseScreen(current: keys));
+        await type('currentPassphrase', 'ful with a lot of tahini');
+        await type('passphrase', 'koshary and rice');
+        await type('repeatPassphrase', 'koshary and ri');
+        await shoot(tester, '28_passphrase_change');
+        await back(tester);
+
+        final repo = c.read(backupRepositoryProvider);
+        final file = (await tester.runAsync(() => repo.export(keys)))!.file;
+        unawaited(
+          showReplaceImportSheet(
+            tester.element(find.byType(SecurityScreen)),
+            file: file,
+            header: repo.readHeader(file),
+            recordsHere: 1204,
+          ),
+        );
+        await _drain(tester);
+        await tester.enterText(find.byType(SecretField), 'wrong one');
+        await _drain(tester);
+        await shoot(tester, '28_replace_import');
+        await tester.ensureVisible(find.byType(PillButton).first);
+        await tester.tap(find.byType(PillButton).first);
+        for (var i = 0; i < 40; i++) {
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 50)),
+          );
+          await tester.pump(const Duration(milliseconds: 50));
+        }
+        await shoot(tester, '28_passphrase_wrong');
       });
 
       testWidgets('app lock $variant', (tester) async {
@@ -732,10 +796,7 @@ void main() {
           find.byKey(const Key('installmentPrincipal')),
           '36000',
         );
-        await tester.enterText(
-          find.byKey(const Key('installmentRate')),
-          '18',
-        );
+        await tester.enterText(find.byKey(const Key('installmentRate')), '18');
         await _drain(tester);
         // The canvas shows 12 months.
         final year = find.byKey(const Key('period.12'));
@@ -754,10 +815,7 @@ void main() {
         await tester.enterText(find.byKey(const Key('installmentRate')), '0');
         await _drain(tester);
         await shoot(tester, '23_new_installment_zero');
-        await tester.enterText(
-          find.byKey(const Key('installmentRate')),
-          '180',
-        );
+        await tester.enterText(find.byKey(const Key('installmentRate')), '180');
         await _drain(tester);
         await tester.scrollUntilVisible(
           find.byKey(const Key('installmentRate')),
@@ -1006,7 +1064,7 @@ void main() {
         await budgetsRepo.removeMonthlyBudget('2026-12');
         for (final limit in (await tester.runAsync(
           () => latest(c, limitsProvider.future),
-        ))! ) {
+        ))!) {
           await budgetsRepo.removeLimit(limit.kind, limit.targetId);
         }
         await open(tester, const BudgetsScreen());
