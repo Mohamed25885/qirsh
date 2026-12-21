@@ -1,0 +1,164 @@
+import 'calendar_day.dart';
+import 'installment.dart';
+import 'money.dart';
+
+/// An Installment Plan as the screens need it (ADR 0038): its terms and the
+/// schedule worked out from them.
+final class InstallmentPlan {
+  const InstallmentPlan({
+    required this.id,
+    required this.name,
+    required this.principal,
+    required this.rateBp,
+    required this.rateType,
+    required this.months,
+    required this.firstDue,
+    required this.accountId,
+  });
+
+  final String id;
+  final String name;
+  final Money principal;
+
+  /// The quoted rate in basis points (18% is 1800).
+  final int rateBp;
+  final RateType rateType;
+  final int months;
+  final CalendarDay firstDue;
+
+  /// The Account the plan is charged to; its currency is the plan's.
+  final String accountId;
+
+  String get currency => principal.currency;
+
+  /// The schedule: each Installment's amount, the total and the True Cost.
+  InstallmentSchedule get schedule => installmentSchedule(
+    principal: principal,
+    rateBp: rateBp,
+    rateType: rateType,
+    months: months,
+  );
+
+  /// The due date of Installment [index] (0 is [firstDue]).
+  CalendarDay dueDate(int index) => installmentDueDate(firstDue, index);
+}
+
+/// One payment toward an Installment (ADR 0038). A payment from an Account
+/// moved money out of it (its [entryId] is the Confirmed Entry); a payment
+/// from External has neither.
+final class InstallmentPayment {
+  const InstallmentPayment({
+    required this.id,
+    required this.planId,
+    required this.installmentIndex,
+    required this.amount,
+    required this.paidDate,
+    this.accountId,
+    this.entryId,
+  });
+
+  final String id;
+  final String planId;
+  final int installmentIndex;
+  final Money amount;
+
+  /// The Account the money came from; null for External.
+  final String? accountId;
+  final CalendarDay paidDate;
+
+  /// The Entry that moved the money, if it came from an Account.
+  final String? entryId;
+}
+
+/// How one Installment stands, given the payments made toward it.
+enum InstallmentState { paid, partial, scheduled }
+
+/// One Installment of a plan as the detail screen lists it.
+final class InstallmentLine {
+  const InstallmentLine({
+    required this.index,
+    required this.dueDate,
+    required this.amount,
+    required this.paid,
+    required this.state,
+  });
+
+  /// 0-based.
+  final int index;
+  final CalendarDay dueDate;
+
+  /// What the schedule says this Installment is.
+  final Money amount;
+
+  /// What has been paid toward it.
+  final Money paid;
+  final InstallmentState state;
+
+  /// What is still owed on it, never below zero.
+  Money get remaining => Money(
+    amount.minorUnits - paid.minorUnits < 0
+        ? 0
+        : amount.minorUnits - paid.minorUnits,
+    amount.currency,
+  );
+}
+
+/// Every Installment of [plan], with what has been paid toward each, in
+/// order (ADR 0038).
+List<InstallmentLine> installmentLines(
+  InstallmentPlan plan,
+  Iterable<InstallmentPayment> payments,
+) {
+  final schedule = plan.schedule;
+  final paid = <int, int>{};
+  for (final p in payments) {
+    if (p.planId != plan.id) continue;
+    if (p.installmentIndex < 0 || p.installmentIndex >= plan.months) continue;
+    paid[p.installmentIndex] =
+        (paid[p.installmentIndex] ?? 0) + p.amount.minorUnits;
+  }
+  return [
+    for (var i = 0; i < plan.months; i++)
+      () {
+        final amount = schedule.amounts[i];
+        final p = paid[i] ?? 0;
+        final state = p <= 0
+            ? InstallmentState.scheduled
+            : p >= amount.minorUnits
+            ? InstallmentState.paid
+            : InstallmentState.partial;
+        return InstallmentLine(
+          index: i,
+          dueDate: plan.dueDate(i),
+          amount: amount,
+          paid: Money(p, amount.currency),
+          state: state,
+        );
+      }(),
+  ];
+}
+
+/// What a plan still owes across its Installments (ADR 0038): the schedule's
+/// total less everything paid, never below zero.
+Money installmentPlanOwed(
+  InstallmentPlan plan,
+  Iterable<InstallmentPayment> payments,
+) {
+  final total = plan.schedule.total.minorUnits;
+  var paid = 0;
+  for (final p in payments) {
+    if (p.planId != plan.id) continue;
+    paid += p.amount.minorUnits;
+  }
+  final owed = total - paid;
+  return Money(owed < 0 ? 0 : owed, plan.currency);
+}
+
+/// How many Installments are not paid in full yet.
+int installmentsLeft(
+  InstallmentPlan plan,
+  Iterable<InstallmentPayment> payments,
+) => installmentLines(
+  plan,
+  payments,
+).where((l) => l.state != InstallmentState.paid).length;

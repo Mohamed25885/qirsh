@@ -179,15 +179,19 @@ _Avoid_: Alert, push notification
 The one interface through which Qirsh asks the phone to show Reminders. Tests use a fake one (ADR 0024).
 
 **Installment Plan**:
-A purchase repaid in scheduled Installments. It has a principal, a rate, a rate type (flat or reducing balance) and a period.
+A purchase repaid in scheduled Installments. It has a name, a principal, a quoted rate (0 to 100%), a rate type (flat or reducing balance), a period in months, a first due date and the Account it is charged to, whose currency is the plan's. Its schedule is worked out from those terms, never stored: a flat rate charges interest on the whole principal for the whole period, a reducing rate only on what is still owed; 0% is an ordinary plan. Due dates are monthly from the first, clamping to a short month's last day. Deleting a plan discards its Pending Installments and keeps the payments already made (ADR 0038).
 _Avoid_: Loan, financing
 
 **Installment**:
-One scheduled repayment of an Installment Plan. Each one becomes Pending on its due date.
+One scheduled repayment of an Installment Plan, due a month apart. Each becomes a Pending `installment` Entry on its due date, with the fixed id `stableId('installment/<plan id>/<index>')`, and is made once while something is still owed on it. It is spending (money out), has no Category, and is paid in part or in full from any Account in the plan's currency or from External. A partial payment leaves the same Pending Entry in the Inbox, rewritten to what is left; a payment from External moves no Account, so it has no Entry. Deleting a payment Entry stops it counting and brings the Installment back to owed (ADR 0038).
+_Avoid_: Instalment, EMI, payment plan
 
 **True Cost**:
-The real annual cost of an Installment Plan, shown alongside a flat-rate quote.
+The real annual cost of an Installment Plan, shown alongside a flat-rate quote: twelve times the monthly rate at which the Installments' present value equals the principal (the nominal annual rate), to one decimal of a percent. 18% flat over 12 months is 31.7% a year; a reducing plan's True Cost is its quoted rate; a 0% plan is 0%.
 _Arabic_: التكلفة الحقيقية
+
+**Owed on an Installment Plan**:
+The schedule's total less everything paid toward the plan, never below zero, with how many Installments are not paid in full. It counts as part of what the user owes, shown under a Credit Card when the plan is charged to one (ADR 0038).
 
 **Category**:
 What an Expense was for. Each Expense has exactly one. The built-in ones are named by the translations until the user renames them; the user can add their own, which have a name of their own. Every Category, built-in ones too, can be renamed, recoloured, given another icon, reordered and deleted, and keeps its id (ADR 0018). The order is the order of the grid on Add Expense.
@@ -485,7 +489,7 @@ _Avoid_: Debt, IOU, loan, refund
 - An **Expense** has exactly one **Category**, any number of **Tags**, and is paid from one **Account**.
 - A **Debit Card** belongs to exactly one **Bank Account**.
 - A **Card Payment** moves money from an **Account** or **External** to a **Credit Card**.
-- An **Installment Plan** produces one or more **Installments**.
+- An **Installment Plan** produces one or more **Installments**, and each payment toward one is recorded with the Entry that moved the money (or without one, from External).
 - A **Recurring Rule** produces one **Pending** **Entry** per **Occurrence**.
 - A **Card Payment** that clears what a **Credit Card** owes ends its Due Day **Reminder**.
 - A **Trip** contains **Expenses**, of which some are **Pre-trip Expenses** or **One-offs**. Its **Daily Pool** excludes both.

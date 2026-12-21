@@ -10,6 +10,7 @@ import '../domain/default_title.dart';
 import '../domain/entry.dart';
 import '../domain/entry_item.dart';
 import '../domain/hlc.dart';
+import '../domain/installment.dart';
 import '../domain/restore_window.dart';
 import '../domain/ledger.dart';
 import '../domain/money.dart';
@@ -146,6 +147,178 @@ class EntriesRepository {
     });
   }
 
+  /// The fixed id of the Pending Entry for Installment [index] of plan
+  /// [planId] (ADR 0038). Every phone works it out the same way.
+  static String installmentEntryId(String planId, int index) =>
+      stableId('installment/$planId/$index');
+
+  /// Records the Pending payment for Installment [installmentIndex] of plan
+  /// [planId] under the fixed [id] (ADR 0038), from [accountId] (null:
+  /// External). False, and nothing written, when that Entry already exists or
+  /// ever did: confirmed, discarded or purged. The money has not moved yet:
+  /// Confirm records the payment. Safe to run twice.
+  Future<bool> logPendingInstallment({
+    required String id,
+    required String planId,
+    required int installmentIndex,
+    required String title,
+    required String? accountId,
+    required Money amount,
+    required CalendarDay paidDate,
+  }) async {
+    if (await _occurrenceExists(id)) return false;
+    if (amount.minorUnits <= 0) {
+      throw ArgumentError.value(amount, 'amount');
+    }
+    final draft = await _draft(
+      EntryType.installment,
+      accountId == null
+          ? const []
+          : [LegDraft(accountId, -amount)],
+      paidDate,
+      status: EntryStatus.pending,
+      id: id,
+      title: title,
+      installmentPlanId: planId,
+      installmentIndex: installmentIndex,
+    );
+    return _db.transaction(() async {
+      if (await _occurrenceExists(id)) return false;
+      await _insert(draft);
+      return true;
+    });
+  }
+
+  /// Records a Confirmed payment of an Installment (ADR 0038) under [id]: a
+  /// Leg from [accountId] and its payment record, saved together. Called
+  /// inside a transaction.
+  Future<void> logInstallmentPayment({
+    required String id,
+    required String planId,
+    required int installmentIndex,
+    required String title,
+    required String accountId,
+    required Money amount,
+    required CalendarDay paidDate,
+  }) async {
+    final draft = await _draft(
+      EntryType.installment,
+      [LegDraft(accountId, -amount)],
+      paidDate,
+      id: id,
+      title: title,
+      installmentPlanId: planId,
+      installmentIndex: installmentIndex,
+    );
+    await _insert(draft);
+    await _insertPayment(
+      entryId: id,
+      planId: planId,
+      installmentIndex: installmentIndex,
+      amount: amount,
+      accountId: accountId,
+      paidDate: paidDate,
+    );
+  }
+
+  /// Keeps the fixed-id Entry of Installment [index] of [planId] equal to
+  /// what is still owed on it (ADR 0038): rewritten to the remaining amount
+  /// while Pending, made Pending again when an edit leaves a remainder, made
+  /// when it is due and missing, and never brought back once discarded.
+  Future<void> syncPendingInstallment(String planId, int index) async {
+    final row = await (_db.select(_db.installmentPlans)..where(
+          (p) => p.id.equals(planId) & p.deleted.not(),
+        )).getSingleOrNull();
+    if (row == null) return;
+    final schedule = installmentSchedule(
+      principal: Money(row.principal, row.currency),
+      rateBp: row.rateBp,
+      rateType: row.rateType,
+      months: row.months,
+    );
+    if (index < 0 || index >= row.months) return;
+    final payments = await (_db.select(_db.installmentPayments)..where(
+          (p) =>
+              p.planId.equals(planId) &
+              p.installmentIndex.equals(index) &
+              p.deleted.not(),
+        )).get();
+    final paid = payments.fold(0, (sum, p) => sum + p.amount);
+    final remaining = schedule.amounts[index].minorUnits - paid;
+    final id = installmentEntryId(planId, index);
+    final entry = await (_db.select(
+      _db.entries,
+    )..where((e) => e.id.equals(id))).getSingleOrNull();
+    final marker = await (_db.select(
+      _db.deleteMarkers,
+    )..where((m) => m.id.equals(id))).getSingleOrNull();
+    if (entry == null) {
+      if (marker != null || remaining <= 0) return;
+      final due = installmentDueDate(
+        CalendarDay.parse(row.firstDue),
+        index,
+      );
+      if (due > CalendarDay.of(_hlc.now)) return;
+      await logPendingInstallment(
+        id: id,
+        planId: planId,
+        installmentIndex: index,
+        title: row.name,
+        accountId: row.accountId,
+        amount: Money(remaining, row.currency),
+        paidDate: due,
+      );
+      return;
+    }
+    if (entry.deleted) return;
+    if (entry.status == EntryStatus.confirmed) {
+      // An edit left a remainder: the Installment is owed again.
+      if (remaining <= 0) return;
+      await (_db.update(_db.entries)..where((e) => e.id.equals(id))).write(
+        EntriesCompanion(
+          status: const Value(EntryStatus.pending),
+          estimated: const Value(false),
+          hlc: Value(_hlc.stamp()),
+        ),
+      );
+    } else if (remaining <= 0) {
+      // Paid by other payments: nothing left to wait for.
+      await delete(id);
+      return;
+    }
+    final leg = await (_db.select(
+      _db.legs,
+    )..where((l) => l.entryId.equals(id))).getSingleOrNull();
+    if (leg != null) {
+      await (_db.update(_db.legs)..where((l) => l.id.equals(leg.id))).write(
+        LegsCompanion(amount: Value(-remaining)),
+      );
+    }
+  }
+
+  Future<void> _insertPayment({
+    required String entryId,
+    required String planId,
+    required int installmentIndex,
+    required Money amount,
+    required String? accountId,
+    required CalendarDay paidDate,
+  }) => _db
+      .into(_db.installmentPayments)
+      .insert(
+        InstallmentPaymentsCompanion.insert(
+          id: _uuid.v4(),
+          hlc: _hlc.stamp(),
+          planId: planId,
+          installmentIndex: installmentIndex,
+          amount: amount.minorUnits,
+          currency: amount.currency,
+          accountId: Value(accountId),
+          paidDate: paidDate.toString(),
+          entryId: Value(entryId),
+        ),
+      );
+
   /// Gives the Pending occurrence [id] its Recurring Rule's new values, the
   /// Paid Date [paidDate] and a new stamp, keeping its id and Tags
   /// (ADR 0023). Its Legs are
@@ -263,6 +436,31 @@ class EntriesRepository {
               leg.amount < 0 ? -amount.minorUnits : amount.minorUnits,
             ),
           ),
+        );
+      }
+      // An Installment payment (ADR 0038): the money has now moved, so it is
+      // recorded as a payment toward its Installment.
+      if (entry.type == EntryType.installment &&
+          entry.installmentPlanId != null &&
+          entry.installmentIndex != null) {
+        final leg = legs.length == 1 ? legs.first : null;
+        final paidAmount = leg == null
+            ? 0
+            : (leg.amount < 0 ? -leg.amount : leg.amount);
+        if (paidAmount > 0) {
+          await _insertPayment(
+            entryId: id,
+            planId: entry.installmentPlanId!,
+            installmentIndex: entry.installmentIndex!,
+            amount: Money(paidAmount, leg!.currency),
+            accountId: leg.accountId,
+            paidDate: CalendarDay.parse(entry.paidDate),
+          );
+        }
+        // Paid in part: what is left stays Pending for the Installment.
+        await syncPendingInstallment(
+          entry.installmentPlanId!,
+          entry.installmentIndex!,
         );
       }
     });
@@ -643,10 +841,15 @@ class EntriesRepository {
     String? recurringRuleId,
     bool estimated = false,
     String? debitCardId,
+    String? installmentPlanId,
+    int? installmentIndex,
   }) async {
     final cleanTitle = _requireTitle(title);
     if (debitCardId != null) {
       await _checkCardBelongsTo(debitCardId, legs.first.accountId, type);
+    }
+    if (type == EntryType.installment && installmentPlanId == null) {
+      throw ArgumentError.value(installmentPlanId, 'installmentPlanId');
     }
     for (final leg in legs) {
       final account = await _liveOrNewWallet(leg);
@@ -658,15 +861,16 @@ class EntriesRepository {
         );
       }
     }
-    final rate = await _settleRate(
-      type,
-      legs.first.amount.currency,
-      legs.length,
-      paidDate,
-      dayRate,
-      status,
-    );
-    return _Draft(
+    final rate = legs.isEmpty
+        ? null
+        : await _settleRate(
+            type,
+            legs.first.amount.currency,
+            legs.length,
+            paidDate,
+            dayRate,
+            status,
+          );    return _Draft(
       id ?? _uuid.v4(),
       type,
       legs,
@@ -682,6 +886,8 @@ class EntriesRepository {
       cleanTitle,
       _blankToNull(description),
       debitCardId,
+      installmentPlanId,
+      installmentIndex,
     );
   }
 
@@ -738,6 +944,8 @@ class EntriesRepository {
             recurringRuleId: Value(d.recurringRuleId),
             estimated: Value(d.estimated),
             debitCardId: Value(d.debitCardId),
+            installmentPlanId: Value(d.installmentPlanId),
+            installmentIndex: Value(d.installmentIndex),
             categoryId: Value(d.categoryId),
             refundOfEntryId: Value(d.refundOfEntryId),
             paidDate: d.paidDate.toString(),
@@ -791,11 +999,15 @@ class EntriesRepository {
 
   /// Deletes an Entry by marking it, so Merge can pass the delete on and it
   /// can be undone (ADR 0003). Its legs stop counting toward balances. It
-  /// can be restored for 30 days (ADR 0019).
-  Future<void> delete(String id) =>
-      (_db.update(_db.entries)..where((e) => e.id.equals(id))).write(
-        EntriesCompanion(deleted: const Value(true), hlc: Value(_hlc.stamp())),
-      );
+  /// can be restored for 30 days (ADR 0019). A payment toward an Installment
+  /// stops counting too (ADR 0038).
+  Future<void> delete(String id) => _db.transaction(() async {
+    await (_db.update(_db.entries)..where((e) => e.id.equals(id))).write(
+      EntriesCompanion(deleted: const Value(true), hlc: Value(_hlc.stamp())),
+    );
+    await _setPaymentDeleted(id, true);
+    await _syncInstallmentOf(id);
+  });
 
   /// Brings back an Entry deleted less than 30 days ago. False when it
   /// isn't deleted, doesn't exist, or its time has passed. Throws
@@ -803,7 +1015,8 @@ class EntriesRepository {
   /// since: its Legs would count in an Account that is gone.
   Future<bool> restore(String id) => _db.transaction(() async {
     if (await _usesDeletedAccount(id)) throw const RestoreBlockedException();
-    return await (_db.update(_db.entries)..where(
+    final restored =
+        await (_db.update(_db.entries)..where(
               (e) =>
                   e.id.equals(id) &
                   e.deleted &
@@ -816,7 +1029,36 @@ class EntriesRepository {
               ),
             ) >
         0;
+    if (restored) {
+      await _setPaymentDeleted(id, false);
+      await _syncInstallmentOf(id);
+    }
+    return restored;
   });
+
+  /// Marks the payment of Installment Entry [entryId] as deleted or not.
+  Future<void> _setPaymentDeleted(String entryId, bool deleted) =>
+      (_db.update(_db.installmentPayments)..where(
+            (p) => p.entryId.equals(entryId),
+          ))
+          .write(
+            InstallmentPaymentsCompanion(
+              deleted: Value(deleted),
+              hlc: Value(_hlc.stamp()),
+            ),
+          );
+
+  /// Brings the Installment's Pending Entry in step after its Entry changed
+  /// (ADR 0038).
+  Future<void> _syncInstallmentOf(String entryId) async {
+    final e = await (_db.select(
+      _db.entries,
+    )..where((e) => e.id.equals(entryId))).getSingleOrNull();
+    final plan = e?.installmentPlanId, index = e?.installmentIndex;
+    if (plan != null && index != null) {
+      await syncPendingInstallment(plan, index);
+    }
+  }
 
   Future<bool> _usesDeletedAccount(String id) async =>
       (await _db
@@ -863,6 +1105,9 @@ class EntriesRepository {
     await (_db.delete(
       _db.entryTags,
     )..where((t) => t.entryId.isInQuery(oldIds))).go();
+    await (_db.delete(
+      _db.installmentPayments,
+    )..where((p) => p.entryId.isInQuery(oldIds))).go();
     await _db.customStatement(
       'INSERT OR REPLACE INTO delete_markers (id, hlc, deleted) '
       'SELECT id, hlc, 1 FROM entries WHERE deleted = 1 AND hlc < ?',
@@ -913,6 +1158,7 @@ class EntriesRepository {
           EntryType.expense,
           EntryType.income,
           EntryType.refund,
+          EntryType.installment,
         ].contains(entry.type);
     if (amount != null) {
       if (entry.type == EntryType.exchange) {
@@ -1040,6 +1286,35 @@ class EntriesRepository {
             .insert(EntryTagsCompanion.insert(entryId: id, tagId: tag));
       }
     }
+    // An Installment payment keeps its payment record in step (ADR 0038).
+    if (entry.type == EntryType.installment &&
+        entry.installmentPlanId != null &&
+        entry.installmentIndex != null) {
+      final paid = amount ?? Money(
+        legs.length == 1
+            ? (legs.first.amount < 0 ? -legs.first.amount : legs.first.amount)
+            : 0,
+        currency,
+      );
+      if (paid.minorUnits > 0 && legs.length == 1) {
+        final paymentDate = paidDate ?? CalendarDay.parse(entry.paidDate);
+        await (_db.update(_db.installmentPayments)..where(
+              (p) => p.entryId.equals(id),
+            ))
+            .write(
+              InstallmentPaymentsCompanion(
+                amount: Value(paid.minorUnits),
+                accountId: Value(newAccount),
+                paidDate: Value(paymentDate.toString()),
+                hlc: Value(_hlc.stamp()),
+              ),
+            );
+      }
+      await syncPendingInstallment(
+        entry.installmentPlanId!,
+        entry.installmentIndex!,
+      );
+    }
   });
 
   /// Copies the live Entry [id] as a new Confirmed one paid today: a fresh id
@@ -1052,6 +1327,9 @@ class EntriesRepository {
       _db.entries,
     )..where((e) => e.id.equals(id) & e.deleted.not())).getSingleOrNull();
     if (e == null) throw ArgumentError.value(id, 'id');
+    if (e.type == EntryType.installment) {
+      throw ArgumentError('An Installment payment is not duplicated');
+    }
     final legs = [
       for (final l in await (_db.select(
         _db.legs,
@@ -1148,6 +1426,8 @@ class EntriesRepository {
               coverage: _storedCoverage(e),
               estimated: e.estimated,
               debitCardId: e.debitCardId,
+              installmentPlanId: e.installmentPlanId,
+              installmentIndex: e.installmentIndex,
               deletedAt: e.deleted ? Hlc.timeOf(e.hlc) : null,
               title: e.title,
               description: e.description,
@@ -1271,6 +1551,8 @@ class _Draft {
     this.title,
     this.description,
     this.debitCardId,
+    this.installmentPlanId,
+    this.installmentIndex,
   );
 
   final String id;
@@ -1288,4 +1570,6 @@ class _Draft {
   final String title;
   final String? description;
   final String? debitCardId;
+  final String? installmentPlanId;
+  final int? installmentIndex;
 }

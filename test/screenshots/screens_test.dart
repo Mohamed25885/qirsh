@@ -27,6 +27,7 @@ import 'package:qirsh/domain/account.dart';
 import 'package:qirsh/domain/budget.dart';
 import 'package:qirsh/domain/calendar_day.dart';
 import 'package:qirsh/domain/entry.dart';
+import 'package:qirsh/domain/installment.dart';
 import 'package:qirsh/domain/money.dart';
 import 'package:qirsh/domain/recurrence.dart';
 import 'package:qirsh/domain/recurring_rule.dart';
@@ -41,6 +42,8 @@ import 'package:qirsh/features/entries/debit_card_chips.dart';
 import 'package:qirsh/features/entries/entries_providers.dart';
 import 'package:qirsh/features/entries/recently_deleted_screen.dart';
 import 'package:qirsh/features/inbox/inbox_screen.dart';
+import 'package:qirsh/features/installments/installment_plan_screen.dart';
+import 'package:qirsh/features/installments/new_installment_screen.dart';
 import 'package:qirsh/features/manage/edit_category_screen.dart';
 import 'package:qirsh/features/manage/edit_tag_screen.dart';
 import 'package:qirsh/features/manage/manage_tags_screen.dart';
@@ -283,6 +286,38 @@ Future<void> _seed(ProviderContainer c, FakeClock clock) async {
     kind: LimitKind.tag,
     targetId: subs,
     amount: egp(800),
+  );
+  // The canvas Installment Plan (#11): Laptop · Valu, EGP 36,000 at 18% flat
+  // over 12 months, charged to Visa, first due 25 Sep. September and October
+  // are paid, November is paid in part from CIB, December is Pending, so
+  // EGP 33,400 is still owed and 10 of 12 are left, as the canvas shows.
+  final installments = c.read(installmentsRepositoryProvider);
+  final planId = await installments.addPlan(
+    name: 'Laptop · Valu',
+    principal: egp(36000),
+    rateBp: 1800,
+    rateType: RateType.flat,
+    months: 12,
+    firstDue: CalendarDay(2026, 9, 25),
+    accountId: visa,
+  );
+  await installments.generateDue(CalendarDay(2026, 12, 13));
+  final planPending = await c
+      .read(entriesRepositoryProvider)
+      .watchPending()
+      .first;
+  for (final e in planPending.where(
+    (e) => e.installmentPlanId == planId && (e.installmentIndex ?? 99) < 2,
+  )) {
+    await entries.confirm(e.id);
+  }
+  await installments.payInstallment(
+    planId: planId,
+    index: 2,
+    amount: egp(2000),
+    accountId: cib,
+    paidDate: CalendarDay(2026, 11, 25),
+    today: CalendarDay(2026, 12, 13),
   );
 }
 
@@ -607,6 +642,72 @@ void main() {
 
         await tab(tester, 2);
         await shoot(tester, '07_accounts');
+        // Installment Plans (#11): the plan, its pay sheet, and the New form
+        // in its three states (filled, 0%, invalid rate).
+        final planId = (await tester.runAsync(
+          () => c.read(installmentsRepositoryProvider).watchPlans().first,
+        ))!.single.id;
+        final planRow = find.byKey(Key('planRow.$planId'));
+        await tester.scrollUntilVisible(
+          planRow,
+          150,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await _drain(tester);
+        await shoot(tester, '23_accounts_plans');
+        await tester.tap(planRow);
+        await _drain(tester);
+        expect(find.byType(InstallmentPlanScreen), findsOneWidget);
+        await shoot(tester, '23_installment_plan');
+        await tester.scrollUntilVisible(
+          find.byKey(const Key('payRest.2')),
+          150,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.tap(find.byKey(const Key('payRest.2')));
+        await _drain(tester);
+        await shoot(tester, '23_installment_pay');
+        await tester.tapAt(const Offset(2, 2));
+        await _drain(tester);
+        await back(tester);
+        await open(tester, const NewInstallmentScreen());
+        await tester.enterText(
+          find.byKey(const Key('installmentName')),
+          'Laptop · Valu',
+        );
+        await tester.enterText(
+          find.byKey(const Key('installmentPrincipal')),
+          '36000',
+        );
+        await tester.enterText(
+          find.byKey(const Key('installmentRate')),
+          '18',
+        );
+        await _drain(tester);
+        // The live preview card is below the fold.
+        await tester.scrollUntilVisible(
+          find.byKey(const Key('installmentPreview')),
+          150,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await _drain(tester);
+        await shoot(tester, '23_new_installment');
+        await tester.enterText(find.byKey(const Key('installmentRate')), '0');
+        await _drain(tester);
+        await shoot(tester, '23_new_installment_zero');
+        await tester.enterText(
+          find.byKey(const Key('installmentRate')),
+          '180',
+        );
+        await _drain(tester);
+        await tester.scrollUntilVisible(
+          find.byKey(const Key('installmentRate')),
+          -150,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await _drain(tester);
+        await shoot(tester, '23_new_installment_bad');
+        await back(tester);
         // Cash Wallets: edit, delete with carry, the rate state, and New.
         final walletsNow = (await tester.runAsync(
           () => c.read(accountsRepositoryProvider).watchBalances().first,

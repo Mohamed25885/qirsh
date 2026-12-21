@@ -10,6 +10,7 @@ import 'categories_repository.dart';
 import 'category_rules_repository.dart';
 import 'database.dart';
 import 'entries_repository.dart';
+import 'installments_repository.dart';
 import 'rate_source.dart';
 import 'rates_repository.dart';
 import 'recurring_repository.dart';
@@ -105,6 +106,14 @@ final entriesRepositoryProvider = Provider(
     ref.watch(databaseProvider),
     ref.watch(hlcClockProvider),
     ref.watch(ratesRepositoryProvider),
+  ),
+);
+
+final installmentsRepositoryProvider = Provider(
+  (ref) => InstallmentsRepository(
+    ref.watch(databaseProvider),
+    ref.watch(hlcClockProvider),
+    ref.watch(entriesRepositoryProvider),
   ),
 );
 

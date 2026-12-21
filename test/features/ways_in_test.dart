@@ -12,6 +12,8 @@ import 'package:qirsh/features/budgets/budgets_screen.dart';
 import 'package:qirsh/features/entries/add_entry_screen.dart';
 import 'package:qirsh/features/entries/entries_providers.dart';
 import 'package:qirsh/features/home/home_screen.dart';
+import 'package:qirsh/features/installments/installment_plans_screen.dart';
+import 'package:qirsh/features/installments/new_installment_screen.dart';
 import 'package:qirsh/features/settings/settings_screen.dart';
 import 'package:qirsh/features/stubs/stub_screen.dart';
 
@@ -107,7 +109,7 @@ void main() {
     await pop(tester);
     await tap(tester, find.byKey(const Key('quickEntryAdd')));
     await tap(tester, find.byKey(const Key('addMenu.installment')));
-    expect(find.byType(StubScreen), findsOneWidget);
+    expect(find.byType(NewInstallmentScreen), findsOneWidget);
     await pop(tester);
     await tap(tester, find.byKey(const Key('quickEntryAdd')));
     await tap(tester, find.byKey(const Key('addMenu.expense')));
@@ -128,19 +130,18 @@ void main() {
     await pop(tester);
     final plans = find.byKey(const Key('settingsInstallmentPlans'));
     await tester.scrollUntilVisible(plans, 150);
-    expect(tester.widget<NavRow>(plans).enabled, isFalse);
-    expect(
-      find.descendant(of: plans, matching: find.text('Coming soon')),
-      findsOneWidget,
-    );
+    expect(tester.widget<NavRow>(plans).enabled, isTrue);
+    await tap(tester, plans);
+    expect(find.byType(InstallmentPlansScreen), findsOneWidget);
+    await pop(tester);
     // No v2 entry points yet.
     expect(find.text('People'), findsNothing);
     expect(find.text('On-device models'), findsNothing);
     expect(find.text('Bank Messages'), findsNothing);
-    // A disabled row does not navigate.
-    await tester.tap(plans);
-    await settle(tester);
-    expect(find.byType(SettingsScreen), findsOneWidget);
+    // App Lock and Backup stay disabled until #17 and #18.
+    final lock = find.byKey(const Key('settingsAppLock'));
+    await tester.scrollUntilVisible(lock, 150);
+    expect(tester.widget<NavRow>(lock).enabled, isFalse);
   });
 
   testWidgets('Accounts offers New Installment Plan and opens its route', (
@@ -158,7 +159,7 @@ void main() {
     await tester.scrollUntilVisible(row, 150);
     expect(find.text('INSTALLMENT PLANS'), findsOneWidget);
     await tap(tester, row);
-    expect(find.byType(StubScreen), findsOneWidget);
+    expect(find.byType(NewInstallmentScreen), findsOneWidget);
     expect(
       find.descendant(
         of: find.byType(AppBar),

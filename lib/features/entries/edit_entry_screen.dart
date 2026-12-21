@@ -75,6 +75,7 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
         EntryType.expense,
         EntryType.income,
         EntryType.refund,
+        EntryType.installment,
       ].contains(_entry.type);
   bool get _expense => _entry.type == EntryType.expense;
   bool get _hasCategory =>

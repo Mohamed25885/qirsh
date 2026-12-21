@@ -5,6 +5,7 @@ import '../domain/account.dart';
 import '../domain/budget.dart';
 import '../domain/coverage.dart';
 import '../domain/entry.dart';
+import '../domain/installment.dart';
 import '../domain/rate.dart';
 import '../domain/recurrence.dart';
 
@@ -187,6 +188,7 @@ const legacyTypeTitles = {
   EntryType.transfer: 'Transfer',
   EntryType.cardPayment: 'Card Payment',
   EntryType.exchange: 'Exchange',
+  EntryType.installment: 'Installment',
 };
 
 class Categories extends Table with SyncRecord {
@@ -293,6 +295,60 @@ class Entries extends Table with SyncRecord {
   /// A detail only: the money still leaves the Bank Account. Never a foreign
   /// key: a deleted card leaves the Entry readable.
   TextColumn get debitCardId => text().nullable()();
+
+  /// The Installment Plan and Installment (0-based) a Pending payment is for
+  /// (ADR 0038). Never a foreign key: the Entry outlives its plan. Null on
+  /// every other Entry.
+  TextColumn get installmentPlanId => text().nullable()();
+  IntColumn get installmentIndex => integer().nullable()();
+}
+
+/// An Installment Plan: a purchase repaid in scheduled Installments, with a
+/// principal, a quoted rate, a rate type and a period (ADR 0038). Its
+/// schedule is worked out from these terms, never stored.
+@DataClassName('InstallmentPlanRow')
+class InstallmentPlans extends Table with SyncRecord {
+  TextColumn get name => text()();
+
+  /// In the currency's smallest unit.
+  IntColumn get principal => integer()();
+  TextColumn get currency => text()();
+
+  /// The quoted rate in basis points (hundredths of a percent): 18% is 1800.
+  /// 0 to 10000.
+  IntColumn get rateBp => integer()();
+  TextColumn get rateType => textEnum<RateType>()();
+
+  /// How many monthly Installments the plan has.
+  IntColumn get months => integer()();
+
+  /// The first due date, as `yyyy-mm-dd`. Later ones are months from it.
+  TextColumn get firstDue => text()();
+
+  /// The Account the plan is charged to: its currency is the plan's.
+  TextColumn get accountId => text().references(Accounts, #id)();
+}
+
+/// One payment toward an Installment (ADR 0038). A payment from an Account
+/// also has a linked Confirmed Transfer Entry that moved the money out of it
+/// ([entryId]); a payment from External has none.
+@DataClassName('InstallmentPaymentRow')
+class InstallmentPayments extends Table with SyncRecord {
+  TextColumn get planId => text().references(InstallmentPlans, #id)();
+
+  /// Which Installment of the plan, 0-based.
+  IntColumn get installmentIndex => integer()();
+
+  /// In the plan's currency's smallest unit, above zero.
+  IntColumn get amount => integer()();
+  TextColumn get currency => text()();
+
+  /// The Account the money came from; null for External.
+  TextColumn get accountId => text().nullable()();
+  TextColumn get paidDate => text()();
+
+  /// The Transfer Entry that moved the money, if it came from an Account.
+  TextColumn get entryId => text().nullable()();
 }
 
 /// A schedule that makes a Pending Expense or Income on each occurrence

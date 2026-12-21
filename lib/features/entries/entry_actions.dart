@@ -8,6 +8,7 @@ import '../../core/number_marks.dart';
 import '../../core/save_or_show_error.dart';
 import '../../core/widgets/action_sheet.dart';
 import '../../data/providers.dart';
+import '../../domain/entry.dart';
 import '../../domain/entry_item.dart';
 import 'edit_entry_screen.dart';
 import 'entry_undo.dart';
@@ -26,6 +27,7 @@ Future<void> showEntryActions(
     title:
         '${isolate(e.title)} · '
         '${moneyLine(e.amount, locale, arabicIndic: ref.arabicIndic, marks: ref.marksNow)}',
+    canDuplicate: e.type != EntryType.installment,
   );
   if (action == null || !context.mounted) return;
   switch (action) {

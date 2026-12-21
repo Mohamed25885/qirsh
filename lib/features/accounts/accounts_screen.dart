@@ -3,17 +3,21 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/digits.dart';
+import '../../core/format_money.dart';
 import '../../core/motion/page_route.dart';
-import '../stubs/stub_screen.dart';
+import '../../core/number_marks.dart';
 import '../../core/widgets/money_text.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/rows.dart';
 import '../../core/widgets/widgets.dart';
-import '../../core/format_money.dart';
 import '../../data/accounts_repository.dart';
 import '../../data/providers.dart';
 import '../../domain/account.dart';
+import '../../domain/installment_plan.dart';
 import '../../domain/money.dart';
+import '../installments/installment_plan_screen.dart';
+import '../installments/installments_providers.dart';
+import '../installments/new_installment_screen.dart';
 import 'account_display.dart';
 import 'account_form_screen.dart';
 import 'account_type_screen.dart';
@@ -28,6 +32,9 @@ class AccountsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final balances = ref.watch(balancesProvider).value ?? [];
+    final plans = ref.watch(installmentPlansProvider).value ?? const [];
+    final planPayments =
+        ref.watch(installmentPaymentsProvider).value ?? const [];
     Widget section(String caption, AccountType type) {
       final rows = [
         for (final b in balances)
@@ -35,11 +42,21 @@ class AccountsScreen extends ConsumerWidget {
       ];
       if (rows.isEmpty) return const SizedBox.shrink();
       final theme = Theme.of(context);
+      // Installment Plans show under the Credit Card they are charged to
+      // (canvas row 19 `AccountsPlans`).
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SectionCaption(context.tr(caption)),
-          InsetGroupedRows(children: [for (final b in rows) _AccountTile(b)]),
+          InsetGroupedRows(children: [
+            for (final b in rows) ...[
+              _AccountTile(b),
+              if (type == AccountType.creditCard)
+                for (final p in plans)
+                  if (p.accountId == b.account.id)
+                    _PlanUnderCard(plan: p, payments: planPayments),
+            ],
+          ]),
           if (type == AccountType.cashWallet)
             Padding(
               padding: const EdgeInsetsDirectional.fromSTEB(4, 10, 4, 0),
@@ -67,12 +84,11 @@ class AccountsScreen extends ConsumerWidget {
           SectionCaption(context.tr('installmentPlans')),
           InsetGroupedRows(
             children: [
+              for (final plan in plans) _PlanRow(plan),
               _NewInstallmentPlanRow(
                 onTap: () => Navigator.of(context).push(
                   MotionPageRoute<void>(
-                    builder: (_) => StubScreen(
-                      title: context.tr('newInstallmentPlan'),
-                    ),
+                    builder: (_) => const NewInstallmentScreen(),
                   ),
                 ),
               ),
@@ -97,7 +113,7 @@ class AccountsScreen extends ConsumerWidget {
 }
 
 /// "+ New Installment Plan" under the Accounts tab's Installment Plans
-/// section (canvas row 19 `AccountsPlans`); a stub until #11 lands.
+/// section (canvas row 19 `AccountsPlans`).
 class _NewInstallmentPlanRow extends StatelessWidget {
   const _NewInstallmentPlanRow({required this.onTap});
 
@@ -218,6 +234,110 @@ class _AccountTile extends ConsumerWidget {
                     AccountFormScreen(type: account.type, account: account),
               ),
             ),
+    );
+  }
+}
+
+/// One Installment Plan in the Accounts tab's Installment Plans section
+/// (canvas row 19 `AccountsPlans`): its name and True Cost.
+class _PlanRow extends ConsumerWidget {
+  const _PlanRow(this.plan);
+
+  final InstallmentPlan plan;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final percent = plan.schedule.trueCostPercent == 0
+        ? '0%'
+        : '${plan.schedule.trueCostPercent.toStringAsFixed(1)}%';
+    return NavRow(
+      key: Key('planRow.${plan.id}'),
+      icon: Icons.percent,
+      title: isolate(plan.name),
+      subtitle: context.tr('trueCostLine', args: [percent]),
+      chevron: true,
+      onTap: () => Navigator.of(context).push(
+        MotionPageRoute<void>(
+          builder: (_) => InstallmentPlanScreen(planId: plan.id),
+        ),
+      ),
+    );
+  }
+}
+
+/// An Installment Plan indented under its Credit Card: its name, how many
+/// Installments are left and what is still owed (canvas `AccountsPlans`).
+class _PlanUnderCard extends ConsumerWidget {
+  const _PlanUnderCard({required this.plan, required this.payments});
+
+  final InstallmentPlan plan;
+  final List<InstallmentPayment> payments;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final muted = theme.textTheme.bodySmall!.copyWith(
+      fontSize: 12,
+      color: scheme.onSurfaceVariant,
+    );
+    final left = installmentsLeft(plan, payments);
+    final owed = installmentPlanOwed(plan, payments);
+    final locale = Localizations.localeOf(context).toLanguageTag();
+    final owedText = moneyShortLine(
+      owed,
+      locale,
+      arabicIndic: ref.arabicIndic,
+      marks: ref.marks,
+    );
+    return InkWell(
+      key: Key('planUnderCard.${plan.id}'),
+      onTap: () => Navigator.of(context).push(
+        MotionPageRoute<void>(
+          builder: (_) => InstallmentPlanScreen(planId: plan.id),
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsetsDirectional.fromSTEB(52, 12, 16, 12),
+        child: Row(
+          children: [
+            Icon(Icons.percent, size: 18, color: scheme.primary),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    isolate(plan.name),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodyMedium!.copyWith(fontSize: 14),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    context.tr(
+                      'installmentPlanSub',
+                      args: [ref.digits('$left'), ref.digits('${plan.months}')],
+                    ),
+                    style: muted,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 10),
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: AlignmentDirectional.centerEnd,
+                child: Text(
+                  '$owedText ${context.tr('owed')}',
+                  style: theme.textTheme.bodyMedium!.copyWith(fontSize: 14),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
