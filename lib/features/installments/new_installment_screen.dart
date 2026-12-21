@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/digits.dart';
 import '../../core/format_day.dart';
-import '../../core/format_money.dart';
 import '../../core/motion/page_route.dart';
 import '../../core/number_marks.dart';
 import '../../core/save_or_show_error.dart';
@@ -23,6 +22,7 @@ import '../../domain/account.dart';
 import '../../domain/calendar_day.dart';
 import '../../domain/installment.dart';
 import '../../domain/rate.dart';
+import '../accounts/account_display.dart';
 import '../entries/entries_providers.dart';
 import '../entries/rate_dialog.dart';
 import 'installment_plan_screen.dart';
@@ -391,7 +391,7 @@ class _NewInstallmentScreenState extends ConsumerState<NewInstallmentScreen> {
                           : accountIcon(account.type),
                       name: account == null
                           ? context.tr('account')
-                          : _chargedLabel(context, account),
+                          : accountWithCard(context, ref, account),
                       balance: account == null
                           ? null
                           : (accounts
@@ -436,6 +436,7 @@ class _NewInstallmentScreenState extends ConsumerState<NewInstallmentScreen> {
                         principal: principal,
                         rateBp: rateBp,
                         method: _method,
+                        rateBasis: _basis,
                         months: _months,
                         firstDue: CalendarDay.of(_firstDue),
                       )
@@ -463,13 +464,5 @@ class _NewInstallmentScreenState extends ConsumerState<NewInstallmentScreen> {
         ],
       ),
     );
-  }
-
-  /// "Visa ••4521" for a Credit Card with a last 4, else its name.
-  String _chargedLabel(BuildContext context, Account account) {
-    final name = accountPickerName(context, account);
-    final last4 = account.last4;
-    if (account.type != AccountType.creditCard || last4 == null) return name;
-    return '$name $ltrIsolateStart••${ref.digits(last4)}$ltrIsolateEnd';
   }
 }

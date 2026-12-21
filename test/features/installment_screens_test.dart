@@ -514,7 +514,7 @@ void main() {
     );
     await settle(tester);
     expect(shown(tester, 'FEES AND COMMISSION'), isTrue);
-    expect(shown(tester, 'commission'), isTrue);
+    expect(shown(tester, 'Commission'), isTrue);
     expect(shown(tester, 'processing'), isTrue);
     // Pay the commission from Visa.
     await tap(tester, find.byKey(const Key('feeObligation.0')));

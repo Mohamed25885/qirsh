@@ -21,7 +21,6 @@ import '../../core/widgets/qirsh_sheet.dart';
 import '../../core/widgets/true_cost_card.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/accounts_repository.dart';
-import '../../data/database.dart';
 import '../../data/providers.dart';
 import '../../domain/account.dart';
 import '../../domain/calendar_day.dart';
@@ -30,6 +29,7 @@ import '../../domain/installment_fee.dart';
 import '../../domain/installment_plan.dart';
 import '../../domain/money.dart';
 import '../../domain/obligation.dart';
+import '../accounts/account_display.dart';
 import 'installment_widgets.dart';
 import 'installments_providers.dart';
 
@@ -119,16 +119,12 @@ class _InstallmentPlanScreenState
         )
         .toList();
     final today = CalendarDay.of(ref.read(clockProvider)());
-    // Still owed is every outstanding obligation: the principal installments
-    // (its schedule total less paid) plus the fees and commission (ADR 0040).
-    final principalOwed = installmentPlanOwed(plan, payments);
-    final feesOwed = Money(
-      feeObligationsOnly.fold(0, (s, o) => s + o.remaining.minorUnits),
-      plan.currency,
-    );
-    final owed = Money(
-      principalOwed.minorUnits + feesOwed.minorUnits,
-      plan.currency,
+    // Still owed is every outstanding obligation, each counted once: the
+    // principal Installments' remaining plus the fees and commission.
+    final owed = planOwed(
+      plan: plan,
+      lines: lines,
+      feeObligations: feeObligationsOnly,
     );
     final effectivePercent = schedule.trueCostEffectivePercent;
     final left = lines.where((l) => l.state != InstallmentState.paid).length;
@@ -144,7 +140,7 @@ class _InstallmentPlanScreenState
     );
     final accountLabel = account == null
         ? context.tr('account')
-        : _accountWithCard(context, ref, account);
+        : accountWithCard(context, ref, account);
     final firstDue = DateTime(
       plan.firstDue.year,
       plan.firstDue.month,
@@ -154,9 +150,7 @@ class _InstallmentPlanScreenState
     final percent = schedule.trueCostPercent == 0
         ? '0%'
         : '${schedule.trueCostPercent.toStringAsFixed(1)}%';
-    final quoteType = context.tr(
-      plan.method == FinancingMethod.flat ? 'rateFlat' : 'rateReducing',
-    );
+    final quoteType = financingMethodLabel(context, plan.method);
     return Scaffold(
       appBar: AppBar(
         title: Column(
@@ -357,17 +351,6 @@ class _InstallmentPlanScreenState
 }
 
 /// "Visa ••4521" for a Credit Card with a last 4, else the Account's name.
-String _accountWithCard(
-  BuildContext context,
-  WidgetRef ref,
-  Account account,
-) {
-  final name = accountPickerName(context, account);
-  final last4 = account.last4;
-  if (account.type != AccountType.creditCard || last4 == null) return name;
-  return '$name $ltrIsolateStart••${ref.digits(last4)}$ltrIsolateEnd';
-}
-
 class _InstallmentRow extends ConsumerWidget {
   const _InstallmentRow({
     required this.line,
@@ -670,7 +653,7 @@ class _PayInstallmentSheetState extends ConsumerState<_PayInstallmentSheet> {
             key: const Key('payAccount'),
             caption: context.tr('payFrom'),
             icon: accountIcon(chosen.account.type),
-            name: _accountWithCard(context, ref, chosen.account),
+            name: accountWithCard(context, ref, chosen.account),
             balance: chosen.balance,
             owed: chosen.account.type.owesBelowZero,
             warn: chosen.account.type.warnsBelowZero(chosen.balance),
@@ -787,7 +770,11 @@ class _FeeRow extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    isolate(obligation.label ?? ''),
+                    isolate(
+                      obligation.kind == ObligationKind.commission
+                          ? context.tr('commission')
+                          : (obligation.label ?? ''),
+                    ),
                     style: theme.textTheme.bodyLarge,
                   ),
                   const SizedBox(height: 2),
@@ -973,7 +960,7 @@ class _PayFeeSheetState extends ConsumerState<_PayFeeSheet> {
             key: const Key('payFeeAccount'),
             caption: context.tr('payFrom'),
             icon: accountIcon(chosen.account.type),
-            name: _accountWithCard(context, ref, chosen.account),
+            name: accountWithCard(context, ref, chosen.account),
             balance: chosen.balance,
             owed: chosen.account.type.owesBelowZero,
             warn: chosen.account.type.warnsBelowZero(chosen.balance),

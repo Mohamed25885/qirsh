@@ -316,3 +316,24 @@ CardDebt cardDebt(Money balance, Iterable<PaymentObligation> obligations) {
     outstanding: Money(outstanding, balance.currency),
   );
 }
+
+/// What a plan still owes across every outstanding obligation (ADR 0040): its
+/// principal Installments (each line's remaining) plus its fees and commission.
+/// A charge is counted **exactly once** — the schedule's total already includes
+/// an upfront commission, so the principal lines are summed, never the
+/// schedule total, and the commission is not added twice.
+Money planOwed({
+  required InstallmentPlan plan,
+  required Iterable<InstallmentLine> lines,
+  required Iterable<PaymentObligation> feeObligations,
+}) {
+  var owed = 0;
+  for (final l in lines) {
+    owed += l.remaining.minorUnits;
+  }
+  for (final o in feeObligations) {
+    if (o.cancelled) continue;
+    owed += o.remaining.minorUnits;
+  }
+  return Money(owed, plan.currency);
+}
