@@ -6,6 +6,7 @@ import '../domain/budget.dart';
 import '../domain/coverage.dart';
 import '../domain/entry.dart';
 import '../domain/installment.dart';
+import '../domain/obligation.dart';
 import '../domain/rate.dart';
 import '../domain/recurrence.dart';
 
@@ -353,6 +354,19 @@ class InstallmentPlans extends Table with SyncRecord {
   TextColumn get exchangeRateKind => textEnum<RateKind>().nullable()();
   TextColumn get exchangeRateEffectiveDate => text().nullable()();
   TextColumn get exchangeRateRecordedDate => text().nullable()();
+
+  /// The plan's schedule policy (ADR 0040): how it posts and when it falls
+  /// due. `simple` for a plan saved before policies existed. The request date
+  /// drives the NBE preset; the grace days shift the due date, independent
+  /// for the principal and for the commission.
+  TextColumn get policyKind => textEnum<SchedulePolicyKind>().withDefault(
+    Constant(SchedulePolicyKind.simple.name),
+  )();
+  TextColumn get requestDate => text().nullable()();
+  IntColumn get graceDaysPrincipal =>
+      integer().withDefault(const Constant(0))();
+  IntColumn get graceDaysCommission =>
+      integer().withDefault(const Constant(0))();
 }
 
 /// One payment toward an Installment (ADR 0038). A payment from an Account

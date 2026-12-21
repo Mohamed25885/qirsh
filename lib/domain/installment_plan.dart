@@ -2,6 +2,7 @@ import 'calendar_day.dart';
 import 'exchange_rate_snapshot.dart';
 import 'installment.dart';
 import 'money.dart';
+import 'obligation.dart';
 
 /// An Installment Plan as the screens need it (ADR 0038): its terms and the
 /// schedule worked out from them.
@@ -19,6 +20,7 @@ final class InstallmentPlan {
     this.purchase,
     this.purchaseDate,
     this.exchangeRate,
+    this.policy = SchedulePolicy.simple,
   });
 
   final String id;
@@ -50,6 +52,10 @@ final class InstallmentPlan {
   /// The rate the purchase was converted at, kept as a snapshot and never
   /// re-derived (ADR 0039). Null for a same-currency plan.
   final ExchangeRateSnapshot? exchangeRate;
+
+  /// How the plan posts its charges and when they fall due (ADR 0040);
+  /// [SchedulePolicy.simple] for a plan saved before policies existed.
+  final SchedulePolicy policy;
 
   String get currency => principal.currency;
 

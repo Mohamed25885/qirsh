@@ -11,6 +11,7 @@ import 'package:qirsh/domain/exchange_rate_snapshot.dart';
 import 'package:qirsh/domain/installment.dart';
 import 'package:qirsh/domain/installment_plan.dart';
 import 'package:qirsh/domain/money.dart';
+import 'package:qirsh/domain/obligation.dart';
 import 'package:qirsh/domain/rate.dart';
 import 'package:qirsh/features/installments/installments_providers.dart';
 
@@ -223,6 +224,85 @@ void main() {
     await crossCurrency(rate: snapshot('50.25', kind: RateKind.manual));
     final plan = (await plans().watchPlans().first).single;
     expect(plan.exchangeRate!.kind, RateKind.manual);
+  });
+
+  test('a plan saved with the NBE policy reads back with its policy and posts '
+      'the commission and the first principal as the spec requires', () async {
+    await plans().addPlan(
+      name: 'Laptop',
+      principal: egp(89500),
+      rateBp: 845,
+      method: FinancingMethod.upfrontCommission,
+      months: 6,
+      firstDue: d(2026, 3, 1),
+      accountId: visa,
+      policy: SchedulePolicy.nbe(requestDate: d(2026, 2, 5)),
+    );
+    final plan = (await plans().watchPlans().first).single;
+    expect(plan.policy.kind, SchedulePolicyKind.nbe);
+    expect(plan.policy.requestDate, d(2026, 2, 5));
+    // Visa's due day is the 20th.
+    final obligations = planObligations(plan: plan, cardDueDay: 20);
+    final commission = obligations.firstWhere(
+      (o) => o.kind == ObligationKind.commission,
+    );
+    expect(commission.amount, egp(7563));
+    expect(commission.postingDate, d(2026, 2, 5));
+    expect(commission.policyDueDate, d(2026, 3, 20));
+    final first = obligations.firstWhere(
+      (o) => o.kind == ObligationKind.principal,
+    );
+    expect(first.postingDate, d(2026, 3, 1));
+    expect(first.policyDueDate, d(2026, 4, 20));
+  });
+
+  test('a plan saved without a policy is simple and its obligations follow '
+      'the firstDue schedule', () async {
+    final id = await laptop();
+    final plan = (await plans().watchPlans().first).single;
+    expect(plan.policy.kind, SchedulePolicyKind.simple);
+    final obligations = planObligations(plan: plan, cardDueDay: 20);
+    expect(obligations, hasLength(12));
+    expect(obligations.first.postingDate, d(2026, 10, 25));
+    expect(obligations.first.policyDueDate, d(2026, 10, 25));
+    expect(
+      obligations.any((o) => o.kind == ObligationKind.commission),
+      isFalse,
+    );
+    // The Installments' own Entries are unaffected by the obligations.
+    expect(await plans().generateDue(d(2026, 10, 25)), 1);
+    expect((await pending()).single.installmentPlanId, id);
+  });
+
+  test('a card owes its confirmed balance plus the plan obligations still '
+      'outstanding, each once', () async {
+    final id = await plans().addPlan(
+      name: 'Laptop',
+      principal: egp(89500),
+      rateBp: 845,
+      method: FinancingMethod.upfrontCommission,
+      months: 6,
+      firstDue: d(2026, 3, 1),
+      accountId: visa,
+      policy: SchedulePolicy.nbe(requestDate: d(2026, 2, 5)),
+    );
+    final plan = (await plans().watchPlans().first).single;
+    // The card itself is at zero; only the plan's obligations are owed.
+    final card = (await latest(c, balancesProvider.future)).firstWhere(
+      (b) => b.account.id == visa,
+    );
+    expect(card.balance, egp(0));
+    final obligations = planObligations(plan: plan, cardDueDay: 20);
+    final debt = cardDebt(card.balance, obligations);
+    // Principal 895.00 + commission 75.63 = 970.63, all outstanding.
+    expect(debt.confirmedOwed, egp(0));
+    expect(debt.outstanding, egp(97063));
+    expect(debt.total, egp(97063));
+    // A Pending projection is not an obligation and is never counted here.
+    await plans().generateDue(d(2026, 12, 31));
+    expect((await pending()), isNotEmpty);
+    expect(cardDebt(card.balance, obligations).total, egp(97063));
+    expect(id, isNotEmpty);
   });
 
   test('a cross-currency plan needs a rate, and a same-currency one takes '

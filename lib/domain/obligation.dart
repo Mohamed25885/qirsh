@@ -1,0 +1,298 @@
+import 'calendar_day.dart';
+import 'installment.dart';
+import 'installment_plan.dart';
+import 'money.dart';
+
+/// What a Payment Obligation is for (ADR 0040): one of a plan's principal
+/// Installments, or a fee/commission charged beside them.
+enum ObligationKind { principal, commission, fee }
+
+/// When a charge falls relative to the plan (ADR 0040), stored as data.
+enum PaymentTiming {
+  /// Charged once, at the start.
+  upfront,
+
+  /// Charged with the first Installment.
+  firstPayment,
+
+  /// Charged every period, per its Recurrence.
+  recurring,
+
+  /// Charged with the last Installment.
+  finalPayment,
+}
+
+/// How a Payment Obligation stands, **derived** from its dates, its payment
+/// records and an injected current date — never stored (ADR 0040).
+enum PaymentStatus {
+  /// Before its posting date.
+  scheduled,
+
+  /// Posted, but not due yet.
+  posted,
+
+  /// Due today, inside its grace.
+  due,
+
+  /// Past its adjusted due date and not paid.
+  overdue,
+
+  /// Fully paid.
+  paid,
+
+  /// Cancelled; it never counts again.
+  cancelled,
+}
+
+/// A dated step in an obligation's life (ADR 0040): when it was created,
+/// posted, fell due, was paid or was cancelled.
+enum FinancialEventKind { created, posted, due, paid, cancelled }
+
+/// One dated event of an obligation (ADR 0040).
+final class FinancialEvent {
+  const FinancialEvent(this.kind, this.date);
+
+  final FinancialEventKind kind;
+  final CalendarDay date;
+}
+
+/// A charge a plan puts on its charged Account, with its own posting date and
+/// payment due date (ADR 0040). A charge being calculated, posted, payable and
+/// paid are four different things; an obligation carries its own dates and
+/// derives its status rather than storing one.
+final class PaymentObligation {
+  const PaymentObligation({
+    required this.kind,
+    required this.index,
+    required this.amount,
+    required this.postingDate,
+    required this.policyDueDate,
+    required this.graceDays,
+    required this.paidMinorUnits,
+    required this.cancelled,
+    this.label,
+  });
+
+  /// What it is for.
+  final ObligationKind kind;
+
+  /// Which principal Installment, 0-based; 0 for a commission or fee.
+  final int index;
+
+  /// What the plan charges.
+  final Money amount;
+
+  /// The day it is charged to the Account.
+  final CalendarDay postingDate;
+
+  /// The due date the policy gives it, before grace.
+  final CalendarDay policyDueDate;
+
+  /// The grace days for this obligation, independent of the principal's
+  /// (ADR 0040).
+  final int graceDays;
+
+  /// How much has actually been paid toward it.
+  final int paidMinorUnits;
+
+  /// Whether the user cancelled it; a cancelled obligation never counts.
+  final bool cancelled;
+
+  /// A commission's or fee's name, for the `expense` Title; null for a
+  /// principal Installment.
+  final String? label;
+
+  /// The day it is really due: the policy due date plus the grace days. Grace
+  /// **shifts** the due date; it is not a tolerance window (ADR 0040).
+  CalendarDay get effectiveDueDate => policyDueDate.plusDays(graceDays);
+
+  /// What is still owed on it, never below zero.
+  Money get remaining {
+    final left = amount.minorUnits - paidMinorUnits;
+    return Money(left < 0 ? 0 : left, amount.currency);
+  }
+
+  bool get isPaid => remaining.minorUnits == 0;
+
+  String get currency => amount.currency;
+}
+
+/// A plan's schedule policy (ADR 0040): how it posts and when it is due,
+/// stored as data. The NBE shape is one preset of this, never an engine
+/// branch.
+final class SchedulePolicy {
+  const SchedulePolicy({
+    required this.kind,
+    this.requestDate,
+    this.graceDaysPrincipal = 0,
+    this.graceDaysCommission = 0,
+  });
+
+  /// The simplest policy: every Installment is posted and due on its own due
+  /// date, and nothing else is charged.
+  static const simple = SchedulePolicy(kind: SchedulePolicyKind.simple);
+
+  /// The NBE-style preset, built from the request date (ADR 0040): an 8.45%
+  /// commission posted in the request month and due the charged card's due
+  /// day the following month; the first principal Installment posted on the
+  /// **1st of the month following** the request month, each due the card's
+  /// due day the month after its posting.
+  static SchedulePolicy nbe({
+    required CalendarDay requestDate,
+    int graceDaysPrincipal = 0,
+    int graceDaysCommission = 0,
+  }) => SchedulePolicy(
+    kind: SchedulePolicyKind.nbe,
+    requestDate: requestDate,
+    graceDaysPrincipal: graceDaysPrincipal,
+    graceDaysCommission: graceDaysCommission,
+  );
+
+  final SchedulePolicyKind kind;
+
+  /// The installment request date (ADR 0039/0040); drives the NBE posting.
+  final CalendarDay? requestDate;
+
+  /// Extra days before a principal Installment is overdue.
+  final int graceDaysPrincipal;
+
+  /// Extra days before a commission is overdue.
+  final int graceDaysCommission;
+}
+
+/// Which posting/due rule a plan uses (ADR 0040).
+enum SchedulePolicyKind { simple, nbe }
+
+/// Every obligation a plan creates: one per principal Installment, plus the
+/// commission the policy charges (ADR 0040). [cardDueDay] is the charged
+/// Credit Card's due day, or null when it is not a card or has none.
+List<PaymentObligation> planObligations({
+  required InstallmentPlan plan,
+  required int? cardDueDay,
+}) {
+  final schedule = plan.schedule;
+  final obligations = <PaymentObligation>[];
+  switch (plan.policy.kind) {
+    case SchedulePolicyKind.simple:
+      for (var i = 0; i < plan.months; i++) {
+        final due = plan.dueDate(i);
+        obligations.add(
+          PaymentObligation(
+            kind: ObligationKind.principal,
+            index: i,
+            amount: schedule.amounts[i],
+            postingDate: due,
+            policyDueDate: due,
+            graceDays: plan.policy.graceDaysPrincipal,
+            paidMinorUnits: 0,
+            cancelled: false,
+          ),
+        );
+      }
+    case SchedulePolicyKind.nbe:
+      final request = plan.policy.requestDate!;
+      // The commission is a separate charge only when the plan charges it
+      // once, on top of the principal Installments (upfrontCommission). A
+      // financed commission is already inside them, and a flat/reducing rate
+      // is interest, so neither adds one (ADR 0038, 0040).
+      if (plan.method == FinancingMethod.upfrontCommission &&
+          schedule.commission.minorUnits > 0 &&
+          cardDueDay != null) {
+        obligations.add(
+          PaymentObligation(
+            kind: ObligationKind.commission,
+            index: 0,
+            amount: schedule.commission,
+            postingDate: request,
+            policyDueDate: request.firstOfNextMonth.nextDayOfMonth(cardDueDay),
+            graceDays: plan.policy.graceDaysCommission,
+            paidMinorUnits: 0,
+            cancelled: false,
+            label: 'commission',
+          ),
+        );
+      }
+      // The first principal Installment is posted on the 1st of the month
+      // following the request month; each is due the card's due day the month
+      // after its posting.
+      var posting = request.firstOfNextMonth;
+      for (var i = 0; i < plan.months; i++) {
+        obligations.add(
+          PaymentObligation(
+            kind: ObligationKind.principal,
+            index: i,
+            amount: schedule.amounts[i],
+            postingDate: posting,
+            policyDueDate: cardDueDay == null
+                ? posting
+                : posting.firstOfNextMonth.nextDayOfMonth(cardDueDay),
+            graceDays: plan.policy.graceDaysPrincipal,
+            paidMinorUnits: 0,
+            cancelled: false,
+          ),
+        );
+        posting = posting.firstOfNextMonth;
+      }
+  }
+  return obligations;
+}
+
+/// How [o] stands on [today], derived (ADR 0040). Never stored.
+PaymentStatus paymentStatus(PaymentObligation o, CalendarDay today) {
+  if (o.cancelled) return PaymentStatus.cancelled;
+  if (o.isPaid) return PaymentStatus.paid;
+  if (today < o.postingDate) return PaymentStatus.scheduled;
+  // It is payable from its policy due date, and stays Due through the grace;
+  // only past the adjusted date does it become Overdue (ADR 0040).
+  if (today < o.policyDueDate) return PaymentStatus.posted;
+  if (today <= o.effectiveDueDate) return PaymentStatus.due;
+  return PaymentStatus.overdue;
+}
+
+/// The dated events of [o] (ADR 0040): created and posted always, due always,
+/// paid when it is paid, cancelled when it is cancelled.
+List<FinancialEvent> financialEvents(PaymentObligation o) => [
+  FinancialEvent(FinancialEventKind.created, o.postingDate),
+  FinancialEvent(FinancialEventKind.posted, o.postingDate),
+  FinancialEvent(FinancialEventKind.due, o.effectiveDueDate),
+  if (o.isPaid) FinancialEvent(FinancialEventKind.paid, o.effectiveDueDate),
+  if (o.cancelled) FinancialEvent(FinancialEventKind.cancelled, o.effectiveDueDate),
+];
+
+/// What a Credit Card owes: the confirmed ledger balance (the negative
+/// balance, as a positive amount) plus the plan obligations still outstanding
+/// (ADR 0040). A Pending projection counts toward nothing, so an obligation is
+/// added exactly once and is never double-counted.
+final class CardDebt {
+  const CardDebt({
+    required this.confirmedOwed,
+    required this.outstanding,
+  });
+
+  /// What the confirmed ledger says the card owes (zero when it is in credit).
+  final Money confirmedOwed;
+
+  /// The plan obligations not yet paid or cancelled.
+  final Money outstanding;
+
+  /// What the card really owes, and what the bank will ask for.
+  Money get total => Money(
+    confirmedOwed.minorUnits + outstanding.minorUnits,
+    confirmedOwed.currency,
+  );
+}
+
+/// The debt of a card whose confirmed [balance] is what its Legs sum to,
+/// across its outstanding [obligations] (ADR 0040).
+CardDebt cardDebt(Money balance, Iterable<PaymentObligation> obligations) {
+  final owed = balance.minorUnits < 0 ? -balance.minorUnits : 0;
+  var outstanding = 0;
+  for (final o in obligations) {
+    if (o.cancelled) continue;
+    outstanding += o.remaining.minorUnits;
+  }
+  return CardDebt(
+    confirmedOwed: Money(owed, balance.currency),
+    outstanding: Money(outstanding, balance.currency),
+  );
+}
