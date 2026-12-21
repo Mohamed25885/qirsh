@@ -254,7 +254,8 @@ class _QuickEntryBarState extends State<QuickEntryBar> {
           ),
           const SizedBox(width: 8),
           IconButton.filled(
-            tooltip: context.tr('logExpense'),
+            key: const Key('quickEntryAdd'),
+            tooltip: context.tr('add'),
             onPressed: widget.onAdd,
             style: IconButton.styleFrom(fixedSize: const Size.square(48)),
             iconSize: 24,

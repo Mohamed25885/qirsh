@@ -567,8 +567,7 @@ void main() {
       await db(tester, () => repo.update(food.id, name: 'Eating out'));
       await db(tester, () => repo.reorder([...ids.skip(1), ids.first]));
       await drain(tester);
-      await tester.tap(find.byTooltip('Log Expense'));
-      await drain(tester);
+      await openAddExpense(tester);
       expect(find.text('Eating out'), findsOneWidget);
       expect(find.text('Food'), findsNothing);
       final eating = tester.getTopLeft(find.text('Eating out'));

@@ -81,8 +81,7 @@ void main() {
   }
 
   Future<void> openForm(WidgetTester tester, String tooltip) async {
-    await tester.tap(find.byTooltip(tooltip));
-    await settle(tester);
+    await openAddExpense(tester);
   }
 
   /// Taps [finder] after scrolling its chip row to it.

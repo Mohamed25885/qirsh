@@ -16,13 +16,14 @@ import '../../domain/money.dart';
 import '../../domain/ledger.dart';
 import '../accounts/account_display.dart';
 import '../entries/entries_providers.dart';
-import '../entries/add_entry_screen.dart';
 import '../inbox/inbox_providers.dart';
 import '../inbox/inbox_screen.dart';
 import '../quick_entry/quick_entry.dart';
 import '../recurring/recurring_rules_screen.dart';
 import '../recurring/upcoming_section.dart';
 import '../settings/settings_screen.dart';
+import '../stubs/stub_screen.dart';
+import 'add_menu.dart';
 
 /// Home Mode: the Cash Wallet's balance as the hero figure, every Account
 /// and its balance as a chip when there is more than one, and the quick-entry bar to log an Expense.
@@ -109,28 +110,18 @@ class HomeScreen extends ConsumerWidget {
             // The hero: what was spent this month, read-only. The remaining
             // line joins it with Monthly Budgets (#15).
             if (flow != null && currency != null) ...[
-              SectionCaption(context.tr('spentThisMonth')),
-              BigMoney(
-                key: const Key('hero'),
-                // Refunds above spending show as money back in the rows
-                // below; the hero then reads nothing spent.
-                flow.moneyOut.minorUnits < 0
-                    ? Money(0, currency)
-                    : flow.moneyOut,
-              ),
-              if (display != null && rate != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 6),
-                  child: DisplayCurrencyLine(
-                    flow.moneyOut.minorUnits < 0
-                        ? Money(0, currency)
-                        : flow.moneyOut,
-                    currency: display,
-                    rate: rate.rate,
+              const SizedBox(height: 4),
+              _SpentCard(
+                flow: flow,
+                currency: currency,
+                display: display,
+                rate: rate,
+                onTap: () => Navigator.of(context).push(
+                  MotionPageRoute<void>(
+                    builder: (_) => StubScreen(title: context.tr('budgets')),
                   ),
                 ),
-              // The hero leaves these out, so say so right under it.
-              _FlowNotes(flow),
+              ),
             ],
             if (pending > 0) ...[
               const SizedBox(height: 16),
@@ -164,13 +155,97 @@ class HomeScreen extends ConsumerWidget {
               top: false,
               child: QuickEntryBar(
                 onSubmit: (text) => runQuickEntry(context, ref, text),
-                onAdd: () => Navigator.of(context).push(
-                  MotionPageRoute<void>(
-                    builder: (_) => AddEntryScreen(account: wallet.account),
-                  ),
+                onAdd: () => showAddMenuSheet(
+                  context,
+                  account: wallet.account,
                 ),
               ),
             ),
+    );
+  }
+}
+
+/// The SPENT THIS MONTH card: tappable, with a "Budgets ›" link and the
+/// Display Currency line under the hero (canvas row 19 `HomeEntry`).
+class _SpentCard extends StatelessWidget {
+  const _SpentCard({
+    required this.flow,
+    required this.currency,
+    required this.display,
+    required this.rate,
+    required this.onTap,
+  });
+
+  final CashFlow flow;
+  final String currency;
+  final String? display;
+  final RateLookup? rate;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final arabic = Localizations.localeOf(context).languageCode == 'ar';
+    final money = flow.moneyOut.minorUnits < 0
+        ? Money(0, currency)
+        : flow.moneyOut;
+    return Material(
+      color: scheme.surfaceContainerLow,
+      borderRadius: BorderRadius.circular(28),
+      child: InkWell(
+        key: const Key('homeSpentCard'),
+        borderRadius: BorderRadius.circular(28),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      context.tr('spentThisMonth').toUpperCase(),
+                      style: theme.textTheme.labelSmall!.copyWith(
+                        fontSize: 11,
+                        color: scheme.onSurfaceVariant,
+                        letterSpacing: arabic ? 0 : 1.3,
+                        fontWeight: arabic ? FontWeight.w600 : FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    context.tr('budgets'),
+                    style: theme.textTheme.bodySmall!.copyWith(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: scheme.primary,
+                    ),
+                  ),
+                  Icon(
+                    Icons.chevron_right,
+                    size: 14,
+                    color: scheme.primary,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              BigMoney(key: const Key('hero'), money, size: 44),
+              if (display != null && rate != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: DisplayCurrencyLine(
+                    money,
+                    currency: display!,
+                    rate: rate!.rate,
+                  ),
+                ),
+              _FlowNotes(flow),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

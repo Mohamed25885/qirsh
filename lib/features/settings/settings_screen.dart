@@ -186,6 +186,16 @@ class SettingsScreen extends ConsumerWidget {
                 value: settings?.displayCurrency ?? context.tr('none'),
                 onTap: () => _changeDisplay(context, ref, defaultCurrency),
               ),
+              // Disabled until Budgets (#15) lands.
+              NavRow(
+                key: const Key('settingsBudgets'),
+                icon: Icons.savings_outlined,
+                title: context.tr('budgets'),
+                subtitle: context.tr('budgetsHint'),
+                value: context.tr('comingSoon'),
+                chevron: false,
+                enabled: false,
+              ),
               ToggleRow(
                 key: const Key('settingsLocation'),
                 icon: Icons.location_on_outlined,
@@ -225,6 +235,15 @@ class SettingsScreen extends ConsumerWidget {
                 title: context.tr('recurringRules'),
                 value: count(ref.watch(recurringRulesProvider).value?.length),
                 onTap: () => _open(context, const RecurringRulesScreen()),
+              ),
+              // Disabled until Installment Plans (#11) lands.
+              NavRow(
+                key: const Key('settingsInstallmentPlans'),
+                icon: Icons.percent,
+                title: context.tr('installmentPlans'),
+                value: context.tr('comingSoon'),
+                chevron: false,
+                enabled: false,
               ),
             ],
           ),

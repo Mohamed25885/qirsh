@@ -392,8 +392,7 @@ void main() {
     expect(find.text('CIB'), findsOneWidget);
     expect(find.text('Platinum'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Log Expense'));
-    await settle(tester);
+    await openAddExpense(tester);
     await _pickAccount(tester, 'Platinum');
     await tester.enterText(find.byKey(const Key('amount')), '30');
     await tester.enterText(find.byKey(const Key('title')), 'Test');
@@ -443,8 +442,7 @@ void main() {
           ),
     );
     await pumpQirsh(tester, c, phoneStorage: {'locale': 'en'});
-    await tester.tap(find.byTooltip('Log Expense'));
-    await settle(tester);
+    await openAddExpense(tester);
     await _pickAccount(tester, 'CIB');
     await tester.enterText(find.byKey(const Key('amount')), '50');
     await tester.enterText(find.byKey(const Key('title')), 'Test');

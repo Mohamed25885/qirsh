@@ -43,8 +43,7 @@ void main() {
     WidgetTester tester, {
     String tooltip = 'Log Expense',
   }) async {
-    await tester.tap(find.byTooltip(tooltip));
-    await settle(tester);
+    await openAddExpense(tester);
   }
 
   Future<void> pickCurrency(WidgetTester tester, Key pill, String code) async {
@@ -403,8 +402,7 @@ void main() {
     expectRtl(tester, HomeScreen);
     expect(tester.takeException(), isNull);
 
-    await tester.tap(find.byTooltip('تسجيل مصروف'));
-    await settle(tester);
+    await openAddExpense(tester);
     await pickCurrency(tester, const Key('currencyPill'), 'USD');
     await tester.enterText(find.byKey(const Key('amount')), '10');
     await tester.enterText(find.byKey(const Key('title')), 'Test');

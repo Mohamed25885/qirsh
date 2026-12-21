@@ -19,8 +19,7 @@ void main() {
     );
     await pumpQirsh(tester, c, phoneStorage: {'locale': 'en'});
 
-    await tester.tap(find.byTooltip('Log Expense'));
-    await settle(tester);
+    await openAddExpense(tester);
     await tester.enterText(find.byKey(const Key('amount')), '10');
     await tester.enterText(find.byKey(const Key('title')), 'Test');
     // Two taps before the screen can redraw.
@@ -46,8 +45,7 @@ void main() {
       c,
       phoneStorage: {'locale': 'en', 'arabicIndicDigits': true},
     );
-    await tester.tap(find.byTooltip('Log Expense'));
-    await settle(tester);
+    await openAddExpense(tester);
     expect(find.text('٠'), findsOneWidget);
     expect(find.text('0'), findsNothing);
   });
@@ -69,8 +67,7 @@ void main() {
       }
     });
     await pumpQirsh(tester, c, textScale: 1.3, phoneStorage: {'locale': 'ar'});
-    await tester.tap(find.byTooltip('تسجيل مصروف'));
-    await settle(tester);
+    await openAddExpense(tester);
     final field = find.descendant(
       of: find.byKey(const Key('accountField')),
       matching: find.byType(InkWell),
@@ -104,8 +101,7 @@ void main() {
           .completeOnboarding(defaultCurrency: 'EGP'),
     );
     await pumpQirsh(tester, c, phoneStorage: {'locale': 'en'});
-    await tester.tap(find.byTooltip('Log Expense'));
-    await settle(tester);
+    await openAddExpense(tester);
     await tester.enterText(find.byKey(const Key('amount')), '10');
     await tester.enterText(find.byKey(const Key('title')), 'Test');
 
@@ -157,8 +153,7 @@ void main() {
           .completeOnboarding(defaultCurrency: 'EGP'),
     );
     await pumpQirsh(tester, c, textScale: 1.3, phoneStorage: {'locale': 'ar'});
-    await tester.tap(find.byTooltip('تسجيل مصروف'));
-    await settle(tester);
+    await openAddExpense(tester);
     final tops = {
       for (final kind in [
         'expense',
@@ -179,10 +174,7 @@ void main() {
     );
   });
 
-  for (final (language, tooltip) in [
-    ('en', 'Log Expense'),
-    ('ar', 'تسجيل مصروف'),
-  ]) {
+  for (final language in ['en', 'ar']) {
     testWidgets('the Category grid folds away for Income ($language)', (
       tester,
     ) async {
@@ -198,8 +190,7 @@ void main() {
         textScale: 1.3,
         phoneStorage: {'locale': language},
       );
-      await tester.tap(find.byTooltip(tooltip));
-      await settle(tester);
+      await openAddExpense(tester);
       final grid = find.byType(CategoryGrid);
       final account = find.byType(InsetGroupedRows).first;
       expect(grid, findsOneWidget);

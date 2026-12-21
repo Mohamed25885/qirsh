@@ -115,6 +115,14 @@ Future<void> settle(WidgetTester tester) async {
   }
 }
 
+/// Opens the "+" Add menu from Home's quick-entry bar and picks Add Expense.
+Future<void> openAddExpense(WidgetTester tester) async {
+  await tester.tap(find.byKey(const Key('quickEntryAdd')));
+  await settle(tester);
+  await tester.tap(find.byKey(const Key('addMenu.expense')));
+  await settle(tester);
+}
+
 /// Picks [label] ("20th") in the [index]th day field of a Credit Card form
 /// (0 Statement Day, 1 Due Day) through its sheet.
 Future<void> pickDay(WidgetTester tester, int index, String label) async {

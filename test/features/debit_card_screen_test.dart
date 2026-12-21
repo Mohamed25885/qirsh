@@ -81,9 +81,9 @@ void main() {
   bool selected(WidgetTester tester, String id) =>
       tester.widget<ChoiceChip>(chip(id)).selected;
 
-  for (final (locale, log, entries) in [
-    ('en', 'Log Expense', 'Entries'),
-    ('ar', 'تسجيل مصروف', 'القيود'),
+  for (final (locale, entries) in [
+    ('en', 'Entries'),
+    ('ar', 'القيود'),
   ]) {
     testWidgets('Add Expense: cards show for a Bank Account, pick and clear '
         '($locale, 1.3x)', (tester) async {
@@ -94,8 +94,7 @@ void main() {
         textScale: 1.3,
         phoneStorage: {'locale': locale},
       );
-      await tester.tap(find.byTooltip(log));
-      await settle(tester);
+      await openAddExpense(tester);
       // The Cash Wallet has no cards.
       expect(chip(visa), findsNothing);
       await pickAccount(tester, 'CIB');
@@ -129,8 +128,7 @@ void main() {
         textScale: 1.3,
         phoneStorage: {'locale': locale},
       );
-      await tester.tap(find.byTooltip(log));
-      await settle(tester);
+      await openAddExpense(tester);
       await pickAccount(tester, 'CIB');
       await tapIt(tester, chip(meeza));
       await tester.enterText(find.byKey(const Key('amount')), '10');

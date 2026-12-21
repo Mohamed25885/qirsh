@@ -378,6 +378,12 @@ void main() {
       testWidgets('every screen $variant', (tester) async {
         final c = await start(tester);
         await shoot(tester, '02_home');
+        // The "+" Add menu.
+        await tester.tap(find.byKey(const Key('quickEntryAdd')));
+        await _drain(tester);
+        await shoot(tester, '02_add_menu');
+        await tester.tapAt(const Offset(2, 2));
+        await _drain(tester);
 
         final balances = await tester.runAsync(
           () => c.read(accountsRepositoryProvider).watchBalances().first,
