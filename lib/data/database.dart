@@ -5,6 +5,7 @@ import 'package:drift/native.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 import '../domain/account.dart';
+import '../domain/budget.dart';
 import '../domain/coverage.dart';
 import '../domain/entry.dart';
 import '../domain/hlc.dart';
@@ -18,6 +19,8 @@ part 'database.g.dart';
   tables: [
     AppSettings,
     Accounts,
+    MonthlyBudgets,
+    Limits,
     DebitCards,
     Categories,
     CategoryRules,
@@ -72,7 +75,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 17;
+  int get schemaVersion => 18;
 
   /// Gives each Entry saved before Titles existed its Category's name, else
   /// its type's. A built-in Category's or a type's name is fixed English text,
@@ -241,6 +244,12 @@ class AppDatabase extends _$AppDatabase {
           "UPDATE accounts SET is_default = 1 WHERE type = 'cashWallet' "
           'AND deleted = 0',
         );
+      }
+      // v18 (ADR 0037): the Monthly Budget per calendar month and the
+      // Category and Tag Limits.
+      if (from < 18) {
+        await m.createTable(monthlyBudgets);
+        await m.createTable(limits);
       }
     },
     onCreate: (m) async {

@@ -60,6 +60,45 @@ String moneyLine(
   return '$ltrIsolateStart${p.currency} ${p.whole}${p.fraction}$ltrIsolateEnd';
 }
 
+/// [moneyLine] for a sentence: a whole amount drops its cents ("EGP 4,150"),
+/// a part of one keeps them ("EGP 4,150.50").
+String moneyShortLine(
+  Money money,
+  String locale, {
+  bool arabicIndic = false,
+  NumberMarks marks = NumberMarks.standard,
+}) {
+  final p = moneyParts(money, marks: marks, arabicIndic: arabicIndic);
+  final decimals = Money.decimalsOf(money.currency);
+  var unit = 1;
+  for (var i = 0; i < decimals; i++) {
+    unit *= 10;
+  }
+  final fraction = decimals > 0 && money.minorUnits % unit != 0
+      ? p.fraction
+      : '';
+  return '$ltrIsolateStart${p.currency} ${p.whole}$fraction$ltrIsolateEnd';
+}
+
+/// A whole amount's number for a sentence: grouped, with its cents only when
+/// they are not zero, and no currency code ("1,500").
+String moneyShortNumber(
+  Money money, {
+  bool arabicIndic = false,
+  NumberMarks marks = NumberMarks.standard,
+}) {
+  final p = moneyParts(money, marks: marks, arabicIndic: arabicIndic);
+  final decimals = Money.decimalsOf(money.currency);
+  var unit = 1;
+  for (var i = 0; i < decimals; i++) {
+    unit *= 10;
+  }
+  final fraction = decimals > 0 && money.minorUnits % unit != 0
+      ? p.fraction
+      : '';
+  return '${p.whole}$fraction';
+}
+
 /// [text] in a first-strong isolate, so a name the user typed (in either
 /// script, or both) keeps its own direction and can't reorder the words
 /// around it.

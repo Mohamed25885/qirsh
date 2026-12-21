@@ -8,6 +8,7 @@ import 'package:qirsh/data/providers.dart';
 import 'package:qirsh/domain/calendar_day.dart';
 import 'package:qirsh/domain/money.dart';
 import 'package:qirsh/features/accounts/accounts_screen.dart';
+import 'package:qirsh/features/budgets/budgets_screen.dart';
 import 'package:qirsh/features/entries/add_entry_screen.dart';
 import 'package:qirsh/features/entries/entries_providers.dart';
 import 'package:qirsh/features/home/home_screen.dart';
@@ -73,7 +74,7 @@ void main() {
     expect(find.byKey(const Key('hero')), findsOneWidget);
     expect(find.text('Budgets'), findsOneWidget);
     await tap(tester, find.byKey(const Key('homeSpentCard')));
-    expect(find.byType(StubScreen), findsOneWidget);
+    expect(find.byType(BudgetsScreen), findsOneWidget);
     expect(
       find.descendant(
         of: find.byType(AppBar),
@@ -113,7 +114,7 @@ void main() {
     expect(find.byType(AddEntryScreen), findsOneWidget);
   });
 
-  testWidgets('Settings shows the v2 groups with unbuilt rows disabled', (
+  testWidgets('Settings opens Budgets and keeps unbuilt rows disabled', (
     tester,
   ) async {
     await start(tester);
@@ -121,11 +122,10 @@ void main() {
     expect(find.byType(SettingsScreen), findsOneWidget);
     final budgets = find.byKey(const Key('settingsBudgets'));
     await tester.scrollUntilVisible(budgets, 150);
-    expect(tester.widget<NavRow>(budgets).enabled, isFalse);
-    expect(
-      find.descendant(of: budgets, matching: find.text('Coming soon')),
-      findsOneWidget,
-    );
+    expect(tester.widget<NavRow>(budgets).enabled, isTrue);
+    await tap(tester, budgets);
+    expect(find.byType(BudgetsScreen), findsOneWidget);
+    await pop(tester);
     final plans = find.byKey(const Key('settingsInstallmentPlans'));
     await tester.scrollUntilVisible(plans, 150);
     expect(tester.widget<NavRow>(plans).enabled, isFalse);
@@ -138,8 +138,7 @@ void main() {
     expect(find.text('On-device models'), findsNothing);
     expect(find.text('Bank Messages'), findsNothing);
     // A disabled row does not navigate.
-    await tester.scrollUntilVisible(budgets, -150);
-    await tester.tap(budgets);
+    await tester.tap(plans);
     await settle(tester);
     expect(find.byType(SettingsScreen), findsOneWidget);
   });
@@ -175,7 +174,7 @@ void main() {
     await start(tester, arabic: true, textScale: 1.3);
     expect(find.byType(HomeScreen), findsOneWidget);
     await tap(tester, find.byKey(const Key('homeSpentCard')));
-    expect(find.byType(StubScreen), findsOneWidget);
+    expect(find.byType(BudgetsScreen), findsOneWidget);
     expect(tester.takeException(), isNull);
     await pop(tester);
     await tap(tester, find.byKey(const Key('quickEntryAdd')));

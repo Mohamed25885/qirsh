@@ -2,6 +2,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qirsh/data/database.dart';
 import 'package:qirsh/domain/account.dart';
+import 'package:qirsh/domain/budget.dart';
 import 'package:qirsh/domain/entry.dart';
 
 /// The `entries` table as an old version created it: the shared columns, then
@@ -625,5 +626,47 @@ void main() {
     final rows = await db.select(db.accounts).get();
     expect(rows.firstWhere((a) => a.id == 'w').isDefault, isTrue);
     expect(rows.firstWhere((a) => a.id == 'b').isDefault, isFalse);
+  });
+
+  test('a version 17 database upgrades to 18: it gains the Monthly Budget '
+      'and Limit tables', () async {
+    final db = AppDatabase(
+      NativeDatabase.memory(
+        setup: (raw) {
+          raw.execute('PRAGMA user_version = 17');
+        },
+      ),
+    );
+    addTearDown(db.close);
+    await db
+        .into(db.monthlyBudgets)
+        .insert(
+          MonthlyBudgetsCompanion.insert(
+            id: 'budget/2026-12',
+            hlc: 'h',
+            month: '2026-12',
+            amount: 1200000,
+            currency: 'EGP',
+          ),
+        );
+    await db
+        .into(db.limits)
+        .insert(
+          LimitsCompanion.insert(
+            id: 'limit/category/food',
+            hlc: 'h',
+            kind: LimitKind.category,
+            targetId: 'food',
+            amount: 150000,
+            currency: 'EGP',
+          ),
+        );
+    final budget = await db.select(db.monthlyBudgets).getSingle();
+    expect(budget.amount, 1200000);
+    expect(budget.month, '2026-12');
+    final limit = await db.select(db.limits).getSingle();
+    expect(limit.kind, LimitKind.category);
+    expect(limit.targetId, 'food');
+    expect(limit.amount, 150000);
   });
 }

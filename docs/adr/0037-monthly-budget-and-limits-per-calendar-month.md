@@ -1,0 +1,23 @@
+# Monthly Budget and Limits are per calendar month, in the Default Currency, and Pending is never spent
+
+**Status:** accepted (2026-12-20), for #15. Designs: canvas row 10, `docs/design/screens/<page>/10-budgets-15`, and `Main` in row 2. It builds on ADR 0016 (Entry types and legs), ADR 0017 (Day's Rate) and ADR 0022 (Pending). Schema v18.
+
+Qirsh keeps an optional **Monthly Budget** for each calendar month and optional monthly **Category Limits** and **Tag Limits**. All three are synced records, so every phone compares the same amount against the same spending.
+
+- **Monthly Budget** (`monthly_budgets`, synced): one live record per calendar month, id `stableId('budget/<yyyy-mm>')`, with its amount in the month's smallest unit and its currency. Setting it again for a month updates the same record; removing it soft-deletes it and setting it again revives it. A month with no budget has no record. The amount is the **Default Currency** at the moment it is set; a budget whose currency is no longer the Default Currency is not shown on Budgets or Home (it is left alone, not converted or deleted).
+- **Limits** (`limits`, synced): one live record per target, id `stableId('limit/<category|tag>/<targetId>')`, with kind, target id, amount and currency. Only in the Default Currency. Limits are listed in the user's own order — Categories first, then Tags — and neither group has a limit on something deleted: deleting a Category or a Tag soft-deletes its Limit in the same transaction.
+- **What counts as spending**: live Expenses in the calendar month by **Paid Date**, from the first day up to but not including the first day of the next month, in the Default Currency. A foreign-currency Expense is converted with the Entry's own Day's Rate; when that rate targets a third currency, a second hop at the latest rate is used, as Cash Flow does (ADR 0017). Trip Entries count in the month their Paid Date falls in.
+- **Refunds**: a Refund lowers the spend of the Category it is linked to, else its own. A Refund is signed spending, so a Category's confirmed figure may go negative (it then shows as a Refund's effect, not as negative money owed).
+- **Confirmed and Pending apart**: confirmed spending is the only figure compared with a budget or limit and deciding "left" or "over". Pending Expenses are summed separately and shown as a **striped** projected segment on the bar; they are never counted as spent (ADR 0022). A limit row with Pending shows "+ EGP 240 projected, Pending" under its bar.
+- **Tags**: a Tag's spend is the confirmed (or Pending) Expenses carrying that Tag, whatever their Category. The same Expense can count toward its Category's Limit and toward several Tag Limits.
+- **Over is amber**: a limit or budget is over when confirmed spending exceeds its amount; the remaining figure, the bar and the percentage turn `error` (amber), never red. A budget with nothing left shows "EGP 105 over".
+- **Home's remaining line** is a daily cap: what is left spread over the days left in the month, today included, rounded down to whole units of the currency (`dailyCapMinor`). The copy follows theme.md's Words rule: "EGP 4,150 left · Try not to spend over EGP 218 a day to stay within budget", never "about EGP 218/day". The canvas `Main` shows the older "about …/day" wording; the recorded user decision wins (2026-12-13).
+- **Where things show**: Budgets (opened from Home's Spent card, Settings → Money settings → Budgets, and Home's Category Limits Edit link) holds the Monthly Budget card, the Category Limits, the Tag Limits and their sheets. Home shows the Monthly Budget in its hero (with the Display Currency equivalent and a striped Pending line when there is Pending) and the Category Limits block; Tags stay on Budgets.
+
+## Alternatives not taken
+
+- **A budget per Category only.** Most people start with one monthly figure for everything; limits are optional extras.
+- **Rolling the budget into the next month automatically.** A budget belongs to its calendar month; setting a new one is a deliberate act.
+- **Counting Pending as spent.** Pending is not confirmed yet (ADR 0022); it is shown striped and projected, so a stale Inbox entry can't make a user look over budget.
+- **Converting a budget when the Default Currency changes.** A budget is an amount the user chose in a currency; showing a converted number would invent an amount they never set.
+- **Hard-deleting Limits with their Category or Tag.** Every synced record is soft-deleted (ADR 0009), so the delete reaches other phones on Merge; the Limit row's id is stable, so a re-added target revives nothing stale.

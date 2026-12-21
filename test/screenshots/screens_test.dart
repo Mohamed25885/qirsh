@@ -24,6 +24,7 @@ import 'package:qirsh/data/accounts_repository.dart';
 import 'package:qirsh/data/database.dart';
 import 'package:qirsh/data/providers.dart';
 import 'package:qirsh/domain/account.dart';
+import 'package:qirsh/domain/budget.dart';
 import 'package:qirsh/domain/calendar_day.dart';
 import 'package:qirsh/domain/entry.dart';
 import 'package:qirsh/domain/money.dart';
@@ -32,6 +33,8 @@ import 'package:qirsh/domain/recurring_rule.dart';
 import 'package:qirsh/features/accounts/account_form_screen.dart';
 import 'package:qirsh/features/accounts/account_type_screen.dart';
 import 'package:qirsh/features/accounts/cash_wallet_sheet.dart';
+import 'package:qirsh/features/budgets/budgets_providers.dart';
+import 'package:qirsh/features/budgets/budgets_screen.dart';
 import 'package:qirsh/features/entries/add_entry_screen.dart';
 import 'package:qirsh/features/entries/edit_entry_screen.dart';
 import 'package:qirsh/features/entries/debit_card_chips.dart';
@@ -159,7 +162,8 @@ Future<void> _seed(ProviderContainer c, FakeClock clock) async {
       accountId: old,
       amount: egp(pounds),
       categoryId: cats['food']!,
-      paidDate: d(4),
+      // Last month, so this month's spend stays as the budget boards show it.
+      paidDate: CalendarDay(2026, 11, 4),
     );
   }
   await entries.logIncome(
@@ -258,6 +262,28 @@ Future<void> _seed(ProviderContainer c, FakeClock clock) async {
           start: d(25),
         ),
       );
+  // The Monthly Budget and Limits (#15): EGP 12,000 budget, five Category
+  // Limits (Shopping over) and a Tag Limit, against the seed's spending.
+  final budgets = c.read(budgetsRepositoryProvider);
+  await budgets.setMonthlyBudget(month: '2026-12', amount: egp(12000));
+  for (final (cat, pounds) in [
+    ('groceries', 1500),
+    ('bills_utilities', 2000),
+    ('food', 2000),
+    ('transport', 1200),
+    ('shopping', 3000),
+  ]) {
+    await budgets.setLimit(
+      kind: LimitKind.category,
+      targetId: cats[cat]!,
+      amount: egp(pounds),
+    );
+  }
+  await budgets.setLimit(
+    kind: LimitKind.tag,
+    targetId: subs,
+    amount: egp(800),
+  );
 }
 
 Future<void> _drain(WidgetTester tester) async {
@@ -693,6 +719,24 @@ void main() {
         await tester.tap(find.byKey(const Key('openSettings')));
         await _drain(tester);
         await shoot(tester, '11_settings');
+        // Budgets (#15): the Monthly Budget and Limits, a Limit sheet, and
+        // the empty state (shot at the end, once nothing is left to show).
+        await tester.tap(find.byKey(const Key('settingsBudgets')));
+        await _drain(tester);
+        await shoot(tester, '15_budgets_set');
+        final foodRow = arabic ? 'طعام' : 'Food';
+        await tester.scrollUntilVisible(
+          find.text(foodRow),
+          150,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.ensureVisible(find.text(foodRow));
+        await tester.tap(find.text(foodRow));
+        await _drain(tester);
+        await shoot(tester, '15_limit_edit');
+        await tester.tapAt(const Offset(2, 2));
+        await _drain(tester);
+        await back(tester);
         // Number format: "." swaps the marks, then back to Default.
         final numberFormat = find.byKey(const Key('settingsNumberFormat'));
         await tester.scrollUntilVisible(numberFormat, 200);
@@ -796,6 +840,18 @@ void main() {
         // Close it so no snackbar timer outlives the test.
         ScaffoldMessenger.of(home).removeCurrentSnackBar();
         await tester.pump();
+
+        // Budgets, none set (#15).
+        final budgetsRepo = c.read(budgetsRepositoryProvider);
+        await budgetsRepo.removeMonthlyBudget('2026-12');
+        for (final limit in (await tester.runAsync(
+          () => latest(c, limitsProvider.future),
+        ))! ) {
+          await budgetsRepo.removeLimit(limit.kind, limit.targetId);
+        }
+        await open(tester, const BudgetsScreen());
+        await shoot(tester, '15_budgets_empty');
+        await back(tester);
       });
     }
   }
