@@ -52,5 +52,5 @@ Schema **v20**. The quoted rate is no longer assumed to be an annual interest ra
 - **The True-Cost solver expands its upper bound** instead of bisecting a fixed `[0, 1.0]` monthly range, so a short plan with a high one-time charge (a monthly rate above 100%) still solves; `solveTrueCost` returns null when no rate solves the flows. No annual figure is ever capped.
 - **True Cost is a pair**: the **nominal** annual rate (twelve times the monthly rate) is the headline, and the **effective** annual rate ((1 + monthly rate)¹² − 1) is shown alongside whenever the two differ. Both come from the same dated cash flows (purchase outflow at the purchase date, each repayment at its period). For 18% flat over 12 months, nominal ≈ 31.7% and effective ≈ 36.8%.
 
-The rest of the amendment the spec lists — the ledger rule, derived statuses, grace and the NBE posting policy — arrives with the later tickets in this spec (#101–#104).
+The rest of the amendment the spec lists — the ledger rule, derived statuses, grace and the NBE posting policy — arrives with the later tickets in this spec (#101–#104). Surfacing the **effective** figure next to the nominal one, and offering the financing method and rate basis in the form, is the UI ticket (#104); this amendment is the domain and schema half.
 

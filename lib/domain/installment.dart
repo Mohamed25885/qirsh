@@ -321,6 +321,9 @@ List<int> _reducing(int principal, int annualRateBp, int months) {
 /// negative (ADR 0038). 895 over 6 is 149.17 × 5 + 149.15.
 List<int> _splitEven(int amount, int parts) {
   var base = _roundDiv(BigInt.from(amount), BigInt.from(parts));
+  // A safety net for a very small amount over many parts, where rounding the
+  // share up would overshoot: take the floor so the last share stays at least
+  // the others and never negative. It does not fire for the plans we ship.
   if (base * (parts - 1) > amount) base = amount ~/ parts;
   final last = amount - base * (parts - 1);
   return [for (var i = 0; i < parts - 1; i++) base, last];
