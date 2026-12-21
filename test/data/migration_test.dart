@@ -775,4 +775,62 @@ void main() {
     expect(plan.rateBasis, RateBasis.annual);
     expect(db.installmentPlans.rateBasis.name, 'rate_basis');
   });
+
+  test('a version 20 database upgrades to 21: a plan gains the cross-currency '
+      'purchase columns', () async {
+    // The installment_plans table as version 20 created it (with `rate_basis`
+    // but before the purchase columns).
+    const installmentPlansV20 =
+        'CREATE TABLE installment_plans (id TEXT NOT NULL PRIMARY KEY, '
+        'hlc TEXT NOT NULL, deleted INTEGER NOT NULL DEFAULT 0 '
+        'CHECK ("deleted" IN (0, 1)), name TEXT NOT NULL, '
+        'principal INTEGER NOT NULL, currency TEXT NOT NULL, '
+        'rate_bp INTEGER NOT NULL, rate_type TEXT NOT NULL, '
+        'rate_basis TEXT NOT NULL DEFAULT \'annual\', '
+        'months INTEGER NOT NULL, first_due TEXT NOT NULL, '
+        'account_id TEXT NOT NULL) ';
+    final db = AppDatabase(
+      NativeDatabase.memory(
+        setup: (raw) {
+          raw.execute(entriesTableBeforeDebitCard);
+          raw.execute(
+            'CREATE TABLE app_settings (id TEXT NOT NULL PRIMARY KEY, '
+            'hlc TEXT NOT NULL, deleted INTEGER NOT NULL DEFAULT 0 '
+            'CHECK ("deleted" IN (0, 1)), default_currency TEXT NOT NULL, '
+            'display_currency TEXT NULL)',
+          );
+          raw.execute(accountsTableV2To13);
+          raw.execute(installmentPlansV20);
+          raw.execute(
+            'CREATE TABLE installment_payments (id TEXT NOT NULL PRIMARY KEY, '
+            'hlc TEXT NOT NULL, deleted INTEGER NOT NULL DEFAULT 0 '
+            'CHECK ("deleted" IN (0, 1)), plan_id TEXT NOT NULL, '
+            'installment_index INTEGER NOT NULL, amount INTEGER NOT NULL, '
+            'currency TEXT NOT NULL, account_id TEXT NULL, '
+            'paid_date TEXT NOT NULL, entry_id TEXT NULL)',
+          );
+          raw.execute(
+            "INSERT INTO installment_plans (id, hlc, name, principal, "
+            "currency, rate_bp, rate_type, months, first_due, account_id) "
+            "VALUES ('p', 'h', 'Laptop', 3600000, 'EGP', 1800, 'flat', 12, "
+            "'2026-10-25', 'a')",
+          );
+          raw.execute('PRAGMA user_version = 20');
+        },
+      ),
+    );
+    addTearDown(db.close);
+    // A query that reads a new column forces the migration to run.
+    final plan = await db.select(db.installmentPlans).getSingle();
+    expect(plan.name, 'Laptop');
+    expect(plan.purchaseAmount, isNull);
+    expect(plan.purchaseCurrency, isNull);
+    expect(plan.purchaseDate, isNull);
+    expect(plan.exchangeRate, isNull);
+    expect(plan.exchangeRateKind, isNull);
+    expect(plan.exchangeRateEffectiveDate, isNull);
+    expect(plan.exchangeRateRecordedDate, isNull);
+    expect(db.installmentPlans.purchaseAmount.name, 'purchase_amount');
+    expect(db.installmentPlans.exchangeRate.name, 'exchange_rate');
+  });
 }

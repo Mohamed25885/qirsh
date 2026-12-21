@@ -1,4 +1,5 @@
 import 'calendar_day.dart';
+import 'exchange_rate_snapshot.dart';
 import 'installment.dart';
 import 'money.dart';
 
@@ -15,10 +16,15 @@ final class InstallmentPlan {
     required this.firstDue,
     required this.accountId,
     this.rateBasis = RateBasis.annual,
+    this.purchase,
+    this.purchaseDate,
+    this.exchangeRate,
   });
 
   final String id;
   final String name;
+
+  /// The repayment principal, in [currency] (the charged Account's currency).
   final Money principal;
 
   /// The quoted rate in basis points (18% is 1800).
@@ -34,7 +40,26 @@ final class InstallmentPlan {
   /// The Account the plan is charged to; its currency is the plan's.
   final String accountId;
 
+  /// The original purchase, in the purchase currency, when it differs from
+  /// the repayment currency (ADR 0039). Null for a same-currency plan.
+  final Money? purchase;
+
+  /// The day the purchase was made. Null for a same-currency plan.
+  final CalendarDay? purchaseDate;
+
+  /// The rate the purchase was converted at, kept as a snapshot and never
+  /// re-derived (ADR 0039). Null for a same-currency plan.
+  final ExchangeRateSnapshot? exchangeRate;
+
   String get currency => principal.currency;
+
+  /// Whether the purchase was made in another currency than the plan is
+  /// repaid in.
+  bool get isCrossCurrency => purchase != null;
+
+  /// The currency the purchase was made in; the repayment currency when the
+  /// plan is same-currency.
+  String get purchaseCurrency => purchase?.currency ?? currency;
 
   /// The schedule: each Installment's amount, the total and the True Cost.
   InstallmentSchedule get schedule => installmentScheduleFor(

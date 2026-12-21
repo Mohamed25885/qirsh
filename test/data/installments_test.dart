@@ -7,9 +7,11 @@ import 'package:qirsh/data/providers.dart';
 import 'package:qirsh/domain/calendar_day.dart';
 import 'package:qirsh/domain/entry.dart';
 import 'package:qirsh/domain/entry_item.dart';
+import 'package:qirsh/domain/exchange_rate_snapshot.dart';
 import 'package:qirsh/domain/installment.dart';
 import 'package:qirsh/domain/installment_plan.dart';
 import 'package:qirsh/domain/money.dart';
+import 'package:qirsh/domain/rate.dart';
 import 'package:qirsh/features/installments/installments_providers.dart';
 
 import '../helpers.dart';
@@ -112,6 +114,108 @@ void main() {
         .createBankAccount(name: 'USD', currency: 'USD');
     await expectLater(
       attempt(accountId: usd),
+      throwsArgumentError,
+    );
+    expect(await plans().watchPlans().first, isEmpty);
+  });
+
+  ExchangeRateSnapshot snapshot(String rate, {RateKind kind = RateKind.manual}) =>
+      ExchangeRateSnapshot(
+        rate: Rate.tryParse(rate)!,
+        kind: kind,
+        effectiveDate: d(2026, 2, 5),
+        recordedDate: d(2026, 2, 5),
+      );
+
+  Future<String> crossCurrency({ExchangeRateSnapshot? rate}) => plans().addPlan(
+    name: 'Phone',
+    principal: egp(502500),
+    rateBp: 0,
+    method: FinancingMethod.flat,
+    months: 6,
+    firstDue: d(2026, 3, 1),
+    accountId: visa,
+    purchase: Money(10000, 'USD'),
+    purchaseDate: d(2026, 2, 5),
+    exchangeRate: rate ?? snapshot('50.25'),
+  );
+
+  test('a same-currency plan has no purchase and no rate snapshot', () async {
+    await laptop();
+    final plan = (await plans().watchPlans().first).single;
+    expect(plan.isCrossCurrency, isFalse);
+    expect(plan.purchase, isNull);
+    expect(plan.purchaseDate, isNull);
+    expect(plan.exchangeRate, isNull);
+  });
+
+  test('a cross-currency plan keeps the purchase, the rate snapshot and the '
+      'dates, and repays in the repayment currency', () async {
+    final id = await crossCurrency(
+      rate: snapshot('50.25', kind: RateKind.fetched),
+    );
+    final plan = (await plans().watchPlans().first).single;
+    expect(plan.id, id);
+    expect(plan.isCrossCurrency, isTrue);
+    expect(plan.purchase, Money(10000, 'USD'));
+    expect(plan.purchaseCurrency, 'USD');
+    expect(plan.purchaseDate, d(2026, 2, 5));
+    expect(plan.exchangeRate, isNotNull);
+    expect(plan.exchangeRate!.rate, Rate.tryParse('50.25'));
+    expect(plan.exchangeRate!.kind, RateKind.fetched);
+    expect(plan.exchangeRate!.effectiveDate, d(2026, 2, 5));
+    expect(plan.exchangeRate!.recordedDate, d(2026, 2, 5));
+    // The schedule is always in the repayment currency.
+    expect(plan.currency, 'EGP');
+    expect(plan.schedule.total.currency, 'EGP');
+  });
+
+  test('a plan read back keeps its own snapshot, and the rate never moves',
+      () async {
+    await crossCurrency(rate: snapshot('50.25'));
+    // Reading the plan again re-derives nothing: it returns the stored rate.
+    final first = (await plans().watchPlans().first).single;
+    final second = (await plans().watchPlans().first).single;
+    expect(first.exchangeRate, second.exchangeRate);
+    expect(second.exchangeRate!.rate, Rate.tryParse('50.25'));
+    // The snapshot converts with its own rate, not any current one.
+    expect(
+      second.exchangeRate!.convert(second.purchase!, second.currency),
+      egp(502500),
+    );
+  });
+
+  test('a cross-currency plan needs a rate, and a same-currency one takes '
+      'none', () async {
+    // A purchase with no rate.
+    await expectLater(
+      plans().addPlan(
+        name: 'Phone',
+        principal: egp(502500),
+        rateBp: 0,
+        method: FinancingMethod.flat,
+        months: 6,
+        firstDue: d(2026, 3, 1),
+        accountId: visa,
+        purchase: Money(10000, 'USD'),
+        purchaseDate: d(2026, 2, 5),
+      ),
+      throwsArgumentError,
+    );
+    // A "purchase" in the repayment currency is not cross-currency.
+    await expectLater(
+      plans().addPlan(
+        name: 'Phone',
+        principal: egp(502500),
+        rateBp: 0,
+        method: FinancingMethod.flat,
+        months: 6,
+        firstDue: d(2026, 3, 1),
+        accountId: visa,
+        purchase: egp(502500),
+        purchaseDate: d(2026, 2, 5),
+        exchangeRate: snapshot('50.25'),
+      ),
       throwsArgumentError,
     );
     expect(await plans().watchPlans().first, isEmpty);

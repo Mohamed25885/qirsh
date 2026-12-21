@@ -4,10 +4,12 @@ import 'package:uuid/uuid.dart';
 
 import '../domain/calendar_day.dart';
 import '../domain/entry.dart';
+import '../domain/exchange_rate_snapshot.dart';
 import '../domain/hlc.dart';
 import '../domain/installment.dart';
 import '../domain/installment_plan.dart';
 import '../domain/money.dart';
+import '../domain/rate.dart';
 import 'database.dart';
 import 'entries_repository.dart';
 import 'tables.dart';
@@ -39,6 +41,9 @@ class InstallmentsRepository {
     required CalendarDay firstDue,
     required String accountId,
     RateBasis rateBasis = RateBasis.annual,
+    Money? purchase,
+    CalendarDay? purchaseDate,
+    ExchangeRateSnapshot? exchangeRate,
   }) async {
     final clean = name.trim();
     if (clean.isEmpty) throw ArgumentError.value(name, 'name');
@@ -58,6 +63,22 @@ class InstallmentsRepository {
     if (account == null || account.currency != principal.currency) {
       throw ArgumentError.value(accountId, 'accountId');
     }
+    // A cross-currency plan needs the purchase and its rate; a same-currency
+    // one has neither (ADR 0039).
+    if (purchase != null) {
+      if (purchase.currency == principal.currency) {
+        throw ArgumentError.value(
+          purchase,
+          'purchase',
+          'Same as the repayment currency',
+        );
+      }
+      if (exchangeRate == null) {
+        throw ArgumentError.notNull('exchangeRate');
+      }
+    } else if (exchangeRate != null || purchaseDate != null) {
+      throw ArgumentError('A same-currency plan has no purchase or rate');
+    }
     final id = _uuid.v4();
     await _db
         .into(_db.installmentPlans)
@@ -74,6 +95,17 @@ class InstallmentsRepository {
             months: months,
             firstDue: firstDue.toString(),
             accountId: accountId,
+            purchaseAmount: Value(purchase?.minorUnits),
+            purchaseCurrency: Value(purchase?.currency),
+            purchaseDate: Value(purchaseDate?.toString()),
+            exchangeRate: Value(exchangeRate?.rate.toString()),
+            exchangeRateKind: Value(exchangeRate?.kind),
+            exchangeRateEffectiveDate: Value(
+              exchangeRate?.effectiveDate.toString(),
+            ),
+            exchangeRateRecordedDate: Value(
+              exchangeRate?.recordedDate.toString(),
+            ),
           ),
         );
     await generateDue(CalendarDay.of(_hlc.now));
@@ -127,6 +159,20 @@ class InstallmentsRepository {
     months: r.months,
     firstDue: CalendarDay.parse(r.firstDue),
     accountId: r.accountId,
+    purchase: r.purchaseAmount == null || r.purchaseCurrency == null
+        ? null
+        : Money(r.purchaseAmount!, r.purchaseCurrency!),
+    purchaseDate: r.purchaseDate == null
+        ? null
+        : CalendarDay.parse(r.purchaseDate!),
+    exchangeRate: r.exchangeRate == null
+        ? null
+        : ExchangeRateSnapshot(
+            rate: Rate.tryParse(r.exchangeRate!)!,
+            kind: r.exchangeRateKind!,
+            effectiveDate: CalendarDay.parse(r.exchangeRateEffectiveDate!),
+            recordedDate: CalendarDay.parse(r.exchangeRateRecordedDate!),
+          ),
   );
 
   /// Every live payment, updating live.
