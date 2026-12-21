@@ -4,7 +4,8 @@ import 'installment_plan.dart';
 import 'money.dart';
 
 /// What a Payment Obligation is for (ADR 0040): one of a plan's principal
-/// Installments, or a fee/commission charged beside them.
+/// Installments, its commission, or a fee charged beside them (the fee kinds
+/// arrive with ticket #103).
 enum ObligationKind { principal, commission, fee }
 
 /// When a charge falls relative to the plan (ADR 0040), stored as data.
@@ -70,6 +71,7 @@ final class PaymentObligation {
     required this.graceDays,
     required this.paidMinorUnits,
     required this.cancelled,
+    this.paidDate,
     this.label,
   });
 
@@ -94,6 +96,10 @@ final class PaymentObligation {
 
   /// How much has actually been paid toward it.
   final int paidMinorUnits;
+
+  /// The day the last payment toward it was made, when one has been; null
+  /// until it is paid. The `paid` FinancialEvent is dated with it.
+  final CalendarDay? paidDate;
 
   /// Whether the user cancelled it; a cancelled obligation never counts.
   final bool cancelled;
@@ -250,13 +256,20 @@ PaymentStatus paymentStatus(PaymentObligation o, CalendarDay today) {
 }
 
 /// The dated events of [o] (ADR 0040): created and posted always, due always,
-/// paid when it is paid, cancelled when it is cancelled.
+/// paid when it is paid, cancelled when it is cancelled. The paid event is
+/// dated at the actual payment date, falling back to the due date only when
+/// the caller gave none.
 List<FinancialEvent> financialEvents(PaymentObligation o) => [
   FinancialEvent(FinancialEventKind.created, o.postingDate),
   FinancialEvent(FinancialEventKind.posted, o.postingDate),
   FinancialEvent(FinancialEventKind.due, o.effectiveDueDate),
-  if (o.isPaid) FinancialEvent(FinancialEventKind.paid, o.effectiveDueDate),
-  if (o.cancelled) FinancialEvent(FinancialEventKind.cancelled, o.effectiveDueDate),
+  if (o.isPaid)
+    FinancialEvent(
+      FinancialEventKind.paid,
+      o.paidDate ?? o.effectiveDueDate,
+    ),
+  if (o.cancelled)
+    FinancialEvent(FinancialEventKind.cancelled, o.effectiveDueDate),
 ];
 
 /// What a Credit Card owes: the confirmed ledger balance (the negative

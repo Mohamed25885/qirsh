@@ -224,7 +224,7 @@ The extra days after a **Payment obligation**'s policy due date before it become
 One dated step in a **Payment obligation**'s life (ADR 0040): created, posted, due, paid or cancelled. Derived from the obligation's own dates, never stored.
 
 **Payment timing**:
-When a charge falls relative to a plan (ADR 0040): **Upfront**, **first payment**, **recurring** (every period, per its Recurrence) or **final payment**.
+When a charge falls relative to a plan (ADR 0040): **Upfront**, **first payment**, **recurring** (every period, per its Recurrence) or **final payment**. Stored on a fee from ticket #103.
 _Avoid_: Schedule
 
 **Schedule policy**:

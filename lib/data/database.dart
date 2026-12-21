@@ -289,7 +289,8 @@ class AppDatabase extends _$AppDatabase {
       }
       // v22 (ADR 0040): a plan's schedule policy — how it posts and when it
       // falls due, its request date and its grace days. A plan saved before
-      // it is `simple`. A table created above (from < 19) already has them.
+      // it is `simple`. The from < 19 block above already creates the table
+      // with these columns, so only a v19-v21 database needs them added.
       if (from >= 19 && from < 22) {
         await m.addColumn(installmentPlans, installmentPlans.policyKind);
         await m.addColumn(installmentPlans, installmentPlans.requestDate);

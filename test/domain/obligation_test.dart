@@ -32,6 +32,7 @@ PaymentObligation obligation({
   CalendarDay? due,
   int grace = 0,
   int paid = 0,
+  CalendarDay? paidDate,
   bool cancelled = false,
 }) => PaymentObligation(
   kind: ObligationKind.principal,
@@ -41,6 +42,7 @@ PaymentObligation obligation({
   policyDueDate: due ?? d(2026, 4, 25),
   graceDays: grace,
   paidMinorUnits: paid,
+  paidDate: paidDate,
   cancelled: cancelled,
 );
 
@@ -99,6 +101,18 @@ void main() {
       );
       // February has no 31st: the due day clamps to the 28th.
       expect(commission.policyDueDate, d(2026, 2, 28));
+    });
+
+    test('a 31st card due day clamps to 29 February in a leap year', () {
+      final obligations = planObligations(
+        plan: plan(policy: SchedulePolicy.nbe(requestDate: d(2028, 1, 5))),
+        cardDueDay: 31,
+      );
+      final commission = obligations.firstWhere(
+        (o) => o.kind == ObligationKind.commission,
+      );
+      // 2028 is a leap year: February has a 29th.
+      expect(commission.policyDueDate, d(2028, 2, 29));
     });
 
     test('there is no commission when the rate is zero', () {
@@ -189,7 +203,9 @@ void main() {
 
   group('the financial events of an obligation', () {
     test('a created, posted, due and paid event, each dated', () {
-      final events = financialEvents(obligation(paid: 10000));
+      final events = financialEvents(
+        obligation(paid: 10000, paidDate: d(2026, 4, 20)),
+      );
       expect(events.map((e) => e.kind), [
         FinancialEventKind.created,
         FinancialEventKind.posted,
@@ -203,6 +219,11 @@ void main() {
       expect(
         events.firstWhere((e) => e.kind == FinancialEventKind.due).date,
         d(2026, 4, 25),
+      );
+      // The paid event carries the real payment date, not the due date.
+      expect(
+        events.firstWhere((e) => e.kind == FinancialEventKind.paid).date,
+        d(2026, 4, 20),
       );
     });
 

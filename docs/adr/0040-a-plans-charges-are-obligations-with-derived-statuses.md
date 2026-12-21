@@ -8,7 +8,7 @@ A charge being **calculated**, **posted** (charged to the Account), **payable** 
 
 A **`PaymentObligation`** (`domain/obligation.dart`) is an amount, a **posting date** (the day it is charged to the Account), a **policy due date**, its own **grace days**, its payment records (the amount paid so far) and whether it was cancelled. It knows its `remaining` (never below zero) and its `effectiveDueDate`.
 
-A plan's obligations are `planObligations({plan, cardDueDay})`: one per principal Installment, plus the commission when the policy charges one.
+A plan's obligations are `planObligations({plan, cardDueDay})`: one per principal Installment, plus the commission when the policy charges one. A third kind, `fee`, is reserved for the fees ticket #103 persists.
 
 ## Derived status, never stored
 
@@ -41,7 +41,11 @@ The displayed Credit Card **"owed"** is `cardDebt(balance, obligations)`: the **
 
 ## Financial events
 
-`financialEvents(o)` lists the obligation's dated steps — created, posted, due, and paid when it is paid or cancelled when it is cancelled. They are derived from the same dates, so nothing extra is stored.
+`financialEvents(o)` lists the obligation's dated steps — created, posted, due, and paid when it is paid (dated at the **actual payment date**, falling back to the due date only when the caller gave none) or cancelled when it is cancelled. They are derived from the same dates, so nothing extra is stored.
+
+## The card's due day
+
+The NBE due dates are driven by the charged card's **due day** (`accounts.due_day`, ADR 0015), passed to `planObligations` as `cardDueDay`; the card's **statement day** is already stored and is available for a policy that needs it, but the NBE shape does not. Neither is copied onto the plan: the card is the one source of its own days.
 
 ## Alternatives not taken
 
