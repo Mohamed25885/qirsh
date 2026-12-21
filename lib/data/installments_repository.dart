@@ -63,8 +63,8 @@ class InstallmentsRepository {
     if (account == null || account.currency != principal.currency) {
       throw ArgumentError.value(accountId, 'accountId');
     }
-    // A cross-currency plan needs the purchase and its rate; a same-currency
-    // one has neither (ADR 0039).
+    // A cross-currency plan needs the purchase, its date and its rate; a
+    // same-currency one has none of them (ADR 0039).
     if (purchase != null) {
       if (purchase.currency == principal.currency) {
         throw ArgumentError.value(
@@ -73,6 +73,7 @@ class InstallmentsRepository {
           'Same as the repayment currency',
         );
       }
+      if (purchaseDate == null) throw ArgumentError.notNull('purchaseDate');
       if (exchangeRate == null) {
         throw ArgumentError.notNull('exchangeRate');
       }

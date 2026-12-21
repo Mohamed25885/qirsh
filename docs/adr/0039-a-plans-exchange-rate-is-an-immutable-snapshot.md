@@ -25,10 +25,12 @@ Both amounts are stored independently: the purchase is a fact about the purchase
 
 ## The four dates
 
-- **Purchase date**: when the purchase was made.
-- **FX effective date**: the day the rate is for (usually the purchase date).
-- **FX recorded date**: when the rate was entered or fetched.
-- **Installment request date**: when the plan was requested (used by the NBE policy, ticket #102).
+The spec keeps four dates distinct; they are never conflated.
+
+- **Purchase date** (`purchase_date`): when the purchase was made.
+- **FX effective date** (`exchange_rate_effective_date`): the day the rate is for (usually the purchase date).
+- **FX recorded date** (`exchange_rate_recorded_date`): when the rate was entered or fetched.
+- **Installment request date**: when the plan was requested. It drives the NBE posting policy, so it is added with that policy in **ticket #102**; it is deliberately not in schema v21.
 
 ## Same-currency plans
 
