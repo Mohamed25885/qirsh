@@ -519,6 +519,38 @@ void main() {
     // The first principal is 149.17 over six months, posted 1 March.
     expect(find.byKey(const Key('firstPosting')), findsOneWidget);
     expect(shown(tester, 'Mar 1'), isTrue);
+    // The commission note says it is charged separately (#110).
+    expect(shown(tester, 'charged separately'), isTrue);
+    // The preview shows what is owed in total and the effective cost.
+    expect(find.byKey(const Key('previewOwed')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a financed commission is described as inside the installments, '
+      'never charged separately (#110)', (tester) async {
+    await start(
+      tester,
+      now: DateTime(2026, 2, 5, 9),
+      seed: (c) async => addVisa(c),
+    );
+    await tester.tap(find.byKey(const Key('quickEntryAdd')));
+    await settle(tester);
+    await tester.tap(find.byKey(const Key('addMenu.installment')));
+    await settle(tester);
+    await tester.enterText(
+      find.byKey(const Key('installmentName')),
+      'Laptop',
+    );
+    await tester.enterText(
+      find.byKey(const Key('installmentPrincipal')),
+      '895',
+    );
+    await tester.enterText(find.byKey(const Key('installmentRate')), '8.45');
+    await tester.pump();
+    await tap(tester, find.byKey(const Key('method.financedCommission')));
+    expect(shown(tester, 'One-time'), isTrue);
+    // The note must not claim a financed commission is charged separately.
+    expect(shown(tester, 'charged separately'), isFalse);
     expect(tester.takeException(), isNull);
   });
 
@@ -557,7 +589,7 @@ void main() {
     await settle(tester);
     // The conversion section appears, with the original and the repayment
     // shown separately.
-    expect(shown(tester, 'CURRENCY CONVERSION'), isTrue);
+    expect(shown(tester, 'PURCHASE CURRENCY'), isTrue);
     expect(shown(tester, 'Original purchase'), isTrue);
     expect(shown(tester, 'Repayment principal'), isTrue);
     expect(tester.takeException(), isNull);

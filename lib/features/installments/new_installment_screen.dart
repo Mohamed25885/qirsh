@@ -192,7 +192,6 @@ class _NewInstallmentScreenState extends ConsumerState<NewInstallmentScreen> {
   }
 
   Future<void> _save({
-    required String repaymentCurrency,
     required int rateBp,
     required Money? purchase,
     required Money? principal,
@@ -412,25 +411,22 @@ class _NewInstallmentScreenState extends ConsumerState<NewInstallmentScreen> {
                       // A row of chips that scrolls sideways: four methods with
                       // long labels never fit a segmented control on a narrow
                       // phone (#110, docs/design/theme.md chip rows).
-                      child: SizedBox(
-                        width: double.infinity,
-                        child: ChipRow(
-                          inset: 0,
-                          children: [
-                            for (final m in FinancingMethod.values)
-                              ChoiceChip(
-                                key: Key('method.${m.name}'),
-                                label: Text(financingMethodLabel(context, m)),
-                                selected: _method == m,
-                                showCheckmark: false,
-                                onSelected: (_) => setState(() {
-                                  _method = m;
-                                  // The method decides the valid bases (#110).
-                                  _basis = defaultBasisFor(m);
-                                }),
-                              ),
-                          ],
-                        ),
+                      child: ChipRow(
+                        inset: 20,
+                        children: [
+                          for (final m in FinancingMethod.values)
+                            ChoiceChip(
+                              key: Key('method.${m.name}'),
+                              label: Text(financingMethodLabel(context, m)),
+                              selected: _method == m,
+                              showCheckmark: false,
+                              onSelected: (_) => setState(() {
+                                _method = m;
+                                // The method decides the valid bases (#110).
+                                _basis = defaultBasisFor(m);
+                              }),
+                            ),
+                        ],
                       ),
                     ),
                     const SizedBox(height: 18),
@@ -534,7 +530,7 @@ class _NewInstallmentScreenState extends ConsumerState<NewInstallmentScreen> {
                     // The explicit conversion section, only when the purchase
                     // currency differs from the repayment currency (#110).
                     if (crossCurrency) ...[
-                      SectionCaption(context.tr('conversion')),
+                      SectionCaption(context.tr('purchaseCurrency')),
                       InsetGroupedRows(
                         children: [
                           ValueRow(
@@ -566,6 +562,8 @@ class _NewInstallmentScreenState extends ConsumerState<NewInstallmentScreen> {
                             value: context.tr(
                               snapshot?.kind == RateKind.manual
                                   ? 'rateTyped'
+                                  : snapshot?.kind == RateKind.stale
+                                  ? 'rateStale'
                                   : 'rateFetched',
                             ),
                           ),
@@ -581,6 +579,19 @@ class _NewInstallmentScreenState extends ConsumerState<NewInstallmentScreen> {
                               arabicIndicDigits: ref.arabicIndic,
                             ),
                           ),
+                          if (snapshot != null)
+                            ValueRow(
+                              label: context.tr('recordedDate'),
+                              value: formatDay(
+                                DateTime(
+                                  snapshot.recordedDate.year,
+                                  snapshot.recordedDate.month,
+                                  snapshot.recordedDate.day,
+                                ),
+                                locale,
+                                arabicIndicDigits: ref.arabicIndic,
+                              ),
+                            ),
                         ],
                       ),
                       const SizedBox(height: 18),
@@ -606,11 +617,11 @@ class _NewInstallmentScreenState extends ConsumerState<NewInstallmentScreen> {
                           ),
                           if (commission != null) ...[
                             ValueRow(
-                              label: context.tr('postedOn'),
+                              label: context.tr('postingDate'),
                               value: _day(commission.postingDate, locale),
                             ),
                             ValueRow(
-                              label: context.tr('dueOn'),
+                              label: context.tr('paymentDueDate'),
                               value: _day(commission.effectiveDueDate, locale),
                             ),
                           ],
@@ -619,7 +630,14 @@ class _NewInstallmentScreenState extends ConsumerState<NewInstallmentScreen> {
                       Padding(
                         padding: const EdgeInsets.only(top: 8),
                         child: Text(
-                          context.tr('commissionSeparateNote'),
+                          // The note follows the method: an upfront commission is
+                          // charged separately; a financed one is inside the
+                          // installments (#110).
+                          context.tr(
+                            _method == FinancingMethod.upfrontCommission
+                                ? 'commissionSeparateNote'
+                                : 'commissionFinancedNote',
+                          ),
                           style: theme.textTheme.bodySmall!.copyWith(
                             color: scheme.onSurfaceVariant,
                           ),
@@ -657,7 +675,6 @@ class _NewInstallmentScreenState extends ConsumerState<NewInstallmentScreen> {
                         firstDue: _firstPosting,
                         purchase: purchase,
                         purchaseCurrency: purchaseCurrency,
-                        repaymentCurrency: repaymentCurrency,
                         commission: commissionAmount,
                       )
                     else
@@ -677,7 +694,6 @@ class _NewInstallmentScreenState extends ConsumerState<NewInstallmentScreen> {
                 label: context.tr('addInstallmentPlan'),
                 onPressed: valid && !_saving
                     ? () => _save(
-                        repaymentCurrency: repaymentCurrency,
                         rateBp: rateBp,
                         purchase: crossCurrency ? purchase : null,
                         principal: principal,

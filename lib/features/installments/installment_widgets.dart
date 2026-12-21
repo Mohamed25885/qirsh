@@ -29,6 +29,17 @@ String rateBasisLabel(BuildContext context, RateBasis basis) =>
       RateBasis.oneTime => 'basisOneTime',
     });
 
+/// The quoted rate with its basis, in words: "18% a year", "1.5% a month",
+/// "8.45% one-time" (#110).
+String _quotedRate(BuildContext context, int rateBp, RateBasis basis) {
+  final word = context.tr(switch (basis) {
+    RateBasis.annual => 'aYear',
+    RateBasis.monthly => 'aMonth',
+    RateBasis.oneTime => 'oneTimeBasis',
+  });
+  return '${formatRateBp(rateBp)}% $word';
+}
+
 /// The True Cost card's explanation for a plan (canvas Installment): what the
 /// quoted rate means in plain words, with the quoted rate in bold.
 Widget trueCostExplanation(
@@ -37,6 +48,7 @@ Widget trueCostExplanation(
   required Money principal,
   required int rateBp,
   required FinancingMethod method,
+  required RateBasis basis,
   required double trueCostPercent,
 }) {
   final locale = Localizations.localeOf(context).toLanguageTag();
@@ -46,10 +58,9 @@ Widget trueCostExplanation(
     arabicIndic: ref.arabicIndic,
     marks: ref.marks,
   );
-  final quote = financingMethodLabel(context, method);
   final quoted = rateBp == 0
       ? null
-      : context.tr('quotedAs', args: ['${formatRateBp(rateBp)}% $quote']);
+      : _quotedRate(context, rateBp, basis);
   if (rateBp == 0) {
     return Text.rich(
       TextSpan(
@@ -90,8 +101,7 @@ String previewNote(
   String? zeroText,
 }) {
   if (rateBp == 0) return zeroText ?? '';
-  final quote =
-      '${formatRateBp(rateBp)}% ${financingMethodLabel(context, method)}';
+  final quote = _quotedRate(context, rateBp, basis);
   return context.tr(
     switch (method) {
       FinancingMethod.flat => 'flatPreviewNote',
@@ -117,7 +127,6 @@ class InstallmentPreviewCard extends ConsumerWidget {
     this.rateBasis = RateBasis.annual,
     this.purchase,
     this.purchaseCurrency,
-    this.repaymentCurrency,
     this.commission,
   });
 
@@ -132,7 +141,6 @@ class InstallmentPreviewCard extends ConsumerWidget {
   /// (#110); null for a same-currency plan.
   final Money? purchase;
   final String? purchaseCurrency;
-  final String? repaymentCurrency;
 
   /// The commission, when the method charges one (#110).
   final Money? commission;
@@ -243,6 +251,15 @@ class InstallmentPreviewCard extends ConsumerWidget {
                       ),
                     ),
                     TextSpan(text: ' ${context.tr('aYear')}'),
+                    // The effective annual cost, shown when it differs (#110).
+                    if ((schedule.trueCostEffectivePercent -
+                                schedule.trueCostPercent)
+                            .abs() >=
+                        0.05)
+                      TextSpan(
+                        text:
+                            ' · ${context.tr('effectiveCost', args: ['${schedule.trueCostEffectivePercent.toStringAsFixed(1)}%'])}',
+                      ),
                   ],
                 ),
                 style: theme.textTheme.bodySmall!.copyWith(
@@ -250,6 +267,50 @@ class InstallmentPreviewCard extends ConsumerWidget {
                   color: navy,
                 ),
               ),
+            ],
+          ),
+          // What is owed in total: the installments' total plus an upfront
+          // commission, and the interest the plan costs (#110).
+          const SizedBox(height: 4),
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            spacing: 12,
+            runSpacing: 2,
+            children: [
+              Text(
+                context.tr(
+                  'totalOwedLine',
+                  args: [
+                    money(
+                      method == FinancingMethod.upfrontCommission &&
+                              commission != null
+                          ? Money(
+                              schedule.total.minorUnits +
+                                  commission!.minorUnits,
+                              schedule.total.currency,
+                            )
+                          : schedule.total,
+                    ),
+                  ],
+                ),
+                key: const Key('previewOwed'),
+                style: theme.textTheme.bodySmall!.copyWith(
+                  fontSize: 13,
+                  color: navy,
+                ),
+              ),
+              if (schedule.interest.minorUnits > 0)
+                Text(
+                  context.tr(
+                    'interestLine',
+                    args: [money(schedule.interest)],
+                  ),
+                  key: const Key('previewInterest'),
+                  style: theme.textTheme.bodySmall!.copyWith(
+                    fontSize: 13,
+                    color: navy,
+                  ),
+                ),
             ],
           ),
           const SizedBox(height: 8),
@@ -266,10 +327,17 @@ class InstallmentPreviewCard extends ConsumerWidget {
             ),
             const SizedBox(height: 4),
           ],
-          // The commission, when the method charges one (#110).
+          // The commission, when the method charges one (#110). A financed
+          // commission is inside the installments, so it is not "charged
+          // separately".
           if (commission != null && commission!.minorUnits > 0) ...[
             Text(
-              context.tr('commissionLine', args: [money(commission!)]),
+              context.tr(
+                method == FinancingMethod.upfrontCommission
+                    ? 'commissionLine'
+                    : 'commissionFinancedLine',
+                args: [money(commission!)],
+              ),
               key: const Key('previewCommission'),
               style: small,
             ),
