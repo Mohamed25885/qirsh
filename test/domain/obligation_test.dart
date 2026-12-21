@@ -241,8 +241,45 @@ void main() {
     });
   });
 
-  group('what a card owes', () {
-    test('confirmed owed plus the outstanding obligations, each once', () {
+  group('what a plan owes', () {
+    test('sums the principal lines and the fee obligations, each once', () {
+      // An upfront-commission plan: the schedule's total already includes the
+      // commission, so Still owed must not add it twice.
+      final p = plan(policy: SchedulePolicy.nbe(requestDate: d(2026, 2, 5)));
+      final lines = installmentLines(p, const []);
+      final obligations = planObligations(plan: p, cardDueDay: 25);
+      final owed = planOwed(
+        plan: p,
+        lines: lines,
+        feeObligations: obligations
+            .where((o) => o.kind == ObligationKind.commission)
+            .toList(),
+      );
+      // Principal 895.00 + commission 75.63 = 970.63, counted exactly once.
+      expect(owed, egp(97063));
+      expect(p.schedule.total, egp(97063));
+    });
+
+    test('a partial payment lowers what is owed', () {
+      final p = plan(rateBp: 0, months: 6, policy: SchedulePolicy.simple);
+      final lines = installmentLines(p, const []);
+      final first = lines.first;
+      final paid = installmentLines(p, [
+        InstallmentPayment(
+          id: 'x',
+          planId: p.id,
+          installmentIndex: 0,
+          amount: egp(1000),
+          paidDate: d(2026, 3, 1),
+        ),
+      ]);
+      final owed = planOwed(plan: p, lines: paid, feeObligations: const []);
+      expect(owed.minorUnits, p.schedule.total.minorUnits - 1000);
+      expect(first.remaining, egp(14917));
+    });
+  });
+
+  group('what a card owes', () {    test('confirmed owed plus the outstanding obligations, each once', () {
       final debt = cardDebt(egp(-320000), [
         obligation(amount: 10000, paid: 4000), // 6,000 outstanding
         obligation(amount: 20000), // 20,000 outstanding

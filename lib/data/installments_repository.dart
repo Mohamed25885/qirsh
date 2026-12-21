@@ -14,6 +14,7 @@ import '../domain/obligation.dart';
 import '../domain/rate.dart';
 import '../domain/recurrence.dart';
 import 'database.dart';
+import 'accounts_repository.dart';
 import 'entries_repository.dart';
 import 'tables.dart';
 
@@ -61,6 +62,11 @@ class InstallmentsRepository {
         months: months,
       ),
     );
+    // A plan charged to a currency's Cash Wallet: make the wallet if this is
+    // the first time the currency is used, as an Entry does (ADR 0036).
+    if (accountId == AccountsRepository.cashWalletId(principal.currency)) {
+      await AccountsRepository(_db, _hlc).ensureCashWallet(principal.currency);
+    }
     final account = await (_db.select(
       _db.accounts,
     )..where((a) => a.id.equals(accountId) & a.deleted.not())).getSingleOrNull();

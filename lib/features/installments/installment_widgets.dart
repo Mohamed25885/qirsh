@@ -11,6 +11,16 @@ import '../../domain/calendar_day.dart';
 import '../../domain/installment.dart';
 import '../../domain/money.dart';
 
+/// The plain word for a plan's [method] (GLOSSARY): Flat, Reducing, Upfront or
+/// Financed. A commission method must never read "Reducing".
+String financingMethodLabel(BuildContext context, FinancingMethod method) =>
+    context.tr(switch (method) {
+      FinancingMethod.flat => 'rateFlat',
+      FinancingMethod.reducing => 'rateReducing',
+      FinancingMethod.upfrontCommission => 'methodUpfront',
+      FinancingMethod.financedCommission => 'methodFinanced',
+    });
+
 /// The True Cost card's explanation for a plan (canvas Installment): what the
 /// quoted rate means in plain words, with the quoted rate in bold.
 Widget trueCostExplanation(
@@ -28,9 +38,7 @@ Widget trueCostExplanation(
     arabicIndic: ref.arabicIndic,
     marks: ref.marks,
   );
-  final quote = context.tr(
-    method == FinancingMethod.flat ? 'rateFlat' : 'rateReducing',
-  );
+  final quote = financingMethodLabel(context, method);
   final quoted = rateBp == 0
       ? null
       : context.tr('quotedAs', args: ['${formatRateBp(rateBp)}% $quote']);
@@ -70,9 +78,7 @@ String previewNote(
   String? zeroText,
 }) {
   if (rateBp == 0) return zeroText ?? '';
-  final quote = '${formatRateBp(rateBp)}% ${context.tr(
-    method == FinancingMethod.flat ? 'rateFlat' : 'rateReducing',
-  )}';
+  final quote = '${formatRateBp(rateBp)}% ${financingMethodLabel(context, method)}';
   return context.tr(
     method == FinancingMethod.flat ? 'flatPreviewNote' : 'reducingPreviewNote',
     args: [quote],
@@ -90,11 +96,13 @@ class InstallmentPreviewCard extends ConsumerWidget {
     required this.method,
     required this.months,
     required this.firstDue,
+    this.rateBasis = RateBasis.annual,
   });
 
   final Money principal;
   final int rateBp;
   final FinancingMethod method;
+  final RateBasis rateBasis;
   final int months;
   final CalendarDay firstDue;
 
@@ -109,11 +117,14 @@ class InstallmentPreviewCard extends ConsumerWidget {
       arabicIndic: ref.arabicIndic,
       marks: ref.marks,
     );
-    final schedule = installmentSchedule(
-      principal: principal,
-      rateBp: rateBp,
-      method: method,
-      months: months,
+    final schedule = installmentScheduleFor(
+      InstallmentTerms(
+        principal: principal,
+        method: method,
+        rateBp: rateBp,
+        rateBasis: rateBasis,
+        months: months,
+      ),
     );
     final navy = QirshColours.navy02;
     final white = QirshColours.textOnDark;
