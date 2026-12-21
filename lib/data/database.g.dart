@@ -6307,6 +6307,52 @@ class $InstallmentPlansTable extends InstallmentPlans
         requiredDuringInsert: false,
       );
   @override
+  late final GeneratedColumnWithTypeConverter<SchedulePolicyKind, String>
+  policyKind =
+      GeneratedColumn<String>(
+        'policy_kind',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: Constant(SchedulePolicyKind.simple.name),
+      ).withConverter<SchedulePolicyKind>(
+        $InstallmentPlansTable.$converterpolicyKind,
+      );
+  static const VerificationMeta _requestDateMeta = const VerificationMeta(
+    'requestDate',
+  );
+  @override
+  late final GeneratedColumn<String> requestDate = GeneratedColumn<String>(
+    'request_date',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _graceDaysPrincipalMeta =
+      const VerificationMeta('graceDaysPrincipal');
+  @override
+  late final GeneratedColumn<int> graceDaysPrincipal = GeneratedColumn<int>(
+    'grace_days_principal',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _graceDaysCommissionMeta =
+      const VerificationMeta('graceDaysCommission');
+  @override
+  late final GeneratedColumn<int> graceDaysCommission = GeneratedColumn<int>(
+    'grace_days_commission',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  @override
   List<GeneratedColumn> get $columns => [
     id,
     hlc,
@@ -6327,6 +6373,10 @@ class $InstallmentPlansTable extends InstallmentPlans
     exchangeRateKind,
     exchangeRateEffectiveDate,
     exchangeRateRecordedDate,
+    policyKind,
+    requestDate,
+    graceDaysPrincipal,
+    graceDaysCommission,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -6469,6 +6519,33 @@ class $InstallmentPlansTable extends InstallmentPlans
         ),
       );
     }
+    if (data.containsKey('request_date')) {
+      context.handle(
+        _requestDateMeta,
+        requestDate.isAcceptableOrUnknown(
+          data['request_date']!,
+          _requestDateMeta,
+        ),
+      );
+    }
+    if (data.containsKey('grace_days_principal')) {
+      context.handle(
+        _graceDaysPrincipalMeta,
+        graceDaysPrincipal.isAcceptableOrUnknown(
+          data['grace_days_principal']!,
+          _graceDaysPrincipalMeta,
+        ),
+      );
+    }
+    if (data.containsKey('grace_days_commission')) {
+      context.handle(
+        _graceDaysCommissionMeta,
+        graceDaysCommission.isAcceptableOrUnknown(
+          data['grace_days_commission']!,
+          _graceDaysCommissionMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -6561,6 +6638,24 @@ class $InstallmentPlansTable extends InstallmentPlans
         DriftSqlType.string,
         data['${effectivePrefix}exchange_rate_recorded_date'],
       ),
+      policyKind: $InstallmentPlansTable.$converterpolicyKind.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}policy_kind'],
+        )!,
+      ),
+      requestDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}request_date'],
+      ),
+      graceDaysPrincipal: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}grace_days_principal'],
+      )!,
+      graceDaysCommission: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}grace_days_commission'],
+      )!,
     );
   }
 
@@ -6582,6 +6677,10 @@ class $InstallmentPlansTable extends InstallmentPlans
   static JsonTypeConverter2<RateKind?, String?, String?>
   $converterexchangeRateKindn = JsonTypeConverter2.asNullable(
     $converterexchangeRateKind,
+  );
+  static JsonTypeConverter2<SchedulePolicyKind, String, String>
+  $converterpolicyKind = const EnumNameConverter<SchedulePolicyKind>(
+    SchedulePolicyKind.values,
   );
 }
 
@@ -6633,6 +6732,15 @@ class InstallmentPlanRow extends DataClass
   final RateKind? exchangeRateKind;
   final String? exchangeRateEffectiveDate;
   final String? exchangeRateRecordedDate;
+
+  /// The plan's schedule policy (ADR 0040): how it posts and when it falls
+  /// due. `simple` for a plan saved before policies existed. The request date
+  /// drives the NBE preset; the grace days shift the due date, independent
+  /// for the principal and for the commission.
+  final SchedulePolicyKind policyKind;
+  final String? requestDate;
+  final int graceDaysPrincipal;
+  final int graceDaysCommission;
   const InstallmentPlanRow({
     required this.id,
     required this.hlc,
@@ -6653,6 +6761,10 @@ class InstallmentPlanRow extends DataClass
     this.exchangeRateKind,
     this.exchangeRateEffectiveDate,
     this.exchangeRateRecordedDate,
+    required this.policyKind,
+    this.requestDate,
+    required this.graceDaysPrincipal,
+    required this.graceDaysCommission,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -6706,6 +6818,16 @@ class InstallmentPlanRow extends DataClass
         exchangeRateRecordedDate,
       );
     }
+    {
+      map['policy_kind'] = Variable<String>(
+        $InstallmentPlansTable.$converterpolicyKind.toSql(policyKind),
+      );
+    }
+    if (!nullToAbsent || requestDate != null) {
+      map['request_date'] = Variable<String>(requestDate);
+    }
+    map['grace_days_principal'] = Variable<int>(graceDaysPrincipal);
+    map['grace_days_commission'] = Variable<int>(graceDaysCommission);
     return map;
   }
 
@@ -6745,6 +6867,12 @@ class InstallmentPlanRow extends DataClass
       exchangeRateRecordedDate: exchangeRateRecordedDate == null && nullToAbsent
           ? const Value.absent()
           : Value(exchangeRateRecordedDate),
+      policyKind: Value(policyKind),
+      requestDate: requestDate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(requestDate),
+      graceDaysPrincipal: Value(graceDaysPrincipal),
+      graceDaysCommission: Value(graceDaysCommission),
     );
   }
 
@@ -6781,6 +6909,14 @@ class InstallmentPlanRow extends DataClass
       ),
       exchangeRateRecordedDate: serializer.fromJson<String?>(
         json['exchangeRateRecordedDate'],
+      ),
+      policyKind: $InstallmentPlansTable.$converterpolicyKind.fromJson(
+        serializer.fromJson<String>(json['policyKind']),
+      ),
+      requestDate: serializer.fromJson<String?>(json['requestDate']),
+      graceDaysPrincipal: serializer.fromJson<int>(json['graceDaysPrincipal']),
+      graceDaysCommission: serializer.fromJson<int>(
+        json['graceDaysCommission'],
       ),
     );
   }
@@ -6819,6 +6955,12 @@ class InstallmentPlanRow extends DataClass
       'exchangeRateRecordedDate': serializer.toJson<String?>(
         exchangeRateRecordedDate,
       ),
+      'policyKind': serializer.toJson<String>(
+        $InstallmentPlansTable.$converterpolicyKind.toJson(policyKind),
+      ),
+      'requestDate': serializer.toJson<String?>(requestDate),
+      'graceDaysPrincipal': serializer.toJson<int>(graceDaysPrincipal),
+      'graceDaysCommission': serializer.toJson<int>(graceDaysCommission),
     };
   }
 
@@ -6842,6 +6984,10 @@ class InstallmentPlanRow extends DataClass
     Value<RateKind?> exchangeRateKind = const Value.absent(),
     Value<String?> exchangeRateEffectiveDate = const Value.absent(),
     Value<String?> exchangeRateRecordedDate = const Value.absent(),
+    SchedulePolicyKind? policyKind,
+    Value<String?> requestDate = const Value.absent(),
+    int? graceDaysPrincipal,
+    int? graceDaysCommission,
   }) => InstallmentPlanRow(
     id: id ?? this.id,
     hlc: hlc ?? this.hlc,
@@ -6872,6 +7018,10 @@ class InstallmentPlanRow extends DataClass
     exchangeRateRecordedDate: exchangeRateRecordedDate.present
         ? exchangeRateRecordedDate.value
         : this.exchangeRateRecordedDate,
+    policyKind: policyKind ?? this.policyKind,
+    requestDate: requestDate.present ? requestDate.value : this.requestDate,
+    graceDaysPrincipal: graceDaysPrincipal ?? this.graceDaysPrincipal,
+    graceDaysCommission: graceDaysCommission ?? this.graceDaysCommission,
   );
   InstallmentPlanRow copyWithCompanion(InstallmentPlansCompanion data) {
     return InstallmentPlanRow(
@@ -6908,6 +7058,18 @@ class InstallmentPlanRow extends DataClass
       exchangeRateRecordedDate: data.exchangeRateRecordedDate.present
           ? data.exchangeRateRecordedDate.value
           : this.exchangeRateRecordedDate,
+      policyKind: data.policyKind.present
+          ? data.policyKind.value
+          : this.policyKind,
+      requestDate: data.requestDate.present
+          ? data.requestDate.value
+          : this.requestDate,
+      graceDaysPrincipal: data.graceDaysPrincipal.present
+          ? data.graceDaysPrincipal.value
+          : this.graceDaysPrincipal,
+      graceDaysCommission: data.graceDaysCommission.present
+          ? data.graceDaysCommission.value
+          : this.graceDaysCommission,
     );
   }
 
@@ -6932,13 +7094,17 @@ class InstallmentPlanRow extends DataClass
           ..write('exchangeRate: $exchangeRate, ')
           ..write('exchangeRateKind: $exchangeRateKind, ')
           ..write('exchangeRateEffectiveDate: $exchangeRateEffectiveDate, ')
-          ..write('exchangeRateRecordedDate: $exchangeRateRecordedDate')
+          ..write('exchangeRateRecordedDate: $exchangeRateRecordedDate, ')
+          ..write('policyKind: $policyKind, ')
+          ..write('requestDate: $requestDate, ')
+          ..write('graceDaysPrincipal: $graceDaysPrincipal, ')
+          ..write('graceDaysCommission: $graceDaysCommission')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     id,
     hlc,
     deleted,
@@ -6958,7 +7124,11 @@ class InstallmentPlanRow extends DataClass
     exchangeRateKind,
     exchangeRateEffectiveDate,
     exchangeRateRecordedDate,
-  );
+    policyKind,
+    requestDate,
+    graceDaysPrincipal,
+    graceDaysCommission,
+  ]);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -6981,7 +7151,11 @@ class InstallmentPlanRow extends DataClass
           other.exchangeRate == this.exchangeRate &&
           other.exchangeRateKind == this.exchangeRateKind &&
           other.exchangeRateEffectiveDate == this.exchangeRateEffectiveDate &&
-          other.exchangeRateRecordedDate == this.exchangeRateRecordedDate);
+          other.exchangeRateRecordedDate == this.exchangeRateRecordedDate &&
+          other.policyKind == this.policyKind &&
+          other.requestDate == this.requestDate &&
+          other.graceDaysPrincipal == this.graceDaysPrincipal &&
+          other.graceDaysCommission == this.graceDaysCommission);
 }
 
 class InstallmentPlansCompanion extends UpdateCompanion<InstallmentPlanRow> {
@@ -7004,6 +7178,10 @@ class InstallmentPlansCompanion extends UpdateCompanion<InstallmentPlanRow> {
   final Value<RateKind?> exchangeRateKind;
   final Value<String?> exchangeRateEffectiveDate;
   final Value<String?> exchangeRateRecordedDate;
+  final Value<SchedulePolicyKind> policyKind;
+  final Value<String?> requestDate;
+  final Value<int> graceDaysPrincipal;
+  final Value<int> graceDaysCommission;
   final Value<int> rowid;
   const InstallmentPlansCompanion({
     this.id = const Value.absent(),
@@ -7025,6 +7203,10 @@ class InstallmentPlansCompanion extends UpdateCompanion<InstallmentPlanRow> {
     this.exchangeRateKind = const Value.absent(),
     this.exchangeRateEffectiveDate = const Value.absent(),
     this.exchangeRateRecordedDate = const Value.absent(),
+    this.policyKind = const Value.absent(),
+    this.requestDate = const Value.absent(),
+    this.graceDaysPrincipal = const Value.absent(),
+    this.graceDaysCommission = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   InstallmentPlansCompanion.insert({
@@ -7047,6 +7229,10 @@ class InstallmentPlansCompanion extends UpdateCompanion<InstallmentPlanRow> {
     this.exchangeRateKind = const Value.absent(),
     this.exchangeRateEffectiveDate = const Value.absent(),
     this.exchangeRateRecordedDate = const Value.absent(),
+    this.policyKind = const Value.absent(),
+    this.requestDate = const Value.absent(),
+    this.graceDaysPrincipal = const Value.absent(),
+    this.graceDaysCommission = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        hlc = Value(hlc),
@@ -7078,6 +7264,10 @@ class InstallmentPlansCompanion extends UpdateCompanion<InstallmentPlanRow> {
     Expression<String>? exchangeRateKind,
     Expression<String>? exchangeRateEffectiveDate,
     Expression<String>? exchangeRateRecordedDate,
+    Expression<String>? policyKind,
+    Expression<String>? requestDate,
+    Expression<int>? graceDaysPrincipal,
+    Expression<int>? graceDaysCommission,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -7102,6 +7292,12 @@ class InstallmentPlansCompanion extends UpdateCompanion<InstallmentPlanRow> {
         'exchange_rate_effective_date': exchangeRateEffectiveDate,
       if (exchangeRateRecordedDate != null)
         'exchange_rate_recorded_date': exchangeRateRecordedDate,
+      if (policyKind != null) 'policy_kind': policyKind,
+      if (requestDate != null) 'request_date': requestDate,
+      if (graceDaysPrincipal != null)
+        'grace_days_principal': graceDaysPrincipal,
+      if (graceDaysCommission != null)
+        'grace_days_commission': graceDaysCommission,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -7126,6 +7322,10 @@ class InstallmentPlansCompanion extends UpdateCompanion<InstallmentPlanRow> {
     Value<RateKind?>? exchangeRateKind,
     Value<String?>? exchangeRateEffectiveDate,
     Value<String?>? exchangeRateRecordedDate,
+    Value<SchedulePolicyKind>? policyKind,
+    Value<String?>? requestDate,
+    Value<int>? graceDaysPrincipal,
+    Value<int>? graceDaysCommission,
     Value<int>? rowid,
   }) {
     return InstallmentPlansCompanion(
@@ -7150,6 +7350,10 @@ class InstallmentPlansCompanion extends UpdateCompanion<InstallmentPlanRow> {
           exchangeRateEffectiveDate ?? this.exchangeRateEffectiveDate,
       exchangeRateRecordedDate:
           exchangeRateRecordedDate ?? this.exchangeRateRecordedDate,
+      policyKind: policyKind ?? this.policyKind,
+      requestDate: requestDate ?? this.requestDate,
+      graceDaysPrincipal: graceDaysPrincipal ?? this.graceDaysPrincipal,
+      graceDaysCommission: graceDaysCommission ?? this.graceDaysCommission,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -7226,6 +7430,20 @@ class InstallmentPlansCompanion extends UpdateCompanion<InstallmentPlanRow> {
         exchangeRateRecordedDate.value,
       );
     }
+    if (policyKind.present) {
+      map['policy_kind'] = Variable<String>(
+        $InstallmentPlansTable.$converterpolicyKind.toSql(policyKind.value),
+      );
+    }
+    if (requestDate.present) {
+      map['request_date'] = Variable<String>(requestDate.value);
+    }
+    if (graceDaysPrincipal.present) {
+      map['grace_days_principal'] = Variable<int>(graceDaysPrincipal.value);
+    }
+    if (graceDaysCommission.present) {
+      map['grace_days_commission'] = Variable<int>(graceDaysCommission.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -7254,6 +7472,10 @@ class InstallmentPlansCompanion extends UpdateCompanion<InstallmentPlanRow> {
           ..write('exchangeRateKind: $exchangeRateKind, ')
           ..write('exchangeRateEffectiveDate: $exchangeRateEffectiveDate, ')
           ..write('exchangeRateRecordedDate: $exchangeRateRecordedDate, ')
+          ..write('policyKind: $policyKind, ')
+          ..write('requestDate: $requestDate, ')
+          ..write('graceDaysPrincipal: $graceDaysPrincipal, ')
+          ..write('graceDaysCommission: $graceDaysCommission, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -13690,6 +13912,10 @@ typedef $$InstallmentPlansTableCreateCompanionBuilder =
       Value<RateKind?> exchangeRateKind,
       Value<String?> exchangeRateEffectiveDate,
       Value<String?> exchangeRateRecordedDate,
+      Value<SchedulePolicyKind> policyKind,
+      Value<String?> requestDate,
+      Value<int> graceDaysPrincipal,
+      Value<int> graceDaysCommission,
       Value<int> rowid,
     });
 typedef $$InstallmentPlansTableUpdateCompanionBuilder =
@@ -13713,6 +13939,10 @@ typedef $$InstallmentPlansTableUpdateCompanionBuilder =
       Value<RateKind?> exchangeRateKind,
       Value<String?> exchangeRateEffectiveDate,
       Value<String?> exchangeRateRecordedDate,
+      Value<SchedulePolicyKind> policyKind,
+      Value<String?> requestDate,
+      Value<int> graceDaysPrincipal,
+      Value<int> graceDaysCommission,
       Value<int> rowid,
     });
 
@@ -13873,6 +14103,27 @@ class $$InstallmentPlansTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnWithTypeConverterFilters<SchedulePolicyKind, SchedulePolicyKind, String>
+  get policyKind => $composableBuilder(
+    column: $table.policyKind,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnFilters<String> get requestDate => $composableBuilder(
+    column: $table.requestDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get graceDaysPrincipal => $composableBuilder(
+    column: $table.graceDaysPrincipal,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get graceDaysCommission => $composableBuilder(
+    column: $table.graceDaysCommission,
+    builder: (column) => ColumnFilters(column),
+  );
+
   $$AccountsTableFilterComposer get accountId {
     final $$AccountsTableFilterComposer composer = $composerBuilder(
       composer: this,
@@ -14021,6 +14272,26 @@ class $$InstallmentPlansTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get policyKind => $composableBuilder(
+    column: $table.policyKind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get requestDate => $composableBuilder(
+    column: $table.requestDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get graceDaysPrincipal => $composableBuilder(
+    column: $table.graceDaysPrincipal,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get graceDaysCommission => $composableBuilder(
+    column: $table.graceDaysCommission,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$AccountsTableOrderingComposer get accountId {
     final $$AccountsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -14123,6 +14394,27 @@ class $$InstallmentPlansTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumnWithTypeConverter<SchedulePolicyKind, String> get policyKind =>
+      $composableBuilder(
+        column: $table.policyKind,
+        builder: (column) => column,
+      );
+
+  GeneratedColumn<String> get requestDate => $composableBuilder(
+    column: $table.requestDate,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get graceDaysPrincipal => $composableBuilder(
+    column: $table.graceDaysPrincipal,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get graceDaysCommission => $composableBuilder(
+    column: $table.graceDaysCommission,
+    builder: (column) => column,
+  );
+
   $$AccountsTableAnnotationComposer get accountId {
     final $$AccountsTableAnnotationComposer composer = $composerBuilder(
       composer: this,
@@ -14222,6 +14514,10 @@ class $$InstallmentPlansTableTableManager
                 Value<RateKind?> exchangeRateKind = const Value.absent(),
                 Value<String?> exchangeRateEffectiveDate = const Value.absent(),
                 Value<String?> exchangeRateRecordedDate = const Value.absent(),
+                Value<SchedulePolicyKind> policyKind = const Value.absent(),
+                Value<String?> requestDate = const Value.absent(),
+                Value<int> graceDaysPrincipal = const Value.absent(),
+                Value<int> graceDaysCommission = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => InstallmentPlansCompanion(
                 id: id,
@@ -14243,6 +14539,10 @@ class $$InstallmentPlansTableTableManager
                 exchangeRateKind: exchangeRateKind,
                 exchangeRateEffectiveDate: exchangeRateEffectiveDate,
                 exchangeRateRecordedDate: exchangeRateRecordedDate,
+                policyKind: policyKind,
+                requestDate: requestDate,
+                graceDaysPrincipal: graceDaysPrincipal,
+                graceDaysCommission: graceDaysCommission,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -14266,6 +14566,10 @@ class $$InstallmentPlansTableTableManager
                 Value<RateKind?> exchangeRateKind = const Value.absent(),
                 Value<String?> exchangeRateEffectiveDate = const Value.absent(),
                 Value<String?> exchangeRateRecordedDate = const Value.absent(),
+                Value<SchedulePolicyKind> policyKind = const Value.absent(),
+                Value<String?> requestDate = const Value.absent(),
+                Value<int> graceDaysPrincipal = const Value.absent(),
+                Value<int> graceDaysCommission = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => InstallmentPlansCompanion.insert(
                 id: id,
@@ -14287,6 +14591,10 @@ class $$InstallmentPlansTableTableManager
                 exchangeRateKind: exchangeRateKind,
                 exchangeRateEffectiveDate: exchangeRateEffectiveDate,
                 exchangeRateRecordedDate: exchangeRateRecordedDate,
+                policyKind: policyKind,
+                requestDate: requestDate,
+                graceDaysPrincipal: graceDaysPrincipal,
+                graceDaysCommission: graceDaysCommission,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

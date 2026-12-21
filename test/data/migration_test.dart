@@ -5,6 +5,7 @@ import 'package:qirsh/domain/account.dart';
 import 'package:qirsh/domain/budget.dart';
 import 'package:qirsh/domain/entry.dart';
 import 'package:qirsh/domain/installment.dart';
+import 'package:qirsh/domain/obligation.dart';
 
 /// The `entries` table as an old version created it: the shared columns, then
 /// [columns] for what that version had besides.
@@ -832,5 +833,62 @@ void main() {
     expect(plan.exchangeRateRecordedDate, isNull);
     expect(db.installmentPlans.purchaseAmount.name, 'purchase_amount');
     expect(db.installmentPlans.exchangeRate.name, 'exchange_rate');
+  });
+
+  test('a version 21 database upgrades to 22: a plan gains its schedule '
+      'policy, defaulting to simple', () async {
+    // The installment_plans table as version 21 created it (with the purchase
+    // columns but before the policy columns).
+    const installmentPlansV21 =
+        'CREATE TABLE installment_plans (id TEXT NOT NULL PRIMARY KEY, '
+        'hlc TEXT NOT NULL, deleted INTEGER NOT NULL DEFAULT 0 '
+        'CHECK ("deleted" IN (0, 1)), name TEXT NOT NULL, '
+        'principal INTEGER NOT NULL, currency TEXT NOT NULL, '
+        'rate_bp INTEGER NOT NULL, rate_type TEXT NOT NULL, '
+        'rate_basis TEXT NOT NULL DEFAULT \'annual\', '
+        'months INTEGER NOT NULL, first_due TEXT NOT NULL, '
+        'account_id TEXT NOT NULL, purchase_amount INTEGER NULL, '
+        'purchase_currency TEXT NULL, purchase_date TEXT NULL, '
+        'exchange_rate TEXT NULL, exchange_rate_kind TEXT NULL, '
+        'exchange_rate_effective_date TEXT NULL, '
+        'exchange_rate_recorded_date TEXT NULL) ';
+    final db = AppDatabase(
+      NativeDatabase.memory(
+        setup: (raw) {
+          raw.execute(entriesTableBeforeDebitCard);
+          raw.execute(
+            'CREATE TABLE app_settings (id TEXT NOT NULL PRIMARY KEY, '
+            'hlc TEXT NOT NULL, deleted INTEGER NOT NULL DEFAULT 0 '
+            'CHECK ("deleted" IN (0, 1)), default_currency TEXT NOT NULL, '
+            'display_currency TEXT NULL)',
+          );
+          raw.execute(accountsTableV2To13);
+          raw.execute(installmentPlansV21);
+          raw.execute(
+            'CREATE TABLE installment_payments (id TEXT NOT NULL PRIMARY KEY, '
+            'hlc TEXT NOT NULL, deleted INTEGER NOT NULL DEFAULT 0 '
+            'CHECK ("deleted" IN (0, 1)), plan_id TEXT NOT NULL, '
+            'installment_index INTEGER NOT NULL, amount INTEGER NOT NULL, '
+            'currency TEXT NOT NULL, account_id TEXT NULL, '
+            'paid_date TEXT NOT NULL, entry_id TEXT NULL)',
+          );
+          raw.execute(
+            "INSERT INTO installment_plans (id, hlc, name, principal, "
+            "currency, rate_bp, rate_type, months, first_due, account_id) "
+            "VALUES ('p', 'h', 'Laptop', 3600000, 'EGP', 1800, 'flat', 12, "
+            "'2026-10-25', 'a')",
+          );
+          raw.execute('PRAGMA user_version = 21');
+        },
+      ),
+    );
+    addTearDown(db.close);
+    final plan = await db.select(db.installmentPlans).getSingle();
+    expect(plan.name, 'Laptop');
+    expect(plan.policyKind, SchedulePolicyKind.simple);
+    expect(plan.requestDate, isNull);
+    expect(plan.graceDaysPrincipal, 0);
+    expect(plan.graceDaysCommission, 0);
+    expect(db.installmentPlans.policyKind.name, 'policy_kind');
   });
 }

@@ -210,6 +210,26 @@ The currency an Installment Plan's purchase was made in, and the currency it is 
 The rate a cross-currency Installment Plan was made at, kept exactly and never re-derived (ADR 0039): the rate, its source kind (a typed rate is `manual`), its effective date and its recorded date. It is immutable, so a historical plan never changes because the market moved, and opening or recalculating a plan never fetches or re-derives the rate. It is not an Entry's Day's Rate.
 _Avoid_: Live rate, current rate
 
+**Payment obligation**:
+One charge a plan puts on its charged Account, with its own **posting date** (the day it is charged) and **payment due date** (ADR 0040). A plan makes one per principal Installment, plus its commission. A charge being **calculated**, **posted**, **payable** and **paid** are four different things: an obligation is calculated when the plan is saved, posted on its posting date, payable on its due date, and paid when a payment covers it. It carries its own grace days and its payment records, and never stores a status.
+_Avoid_: Due item, invoice, bill
+
+**Payment status**:
+How a **Payment obligation** stands, **derived** from its dates, its payments and an injected "today" (ADR 0040), never stored: **Scheduled** (before it posts), **Posted** (posted, not yet due), **Due** (payable, through its grace), **Overdue** (past its adjusted due date and unpaid), **Paid** (the payments cover it) or **Cancelled**.
+
+**Grace**:
+The extra days after a **Payment obligation**'s policy due date before it becomes Overdue (ADR 0040). Grace **shifts** the due date — `effectiveDueDate = policyDueDate + graceDays` — it is not a tolerance window, and the principal's grace and the commission's are independent.
+
+**Financial event**:
+One dated step in a **Payment obligation**'s life (ADR 0040): created, posted, due, paid or cancelled. Derived from the obligation's own dates, never stored.
+
+**Payment timing**:
+When a charge falls relative to a plan (ADR 0040): **Upfront**, **first payment**, **recurring** (every period, per its Recurrence) or **final payment**. Stored on a fee from ticket #103.
+_Avoid_: Schedule
+
+**Schedule policy**:
+A plan's stored rule for how it posts and when it falls due (ADR 0040): its kind (`simple` or the NBE preset), its request date and its grace days. It is **data**, so a provider's shape is a preset, never an engine branch. The **NBE preset**: an 8.45% commission posted in the request month and due the card's due day the following month; the first principal Installment posted on the 1st of the month following the request month, each due the card's due day the month after its posting.
+
 **Category**:
 What an Expense was for. Each Expense has exactly one. The built-in ones are named by the translations until the user renames them; the user can add their own, which have a name of their own. Every Category, built-in ones too, can be renamed, recoloured, given another icon, reordered and deleted, and keeps its id (ADR 0018). The order is the order of the grid on Add Expense.
 

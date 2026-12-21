@@ -9,6 +9,7 @@ import '../domain/hlc.dart';
 import '../domain/installment.dart';
 import '../domain/installment_plan.dart';
 import '../domain/money.dart';
+import '../domain/obligation.dart';
 import '../domain/rate.dart';
 import 'database.dart';
 import 'entries_repository.dart';
@@ -44,6 +45,7 @@ class InstallmentsRepository {
     Money? purchase,
     CalendarDay? purchaseDate,
     ExchangeRateSnapshot? exchangeRate,
+    SchedulePolicy policy = SchedulePolicy.simple,
   }) async {
     final clean = name.trim();
     if (clean.isEmpty) throw ArgumentError.value(name, 'name');
@@ -107,6 +109,10 @@ class InstallmentsRepository {
             exchangeRateRecordedDate: Value(
               exchangeRate?.recordedDate.toString(),
             ),
+            policyKind: Value(policy.kind),
+            requestDate: Value(policy.requestDate?.toString()),
+            graceDaysPrincipal: Value(policy.graceDaysPrincipal),
+            graceDaysCommission: Value(policy.graceDaysCommission),
           ),
         );
     await generateDue(CalendarDay.of(_hlc.now));
@@ -174,6 +180,14 @@ class InstallmentsRepository {
             effectiveDate: CalendarDay.parse(r.exchangeRateEffectiveDate!),
             recordedDate: CalendarDay.parse(r.exchangeRateRecordedDate!),
           ),
+    policy: SchedulePolicy(
+      kind: r.policyKind,
+      requestDate: r.requestDate == null
+          ? null
+          : CalendarDay.parse(r.requestDate!),
+      graceDaysPrincipal: r.graceDaysPrincipal,
+      graceDaysCommission: r.graceDaysCommission,
+    ),
   );
 
   /// Every live payment, updating live.
