@@ -1459,6 +1459,7 @@ class EntriesRepository {
         await (_db.select(_db.entries)..where(
               (e) =>
                   e.id.equals(id) &
+                  e.deleted &
                   e.status.equalsValue(EntryStatus.pending) &
                   e.recurringRuleId.isNotNull(),
             ))

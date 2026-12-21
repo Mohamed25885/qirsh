@@ -506,6 +506,7 @@ void main() {
         final gone = await discarded();
         await entries.delete((await pending()).single.id);
         expect(await entries.restore(gone.first), isTrue);
+        expect(await entries.restore(gone.first), isFalse, reason: 'live');
         await expectLater(entries.restore(gone.last), refused());
       });
 
