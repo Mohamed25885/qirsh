@@ -11,12 +11,16 @@ import '../domain/entry.dart';
 import '../domain/entry_item.dart';
 import '../domain/hlc.dart';
 import '../domain/installment.dart';
+import '../domain/installment_fee.dart';
+import '../domain/installment_plan.dart';
+import '../domain/obligation.dart';
 import '../domain/restore_window.dart';
 import '../domain/ledger.dart';
 import '../domain/money.dart';
 import '../domain/rate.dart';
 import 'accounts_repository.dart';
 import 'database.dart';
+import 'installment_rows.dart';
 import 'rate_source.dart';
 import 'rates_repository.dart';
 import 'tables.dart';
@@ -316,10 +320,183 @@ class EntriesRepository {
     }
   });
 
+  /// The fixed id of the Pending projection of [charge], a fee occurrence or
+  /// the own commission of plan [planId] (ADR 0040, 0041): the same on every
+  /// phone.
+  static String chargeEntryId(String planId, PaymentObligation charge) =>
+      stableId(
+        charge.feeId == null
+            ? 'installment-fee/commission/$planId'
+            : 'installment-fee/${charge.feeId}/${charge.index}',
+      );
+
+  /// The Title of a [charge]'s Entries: `<plan> · <label>` (ADR 0041).
+  static String chargeTitle(InstallmentPlan plan, PaymentObligation charge) =>
+      '${plan.name} · ${charge.label}';
+
+  /// Everything [plan] charges beside its Installments, its commission and
+  /// its live fees, with what has been paid toward each (ADR 0041).
+  Future<List<PaymentObligation>> chargesOf(InstallmentPlan plan) async {
+    final fees = await (_db.select(
+      _db.installmentFees,
+    )..where((f) => f.planId.equals(plan.id) & f.deleted.not())).get();
+    final payments = await (_db.select(
+      _db.installmentFeePayments,
+    )..where((p) => p.planId.equals(plan.id) & p.deleted.not())).get();
+    final account = await (_db.select(
+      _db.accounts,
+    )..where((a) => a.id.equals(plan.accountId))).getSingleOrNull();
+    return planCharges(
+      plan: plan,
+      fees: [for (final f in fees) feeOfRow(f)],
+      cardDueDay: account?.dueDay,
+      payments: [for (final p in payments) feePaymentOfRow(p)],
+    );
+  }
+
+  /// The live plan and charge whose Pending projection is Entry [entryId], or
+  /// null when it is no projection.
+  Future<({InstallmentPlan plan, PaymentObligation charge})?> _projectedCharge(
+    String entryId,
+  ) async {
+    final rows = await (_db.select(
+      _db.installmentPlans,
+    )..where((p) => p.deleted.not())).get();
+    for (final row in rows) {
+      final plan = planOfRow(row);
+      for (final charge in await chargesOf(plan)) {
+        if (chargeEntryId(plan.id, charge) == entryId) {
+          return (plan: plan, charge: charge);
+        }
+      }
+    }
+    return null;
+  }
+
+  /// Records [amount] paid toward [charge] of plan [planId]; [entryId] is the
+  /// Entry that moved the money, null from External (ADR 0041).
+  Future<void> insertFeePayment({
+    required String planId,
+    required PaymentObligation charge,
+    required Money amount,
+    required String? accountId,
+    required CalendarDay paidDate,
+    required String? entryId,
+  }) => _db
+      .into(_db.installmentFeePayments)
+      .insert(
+        InstallmentFeePaymentsCompanion.insert(
+          id: _uuid.v4(),
+          hlc: _hlc.stamp(),
+          planId: planId,
+          feeId: Value(charge.feeId),
+          occurrenceIndex: charge.index,
+          amount: amount.minorUnits,
+          currency: amount.currency,
+          accountId: Value(accountId),
+          paidDate: paidDate.toString(),
+          entryId: Value(entryId),
+        ),
+      );
+
+  /// Brings the projection of every charge of plan [planId] in step with what
+  /// is still owed on it. Nothing when the plan was deleted.
+  Future<void> syncChargesOf(String planId) async {
+    final row = await (_db.select(
+      _db.installmentPlans,
+    )..where((p) => p.id.equals(planId) & p.deleted.not())).getSingleOrNull();
+    if (row == null) return;
+    final plan = planOfRow(row);
+    final today = CalendarDay.of(_hlc.now);
+    for (final charge in await chargesOf(plan)) {
+      await syncPendingCharge(plan, charge, today);
+    }
+  }
+
+  /// Keeps the Pending projection of [charge] equal to what is still owed on
+  /// it (ADR 0041): made once it is posted by [today], rewritten to the rest
+  /// after a partial payment, removed when paid, and never brought back once
+  /// discarded. Returns whether it was made.
+  Future<bool> syncPendingCharge(
+    InstallmentPlan plan,
+    PaymentObligation charge,
+    CalendarDay today,
+  ) async {
+    final id = chargeEntryId(plan.id, charge);
+    final entry = await (_db.select(
+      _db.entries,
+    )..where((e) => e.id.equals(id))).getSingleOrNull();
+    if (entry == null) {
+      if (charge.postingDate > today || charge.isPaid) return false;
+      return logPendingFee(
+        id: id,
+        title: chargeTitle(plan, charge),
+        accountId: plan.accountId,
+        amount: charge.remaining,
+        paidDate: charge.postingDate,
+      );
+    }
+    if (entry.deleted) return false;
+    if (entry.status == EntryStatus.confirmed) {
+      await _payConfirmedCharge(plan, charge, entry);
+    } else if (charge.isPaid) {
+      await discard(id);
+    } else {
+      final legs = await (_db.select(
+        _db.legs,
+      )..where((l) => l.entryId.equals(id))).get();
+      if (legs.length == 1 &&
+          legs.single.amount != -charge.remaining.minorUnits) {
+        await rewritePendingFee(id: id, amount: charge.remaining);
+      }
+    }
+    return false;
+  }
+
+  /// A projection confirmed before confirming recorded a payment (#112) gets
+  /// its payment now, so the charge isn't owed twice.
+  Future<void> _payConfirmedCharge(
+    InstallmentPlan plan,
+    PaymentObligation charge,
+    Entry entry,
+  ) async {
+    final known = await (_db.select(_db.installmentFeePayments)
+          ..where((p) => p.entryId.equals(entry.id))
+          ..limit(1))
+        .getSingleOrNull();
+    if (known != null) return;
+    final legs = await (_db.select(
+      _db.legs,
+    )..where((l) => l.entryId.equals(entry.id))).get();
+    if (legs.length != 1) return;
+    await insertFeePayment(
+      planId: plan.id,
+      charge: charge,
+      amount: Money(legs.single.amount.abs(), legs.single.currency),
+      accountId: legs.single.accountId,
+      paidDate: CalendarDay.parse(entry.paidDate),
+      entryId: entry.id,
+    );
+  }
+
+  /// Discards the projections [entryIds] that are still Pending.
+  Future<void> discardPendingCharges(List<String> entryIds) async {
+    final live =
+        await (_db.select(_db.entries)..where(
+              (e) =>
+                  e.id.isIn(entryIds) &
+                  e.deleted.not() &
+                  e.status.equalsValue(EntryStatus.pending),
+            ))
+            .get();
+    for (final e in live) {
+      await discard(e.id);
+    }
+  }
+
   /// Keeps the fixed-id Entry of Installment [index] of [planId] equal to
   /// what is still owed on it (ADR 0038): rewritten to the remaining amount
-  /// while Pending, made Pending again when an edit leaves a remainder, made
-  /// when it is due and missing, and never brought back once discarded.
+  /// while Pending, made when it is due and missing, left alone once Confirmed, and never brought back once discarded.
   Future<void> syncPendingInstallment(String planId, int index) async {
     final row = await (_db.select(_db.installmentPlans)..where(
           (p) => p.id.equals(planId) & p.deleted.not(),
@@ -368,18 +545,10 @@ class EntriesRepository {
       );
       return;
     }
-    if (entry.deleted) return;
-    if (entry.status == EntryStatus.confirmed) {
-      // An edit left a remainder: the Installment is owed again.
-      if (remaining <= 0) return;
-      await (_db.update(_db.entries)..where((e) => e.id.equals(id))).write(
-        EntriesCompanion(
-          status: const Value(EntryStatus.pending),
-          estimated: const Value(false),
-          hlc: Value(_hlc.stamp()),
-        ),
-      );
-    } else if (remaining <= 0) {
+    // A Confirmed one moved real money, so it stays whatever is left: the rest
+    // is paid from the plan (ADR 0038).
+    if (entry.deleted || entry.status == EntryStatus.confirmed) return;
+    if (remaining <= 0) {
       // Paid by other payments: nothing left to wait for.
       await delete(id);
       return;
@@ -544,7 +713,7 @@ class EntriesRepository {
         final leg = legs.length == 1 ? legs.first : null;
         final paidAmount = leg == null
             ? 0
-            : (leg.amount < 0 ? -leg.amount : leg.amount);
+            : amount?.minorUnits ?? leg.amount.abs();
         if (paidAmount > 0) {
           await _insertPayment(
             entryId: id,
@@ -559,6 +728,21 @@ class EntriesRepository {
         await syncPendingInstallment(
           entry.installmentPlanId!,
           entry.installmentIndex!,
+        );
+        return;
+      }
+      // A plan's fee or commission: confirming it pays it (ADR 0041).
+      if (entry.type == EntryType.expense && legs.length == 1) {
+        final target = await _projectedCharge(id);
+        if (target == null) return;
+        final leg = legs.single;
+        await insertFeePayment(
+          planId: target.plan.id,
+          charge: target.charge,
+          amount: Money(amount?.minorUnits ?? leg.amount.abs(), leg.currency),
+          accountId: leg.accountId,
+          paidDate: CalendarDay.parse(entry.paidDate),
+          entryId: id,
         );
       }
     });
@@ -1134,20 +1318,29 @@ class EntriesRepository {
     return restored;
   });
 
-  /// Marks the payment of Installment Entry [entryId] as deleted or not.
-  Future<void> _setPaymentDeleted(String entryId, bool deleted) =>
-      (_db.update(_db.installmentPayments)..where(
-            (p) => p.entryId.equals(entryId),
-          ))
-          .write(
-            InstallmentPaymentsCompanion(
-              deleted: Value(deleted),
-              hlc: Value(_hlc.stamp()),
-            ),
-          );
+  /// Marks the Installment or fee payment Entry [entryId] made as deleted or
+  /// not.
+  Future<void> _setPaymentDeleted(String entryId, bool deleted) async {
+    await (_db.update(
+      _db.installmentPayments,
+    )..where((p) => p.entryId.equals(entryId))).write(
+      InstallmentPaymentsCompanion(
+        deleted: Value(deleted),
+        hlc: Value(_hlc.stamp()),
+      ),
+    );
+    await (_db.update(
+      _db.installmentFeePayments,
+    )..where((p) => p.entryId.equals(entryId))).write(
+      InstallmentFeePaymentsCompanion(
+        deleted: Value(deleted),
+        hlc: Value(_hlc.stamp()),
+      ),
+    );
+  }
 
-  /// Brings the Installment's Pending Entry in step after its Entry changed
-  /// (ADR 0038).
+  /// Brings the Pending Entry of the Installment or fee that Entry [entryId]
+  /// was for in step, after that Entry changed (ADR 0038, 0041).
   Future<void> _syncInstallmentOf(String entryId) async {
     final e = await (_db.select(
       _db.entries,
@@ -1155,7 +1348,17 @@ class EntriesRepository {
     final plan = e?.installmentPlanId, index = e?.installmentIndex;
     if (plan != null && index != null) {
       await syncPendingInstallment(plan, index);
+      return;
     }
+    if (e?.type != EntryType.expense) return;
+    final payment =
+        await (_db.select(_db.installmentFeePayments)
+              ..where((p) => p.entryId.equals(entryId))
+              ..limit(1))
+            .getSingleOrNull();
+    final planId =
+        payment?.planId ?? (await _projectedCharge(entryId))?.plan.id;
+    if (planId != null) await syncChargesOf(planId);
   }
 
   Future<bool> _usesDeletedAccount(String id) async =>
@@ -1205,6 +1408,9 @@ class EntriesRepository {
     )..where((t) => t.entryId.isInQuery(oldIds))).go();
     await (_db.delete(
       _db.installmentPayments,
+    )..where((p) => p.entryId.isInQuery(oldIds))).go();
+    await (_db.delete(
+      _db.installmentFeePayments,
     )..where((p) => p.entryId.isInQuery(oldIds))).go();
     await _db.customStatement(
       'INSERT OR REPLACE INTO delete_markers (id, hlc, deleted) '
@@ -1412,6 +1618,20 @@ class EntriesRepository {
         entry.installmentPlanId!,
         entry.installmentIndex!,
       );
+    } else if (entry.type == EntryType.expense && legs.length == 1) {
+      // So does a payment of a plan's fee or commission (ADR 0041).
+      final followed =
+          await (_db.update(
+            _db.installmentFeePayments,
+          )..where((p) => p.entryId.equals(id))).write(
+            InstallmentFeePaymentsCompanion(
+              amount: Value(amount?.minorUnits ?? legs.first.amount.abs()),
+              accountId: Value(newAccount),
+              paidDate: Value(paidDate?.toString() ?? entry.paidDate),
+              hlc: Value(_hlc.stamp()),
+            ),
+          );
+      if (followed > 0) await _syncInstallmentOf(id);
     }
   });
 

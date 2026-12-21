@@ -9,8 +9,10 @@ import '../../core/number_marks.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/widgets.dart';
 import '../../domain/installment_plan.dart';
+import '../../domain/money.dart';
 import '../entries/entries_feed.dart';
 import 'installment_plan_screen.dart';
+import 'installment_widgets.dart';
 import 'installments_providers.dart';
 import 'new_installment_screen.dart';
 
@@ -76,11 +78,12 @@ class _PlanListRow extends ConsumerWidget {
     final muted = theme.textTheme.bodySmall!.copyWith(
       color: scheme.onSurfaceVariant,
     );
-    final owed = installmentPlanOwed(plan, payments);
+    final owed =
+        ref.watch(plansOwedProvider)[plan.id] ?? Money(0, plan.currency);
     final left = installmentsLeft(plan, payments);
-    final percent = plan.schedule.trueCostPercent == 0
-        ? '0%'
-        : '${plan.schedule.trueCostPercent.toStringAsFixed(1)}%';
+    final percent = percentText(
+      ref.watch(plansTrueCostProvider)[plan.id]?.nominalPercent ?? 0,
+    );
     final locale = Localizations.localeOf(context).toLanguageTag();
     final owedText = moneyShortLine(
       owed,

@@ -7,9 +7,10 @@ import '../../core/format_day.dart';
 import '../../core/format_money.dart';
 import '../../core/number_marks.dart';
 import '../../core/theme.dart';
-import '../../domain/calendar_day.dart';
 import '../../domain/installment.dart';
+import '../../domain/installment_plan.dart';
 import '../../domain/money.dart';
+import '../../domain/obligation.dart';
 
 /// The plain word for a plan's [method] (GLOSSARY, #110): Flat, Reducing,
 /// Upfront Commission or Financed Commission.
@@ -28,6 +29,10 @@ String rateBasisLabel(BuildContext context, RateBasis basis) =>
       RateBasis.monthly => 'basisMonthly',
       RateBasis.oneTime => 'basisOneTime',
     });
+
+/// A True Cost as shown: "31.7%", and a plain "0%" for a plan with none.
+String percentText(double percent) =>
+    percent == 0 ? '0%' : '${percent.toStringAsFixed(1)}%';
 
 /// The quoted rate with its basis, in words: "18% a year", "1.5% a month",
 /// "8.45% one-time" (#110).
@@ -49,7 +54,6 @@ Widget trueCostExplanation(
   required int rateBp,
   required FinancingMethod method,
   required RateBasis basis,
-  required double trueCostPercent,
 }) {
   final locale = Localizations.localeOf(context).toLanguageTag();
   String money(Money m) => moneyShortLine(
@@ -119,31 +123,20 @@ String previewNote(
 class InstallmentPreviewCard extends ConsumerWidget {
   const InstallmentPreviewCard({
     super.key,
-    required this.principal,
-    required this.rateBp,
-    required this.method,
-    required this.months,
-    required this.firstDue,
-    this.rateBasis = RateBasis.annual,
+    required this.plan,
+    required this.cardDueDay,
     this.purchase,
-    this.purchaseCurrency,
-    this.commission,
   });
 
-  final Money principal;
-  final int rateBp;
-  final FinancingMethod method;
-  final RateBasis rateBasis;
-  final int months;
-  final CalendarDay firstDue;
+  /// The plan the form would save.
+  final InstallmentPlan plan;
+
+  /// The charged Credit Card's due day; null when it has none.
+  final int? cardDueDay;
 
   /// The original purchase, when it is in another currency than the repayment
   /// (#110); null for a same-currency plan.
   final Money? purchase;
-  final String? purchaseCurrency;
-
-  /// The commission, when the method charges one (#110).
-  final Money? commission;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -156,15 +149,15 @@ class InstallmentPreviewCard extends ConsumerWidget {
       arabicIndic: ref.arabicIndic,
       marks: ref.marks,
     );
-    final schedule = installmentScheduleFor(
-      InstallmentTerms(
-        principal: principal,
-        method: method,
-        rateBp: rateBp,
-        rateBasis: rateBasis,
-        months: months,
-      ),
-    );
+    final principal = plan.principal;
+    final method = plan.method;
+    final schedule = plan.schedule;
+    final commission = schedule.commission;
+    final cost = planTrueCost(plan, cardDueDay: cardDueDay);
+    final principals = [
+      for (final o in planObligations(plan: plan, cardDueDay: cardDueDay))
+        if (o.kind == ObligationKind.principal) o,
+    ];
     final navy = QirshColours.navy02;
     final white = QirshColours.textOnDark;
     final caption = theme.textTheme.labelSmall!.copyWith(
@@ -177,11 +170,8 @@ class InstallmentPreviewCard extends ConsumerWidget {
       fontSize: 12,
       color: navy,
     );
-    final shown = schedule.amounts.take(3).toList();
-    final more = schedule.months - shown.length;
-    final percent = schedule.trueCostPercent == 0
-        ? '0%'
-        : '${schedule.trueCostPercent.toStringAsFixed(1)}%';
+    final shown = principals.take(3).toList();
+    final more = principals.length - shown.length;
     return Container(
       key: const Key('installmentPreview'),
       padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
@@ -244,7 +234,8 @@ class InstallmentPreviewCard extends ConsumerWidget {
                   children: [
                     TextSpan(text: '${context.tr('trueCost')} '),
                     TextSpan(
-                      text: '$ltrIsolateStart$percent$ltrIsolateEnd',
+                      text:
+                          '$ltrIsolateStart${percentText(cost.nominalPercent)}$ltrIsolateEnd',
                       style: TextStyle(
                         color: white,
                         fontWeight: FontWeight.w600,
@@ -252,13 +243,10 @@ class InstallmentPreviewCard extends ConsumerWidget {
                     ),
                     TextSpan(text: ' ${context.tr('aYear')}'),
                     // The effective annual cost, shown when it differs (#110).
-                    if ((schedule.trueCostEffectivePercent -
-                                schedule.trueCostPercent)
-                            .abs() >=
-                        0.05)
+                    if (cost.effectivePercent != cost.nominalPercent)
                       TextSpan(
                         text:
-                            ' · ${context.tr('effectiveCost', args: ['${schedule.trueCostEffectivePercent.toStringAsFixed(1)}%'])}',
+                            ' · ${context.tr('effectiveCost', args: [percentText(cost.effectivePercent)])}',
                       ),
                   ],
                 ),
@@ -269,54 +257,21 @@ class InstallmentPreviewCard extends ConsumerWidget {
               ),
             ],
           ),
-          // What is owed in total: the installments' total plus an upfront
-          // commission, and the interest the plan costs (#110).
-          const SizedBox(height: 4),
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            spacing: 12,
-            runSpacing: 2,
-            children: [
-              Text(
-                context.tr(
-                  'totalOwedLine',
-                  args: [
-                    money(
-                      method == FinancingMethod.upfrontCommission &&
-                              commission != null
-                          ? Money(
-                              schedule.total.minorUnits +
-                                  commission!.minorUnits,
-                              schedule.total.currency,
-                            )
-                          : schedule.total,
-                    ),
-                  ],
-                ),
-                key: const Key('previewOwed'),
-                style: theme.textTheme.bodySmall!.copyWith(
-                  fontSize: 13,
-                  color: navy,
-                ),
+          if (schedule.interest.minorUnits > 0) ...[
+            const SizedBox(height: 4),
+            Text(
+              context.tr('interestLine', args: [money(schedule.interest)]),
+              key: const Key('previewInterest'),
+              style: theme.textTheme.bodySmall!.copyWith(
+                fontSize: 13,
+                color: navy,
               ),
-              if (schedule.interest.minorUnits > 0)
-                Text(
-                  context.tr(
-                    'interestLine',
-                    args: [money(schedule.interest)],
-                  ),
-                  key: const Key('previewInterest'),
-                  style: theme.textTheme.bodySmall!.copyWith(
-                    fontSize: 13,
-                    color: navy,
-                  ),
-                ),
-            ],
-          ),
+            ),
+          ],
           const SizedBox(height: 8),
           // The original purchase and the converted repayment principal, shown
           // separately for a cross-currency plan (#110).
-          if (purchase != null && purchaseCurrency != null) ...[
+          if (purchase != null) ...[
             Text(
               context.tr(
                 'purchaseAndRepayment',
@@ -330,13 +285,13 @@ class InstallmentPreviewCard extends ConsumerWidget {
           // The commission, when the method charges one (#110). A financed
           // commission is inside the installments, so it is not "charged
           // separately".
-          if (commission != null && commission!.minorUnits > 0) ...[
+          if (commission.minorUnits > 0) ...[
             Text(
               context.tr(
                 method == FinancingMethod.upfrontCommission
                     ? 'commissionLine'
                     : 'commissionFinancedLine',
-                args: [money(commission!)],
+                args: [money(commission)],
               ),
               key: const Key('previewCommission'),
               style: small,
@@ -346,15 +301,15 @@ class InstallmentPreviewCard extends ConsumerWidget {
           Text(
             previewNote(
               context,
-              rateBp: rateBp,
+              rateBp: plan.rateBp,
               method: method,
-              basis: rateBasis,
+              basis: plan.rateBasis,
               zeroText: context.tr('zeroExplain', args: [money(principal)]),
             ),
             style: small,
           ),
           const SizedBox(height: 10),
-          for (final (i, amount) in shown.indexed)
+          for (final o in shown)
             Container(
               padding: const EdgeInsets.symmetric(vertical: 6),
               decoration: const BoxDecoration(
@@ -368,9 +323,9 @@ class InstallmentPreviewCard extends ConsumerWidget {
                     child: Text(
                       formatDay(
                         DateTime(
-                          installmentDueDate(firstDue, i).year,
-                          installmentDueDate(firstDue, i).month,
-                          installmentDueDate(firstDue, i).day,
+                          o.effectiveDueDate.year,
+                          o.effectiveDueDate.month,
+                          o.effectiveDueDate.day,
                         ),
                         locale,
                         arabicIndicDigits: ref.arabicIndic,
@@ -383,7 +338,7 @@ class InstallmentPreviewCard extends ConsumerWidget {
                   ),
                   const SizedBox(width: 8),
                   Text(
-                    money(amount),
+                    money(o.amount),
                     style: theme.textTheme.bodySmall!.copyWith(
                       fontSize: 13,
                       color: white,

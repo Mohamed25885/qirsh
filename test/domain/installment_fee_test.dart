@@ -159,14 +159,4 @@ void main() {
       expect(obligations.firstWhere((o) => o.label == 'processing').graceDays, 3);
     });
   });
-
-  group('the fee Entry Title', () {
-    test('a fee Entry is titled "<plan> · <fee label>"', () {
-      expect(feeEntryTitle('Laptop', fee(label: 'processing')), 'Laptop · processing');
-      expect(
-        feeEntryTitle('Laptop', fee(kind: FeeKind.commission, label: 'commission')),
-        'Laptop · commission',
-      );
-    });
-  });
 }

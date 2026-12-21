@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/motion/motion.dart';
 import '../../core/digits.dart';
 import '../../core/format_day.dart';
 import '../../core/widgets/pill_button.dart';
@@ -104,7 +105,7 @@ class _CoverageSheetState extends ConsumerState<CoverageSheet> {
   }
 
   Future<CalendarDay?> _pick(CalendarDay from) async {
-    final picked = await showDatePicker(
+    final picked = await showMotionDatePicker(
       context: context,
       initialDate: _asDate(from),
       firstDate: DateTime(2000),

@@ -164,7 +164,7 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
   }
 
   Future<void> _pickDate() async {
-    final picked = await showDatePicker(
+    final picked = await showMotionDatePicker(
       context: context,
       initialDate: _paidDate,
       firstDate: DateTime(2000),

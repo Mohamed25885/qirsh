@@ -73,6 +73,27 @@ abstract final class Motion {
         );
 }
 
+/// Leaves the text field being typed in, before something opens over it. A
+/// closing route gives the focus back to the last field, and that scrolls the
+/// form to it.
+void _dropFocus() => FocusManager.instance.primaryFocus?.unfocus();
+
+/// The system date picker, opened without the form jumping when it closes.
+Future<DateTime?> showMotionDatePicker({
+  required BuildContext context,
+  required DateTime initialDate,
+  required DateTime firstDate,
+  required DateTime lastDate,
+}) {
+  _dropFocus();
+  return showDatePicker(
+    context: context,
+    initialDate: initialDate,
+    firstDate: firstDate,
+    lastDate: lastDate,
+  );
+}
+
 /// Opens a bottom sheet with the motion layer's transition.
 Future<T?> showMotionSheet<T>({
   required BuildContext context,
@@ -82,16 +103,19 @@ Future<T?> showMotionSheet<T>({
   bool enableDrag = true,
   Color? backgroundColor,
   ShapeBorder? shape,
-}) => showModalBottomSheet<T>(
-  context: context,
-  builder: builder,
-  isScrollControlled: isScrollControlled,
-  showDragHandle: showDragHandle,
-  enableDrag: enableDrag,
-  backgroundColor: backgroundColor,
-  shape: shape,
-  sheetAnimationStyle: Motion.sheet(context),
-);
+}) {
+  _dropFocus();
+  return showModalBottomSheet<T>(
+    context: context,
+    builder: builder,
+    isScrollControlled: isScrollControlled,
+    showDragHandle: showDragHandle,
+    enableDrag: enableDrag,
+    backgroundColor: backgroundColor,
+    shape: shape,
+    sheetAnimationStyle: Motion.sheet(context),
+  );
+}
 
 /// Opens a dialog that fades in from 94% scale in 200 ms.
 Future<T?> showMotionDialog<T>({
@@ -100,6 +124,7 @@ Future<T?> showMotionDialog<T>({
   bool barrierDismissible = true,
 }) {
   final off = Motion.off(context);
+  _dropFocus();
   return showGeneralDialog<T>(
     context: context,
     barrierDismissible: barrierDismissible,

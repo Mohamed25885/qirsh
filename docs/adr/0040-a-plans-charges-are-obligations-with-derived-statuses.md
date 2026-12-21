@@ -53,3 +53,9 @@ The NBE due dates are driven by the charged card's **due day** (`accounts.due_da
 - **A tolerance window for grace instead of shifting the date.** Shifting is what the provider does: the day it is really due is the policy day plus the grace, and nothing is late before it.
 - **An NBE branch in the engine.** Providers differ only in dates and rates, which are data; a preset of data keeps the engine general.
 - **Adding a commission obligation for every method.** It would count an 8.45% commission on top of a flat rate that is itself interest, and would double a financed commission already inside the Installments.
+
+## Amendment (2026-12-21, #112): a commission never needs a due day, and True Cost follows the due months
+
+- **An upfront commission is always an obligation.** A plan charged to an Account with no due day (a Cash Wallet, a Bank Account, a card without one) used to make none, so the commission was never posted or owed. Now it is due the day it is posted, as its principal Installments already were. On a `simple` plan it is posted on the request date, or the first due date when there is none, as an upfront fee is.
+- **The plan screen lists the payment due date** of each Installment, not its posting date, with the derived status (Scheduled, Posted, Due, Overdue, Paid). `planObligations` takes the plan's payments, so the status is right for principal Installments too.
+- **`planTrueCost`** solves the True Cost over the calendar months the charges are really due, counted from the request month. For 8.45% upfront over 6 months under the NBE preset that is 23.4% a year (26.1% effective), not 30.2%. A plan with no request date keeps one month between payments, so the Flat and Reducing figures are unchanged. The quoted fees a user adds are not part of it.

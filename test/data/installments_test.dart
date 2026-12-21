@@ -617,4 +617,27 @@ void main() {
     // Its payments (none yet) and Confirmed Entries would stay.
     expect(await plans().generateDue(d(2027, 3, 25)), 0);
   });
+
+  test('editing a payment confirmed in the Inbox keeps the money it moved',
+      () async {
+    final id = await laptop();
+    await plans().generateDue(d(2026, 10, 25));
+    final entry = (await pending()).single.id;
+    await entries().confirm(entry);
+    await entries().update(entry, amount: egp(300000));
+    expect(await balance(visa), egp(-300000));
+    final plan = (await plans().watchPlans().first).single;
+    final line = installmentLines(plan, await plans().watchPayments().first)[0];
+    expect(line.remaining, egp(54000));
+    // The rest is still payable from the plan.
+    await plans().payInstallment(
+      planId: id,
+      index: 0,
+      amount: egp(54000),
+      accountId: visa,
+      paidDate: d(2026, 10, 26),
+      today: d(2026, 10, 26),
+    );
+    expect(await balance(visa), egp(-354000));
+  });
 }

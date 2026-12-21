@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/motion/motion.dart';
 import '../../core/digits.dart';
 import '../../core/format_day.dart';
 import '../../core/format_money.dart';
@@ -56,11 +57,11 @@ class _NewInstallmentScreenState extends ConsumerState<NewInstallmentScreen> {
 
   FinancingMethod _method = FinancingMethod.flat;
   RateBasis _basis = RateBasis.annual;
-  int _months = 12;
+  int _months = installmentDurations.first;
   String? _accountId;
 
-  /// The original purchase currency when it differs from the Account's
-  /// (the repayment currency); null for a same-currency plan (#110).
+  /// The original purchase currency the user picked; null until they do, when
+  /// it is the Default Currency (#110).
   String? _purchaseCurrency;
 
   /// A rate the user typed (ADR 0017), and the pair and day it was typed for:
@@ -134,7 +135,7 @@ class _NewInstallmentScreenState extends ConsumerState<NewInstallmentScreen> {
   );
 
   Future<void> _pickDate() async {
-    final picked = await showDatePicker(
+    final picked = await showMotionDatePicker(
       context: context,
       initialDate: _firstDue,
       firstDate: DateTime(2000),
@@ -164,16 +165,13 @@ class _NewInstallmentScreenState extends ConsumerState<NewInstallmentScreen> {
 
   /// Picks the original purchase currency the way Add Expense does: the
   /// currency pill opens the CurrencySheet. The purchase currency stays
-  /// independent of the Account's (#110); picking the repayment currency
-  /// again makes it a same-currency plan.
-  Future<void> _pickPurchaseCurrency(String repaymentCurrency) async {
-    final code = await showCurrencySheet(
-      context,
-      selected: _purchaseCurrency ?? repaymentCurrency,
-    );
+  /// independent of the Account's (#110); picking the Account's own makes it
+  /// a same-currency plan.
+  Future<void> _pickPurchaseCurrency(String current) async {
+    final code = await showCurrencySheet(context, selected: current);
     if (code == null || !mounted) return;
     setState(() {
-      _purchaseCurrency = code == repaymentCurrency ? null : code;
+      _purchaseCurrency = code;
       // A typed rate was for another pair.
       _typedRate = null;
       _typedFor = null;
@@ -329,12 +327,12 @@ class _NewInstallmentScreenState extends ConsumerState<NewInstallmentScreen> {
     final commissionAmount = needsCommission
         ? previewSchedule?.commission
         : null;
-    final obligations = principal == null
+    final previewPlan = principal == null
+        ? null
+        : _previewPlan(principal: principal, rateBp: rateBp ?? 0);
+    final obligations = previewPlan == null
         ? const <PaymentObligation>[]
-        : planObligations(
-            plan: _previewPlan(principal: principal, rateBp: rateBp ?? 0),
-            cardDueDay: account?.dueDay,
-          );
+        : planObligations(plan: previewPlan, cardDueDay: account?.dueDay);
     final commission = obligations
         .where((o) => o.kind == ObligationKind.commission)
         .firstOrNull;
@@ -393,7 +391,7 @@ class _NewInstallmentScreenState extends ConsumerState<NewInstallmentScreen> {
                       controller: _amount,
                       currency: purchaseCurrency,
                       currencyKey: const Key('currencyPill'),
-                      onCurrency: () => _pickPurchaseCurrency(repaymentCurrency),
+                      onCurrency: () => _pickPurchaseCurrency(purchaseCurrency),
                       hintText: ref.digits('0'),
                       onChanged: (_) => setState(() {}),
                     ),
@@ -667,15 +665,9 @@ class _NewInstallmentScreenState extends ConsumerState<NewInstallmentScreen> {
                     ],
                     if (valid)
                       InstallmentPreviewCard(
-                        principal: principal,
-                        rateBp: rateBp,
-                        method: _method,
-                        rateBasis: _basis,
-                        months: _months,
-                        firstDue: _firstPosting,
-                        purchase: purchase,
-                        purchaseCurrency: purchaseCurrency,
-                        commission: commissionAmount,
+                        plan: previewPlan!,
+                        cardDueDay: account.dueDay,
+                        purchase: crossCurrency ? purchase : null,
                       )
                     else
                       const InstallmentPreviewPlaceholder(),

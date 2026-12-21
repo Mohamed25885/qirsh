@@ -128,6 +128,67 @@ void main() {
     });
   });
 
+  test('a commission is charged with no card due day, and on a simple plan',
+      () {
+    PaymentObligation commissionOf(InstallmentPlan p) => planObligations(
+      plan: p,
+      cardDueDay: null,
+    ).firstWhere((o) => o.kind == ObligationKind.commission);
+    final nbe = commissionOf(
+      plan(policy: SchedulePolicy.nbe(requestDate: d(2026, 2, 5))),
+    );
+    expect(nbe.amount, egp(7563));
+    // With no due day it is due when it is posted, like the principal.
+    expect(nbe.effectiveDueDate, d(2026, 2, 5));
+    expect(commissionOf(plan()).postingDate, d(2026, 3, 1));
+  });
+
+  test('payments lower the Installment obligation they were made for', () {
+    final o = planObligations(
+      plan: plan(),
+      cardDueDay: null,
+      payments: [
+        InstallmentPayment(
+          id: 'x',
+          planId: 'p',
+          installmentIndex: 1,
+          amount: egp(14917),
+          paidDate: d(2026, 4, 2),
+        ),
+      ],
+    ).where((o) => o.kind == ObligationKind.principal).toList();
+    expect(paymentStatus(o[0], d(2026, 4, 5)), PaymentStatus.overdue);
+    expect(paymentStatus(o[1], d(2026, 4, 5)), PaymentStatus.paid);
+    expect(o[1].paidDate, d(2026, 4, 2));
+  });
+
+  group('the True Cost follows the real due months', () {
+    test('later due dates make the same commission cheaper a year', () {
+      final p = plan(policy: SchedulePolicy.nbe(requestDate: d(2026, 2, 5)));
+      // Commission due in month 1, the Installments in months 2 to 7.
+      final cost = planTrueCost(p, cardDueDay: 25);
+      expect(cost.nominalPercent, 23.4);
+      expect(cost.effectivePercent, 26.1);
+    });
+
+    test('a simple plan keeps its figures', () {
+      const flat = SchedulePolicy.simple;
+      final p = InstallmentPlan(
+        id: 'p',
+        name: 'Laptop',
+        principal: egp(3600000),
+        rateBp: 1800,
+        method: FinancingMethod.flat,
+        months: 12,
+        firstDue: d(2026, 10, 25),
+        accountId: 'visa',
+        policy: flat,
+      );
+      expect(planTrueCost(p, cardDueDay: 25).nominalPercent, 31.7);
+      expect(planTrueCost(p, cardDueDay: 25).effectivePercent, 36.8);
+    });
+  });
+
   group('a simple plan keeps the firstDue schedule', () {
     test('each Installment is posted and due on its own due date', () {
       final obligations = planObligations(

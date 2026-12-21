@@ -142,6 +142,7 @@ void main() {
       '36000',
     );
     await tester.pump();
+    await tap(tester, find.byKey(const Key('period.12')));
     // A rate above 400% is refused: amber error, placeholder, still disabled.
     await tester.enterText(find.byKey(const Key('installmentRate')), '401');
     await tester.pump();
@@ -462,6 +463,14 @@ void main() {
     expect(find.byKey(const Key('rateBasis')), findsOneWidget);
     expect(shown(tester, 'Annual'), isTrue);
     expect(shown(tester, 'Monthly'), isTrue);
+    // It opens on the shortest period, 3 months.
+    for (final m in installmentDurations) {
+      expect(
+        tester.widget<ChoiceChip>(find.byKey(Key('period.$m'))).selected,
+        m == 3,
+        reason: '$m months',
+      );
+    }
     // Exactly the agreed durations, and no others.
     for (final m in installmentDurations) {
       expect(
@@ -521,8 +530,6 @@ void main() {
     expect(shown(tester, 'Mar 1'), isTrue);
     // The commission note says it is charged separately (#110).
     expect(shown(tester, 'charged separately'), isTrue);
-    // The preview shows what is owed in total and the effective cost.
-    expect(find.byKey(const Key('previewOwed')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -656,5 +663,135 @@ void main() {
       greaterThanOrEqualTo(1),
     );
   });
-}
 
+  Future<void> openForm(WidgetTester tester) async {
+    await tester.tap(find.byKey(const Key('quickEntryAdd')));
+    await settle(tester);
+    await tester.tap(find.byKey(const Key('addMenu.installment')));
+    await settle(tester);
+  }
+
+  testWidgets('the preview counts an upfront commission once, and shows the '
+      'purchase only when it is converted (#112)', (tester) async {
+    await start(
+      tester,
+      now: DateTime(2026, 2, 5, 9),
+      seed: (c) async => addVisa(c),
+    );
+    await openForm(tester);
+    await tester.enterText(find.byKey(const Key('installmentName')), 'Laptop');
+    await tester.enterText(
+      find.byKey(const Key('installmentPrincipal')),
+      '895',
+    );
+    await tester.enterText(find.byKey(const Key('installmentRate')), '8.45');
+    await tester.pump();
+    await tap(tester, find.byKey(const Key('method.upfrontCommission')));
+    expect(shown(tester, 'EGP 970.63'), isTrue);
+    expect(shown(tester, 'EGP 1,046.26'), isFalse);
+    expect(find.byKey(const Key('previewConversion')), findsNothing);
+    expect(shown(tester, 'one-time one-time'), isFalse);
+  });
+
+  testWidgets('a purchase in the foreign Account\'s own currency needs no '
+      'conversion (#112)', (tester) async {
+    await start(
+      tester,
+      seed: (c) async => c
+          .read(accountsRepositoryProvider)
+          .createBankAccount(name: 'USD Bank', currency: 'USD'),
+    );
+    await openForm(tester);
+    await tap(tester, find.byKey(const Key('chargedToField')));
+    await tap(tester, find.text('USD Bank'));
+    expect(shown(tester, 'PURCHASE CURRENCY'), isTrue);
+    await tap(tester, find.byKey(const Key('currencyPill')));
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(QirshSheet),
+        matching: find.byType(TextField),
+      ),
+      'USD',
+    );
+    await settle(tester);
+    await tester.tap(
+      find
+          .descendant(
+            of: find.byType(QirshSheet),
+            matching: find.byType(InkWell),
+          )
+          .hitTestable()
+          .last,
+    );
+    await settle(tester);
+    expect(find.byType(QirshSheet), findsNothing);
+    expect(shown(tester, 'PURCHASE CURRENCY'), isFalse);
+  });
+
+  testWidgets('closing a sheet leaves the form where it was (#112)', (
+    tester,
+  ) async {
+    await start(tester, seed: (c) async => addVisa(c));
+    await openForm(tester);
+    await tester.tap(find.byKey(const Key('installmentName')));
+    await settle(tester);
+    final scrollable = tester.state<ScrollableState>(
+      find
+          .ancestor(
+            of: find.byKey(const Key('installmentName')),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.ensureVisible(find.byKey(const Key('chargedToField')));
+    await settle(tester);
+    final before = scrollable.position.pixels;
+    expect(before, greaterThan(200));
+    await tester.tap(find.byKey(const Key('chargedToField')));
+    await settle(tester);
+    await tester.tap(find.text('Visa'));
+    await settle(tester);
+    expect(scrollable.position.pixels, before);
+  });
+
+  testWidgets('a plan lists the day each Installment is due, and says when '
+      'one is overdue (#112)', (tester) async {
+    late String planId;
+    await start(
+      tester,
+      now: DateTime(2026, 4, 21, 9),
+      seed: (c) async {
+        final visa = await addVisa(c);
+        planId = await c
+            .read(installmentsRepositoryProvider)
+            .addPlan(
+              name: 'Laptop',
+              principal: egp(89500),
+              rateBp: 845,
+              method: FinancingMethod.upfrontCommission,
+              months: 3,
+              firstDue: d(2026, 3, 1),
+              accountId: visa,
+              policy: SchedulePolicy.nbe(requestDate: d(2026, 2, 5)),
+            );
+      },
+    );
+    await tester.tap(find.byTooltip('Accounts'));
+    await settle(tester);
+    await tap(tester, find.byKey(Key('planRow.$planId')));
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('installment.1')),
+      150,
+      scrollable: find.byType(Scrollable).first,
+    );
+    Finder inRow(int i, String text) => find.descendant(
+      of: find.byKey(Key('installment.$i')),
+      matching: find.textContaining(text),
+    );
+    // Posted 1 March, due the card's 20th the month after.
+    expect(inRow(0, 'Apr 20'), findsOneWidget);
+    expect(inRow(0, 'Overdue'), findsOneWidget);
+    expect(inRow(1, 'May 20'), findsOneWidget);
+    expect(inRow(1, 'Posted'), findsOneWidget);
+  });
+}

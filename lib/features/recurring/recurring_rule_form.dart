@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/motion/motion.dart';
 import '../../core/digits.dart';
 import '../../core/number_marks.dart';
 import '../../core/format_day.dart';
@@ -86,7 +87,7 @@ class _RecurringRuleFormState extends ConsumerState<RecurringRuleForm> {
   }
 
   Future<void> _pickStart() async {
-    final picked = await showDatePicker(
+    final picked = await showMotionDatePicker(
       context: context,
       initialDate: _start,
       firstDate: DateTime(2000),

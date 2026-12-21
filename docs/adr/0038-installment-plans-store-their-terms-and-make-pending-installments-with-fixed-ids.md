@@ -54,3 +54,6 @@ Schema **v20**. The quoted rate is no longer assumed to be an annual interest ra
 
 The rest of the amendment the spec lists — the ledger rule, derived statuses, grace and the NBE posting policy — arrives with the later tickets in this spec (#101–#104). Surfacing the **effective** figure next to the nominal one, and offering the financing method and rate basis in the form, is the UI ticket (#104); this amendment is the domain and schema half.
 
+## Amendment (2026-12-21, #112): a Confirmed payment is never turned back into Pending
+
+Lowering the amount of an Installment confirmed in the Inbox used to turn that Entry Pending again for the rest, which took the money it had already moved out of the balance. A Confirmed Entry now stays Confirmed at its new amount. The rest is owed on the plan and is paid from there.

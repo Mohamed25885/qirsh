@@ -684,6 +684,12 @@ void main() {
           '18',
         );
         await _drain(tester);
+        // The canvas shows 12 months.
+        final year = find.byKey(const Key('period.12'));
+        await tester.ensureVisible(year);
+        await _drain(tester);
+        await tester.tap(year);
+        await _drain(tester);
         // The live preview card is below the fold.
         await tester.scrollUntilVisible(
           find.byKey(const Key('installmentPreview')),

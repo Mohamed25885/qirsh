@@ -73,11 +73,6 @@ final class FeePayment {
   final String? entryId;
 }
 
-/// The Entry Title of a paid fee: `"<plan> · <fee label>"` (ADR 0041),
-/// matching the Exchange-fee precedent.
-String feeEntryTitle(String planName, InstallmentFee fee) =>
-    '$planName · ${fee.label}';
-
 /// Every obligation a plan's [fees] make (ADR 0041), dated by the plan's
 /// policy like its principal Installments. [cardDueDay] is the charged card's
 /// due day, or null. A recurring fee makes one obligation per occurrence
@@ -124,6 +119,45 @@ List<PaymentObligation> feeObligations({
     }
   }
   return obligations;
+}
+
+/// Everything [plan] charges beside its principal Installments: its own
+/// commission, then every occurrence of its [fees], each with what [payments]
+/// have paid toward it (ADR 0040, 0041).
+List<PaymentObligation> planCharges({
+  required InstallmentPlan plan,
+  required List<InstallmentFee> fees,
+  required int? cardDueDay,
+  Iterable<FeePayment> payments = const [],
+}) {
+  final own = [
+    for (final p in payments)
+      if (p.planId == plan.id) p,
+  ];
+  var paid = 0;
+  CalendarDay? paidDate;
+  for (final p in own) {
+    if (p.feeId != null) continue;
+    paid += p.amount.minorUnits;
+    if (paidDate == null || p.paidDate > paidDate) paidDate = p.paidDate;
+  }
+  return [
+    ...planObligations(
+      plan: plan,
+      cardDueDay: cardDueDay,
+      commissionPaidMinorUnits: paid,
+      commissionPaidDate: paidDate,
+    ).where((o) => o.kind == ObligationKind.commission),
+    ...feeObligations(
+      plan: plan,
+      fees: [
+        for (final f in fees)
+          if (f.planId == plan.id) f,
+      ],
+      cardDueDay: cardDueDay,
+      payments: own,
+    ),
+  ];
 }
 
 /// The posting date of each occurrence of [fee] (ADR 0041): once for an

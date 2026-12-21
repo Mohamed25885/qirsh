@@ -16,6 +16,7 @@ import '../../domain/account.dart';
 import '../../domain/installment_plan.dart';
 import '../../domain/money.dart';
 import '../installments/installment_plan_screen.dart';
+import '../installments/installment_widgets.dart';
 import '../installments/installments_providers.dart';
 import '../installments/new_installment_screen.dart';
 import 'account_display.dart';
@@ -247,9 +248,9 @@ class _PlanRow extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final percent = plan.schedule.trueCostPercent == 0
-        ? '0%'
-        : '${plan.schedule.trueCostPercent.toStringAsFixed(1)}%';
+    final percent = percentText(
+      ref.watch(plansTrueCostProvider)[plan.id]?.nominalPercent ?? 0,
+    );
     return NavRow(
       key: Key('planRow.${plan.id}'),
       icon: Icons.percent,
@@ -282,7 +283,8 @@ class _PlanUnderCard extends ConsumerWidget {
       color: scheme.onSurfaceVariant,
     );
     final left = installmentsLeft(plan, payments);
-    final owed = installmentPlanOwed(plan, payments);
+    final owed =
+        ref.watch(plansOwedProvider)[plan.id] ?? Money(0, plan.currency);
     final locale = Localizations.localeOf(context).toLanguageTag();
     final owedText = moneyShortLine(
       owed,
