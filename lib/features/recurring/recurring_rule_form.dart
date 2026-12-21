@@ -324,8 +324,8 @@ class _RecurringRuleFormState extends ConsumerState<RecurringRuleForm> {
                         ],
                       ),
                       SectionCaption(context.tr('remindMe')),
-                      Wrap(
-                        spacing: 8,
+                      ChipRow(
+                        inset: 16,
                         children: [
                           for (final days in _remindChoices)
                             ChoiceChip(

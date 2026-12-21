@@ -120,6 +120,8 @@
   "foreignFeeOptional": "Foreign transaction fee · optional",
   "typeARate": "Type a rate",
   "feeTooLarge": "The fee must be less than the balance",
+  "trueCost": "True Cost",
+  "flagged": "Flagged",
   "privacyNote": "Qirsh never connects to your bank. Only you type what's here, and it stays on your phone.",
   "newBankAccount": "New Bank Account",
   "newCreditCard": "New Credit Card",
