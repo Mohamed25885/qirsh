@@ -11,6 +11,8 @@ import '../../domain/account.dart';
 import '../../domain/money.dart';
 import '../../domain/number_marks.dart';
 import '../../domain/reminders.dart';
+import '../budgets/budgets_providers.dart';
+import '../entries/entries_providers.dart';
 import '../goals/goals_providers.dart';
 import '../inbox/inbox_providers.dart';
 
@@ -61,6 +63,17 @@ final reminderPlanProvider = Provider<List<Reminder>?>((ref) {
       !enabled.hasValue) {
     return null;
   }
+  // Without its rate a Goal has nothing to say, and planning now would cancel
+  // what it has.
+  final month = ref.watch(currentMonthDayProvider);
+  for (final f in goals.requireValue) {
+    final from = f.balance.currency, to = f.goal.target.currency;
+    if (from == to || f.goal.date == null || !f.goal.notes) continue;
+    for (final day in {month, month.firstOfMonth}) {
+      final rate = ref.watch(dayRateProvider((from: from, to: to, day: day)));
+      if (rate.isLoading && !rate.hasValue) return null;
+    }
+  }
   // Off clears what is scheduled: an empty plan replaces it.
   if (!enabled.requireValue) return const [];
   return planReminders(
@@ -73,10 +86,13 @@ final reminderPlanProvider = Provider<List<Reminder>?>((ref) {
 });
 
 /// Keeps the phone's scheduled Reminders equal to the plan: whenever a rule,
-/// a balance, a Goal or the Inbox changes, the old ones are replaced. A Card Payment
-/// that settles a card, or a deleted rule, so cancels its Reminders without
-/// anything calling cancel (ADR 0024). Watch it from the app shell.
+/// a balance, a Goal or the Inbox changes, the old ones are replaced. A Card
+/// Payment that settles a card, or a deleted rule, so cancels its Reminders
+/// without anything calling cancel (ADR 0024). Watch it from the app shell.
 final reminderSyncProvider = Provider<void>((ref) {
+  // The amounts in them are written in these.
+  ref.watch(arabicIndicDigitsProvider);
+  ref.watch(numberMarksProvider);
   List<Reminder>? last;
   // One after another, so a replace never starts while the last still runs.
   var queue = Future<void>.value();

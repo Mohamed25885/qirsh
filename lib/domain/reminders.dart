@@ -231,7 +231,9 @@ List<Reminder> planReminders({
       // This one's own start counts while its 9 o'clock is still to come.
       var first = g.periods.first.first;
       for (var i = 0; i <= _occurrencesAhead; i++) {
-        note(first, _line(g, GoalLineKind.put, g.goal.target), reminderHour);
+        if (i > 0 || !g.periods.first.isMet) {
+          note(first, _line(g, GoalLineKind.put, g.goal.target), reminderHour);
+        }
         first = switch (every) {
           GoalEvery.week => first.plusDays(7),
           GoalEvery.month => first.firstOfNextMonth,
@@ -241,14 +243,19 @@ List<Reminder> planReminders({
     }
     // One fixed day of the week for each Goal, so its notes are always 7 days
     // apart however often this is planned.
-    final day0 = CalendarDay(2024, 1, 1);
+    final aMonday = CalendarDay(2024, 1, 1);
     final weekday = _id(g.goal.id) % 7;
-    var slot = today.plusDays((weekday - day0.daysUntil(today)) % 7);
+    var slot = today.plusDays((weekday - aMonday.daysUntil(today)) % 7);
+    if (!moment(slot, goalNoteHour).isAfter(now)) slot = slot.plusDays(7);
     for (var i = 0; i < _occurrencesAhead; i++, slot = slot.plusDays(7)) {
       if (slot > g.goal.date!) break;
       final lines = _trueLines(g, slot);
       if (lines.isEmpty) break;
-      note(slot, lines[day0.daysUntil(slot) ~/ 7 % lines.length], goalNoteHour);
+      note(
+        slot,
+        lines[aMonday.daysUntil(slot) ~/ 7 % lines.length],
+        goalNoteHour,
+      );
     }
   }
   return [...bills, ...(plan..sort(byTime)).take(maxReminders - bills.length)]

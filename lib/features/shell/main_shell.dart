@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/motion/motion.dart';
+import '../../core/motion/page_route.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/providers.dart';
 import '../inbox/inbox_providers.dart';
@@ -49,9 +50,8 @@ class _MainShellState extends ConsumerState<MainShell>
     if (!mounted) return;
     final goals = await ref.read(goalsProvider.future);
     if (!mounted || !goals.any((g) => g.goal.id == id)) return;
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => GoalScreen(goalId: id)),
-    );
+    await Navigator.of(context)
+        .push(MotionPageRoute<void>(builder: (_) => GoalScreen(goalId: id)));
   }
 
   Future<void> _start() async {
