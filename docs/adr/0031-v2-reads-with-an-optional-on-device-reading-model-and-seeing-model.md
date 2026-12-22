@@ -29,10 +29,12 @@ Decided by the user on 2026-12-22. **The user never waits for a read.** They han
 
 An isolate keeps the screen smooth but ends when the system closes the app. So the queue is stored in the encrypted database, not only in memory, and an unfinished read starts again when Qirsh next runs.
 
+- **Android: a background service** (user, 2026-12-22). The read runs in a foreground service with its own isolate, so it goes on after the user leaves the app. Android makes it show a notice while it runs ("Reading your receipt"). It starts when the user hands something over, and stops when the queue is empty. The model stays loaded while the service works, so "unloads when the app goes to the background" above now means: when nothing is being read. From Android 14 the service must declare a type and none fits this work exactly, so the choice, and Play's view of it, are checked when the ticket is built. Some phone makers stop such services anyway; the saved queue covers that.
+- **iOS: different, and not settled.** An app gets about 30 seconds after the user leaves it. iOS 26 has `BGContinuedProcessingTask` for longer work the user started, but developers report slowdowns and early stops. A read that doesn't finish carries on when Qirsh is next opened. A fast reader matters most here. To be tried on a real iPhone.
+
 Still open, to settle before the ticket is built:
 
 - **The photo.** It has to be kept, encrypted, until it is read. Proposed: keep it until the Expense is confirmed or discarded, so the user can compare the two, then delete it.
-- **Reading while Qirsh is in the background.** This contradicts "unloads when the app goes to the background" above. Android would need a foreground service with its own notice; iOS may not allow it for long. To be tried on a phone first.
 - **Typed lines.** Whether they are queued too, or read at once by rules, waits for the results of #68.
 - **The Bill Split.** Proposed: the notification opens the split draft instead of the Expense form.
 
