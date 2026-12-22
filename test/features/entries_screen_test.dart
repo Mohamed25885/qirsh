@@ -317,6 +317,65 @@ void main() {
     expect(inDay(20, '1.3k', 11), findsOneWidget);
   });
 
+  testWidgets('an old month opens at the top of its Calendar', (tester) async {
+    await seed(tester);
+    await tester.runAsync(() async {
+      for (var back = 1; back <= 14; back++) {
+        final m = DateTime(2026, 12 - back);
+        await c
+            .read(entriesRepositoryProvider)
+            .logExpense(
+              title: 'Rent',
+              accountId: bank,
+              amount: egp(1000),
+              categoryId: petsId,
+              paidDate: CalendarDay(m.year, m.month, 5),
+            );
+      }
+    });
+    await open(tester);
+    await view(tester, 'Monthly');
+    final oldest = find.text('October 2025');
+    await tester.scrollUntilVisible(
+      oldest,
+      150,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tapOn(tester, oldest);
+    expect(find.byKey(const Key('entriesMonth')).hitTestable(), findsOneWidget);
+    expect(find.text('October 2025'), findsOneWidget);
+  });
+
+  testWidgets('this month in the Calendar stays this month when it changes', (
+    tester,
+  ) async {
+    await seed(tester);
+    await seedNovember(tester);
+    final query = c.read(entriesQueryProvider.notifier);
+    query.openMonth(CalendarDay(2026, 11, 1));
+    expect(c.read(entriesQueryProvider).month, CalendarDay(2026, 11, 1));
+    query.openMonth(CalendarDay(2026, 12, 1));
+    query.toggleDay(CalendarDay(2026, 12, 3));
+    query.toggleDay(CalendarDay(2026, 12, 3));
+    expect(c.read(entriesQueryProvider).month, isNull);
+    expect(c.read(entriesQueryProvider).day, isNull);
+  });
+
+  testWidgets('the search text is still in its box after another tab', (
+    tester,
+  ) async {
+    await seed(tester);
+    await open(tester);
+    await tester.enterText(find.byKey(const Key('search')), 'pets');
+    await settle(tester);
+    await tester.tap(find.byTooltip('Reports'));
+    await settle(tester);
+    await tester.tap(find.byTooltip('Entries'));
+    await settle(tester);
+    expect(find.text('pets'), findsOneWidget);
+    expect(find.text('Lunch'), findsNothing);
+  });
+
   testWidgets('Calendar and Monthly fit a small phone in Arabic at 1.3, '
       'mirrored', (tester) async {
     await seed(tester);

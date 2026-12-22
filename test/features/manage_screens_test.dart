@@ -788,6 +788,11 @@ void main() {
       tester,
     ) async {
       await start(tester, seed: seedTags);
+      // The Entries tab was left on an empty day, with a search.
+      c.read(entriesQueryProvider.notifier)
+        ..setText('zzz')
+        ..openMonth(CalendarDay(2026, 12, 1))
+        ..toggleDay(CalendarDay(2026, 12, 7));
       await openFromSettings(tester, 'openTags');
       await tap(tester, find.text('trip'));
       await tap(tester, find.byKey(const Key('seeEntries')));

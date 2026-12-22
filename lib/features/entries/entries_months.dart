@@ -120,6 +120,7 @@ class EntriesCalendar extends ConsumerWidget {
       button: true,
       selected: isPicked,
       label: [
+        if (day == today) context.tr('today'),
         formatDay(
           DateTime(day.year, day.month, day.day),
           locale,
@@ -197,6 +198,8 @@ class EntriesMonthRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    Widget said(String key, Widget money) =>
+        Semantics(label: context.tr(key), child: money);
     return InkWell(
       onTap: onTap,
       child: Padding(
@@ -218,11 +221,14 @@ class EntriesMonthRow extends StatelessWidget {
                   if (flow.moneyIn.minorUnits > 0)
                     FittedBox(
                       fit: BoxFit.scaleDown,
-                      child: MoneyText(
-                        flow.moneyIn,
-                        income: true,
-                        style: theme.textTheme.bodySmall!.copyWith(
-                          fontSize: 13,
+                      child: said(
+                        'moneyIn',
+                        MoneyText(
+                          flow.moneyIn,
+                          income: true,
+                          style: theme.textTheme.bodySmall!.copyWith(
+                            fontSize: 13,
+                          ),
                         ),
                       ),
                     ),
@@ -233,9 +239,9 @@ class EntriesMonthRow extends StatelessWidget {
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: AlignmentDirectional.centerEnd,
-                child: MoneyText(
-                  flow.moneyOut,
-                  style: theme.textTheme.titleMedium,
+                child: said(
+                  'moneyOut',
+                  MoneyText(flow.moneyOut, style: theme.textTheme.titleMedium),
                 ),
               ),
             ),

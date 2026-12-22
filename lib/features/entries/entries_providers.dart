@@ -113,14 +113,19 @@ class EntriesQueryNotifier extends Notifier<EntriesQuery> {
   @override
   EntriesQuery build() => const EntriesQuery();
 
-  void _set({EntriesView? view, EntryFilter? filter, String? text}) =>
-      state = EntriesQuery(
-        view: view ?? state.view,
-        filter: filter ?? state.filter,
-        text: text ?? state.text,
-        month: state.month,
-        day: state.day,
-      );
+  void _set({
+    EntriesView? view,
+    EntryFilter? filter,
+    String? text,
+    CalendarDay? Function()? month,
+    CalendarDay? Function()? day,
+  }) => state = EntriesQuery(
+    view: view ?? state.view,
+    filter: filter ?? state.filter,
+    text: text ?? state.text,
+    month: month == null ? state.month : month(),
+    day: day == null ? state.day : day(),
+  );
 
   void setView(EntriesView view) => _set(view: view);
 
@@ -128,22 +133,24 @@ class EntriesQueryNotifier extends Notifier<EntriesQuery> {
 
   void setText(String text) => _set(text: text);
 
-  /// Opens [month] in the Calendar, with no day picked.
-  void openMonth(CalendarDay month) => state = EntriesQuery(
-    view: EntriesView.calendar,
-    filter: state.filter,
-    text: state.text,
-    month: month,
-  );
+  /// Opens [month] in the Calendar, with no day picked. This month is kept as
+  /// "this month", so the Calendar moves on with the date.
+  void openMonth(CalendarDay month) {
+    final now = CalendarDay.of(ref.read(clockProvider)()).firstOfMonth;
+    _set(
+      view: EntriesView.calendar,
+      month: () => month == now ? null : month,
+      day: () => null,
+    );
+  }
 
   /// Picks [day] in the Calendar, or lets it go when it was picked already.
-  void toggleDay(CalendarDay day) => state = EntriesQuery(
-    view: state.view,
-    filter: state.filter,
-    text: state.text,
-    month: day.firstOfMonth,
-    day: state.day == day ? null : day,
-  );
+  void toggleDay(CalendarDay day) =>
+      _set(day: () => state.day == day ? null : day);
+
+  /// Shows every Entry with Tag [id], whatever the tab was narrowed to.
+  void showTag(String id) =>
+      state = EntriesQuery(filter: EntryFilter(tagId: id));
 }
 
 /// The Entries tab's view, filters and search, kept while the user moves between

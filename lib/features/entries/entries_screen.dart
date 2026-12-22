@@ -30,11 +30,24 @@ import 'recently_deleted_screen.dart';
 /// The Entries tab: In, Out and Net, the view switch, search and filters, then
 /// the Entries by day, a Calendar over a month's, or a row for each month
 /// (docs/design/theme.md).
-class EntriesScreen extends ConsumerWidget {
+class EntriesScreen extends ConsumerStatefulWidget {
   const EntriesScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<EntriesScreen> createState() => _EntriesScreenState();
+}
+
+class _EntriesScreenState extends ConsumerState<EntriesScreen> {
+  final _scroll = ScrollController();
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final all = ref.watch(entryItemsProvider).value ?? [];
     final query = ref.watch(entriesQueryProvider);
     // Empty until onboarding is done, as on Home.
@@ -71,7 +84,7 @@ class EntriesScreen extends ConsumerWidget {
     ];
     final view = query.view;
     final today = ref.watch(currentMonthDayProvider);
-    final month = query.month ?? today.firstOfMonth;
+    final month = query.day?.firstOfMonth ?? query.month ?? today.firstOfMonth;
     final calendar = view == EntriesView.calendar;
     // The Calendar's figures are its month's; the list under it narrows to
     // the picked day.
@@ -114,6 +127,7 @@ class EntriesScreen extends ConsumerWidget {
         ],
       ),
       body: CustomScrollView(
+        controller: _scroll,
         slivers: [
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
@@ -148,8 +162,10 @@ class EntriesScreen extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(height: 12),
-                TextField(
+                TextFormField(
                   key: const Key('search'),
+                  // Kept, as the text itself is, while moving between tabs.
+                  initialValue: query.text,
                   onChanged: notifier.setText,
                   decoration: InputDecoration(
                     hintText: context.tr('searchEntries'),
@@ -261,6 +277,7 @@ class EntriesScreen extends ConsumerWidget {
                     currency: home,
                     onPick: notifier.toggleDay,
                   ),
+                  if (flow.uncounted > 0) _uncounted(context, flow.uncounted),
                 ],
               ),
             ),
@@ -268,12 +285,17 @@ class EntriesScreen extends ConsumerWidget {
             SliverList.list(
               children: [
                 const SizedBox(height: 8),
+                if (flow.uncounted > 0) _uncounted(context, flow.uncounted),
                 for (final MapEntry(:key, :value) in byMonth(shown).entries)
                   EntriesMonthRow(
                     key: Key('month.$key'),
                     label: monthName(key),
                     flow: summaryOf(value, home),
-                    onTap: () => notifier.openMonth(key),
+                    onTap: () {
+                      notifier.openMonth(key);
+                      // The list may have been far down its months.
+                      _scroll.jumpTo(0);
+                    },
                   ),
               ],
             )
@@ -304,6 +326,16 @@ class EntriesScreen extends ConsumerWidget {
       ),
     );
   }
+
+  /// Entries with no rate are left out of the totals, which says so.
+  Widget _uncounted(BuildContext context, int count) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+    child: Text(
+      context.tr('entriesNotCounted', args: [ref.digits('$count')]),
+      style: Theme.of(context).textTheme.bodySmall!
+          .copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+    ),
+  );
 }
 
 /// One of In, Out or Net: a small caption over a semi-bold amount.

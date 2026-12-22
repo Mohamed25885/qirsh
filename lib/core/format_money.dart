@@ -176,8 +176,9 @@ String plainAmount(Money money, {NumberMarks marks = NumberMarks.standard}) {
 /// edited (with [marks]). Anything that is not a plain amount comes back as
 /// it was.
 String groupedAmount(String text, {NumberMarks marks = NumberMarks.standard}) {
-  final m = RegExp('^(\\d+)(${RegExp.escape(marks.decimal)}\\d*)?\$')
-      .firstMatch(text.trim());
+  final m = RegExp(
+    '^(\\d+)(${RegExp.escape(marks.decimal)}\\d*)?\$',
+  ).firstMatch(text.trim());
   if (m == null) return text;
   return '${groupThousands(m[1]!, marks.group)}${m[2] ?? ''}';
 }
