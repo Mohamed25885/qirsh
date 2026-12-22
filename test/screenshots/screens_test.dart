@@ -1211,7 +1211,7 @@ void main() {
         await tester.tapAt(const Offset(2, 2));
         await _drain(tester);
 
-        await tab(tester, 2);
+        await tab(tester, 3);
         await shoot(tester, '07_accounts');
         // Installment Plans (#11): the plan, its pay sheet, and the New form
         // in its three states (filled, 0%, invalid rate).

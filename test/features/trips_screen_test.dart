@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qirsh/core/device_preferences.dart';
+import 'package:qirsh/core/widgets/money_text.dart';
+import 'package:qirsh/core/widgets/widgets.dart';
 import 'package:qirsh/data/accounts_repository.dart';
 import 'package:qirsh/data/providers.dart';
 import 'package:qirsh/data/tables.dart';
@@ -199,6 +201,27 @@ void main() {
     matching: find.byType(TextFormField),
   );
 
+  testWidgets('a pre-trip row leaves no empty space before its checkbox', (
+    tester,
+  ) async {
+    await start(tester, seed: (c) => spend(c, 'Supermarket', 1240, 3));
+    await open(tester, const TripFormScreen());
+    await tester.scrollUntilVisible(
+      find.text('Supermarket'),
+      100,
+      scrollable: find.byType(Scrollable).first,
+    );
+    final amount = find.descendant(
+      of: find.byType(EntryRow),
+      matching: find.byType(MoneyText),
+    );
+    expect(
+      tester.getRect(find.byType(Checkbox)).left -
+          tester.getRect(amount.first).right,
+      lessThan(1),
+    );
+  });
+
   testWidgets('a Trip with no end date needs a Daily Budget only (#130)', (
     tester,
   ) async {
@@ -304,7 +327,10 @@ void main() {
     );
     await open(tester, TripScreen(tripId: id));
     expect(find.text('3 days · Past Trip'), findsOneWidget);
-    expect(find.textContaining('150\u2069 saved · under budget'), findsOneWidget);
+    expect(
+      find.textContaining('150\u2069 saved · under budget'),
+      findsOneWidget,
+    );
     expect(find.textContaining('Trip Budget'), findsNothing);
     expect(find.byKey(const Key('resumeTrip')), findsOneWidget);
   });
