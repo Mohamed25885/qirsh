@@ -289,6 +289,26 @@ void main() {
       expect(await balances(), {stable: 0, cib: 120000, nbe: 0});
     });
 
+    test('duplicating an old Entry of the first wallet', () async {
+      final old = await entries.logIncome(
+        title: 'Cash',
+        accountId: stable,
+        amount: egp(1000),
+        paidDate: today,
+      );
+      await entries.moveWalletAndDelete(
+        title: 'Transfer',
+        walletId: stable,
+        toAccountId: cib,
+        paidDate: today,
+      );
+      await accounts.createCashWallet(currency: 'EGP', title: 'Home');
+      await entries.duplicate(old);
+      final after = await balances();
+      expect(after.values.fold(0, (a, b) => a + b), 122000);
+      expect(after[stable], 1000);
+    });
+
     test('the wallet is the default again only when no other is left', () async {
       await entries.delete(carry);
       expect(

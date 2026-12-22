@@ -1637,6 +1637,8 @@ class EntriesRepository {
             ),
           );
     }
+    // The stable-id wallet may be deleted while another is the default.
+    await _bringBackAccounts();
   }
 
   /// How long a deleted Entry can be restored (ADR 0019).
