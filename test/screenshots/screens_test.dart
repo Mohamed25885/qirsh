@@ -51,6 +51,7 @@ import 'package:qirsh/features/entries/recently_deleted_screen.dart';
 import 'package:qirsh/features/goals/goal_form_screen.dart';
 import 'package:qirsh/features/goals/goal_screen.dart';
 import 'package:qirsh/features/goals/goals_screen.dart';
+import 'package:qirsh/features/goals/past_goals_screen.dart';
 import 'package:qirsh/features/inbox/inbox_screen.dart';
 import 'package:qirsh/features/installments/installment_plan_screen.dart';
 import 'package:qirsh/features/installments/new_installment_screen.dart';
@@ -1124,6 +1125,101 @@ void main() {
         );
         await tester.tap(find.byKey(const Key('stopGoal')));
         await shoot(tester, '39_stop');
+      }, timeout: const Timeout(Duration(seconds: 60)));
+
+      testWidgets('use goals $variant', (tester) async {
+        final names = arabic
+            ? ['فيتنام', 'عمرة', 'النادي']
+            : ['Vietnam', 'Umrah', 'Gym'];
+        final ids = <String>[];
+        late ProviderContainer phone;
+        await start(
+          tester,
+          seeded: false,
+          prepare: (c) async {
+            phone = c;
+            await c
+                .read(settingsRepositoryProvider)
+                .completeOnboarding(defaultCurrency: 'EGP');
+            final cib = await c
+                .read(accountsRepositoryProvider)
+                .createBankAccount(
+                  name: 'CIB',
+                  currency: 'EGP',
+                  openingBalance: egp(61640),
+                );
+            final repo = c.read(goalsRepositoryProvider);
+            final entries = c.read(entriesRepositoryProvider);
+            for (final (i, amount) in [20000, 35000, 4500].indexed) {
+              final id = await repo.create(
+                name: names[i],
+                target: egp(amount),
+                date: i == 2 ? null : CalendarDay(2027, 3, 22),
+                every: i == 2 ? GoalEvery.month : null,
+                started: i == 2 ? CalendarDay(2026, 8, 1) : null,
+                keptIn: 'EGP',
+                parentId: cib,
+                trip: i == 0 ? (tripId: null) : null,
+              );
+              ids.add(id);
+              final facts = (await repo
+                      .watchAll(CalendarDay(2026, 12, 13))
+                      .first)
+                  .firstWhere((g) => g.goal.id == id);
+              await entries.logTransfer(
+                title: names[i],
+                fromAccountId: cib,
+                toAccountId: facts.goal.accountId,
+                amount: egp(amount),
+                paidDate: CalendarDay(2026, 8, 5),
+              );
+              if (i > 0) {
+                await entries.moveAllAndDelete(
+                  title: names[i],
+                  fromId: facts.goal.accountId,
+                  toAccountId: cib,
+                  paidDate: CalendarDay(2026, 9 - (i - 1), 2),
+                  reached: i == 1,
+                );
+              }
+            }
+          },
+        );
+        await open(tester, const GoalsScreen());
+        await shoot(tester, '40_goals_past_row');
+        await back(tester);
+        await open(tester, const PastGoalsScreen());
+        await shoot(tester, '40_past_goals');
+        await back(tester);
+        await open(tester, const TripFormScreen());
+        await shoot(tester, '40_trip_from_goal');
+        await back(tester);
+        await open(tester, GoalScreen(goalId: ids[0]));
+        await shoot(tester, '40_reached');
+        await tester.tap(find.byKey(const Key('useGoal')));
+        await shoot(tester, '40_use');
+        await back(tester);
+        await tester.tap(find.byKey(const Key('keepSaving')));
+        await _drain(tester);
+        await tester.enterText(find.byKey(const Key('newTarget')), '30000');
+        await shoot(tester, '40_keep_saving');
+        await back(tester);
+        await back(tester);
+        // The Trip starts.
+        await tester.runAsync(
+          () => phone
+              .read(tripsRepositoryProvider)
+              .save(
+                name: names[0],
+                start: CalendarDay(2026, 12, 13),
+                end: CalendarDay(2026, 12, 27),
+                budget: egp(20000),
+                currencies: const [],
+                goalId: ids[0],
+              ),
+        );
+        await _drain(tester);
+        await shoot(tester, '40_trip_starts');
       }, timeout: const Timeout(Duration(seconds: 60)));
 
       testWidgets('app lock $variant', (tester) async {

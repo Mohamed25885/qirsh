@@ -384,6 +384,8 @@ void main() {
     expect(says('From your Vietnam Goal'), findsOneWidget);
     expect(says('EGP 20,000 of 20,000 · Reached'), findsOneWidget);
     await tester.enterText(find.byKey(const Key('tripName')), 'Hanoi');
+    FocusManager.instance.primaryFocus?.unfocus();
+    await settle(tester);
     await tap(tester, find.byKey(Key('useAsBudget.${goal.id}')));
     for (final key in ['tripStart', 'tripEnd']) {
       await tap(tester, find.byKey(Key(key)));

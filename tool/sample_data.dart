@@ -381,7 +381,7 @@ Future<bool> addSampleData(ProviderContainer c) async {
 }
 
 /// Four Goals: one on track and one behind, both kept in CIB, one with a
-/// target in USD, and a weekly one.
+/// target in USD for a Trip to come, and a weekly one. And a Past Goal.
 Future<void> _addGoals(
   ProviderContainer c, {
   required CalendarDay today,
@@ -398,6 +398,7 @@ Future<void> _addGoals(
     ('Laptop', _egp(12000), 3, null, cib, [(-2, 3000), (-1, 3000), (0, 1500)]),
     ('House', _egp(60000), 11, _egp(2000), cib, [(-1, 5000)]),
     ('Japan', Money(150000, 'USD'), 8, null, null, [(-1, 4000)]),
+    ('Camera', _egp(4000), 1, null, cib, [(-2, 2500), (-1, 1500)]),
   ]) {
     final id = await goals.create(
       name: name,
@@ -422,6 +423,18 @@ Future<void> _addGoals(
             amount: _egp(pounds),
             paidDate: back == 0 ? today : month(back, 5),
             trip: const Value(null),
+          );
+    }
+    if (name == 'Japan') await goals.link(id, (tripId: null));
+    if (name == 'Camera') {
+      await c
+          .read(entriesRepositoryProvider)
+          .moveAllAndDelete(
+            title: name,
+            fromId: goal.goal.accountId,
+            toAccountId: cib,
+            paidDate: today,
+            reached: true,
           );
     }
   }

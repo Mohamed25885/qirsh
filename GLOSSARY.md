@@ -457,7 +457,7 @@ A Date Goal is on track (green) when this month's Transfers in, less Transfers o
 _Arabic_: على المسار / متأخر
 
 **Use**:
-Ending a Goal by Transferring its whole balance to an Account, a Cash Wallet or External the user picks. The Goal then moves to **Past Goals**. A linked Trip's start is a Use.
+Ending a Goal by Transferring its whole balance to an Account, a Cash Wallet or External the user picks. The Goal then moves to **Past Goals**. The start of the Trip a Goal is for asks to Use it, once (ADR 0053).
 _Arabic_: استخدام المبلغ
 _Avoid_: Withdraw, cash out
 
@@ -470,7 +470,7 @@ Carrying on with a Reached Goal by raising its target and picking a new date. Th
 _Arabic_: مواصلة الادخار
 
 **Past Goals**:
-The list of Goals that were used or stopped. Their Entries stay in the history.
+The list of Goals that were used or stopped: Reached when the target was met, else Stopped. Their Entries stay in the history.
 _Arabic_: أهداف سابقة
 
 **Put into Goals**:
