@@ -151,9 +151,6 @@ typedef MonthFlow = ({
   Money income,
   Money out,
   Money externalIn,
-
-  /// Entries of the month left out because no rate is known.
-  int uncounted,
 });
 
 /// The [count] months up to and including [last]'s, the earliest first.
@@ -165,48 +162,79 @@ List<CalendarDay> monthsUpTo(CalendarDay last, int count) {
   return months;
 }
 
-/// Money in and out of each of [months]. [by] says which days an Expense
-/// counts on; money in always counts when it came.
-List<MonthFlow> monthFlows(
-  Iterable<ReportEntry> entries, {
-  required String currency,
-  required List<CalendarDay> months,
-  required ReportGrouping by,
-}) => [
-  for (final month in months)
-    () {
-      final before = month.firstOfNextMonth;
-      var income = 0, out = 0, external = 0, uncounted = 0;
-      for (final e in entries) {
-        final net = e.net;
-        if (net == null) {
-          if (e.type != EntryType.exchange && e._touches(by, month, before)) {
-            uncounted++;
-          }
-          continue;
-        }
-        if (e.isSpending) {
-          out += e._spentIn(by, month, before);
-        } else if (month <= e.paidDate && e.paidDate < before) {
-          if (e.type == EntryType.income) income += net.minorUnits;
+/// Money in and out, month by month.
+final class FlowReport {
+  FlowReport._(this.months, this.uncounted, this.approximate);
+
+  /// [by] says which days an Expense counts on; money in always counts when
+  /// it came.
+  factory FlowReport.of(
+    Iterable<ReportEntry> entries, {
+    required String currency,
+    required List<CalendarDay> months,
+    required ReportGrouping by,
+  }) {
+    final from = months.first, before = months.last.firstOfNextMonth;
+    var uncounted = 0;
+    var approximate = false;
+    final counted = <ReportEntry>[];
+    for (final e in entries) {
+      final byCoverage = e.isSpending ? by : ReportGrouping.paidDate;
+      if (e.type == EntryType.exchange ||
+          !e._touches(byCoverage, from, before)) {
+        continue;
+      }
+      if (e.net == null) {
+        uncounted++;
+        continue;
+      }
+      approximate = approximate || e.approximate;
+      counted.add(e);
+    }
+    return FlowReport._(
+      [for (final m in months) _month(counted, currency, m, by)],
+      uncounted,
+      approximate,
+    );
+  }
+
+  static MonthFlow _month(
+    List<ReportEntry> entries,
+    String currency,
+    CalendarDay month,
+    ReportGrouping by,
+  ) {
+    final before = month.firstOfNextMonth;
+    var income = 0, out = 0, external = 0;
+    for (final e in entries) {
+      final net = e.net!.minorUnits;
+      if (e.isSpending) {
+        out += e._spentIn(by, month, before);
+      } else if (month <= e.paidDate && e.paidDate < before) {
+        if (e.type == EntryType.income) {
+          income += net;
+        } else if (net > 0) {
           // Between Accounts a Transfer nets to zero; above it, the money
           // came from External.
-          if ((e.type == EntryType.transfer ||
-                  e.type == EntryType.cardPayment) &&
-              net.minorUnits > 0) {
-            external += net.minorUnits;
-          }
+          external += net;
         }
       }
-      return (
-        month: month,
-        income: Money(income, currency),
-        out: Money(out, currency),
-        externalIn: Money(external, currency),
-        uncounted: uncounted,
-      );
-    }(),
-];
+    }
+    return (
+      month: month,
+      income: Money(income, currency),
+      out: Money(out, currency),
+      externalIn: Money(external, currency),
+    );
+  }
+
+  final List<MonthFlow> months;
+
+  /// Entries left out because no rate into the currency is known, each
+  /// counted once however many months it is spread over.
+  final int uncounted;
+  final bool approximate;
+}
 
 /// The balance at the end of each of [months], from what it is [now] less
 /// every change after. The month with [today] in it, or a later one, is

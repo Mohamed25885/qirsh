@@ -145,11 +145,16 @@ void main() {
       await spend(40, d(12, 3));
       await load();
       expect(byCategory(), {category('food'): egp(40)});
+      List<Money> out() => [
+        for (final m in c.read(monthFlowsProvider)!.months.sublist(4)) m.out,
+      ];
+      expect(out(), [egp(1000), egp(40)]);
       by(ReportGrouping.coverage);
       expect(byCategory(), {
         category('lodging'): egp(600),
         category('food'): egp(40),
       });
+      expect(out(), [egp(400), egp(640)]);
       c.read(reportMonthProvider.notifier).set(d(11, 1));
       expect(byCategory(), {category('lodging'): egp(400)});
       by(ReportGrouping.paidDate);
@@ -232,7 +237,7 @@ void main() {
       );
       await spend(70, d(10, 31));
       await load();
-      final flows = c.read(monthFlowsProvider)!;
+      final flows = c.read(monthFlowsProvider)!.months;
       expect([for (final f in flows) f.month.month], [7, 8, 9, 10, 11, 12]);
       expect(
         [for (final f in flows) (f.income, f.out, f.externalIn)].sublist(3),
@@ -258,6 +263,7 @@ void main() {
             amount: Money(1000, 'USD'),
             categoryId: category('shopping'),
             paidDate: d(12, 4),
+            coverage: Coverage(d(11, 30), d(12, 1), CoverageUnit.days),
             dayRate: DayRate(Rate.tryParse('48')!, 'EGP', RateKind.manual),
           );
       await load();
@@ -266,8 +272,17 @@ void main() {
 
       // Another Default Currency: its rate leads to EGP, then today's to EUR.
       rates.rates['EGP>EUR'] = '0.02';
+      // Never EGP amounts called EUR on the way.
+      final seen = <Money>{};
+      c.listen(
+        categoryReportProvider,
+        (_, r) => seen.add(r!.total),
+        fireImmediately: true,
+      );
       await c.read(settingsRepositoryProvider).setDefaultCurrency('EUR');
       await load();
+      expect(seen, {egp(480), Money(960, 'EUR')});
+      expect(c.read(monthFlowsProvider)!.approximate, isTrue);
       expect(byCategory(), {category('shopping'): Money(960, 'EUR')});
       expect(c.read(categoryReportProvider)!.approximate, isTrue);
 
@@ -275,6 +290,9 @@ void main() {
       await load();
       expect(c.read(categoryReportProvider)!.rows, isEmpty);
       expect(c.read(categoryReportProvider)!.uncounted, 1);
+      // Once, though it is spread over two months.
+      by(ReportGrouping.coverage);
+      expect(c.read(monthFlowsProvider)!.uncounted, 1);
     },
   );
 

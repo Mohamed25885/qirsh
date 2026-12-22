@@ -49,7 +49,8 @@ final reportRangeProvider = Provider<({CalendarDay first, CalendarDay last})>((
 ) {
   var first = ref.watch(currentMonthDayProvider).firstOfMonth;
   var last = first;
-  for (final e in ref.watch(reportEntriesProvider).value ?? <ReportEntry>[]) {
+  for (final e
+      in ref.watch(reportEntriesProvider).value?.entries ?? <ReportEntry>[]) {
     final (from, to) = e.days;
     if (from < first) first = from.firstOfMonth;
     if (last < to.firstOfMonth) last = to.firstOfMonth;
@@ -57,12 +58,15 @@ final reportRangeProvider = Provider<({CalendarDay first, CalendarDay last})>((
   return (first: first, last: last);
 });
 
+typedef ReportEntries = ({String currency, List<ReportEntry> entries});
+
 /// Every Confirmed Entry in the Default Currency, converted as Home's totals
 /// are: what was paid in it, else the Entry's own Day's Rate, else a second
-/// step at the latest rate (ADR 0017).
-final reportEntriesProvider = FutureProvider<List<ReportEntry>>((ref) async {
+/// step at the latest rate (ADR 0017). The currency comes with them: while it
+/// changes, amounts in the old one are never shown as the new one.
+final reportEntriesProvider = FutureProvider<ReportEntries?>((ref) async {
   final currency = ref.watch(settingsProvider).value?.defaultCurrency;
-  if (currency == null) return const [];
+  if (currency == null) return null;
   final entries = await ref.watch(entryItemsProvider.future);
   final rates = ref.watch(ratesRepositoryProvider);
   final byId = {for (final e in entries) e.id: e};
@@ -79,7 +83,7 @@ final reportEntriesProvider = FutureProvider<List<ReportEntry>>((ref) async {
       final hop = hops[to];
       net = to == null || hop == null
           ? null
-          : hop.rate.convert(e.flowIn(to).net, currency);
+          : hop.rate.convert(e.dayRate!.rate.convert(net, to), currency);
       approximate = net != null;
     }
     final source = byId[e.refundOfEntryId];
@@ -95,32 +99,30 @@ final reportEntriesProvider = FutureProvider<List<ReportEntry>>((ref) async {
       ),
     );
   }
-  return result;
+  return (currency: currency, entries: result);
 });
 
 /// The shown month's spending by Category.
 final categoryReportProvider = Provider<CategoryReport?>((ref) {
-  final currency = ref.watch(settingsProvider).value?.defaultCurrency;
-  final entries = ref.watch(reportEntriesProvider).value;
-  return currency == null || entries == null
+  final all = ref.watch(reportEntriesProvider).value;
+  return all == null
       ? null
       : CategoryReport.of(
-          entries,
-          currency: currency,
+          all.entries,
+          currency: all.currency,
           month: ref.watch(reportMonthProvider),
           by: ref.watch(reportGroupingProvider),
         );
 });
 
 /// Money in and out of the months up to the shown one.
-final monthFlowsProvider = Provider<List<MonthFlow>?>((ref) {
-  final currency = ref.watch(settingsProvider).value?.defaultCurrency;
-  final entries = ref.watch(reportEntriesProvider).value;
-  return currency == null || entries == null
+final monthFlowsProvider = Provider<FlowReport?>((ref) {
+  final all = ref.watch(reportEntriesProvider).value;
+  return all == null
       ? null
-      : monthFlows(
-          entries,
-          currency: currency,
+      : FlowReport.of(
+          all.entries,
+          currency: all.currency,
           months: monthsUpTo(ref.watch(reportMonthProvider), reportMonths),
           by: ref.watch(reportGroupingProvider),
         );

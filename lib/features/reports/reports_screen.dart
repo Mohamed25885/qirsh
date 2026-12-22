@@ -244,7 +244,9 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
     final limits = {
       if (month == now && by == ReportGrouping.paidDate)
         for (final l in ref.watch(limitRowsProvider))
-          if (l.kind == LimitKind.category) l.targetId: l.limit,
+          if (l.kind == LimitKind.category &&
+              l.limit.currency == report.total.currency)
+            l.targetId: l.limit,
     };
     final largest = max(report.rows.first.amount.minorUnits, 1);
     return [
@@ -309,7 +311,11 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
     final all = slices.fold(0, (sum, r) => sum + r.amount.minorUnits);
     return Semantics(
       container: true,
-      label: '${context.tr('reportSpent')}, ${_spent(report.total)}',
+      label: [
+        '${context.tr('reportSpent')} ${_spent(report.total)}',
+        for (final r in report.rows)
+          '${_kind(r.kind).name} ${_spent(r.amount)}',
+      ].join(', '),
       excludeSemantics: true,
       child: SizedBox(
         key: const Key('reportDonut'),
@@ -368,12 +374,13 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
     );
   }
 
-  List<Widget> _inAndOut(List<MonthFlow> flows) {
+  List<Widget> _inAndOut(FlowReport report) {
+    final flows = report.months;
     final scheme = Theme.of(context).colorScheme;
     const green = QirshColours.green;
     final shown = _ordered(flows);
     BarChartRodData rod(Money m, Color colour, double fill) => BarChartRodData(
-      // A month with more back than spent has no bar; its tooltip says so.
+      // A month with more back than spent has no bar.
       toY: max(m.minorUnits, 0) * fill,
       width: 12,
       color: colour,
@@ -446,6 +453,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
                           ? _line(shown[x].income)
                           : _spent(shown[x].out),
                       _muted.copyWith(color: scheme.onSurface),
+                      textDirection: Directionality.of(context),
                     ),
                   ),
                 ),
@@ -475,7 +483,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
             style: _muted,
           ),
         ),
-      ..._notes(flows.fold(0, (sum, f) => sum + f.uncounted)),
+      ..._notes(report.uncounted, approximate: report.approximate),
     ];
   }
 
@@ -554,6 +562,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
                     LineTooltipItem(
                       said(shown[s.spotIndex].balance),
                       _muted.copyWith(color: scheme.onSurface),
+                      textDirection: Directionality.of(context),
                     ),
                 ],
               ),
@@ -604,7 +613,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
       for (final (:plan, :owed) in card.plans)
         _OwedRow(
           key: Key('reportOwed.${plan.id}'),
-          icon: Icons.repeat,
+          icon: Icons.percent,
           name: isolate(plan.name),
           note: context.tr(
             'leftOf',
