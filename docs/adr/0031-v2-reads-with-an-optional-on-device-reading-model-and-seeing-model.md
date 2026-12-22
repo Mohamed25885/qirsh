@@ -1,6 +1,6 @@
 # v2 reads with an optional on-device Reading Model and Seeing Model
 
-**Status:** accepted (2026-12-19), for v2. Nothing is built yet. Research: docs/research/0002-on-device-receipt-reading.md. It amends ADR 0021.
+**Status:** accepted (2026-12-19, amended 2026-12-22), for v2. Nothing is built yet. Research: docs/research/0002-on-device-receipt-reading.md. It amends ADR 0021.
 
 In v2 a small model runs **on the phone** and reads what the user types, dictates, imports or photographs. No receipt, line or name ever leaves the phone.
 
@@ -20,6 +20,14 @@ In v2 a small model runs **on the phone** and reads what the user types, dictate
 ## Before any v2 ticket
 
 A throwaway prototype runs the candidate models on a real mid-range Android phone with the user's own receipts (Egyptian Arabic, English, travel) and about 50 typed lines (`٨٥ قهوة كاش`, `150k pho cash`), and reports accuracy and time. No small model publishes receipt or Arabic results, so the default model is only confirmed after that.
+
+Agreed on 2026-12-22 for the prototype (#68):
+
+- **A test, not a feature.** It is a separate small app with its own application id and dummy screens, on a branch that is never merged. It never touches the installed Qirsh or its data. Only its report comes to `main`.
+- **Every action is logged with the time it took**: loading, preparing the photo, first token, the whole reply, and memory.
+- **The answer key is written first**, by reading each receipt and text ourselves, and the model's output is scored against it. The model never helps to write it.
+- **The photo may be prepared before the model reads it**: cropped to the receipt, straightened, resized or compressed. The prototype measures whether that helps, against the untouched photo.
+- **The user's real receipts and bank texts stay on their own computer and phone.** This repository is public. Whatever is committed uses invented names, numbers and codes; the report gives scores and never quotes them.
 
 ## Alternatives not taken
 

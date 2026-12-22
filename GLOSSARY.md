@@ -536,14 +536,17 @@ _Avoid_: Animations off, low-motion mode
 
 **Reading Model**:
 The small language model, downloaded by the user after install, that runs on the phone and turns typed, dictated or imported text into a draft Expense for the user to confirm. Without one there is no quick entry, voice or Inbox import (ADR 0031).
+_Arabic_: نموذج القراءة
 _Avoid_: AI, assistant, LLM (in the app's words), parser (in v2)
 
 **Seeing Model**:
 The model that reads a receipt photo on the phone. It is set only after a Reading Model, and may be the same model; then it reads the photo straight into a draft Expense (ADR 0031).
+_Arabic_: نموذج الرؤية
 _Avoid_: OCR (in the app's words), scanner, camera model
 
 **Bank Message**:
 A bank's SMS or a banking app's notification that Qirsh reads on the phone into a Pending Entry. It is never kept: one that isn't a transaction is dropped without a trace (ADR 0033).
+_Arabic_: رسالة بنك (رسائل البنك)
 _Avoid_: SMS import (it can be a notification), alert
 
 **Watched Sender**:
@@ -556,6 +559,7 @@ A Pending Entry that looks like another Entry (the same bank and amount close in
 
 **Bill Split**:
 Working out who pays what on a shared bill, by dish, with tax, service, discount, tip, delivery and a deposit. If the user paid, only their own share is their Expense; the rest goes to External and comes back as Paybacks (ADR 0034).
+_Arabic_: تقسيم فاتورة
 _Avoid_: Split (on its own; a **Spread** is something else), split bill
 
 **Person**:
@@ -564,6 +568,7 @@ _Avoid_: Friend, contact, member
 
 **Payback**:
 The money a Person owes the user from a Bill Split: a Pending Transfer from External into the Account the user expects it in, confirmed when it really arrives. Never Income (ADR 0034).
+_Arabic_: مستحق (المستحقات)
 _Avoid_: Debt, IOU, loan, refund
 
 ## Relationships
