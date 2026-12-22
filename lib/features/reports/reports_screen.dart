@@ -14,7 +14,6 @@ import '../../core/theme.dart';
 import '../../core/widgets/big_money.dart';
 import '../../core/widgets/category_amount_row.dart';
 import '../../core/widgets/month_switcher.dart';
-import '../../core/widgets/rows.dart';
 import '../../core/widgets/segmented_control.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/accounts_repository.dart';
@@ -493,12 +492,26 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
         InsetGroupedRows(
           children: [
             for (final r in report.rows)
-              NavRow(
+              Padding(
                 key: Key('reportGoal.${r.accountId}'),
-                icon: accountIcon(AccountType.goalAccount),
-                title: names[r.accountId] ?? '',
-                value: moved(r.amount),
-                chevron: false,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 14,
+                ),
+                child: Row(
+                  spacing: 14,
+                  children: [
+                    Icon(
+                      accountIcon(AccountType.goalAccount),
+                      size: 20,
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
+                    Expanded(child: Text(names[r.accountId] ?? '')),
+                    Flexible(
+                      child: Text(moved(r.amount), textAlign: TextAlign.end),
+                    ),
+                  ],
+                ),
               ),
           ],
         ),

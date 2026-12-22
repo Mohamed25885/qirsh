@@ -971,10 +971,11 @@ void main() {
         await _drain(tester);
         await shoot(tester, '36_reports_middle');
         await tester.scrollUntilVisible(
-          find.textContaining(arabic ? 'ناقص ما أخرجته' : 'less what you took'),
+          find.byKey(const Key('reportGoalsTotal')),
           150,
           scrollable: find.byType(Scrollable).first,
         );
+        await tester.drag(find.byType(ListView).first, const Offset(0, -350));
         await _drain(tester);
         await shoot(tester, '36_reports_goals');
         await tester.drag(find.byType(ListView).first, const Offset(0, -2000));
