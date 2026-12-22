@@ -32,6 +32,16 @@ LiveKit is a voice and video call library. Its calls continue in the background 
 
 The other modes are the same: location, Bluetooth, VoIP and so on each exist for one job [11]. App Review rule 2.5.4: background services may be used only "for their intended purposes" [12]. Apps that turn on audio without audible sound get rejected [13]. So no silent audio, fake call or location trick.
 
+## ActivityKit (Live Activities)
+
+ActivityKit shows live progress on the Lock Screen and in the Dynamic Island. **It shows the work; it does not keep the app running.** [14]
+
+- It starts while the app is in front, and the app can update it from the background only while something else is giving it time to run. [14]
+- It lasts up to 8 hours, its data is limited to 4 KB, and it can't use the network itself. [14]
+- A suspended app can't update it. The usual way round that is push messages from a server, which Qirsh doesn't have.
+
+It still fits: **`BGContinuedProcessingTask` does the running, and iOS shows its progress as a Live Activity by itself** [4]. So Qirsh gets "Reading your receipt" on the Lock Screen without building one. A Live Activity of our own (our colours, "Ready to check" at the end) would need a widget extension in Swift. Proposed: leave it for later.
+
 ## Flutter packages
 
 - `workmanager` 0.10.10 (its iOS part, `workmanager_apple`, 0.9.11): `BGContinuedProcessingTask` since 0.9.6, and an Android foreground service. About 530,000 downloads a month. First choice to try.
@@ -63,3 +73,4 @@ Neither has been tried. Both need Xcode 26 and a Mac to build for iOS.
 11. Apple, "Configuring background execution modes": https://developer.apple.com/documentation/xcode/configuring-background-execution-modes
 12. Apple, App Review Guidelines 2.5.4: https://developer.apple.com/app-store/review/guidelines/
 13. Developer reports of rejections: https://developer.apple.com/forums/thread/826849
+14. Apple, "Displaying live data with Live Activities": https://developer.apple.com/documentation/activitykit/displaying-live-data-with-live-activities

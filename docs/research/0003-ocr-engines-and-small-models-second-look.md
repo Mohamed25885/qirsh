@@ -12,17 +12,29 @@ Split the job. **A small OCR engine reads the text, then something small picks t
 
 Egyptian, Turkish, Vietnamese, Malaysian, French and Swiss, cropped by hand. The answer key was written before any run, by Claude reading each photo, with the item sums checked by arithmetic. The user has not checked it.
 
-| | Right total | Right date |
+| | Right total | Right date | Time on the phone |
+|---|---|---|---|
+| Qwen3.5-0.8B reads the photo (512 x 512, forced JSON) | 14 of 28 (no visible total counts as right when left empty) | 12 of 27 | 37 s |
+| Qwen3.5-0.8B reads PP-OCRv5 Arabic text, free answer | 19 of 28 | 17 of 27 | 34 s + OCR |
+| receipt-extractor-lfm2.5-350m reads PP-OCRv5 Latin text | 11 of 26 | not offered | 9 s + OCR |
+| receipt-extractor-qwen3-0.6b | not testable: its chat template ignores the list-shaped messages our library sends | | |
+| **Rules read the text of both PP-OCRv5 readers** | **20 of 26** | **26 of 27** | a few ms + OCR |
+| The right answer is somewhere in the Latin text | 25 of 26 | 26 of 27 | |
+| The right answer is somewhere in the Arabic text | 24 of 26 | 22 of 27 | |
+
+**On 160 public receipts** (CORU/ReceiptSense, CC-BY-4.0, mostly Egyptian): rules tuned on 80, then scored on the other 80: **70 totals of 80, 66 dates of 75**. Some of its labels are wrong. The user's misses were looked at before the last change (straightening tilted rows), so 20 of 26 is slightly flattering.
+
+**Item prices are not solved:** rules found 110 of 183 and no receipt fully right; the 350M model none fully right either.
+
+**Typed lines and bank texts**, with the user's lists in the prompt:
+
+| | Qwen3.5-0.8B | Rules |
 |---|---|---|
-| Qwen3.5-0.8B reads the photo (512 x 512, forced JSON, phone CPU) | 14 of 28 (receipts with no visible total count as right when left empty) | 12 of 27 |
-| PP-OCRv5 Latin: the right answer is somewhere in its text | 25 of 26 | 26 of 27 |
-| PP-OCRv5 Arabic: same | 24 of 26 | 22 of 27 |
-| Both readers, then first-draft rules pick the field | 18 of 26 | 26 of 27 |
+| 50 typed lines: amount, account, category | 33 of 50, 30 of 46, 22 of 38, 19 s each | 49 of 50, 46 of 46, 31 of 38, instant (Qirsh's v1 rules) |
+| 45 made-up bank texts, one bank's patterns | amount 40, type 20, 28 s each | 45 of 45 in every field. The rules were written from the same patterns |
 
 - About 98% of the line prices were in the OCR text too, which matters for the Bill Split.
-- The rows are not the same test. "Somewhere in the text" is the ceiling for whatever picks the fields. Only the last row is a finished answer to set against the first.
 - Shop names are weaker: 13 of 21 with both readers. Many are logos.
-- One attempt to improve the total rule made it worse (12 of 26) and was dropped. Hand-written rules for totals are brittle.
 - Nine of the 28 model answers were only commas. Forcing the JSON shape may cause that, so the model may score better when it answers freely. Not tested yet.
 - OCR ran on a computer, about 4 s a receipt while it was busy with a build. **Its time on the phone is not measured.**
 - The photos were cropped by hand. The app needs to find the receipt's edges itself, or ask the user to crop.
