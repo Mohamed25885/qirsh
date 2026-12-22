@@ -23,18 +23,6 @@ class TripOverlapException implements Exception {
   String toString() => 'Overlaps the Trip ${other.name}';
 }
 
-Trip tripOfRow(TripRow r) => Trip(
-  id: r.id,
-  name: r.name,
-  start: CalendarDay.parse(r.startDate),
-  end: CalendarDay.parse(r.endDate),
-  budget: Money(r.amount, r.currency),
-  currencies: [
-    for (final c in r.currencies.split(','))
-      if (c.isNotEmpty) c,
-  ],
-);
-
 /// Trips, and what they cost (ADR 0045).
 class TripsRepository {
   TripsRepository(this._db, this._hlc, this._entries, this._rates);
@@ -50,8 +38,8 @@ class TripsRepository {
           .watch()
           .map((rows) => [for (final r in rows) tripOfRow(r)]);
 
-  /// Saves a new Trip, or the changes to Trip [id], and returns its id. Of the
-  /// Expenses paid before it starts, exactly [preTrip] are on it afterwards.
+  /// Saves a new Trip, or the changes to Trip [id], and returns its id. The
+  /// Expenses [add] are put on it, and [remove] taken off it.
   /// Throws [TripOverlapException] when its days run into another Trip's.
   Future<String> save({
     String? id,
@@ -60,7 +48,8 @@ class TripsRepository {
     required CalendarDay end,
     required Money budget,
     required List<String> currencies,
-    Set<String> preTrip = const {},
+    Set<String> add = const {},
+    Set<String> remove = const {},
   }) => _db.transaction(() async {
     final trip = Trip(
       id: id ?? _uuid.v4(),
@@ -95,40 +84,17 @@ class TripsRepository {
             currencies: currencies.join(','),
           ),
         );
-    final before =
-        await (_db.select(_db.entries)..where(
-              (e) =>
-                  e.tripId.equals(trip.id) &
-                  e.deleted.not() &
-                  e.status.equalsValue(EntryStatus.confirmed) &
-                  e.type.equalsValue(EntryType.expense) &
-                  e.paidDate.isSmallerThanValue(start.toString()),
-            ))
-            .get();
-    final had = {for (final e in before) e.id};
-    for (final e in had.difference(preTrip)) {
-      await _entries.update(e, trip: const Value(null));
-    }
-    for (final e in preTrip.difference(had)) {
-      await _entries.update(e, trip: Value(trip.id));
+    for (final (ids, on) in [(add, trip.id), (remove, null)]) {
+      for (final e in ids) {
+        await _entries.update(e, trip: Value(on));
+      }
     }
     return trip.id;
   });
 
-  /// Deletes a Trip. Its Entries stay, on no Trip.
+  /// Deletes a Trip. Its Entries stay, on no Trip: they keep its id, so they
+  /// are back on it if a Merge brings the Trip back.
   Future<void> delete(String id) => _db.transaction(() async {
-    // A deleted Entry keeps its stamp: it says when it was deleted.
-    for (final deleted in [false, true]) {
-      await (_db.update(
-        _db.entries,
-      )..where((e) => e.tripId.equals(id) & e.deleted.equals(deleted))).write(
-        EntriesCompanion(
-          tripId: const Value(null),
-          oneOff: const Value(false),
-          hlc: deleted ? const Value.absent() : Value(_hlc.stamp()),
-        ),
-      );
-    }
     await (_db.update(_db.trips)..where((t) => t.id.equals(id))).write(
       TripsCompanion(deleted: const Value(true), hlc: Value(_hlc.stamp())),
     );

@@ -10,7 +10,7 @@ import '../../core/number_marks.dart';
 import '../../core/save_or_show_error.dart';
 import '../../core/widgets/add_chip.dart';
 import '../../core/widgets/captioned_field.dart';
-import '../../core/widgets/confirm_sheet.dart';
+import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/currency_sheet.dart';
 import '../../core/widgets/hero_amount_field.dart';
 import '../../core/widgets/pill_button.dart';
@@ -82,7 +82,11 @@ class _TripFormScreenState extends ConsumerState<TripFormScreen> {
       }
       // A Trip that moves keeps its length.
       final from = _start, to = _end;
-      if (from != null && to != null) _end = day.plusDays(from.daysUntil(to));
+      if (from != null && to != null) {
+        _end = day.plusDays(from.daysUntil(to));
+      } else if (to != null && to < day) {
+        _end = day;
+      }
       _start = day;
     });
   }
@@ -98,7 +102,7 @@ class _TripFormScreenState extends ConsumerState<TripFormScreen> {
     });
   }
 
-  Future<void> _save(Money budget, Set<String> preTrip) async {
+  Future<void> _save(Money budget) async {
     setState(() => _saving = true);
     final saved = await saveOrShowError(
       context,
@@ -111,7 +115,15 @@ class _TripFormScreenState extends ConsumerState<TripFormScreen> {
             end: _end!,
             budget: budget,
             currencies: _currencies,
-            preTrip: preTrip,
+            // Whatever the start is now: moving it must not undo a tick.
+            add: {
+              for (final MapEntry(:key, :value) in _ticks.entries)
+                if (value) key,
+            },
+            remove: {
+              for (final MapEntry(:key, :value) in _ticks.entries)
+                if (!value) key,
+            },
           ),
     );
     if (!mounted) return;
@@ -123,12 +135,10 @@ class _TripFormScreenState extends ConsumerState<TripFormScreen> {
   }
 
   Future<void> _delete(Trip trip) async {
-    final sure = await showConfirmSheet(
+    final sure = await showConfirmDialog(
       context,
       title: context.tr('deleteConfirm', args: [isolate(trip.name)]),
       message: context.tr('deleteTripBody'),
-      confirmLabel: context.tr('delete'),
-      cancelLabel: context.tr('cancel'),
     );
     if (!sure || !mounted) return;
     final deleted = await saveOrShowError(
@@ -196,8 +206,7 @@ class _TripFormScreenState extends ConsumerState<TripFormScreen> {
         trips != null &&
         clash == null &&
         budget != null &&
-        budget.minorUnits > 0 &&
-        choices != null;
+        budget.minorUnits > 0;
 
     Widget dayField(
       String key,
@@ -397,12 +406,7 @@ class _TripFormScreenState extends ConsumerState<TripFormScreen> {
               child: PillButton(
                 key: const Key('saveTrip'),
                 label: context.tr(trip == null ? 'createTrip' : 'save'),
-                onPressed: canSave
-                    ? () => _save(budget, {
-                        for (final e in choices)
-                          if (ticked(e)) e.id,
-                      })
-                    : null,
+                onPressed: canSave ? () => _save(budget) : null,
               ),
             ),
           ),

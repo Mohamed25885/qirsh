@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -58,15 +60,16 @@ class TripScreen extends ConsumerWidget {
       arabicIndic: ref.arabicIndic,
       marks: ref.marks,
     );
+    // Refunds above spending leave nothing spent, not less than nothing.
+    Money spent(TripTotals t) =>
+        t.total.minorUnits < 0 ? Money(0, t.currency) : t.total;
+    final uncounted = max(totals?.uncounted ?? 0, inHome?.uncounted ?? 0);
     final left = totals == null
         ? null
-        : Money(trip.budget.minorUnits - totals.total.minorUnits, own);
+        : Money(trip.budget.minorUnits - spent(totals).minorUnits, own);
     final notes = [
-      if (totals != null && totals.uncounted > 0)
-        context.tr(
-          'entriesNotCounted',
-          args: [ref.digits('${totals.uncounted}')],
-        ),
+      if (uncounted > 0)
+        context.tr('entriesNotCounted', args: [ref.digits('$uncounted')]),
       if (totals?.approximate == true || inHome?.approximate == true)
         context.tr('olderRateNote'),
     ];
@@ -95,13 +98,13 @@ class TripScreen extends ConsumerWidget {
                 SectionCaption(context.tr('tripTotal')),
                 if (totals != null)
                   BigMoney(
-                    totals.total.minorUnits < 0 ? Money(0, own) : totals.total,
+                    spent(totals),
                     key: const Key('tripTotal'),
                     size: 44,
                   ),
                 if (inHome != null)
                   Text(
-                    '≈ ${money(inHome.total)}',
+                    '≈ ${money(spent(inHome))}',
                     key: const Key('tripTotalHome'),
                     style: muted,
                   ),

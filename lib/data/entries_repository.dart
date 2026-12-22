@@ -21,6 +21,7 @@ import '../domain/restore_window.dart';
 import '../domain/ledger.dart';
 import '../domain/money.dart';
 import '../domain/rate.dart';
+import '../domain/trip.dart';
 import '../domain/recurrence.dart';
 import 'accounts_repository.dart';
 import 'database.dart';
@@ -162,6 +163,7 @@ class EntriesRepository {
     required bool oneOff,
     required DayRate? dayRate,
   }) async {
+    final trip = await _liveTrip(tripId);
     if (!converted || fee.minorUnits <= 0) {
       throw ArgumentError.value(fee, 'fee', 'Only on a foreign amount');
     }
@@ -175,8 +177,8 @@ class EntriesRepository {
       localTime: localTime,
       timeNow: false,
       // It follows what it was charged for, onto a Trip or off it.
-      trip: Value(tripId),
-      oneOff: oneOff,
+      trip: Value(trip),
+      oneOff: oneOff && trip != null,
       categoryId: stableId('category/fees'),
       dayRate: dayRate,
       title: title ?? defaultTitle(type: EntryType.expense, fee: true),
@@ -1370,7 +1372,9 @@ class EntriesRepository {
     final tripId = trip.present
         ? trip.value
         : id == null
-        ? await _tripOn(paidDate)
+        ? refundOfEntryId == null
+              ? await _tripOn(paidDate)
+              : await _liveTripOf(refundOfEntryId)
         : null;
     await _checkTrip(type, tripId, oneOff, given: trip.present);
     return _Draft(
@@ -1405,14 +1409,21 @@ class EntriesRepository {
 
   /// The Trip whose days include [day], if any.
   Future<String?> _tripOn(CalendarDay day) async {
-    for (final row in await liveTrips(_db).get()) {
-      if (row.startDate.compareTo('$day') <= 0 &&
-          row.endDate.compareTo('$day') >= 0) {
-        return row.id;
-      }
-    }
-    return null;
+    final rows = await liveTrips(_db).get();
+    return tripOn([for (final r in rows) tripOfRow(r)], day)?.id;
   }
+
+  /// The live Trip Entry [entryId] is on, if any.
+  Future<String?> _liveTripOf(String entryId) async {
+    final entry = await (_db.select(
+      _db.entries,
+    )..where((e) => e.id.equals(entryId))).getSingleOrNull();
+    return _liveTrip(entry?.tripId);
+  }
+
+  /// [tripId], unless that Trip was deleted.
+  Future<String?> _liveTrip(String? tripId) async =>
+      (await liveTrips(_db).get()).any((t) => t.id == tripId) ? tripId : null;
 
   Future<void> _checkTrip(
     EntryType type,
@@ -1425,7 +1436,7 @@ class EntriesRepository {
     }
     if (given &&
         tripId != null &&
-        !(await liveTrips(_db).get()).any((t) => t.id == tripId)) {
+        await _liveTrip(tripId) == null) {
       throw ArgumentError.value(tripId, 'trip', 'Unknown Trip');
     }
   }
@@ -1927,7 +1938,7 @@ class EntriesRepository {
         entry.type != EntryType.expense) {
       throw ArgumentError('Only an Expense has Coverage');
     }
-    final newTrip = trip.present ? trip.value : entry.tripId;
+    final newTrip = trip.present ? trip.value : await _liveTrip(entry.tripId);
     // Off its Trip, nothing is a One-off.
     final newOneOff = oneOff ?? (newTrip != null && entry.oneOff);
     if (trip.present || oneOff != null) {
@@ -2026,6 +2037,14 @@ class EntriesRepository {
             : Value(conversion.kind),
       ),
     );
+    if (trip.present && entry.type == EntryType.expense) {
+      // Its Refunds go where it goes (ADR 0045).
+      await (_db.update(
+        _db.entries,
+      )..where((e) => e.refundOfEntryId.equals(id) & e.deleted.not())).write(
+        EntriesCompanion(tripId: trip, hlc: Value(_hlc.stamp())),
+      );
+    }
     for (final leg in legs) {
       if (charged == null && accountId == null) break;
       await (_db.update(_db.legs)..where((l) => l.id.equals(leg.id))).write(
@@ -2163,7 +2182,7 @@ class EntriesRepository {
   }) => _db
       .customSelect(
         'SELECT 1',
-        readsFrom: {_db.entries, _db.legs, _db.entryTags},
+        readsFrom: {_db.entries, _db.legs, _db.entryTags, _db.trips},
       )
       .watch()
       .asyncMap((_) async {
@@ -2190,6 +2209,8 @@ class EntriesRepository {
             LegDraft(l.accountId, Money(l.amount, l.currency)),
           );
         }
+        // A deleted Trip keeps its Entries, on none (ADR 0045).
+        final trips = {for (final t in await liveTrips(_db).get()) t.id};
         final tags = <String, Set<String>>{};
         for (final t in await (_db.select(
           _db.entryTags,
@@ -2214,8 +2235,8 @@ class EntriesRepository {
                 legs[e.id]?.firstOrNull?.amount.currency,
               ),
               coverage: _storedCoverage(e),
-              tripId: e.tripId,
-              oneOff: e.oneOff,
+              tripId: trips.contains(e.tripId) ? e.tripId : null,
+              oneOff: e.oneOff && trips.contains(e.tripId),
               estimated: e.estimated,
               debitCardId: e.debitCardId,
               installmentPlanId: e.installmentPlanId,
@@ -2402,3 +2423,15 @@ SimpleSelectStatement<$TripsTable, TripRow> liveTrips(AppDatabase db) =>
         (t) => OrderingTerm.asc(t.startDate),
         (t) => OrderingTerm.asc(t.id),
       ]);
+
+Trip tripOfRow(TripRow r) => Trip(
+  id: r.id,
+  name: r.name,
+  start: CalendarDay.parse(r.startDate),
+  end: CalendarDay.parse(r.endDate),
+  budget: Money(r.amount, r.currency),
+  currencies: [
+    for (final c in r.currencies.split(','))
+      if (c.isNotEmpty) c,
+  ],
+);

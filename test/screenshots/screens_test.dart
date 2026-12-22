@@ -636,7 +636,7 @@ void main() {
                 end: start.plusDays(24),
                 budget: Money(150000, 'USD'),
                 currencies: const ['VND', 'USD'],
-                preTrip: {
+                add: {
                   ...all
                       .where(
                         (e) =>

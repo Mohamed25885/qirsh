@@ -65,6 +65,7 @@ class ConflictText {
     'local_time': 'time',
     'time_zone': 'timeZone',
     'start_date': 'startDate',
+    'end_date': 'tripEnds',
     'first_due': 'conflictFirstDue',
     'months': 'conflictMonths',
     'rate_bp': 'conflictRate',

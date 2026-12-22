@@ -466,11 +466,6 @@ class MergeRepository {
       '(SELECT id FROM categories WHERE deleted = 1 '
       'UNION ALL SELECT id FROM tags WHERE deleted = 1)',
     );
-    await _db.customStatement(
-      'UPDATE entries SET trip_id = NULL, one_off = 0 '
-      'WHERE trip_id IS NOT NULL '
-      'AND trip_id NOT IN (SELECT id FROM trips WHERE deleted = 0)',
-    );
     // An Account deleted on one phone while the other moved money in it holds
     // money again: it comes back, so the money stays in the totals (ADR 0015).
     await _db.customStatement(

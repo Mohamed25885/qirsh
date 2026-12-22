@@ -34,6 +34,10 @@ final class Trip {
   bool overlaps(Trip other) => start <= other.end && other.start <= end;
 }
 
+/// The Trip whose days include [day], if any.
+Trip? tripOn(List<Trip> trips, CalendarDay day) =>
+    trips.where((t) => t.covers(day)).firstOrNull;
+
 /// Which part of a Trip an Expense belongs to. Only [daily] is paid from the
 /// Daily Pool.
 enum TripPart { preTrip, oneOff, daily }

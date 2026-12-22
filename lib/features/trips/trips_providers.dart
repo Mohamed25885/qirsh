@@ -13,10 +13,6 @@ final tripsProvider = StreamProvider<List<Trip>>(
   (ref) => ref.watch(tripsRepositoryProvider).watchAll(),
 );
 
-/// The Trip whose days include [day], if any.
-Trip? tripOn(List<Trip> trips, CalendarDay day) =>
-    trips.where((t) => t.covers(day)).firstOrNull;
-
 /// Today's Trip, if any.
 final activeTripProvider = Provider<Trip?>(
   (ref) => tripOn(

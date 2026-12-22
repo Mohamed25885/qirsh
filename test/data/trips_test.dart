@@ -49,7 +49,8 @@ void main() {
   Future<String> vietnam({
     int from = 10,
     int to = 20,
-    Set<String> preTrip = const {},
+    Set<String> add = const {},
+    Set<String> remove = const {},
     String? id,
   }) => trips().save(
     id: id,
@@ -58,7 +59,8 @@ void main() {
     end: dec(to),
     budget: usd(1500),
     currencies: ['VND', 'USD'],
-    preTrip: preTrip,
+    add: add,
+    remove: remove,
   );
 
   Future<String> spend(
@@ -279,7 +281,7 @@ void main() {
         (await trips().watchPreTripChoices(dec(10)).first).map((e) => e.id),
         [other, flight],
       );
-      final id = await vietnam(preTrip: {flight});
+      final id = await vietnam(add: {flight});
       final vnd = await c
           .read(accountsRepositoryProvider)
           .createCashWallet(currency: 'VND');
@@ -303,7 +305,7 @@ void main() {
       expect(inUsd.uncounted, 0);
 
       // Unticking it on the form takes it off.
-      await vietnam(id: id);
+      await vietnam(id: id, remove: {flight});
       expect((await entry(flight)).tripId, isNull);
       expect((await entry(meal)).tripId, id);
       expect((await totals(id, 'EGP')).total, egp(2500));
@@ -335,6 +337,48 @@ void main() {
     expect((t.uncounted, t.total), (1, usd(0)));
     expect((await totals(id, 'EGP')).uncounted, 0);
   });
+
+  test(
+    'a linked Refund goes where its Expense went, whatever its date',
+    () async {
+      final jacket = await spend(egp(2000), on: 1);
+      final id = await vietnam();
+      final hotel = await spend(egp(3000));
+      Future<String> refund(String of, int on) => entries().logRefund(
+        title: 'Back',
+        accountId: wallet,
+        amount: egp(1000),
+        paidDate: dec(on),
+        refundOfEntryId: of,
+      );
+      final home = await refund(jacket, 12);
+      final after = await refund(hotel, 28);
+      expect((await entry(home)).tripId, isNull);
+      expect((await entry(after)).tripId, id);
+      expect((await totals(id, 'EGP')).total, egp(2000));
+      // Moving the Expense takes its Refund along.
+      await entries().update(hotel, trip: const Value(null));
+      expect((await entry(after)).tripId, isNull);
+    },
+  );
+
+  test(
+    'a Trip deleted before an import is confirmed doesn\'t block it',
+    () async {
+      final id = await vietnam();
+      final taxi = await entries().logPendingExpense(
+        title: 'Taxi',
+        accountId: wallet,
+        amount: egp(10),
+        categoryId: food,
+        paidDate: dec(12),
+      );
+      await trips().delete(id);
+      await entries().confirm(taxi);
+      expect((await entry(taxi)).tripId, isNull);
+      await entries().update(taxi, title: 'Grab');
+    },
+  );
 
   test('deleting a Trip keeps its Entries, on none', () async {
     final id = await vietnam();

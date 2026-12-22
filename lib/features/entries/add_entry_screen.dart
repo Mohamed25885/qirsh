@@ -623,8 +623,16 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
     );
   }
 
-  String? _tripOf(List<Trip> trips, CalendarDay day) =>
-      _trip.present ? _trip.value : tripOn(trips, day)?.id;
+  String? _tripOf(List<Trip> trips, CalendarDay day) {
+    if (_trip.present) return _trip.value;
+    // A linked Refund goes where its Expense went (ADR 0045).
+    final linked = _kind == _Kind.refund ? _linked : null;
+    if (linked == null) return tripOn(trips, day)?.id;
+    return (ref.watch(entryItemsProvider).value ?? [])
+        .where((e) => e.id == linked.id)
+        .firstOrNull
+        ?.tripId;
+  }
 
   @override
   Widget build(BuildContext context) {

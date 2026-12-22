@@ -10,11 +10,12 @@ A Merge can still bring in an overlap: each phone made a Trip while apart. Both 
 
 ## What joins a Trip
 
-- Everything the user adds by hand on a Trip's days joins it: every type of Entry, quick entries, copies, imports, and the foreign fee of a spend.
+- Everything the user adds by hand on a Trip's days joins it: every type of Entry, quick entries, copies, imports, and the foreign fee of a spend. Only a linked Refund doesn't look at its own date (below).
 - What a Recurring Rule or an Installment Plan makes never does, a payment's fees included. Those are home life.
 - Any Entry can be moved onto a Trip or off it. After that, only the user moves it: changing its Paid Date leaves its Trip alone.
 - Making a Trip doesn't touch Entries that already exist. The form offers earlier Expenses to tick as Pre-trip Expenses, up to a year back.
-- Deleting a Trip keeps its Entries, on no Trip.
+- A Refund linked to an Expense joins the Expense's Trip, or none, whatever its own date, and moves when the Expense is moved. A refund of a hotel after the Trip still lowers the Trip's total, and one of an old purchase at home never does.
+- Deleting a Trip keeps its Entries, on no Trip. They keep the deleted Trip's id, which counts as none, so if a Merge brings the Trip back, it comes back with its Entries. No repair is needed after a Merge.
 
 ## Which part
 

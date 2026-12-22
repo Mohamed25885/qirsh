@@ -70,7 +70,7 @@ void main() {
     int from,
     int to, {
     String name = 'Vietnam',
-    Set<String> preTrip = const {},
+    Set<String> add = const {},
   }) => c
       .read(tripsRepositoryProvider)
       .save(
@@ -79,7 +79,7 @@ void main() {
         end: dec(to),
         budget: Money(150000, 'USD'),
         currencies: const ['VND', 'USD'],
-        preTrip: preTrip,
+        add: add,
       );
 
   Future<void> open(WidgetTester tester, Widget screen) async {
@@ -109,9 +109,8 @@ void main() {
       tester
           .runAsync(() => latest(c, entryItemsProvider.future))
           .then((v) => v!);
-  Future<List<Trip>> trips(WidgetTester tester, ProviderContainer c) => tester
-      .runAsync(() => latest(c, tripsProvider.future))
-      .then((v) => v!);
+  Future<List<Trip>> trips(WidgetTester tester, ProviderContainer c) =>
+      tester.runAsync(() => latest(c, tripsProvider.future)).then((v) => v!);
 
   bool canSave(WidgetTester tester) => tester
       .widget<ButtonStyleButton>(
@@ -160,10 +159,13 @@ void main() {
     expect((saved.start, saved.end), (dec(16), dec(20)));
     expect(saved.budget, Money(7400000, 'EGP'));
     expect(saved.currencies, ['EGP']);
-    expect([
-      for (final e in await entries(tester, c))
-        if (e.tripId == saved.id) e.title,
-    ], ['Flights']);
+    expect(
+      [
+        for (final e in await entries(tester, c))
+          if (e.tripId == saved.id) e.title,
+      ],
+      ['Flights'],
+    );
     // Home says when it starts.
     expect(find.textContaining('starts in 3 days'), findsOneWidget);
     expect(find.textContaining('1 Pre-trip Expense'), findsOneWidget);
@@ -191,12 +193,40 @@ void main() {
     expect(canSave(tester), isTrue);
   });
 
+  testWidgets('the days can be picked in any order, and a tick survives a '
+      'new start', (tester) async {
+    late String flight;
+    final c = await start(
+      tester,
+      seed: (c) async => flight = await spend(c, 'Flight', 500, 10),
+    );
+    await open(tester, const TripFormScreen());
+    await tester.enterText(find.byKey(const Key('tripName')), 'Cairo');
+    await tester.enterText(
+      find.descendant(
+        of: find.byKey(const Key('tripBudget')),
+        matching: find.byType(TextFormField),
+      ),
+      '100',
+    );
+    await pick(tester, 'tripEnd', '15');
+    await tap(tester, find.byKey(Key('preTrip.$flight')));
+    await pick(tester, 'tripStart', '20');
+    expect(tester.takeException(), isNull);
+    expect(find.text('1 day'), findsOneWidget);
+    await pick(tester, 'tripStart', '8');
+    await tester.tap(find.byKey(const Key('saveTrip')));
+    await settle(tester);
+    expect((await trips(tester, c)).single.start, dec(8));
+    expect((await entries(tester, c)).single.tripId, isNotNull);
+  });
+
   testWidgets('editing a Trip keeps its Pre-trip Expenses, and the bin '
       'deletes it', (tester) async {
     final c = await start(
       tester,
       seed: (c) async =>
-          trip(c, 16, 20, preTrip: {await spend(c, 'Flights', 5000, 1)}),
+          trip(c, 16, 20, add: {await spend(c, 'Flights', 5000, 1)}),
     );
     final saved = (await trips(tester, c)).single;
     await open(tester, TripFormScreen(trip: saved));
@@ -223,12 +253,7 @@ void main() {
     await start(
       tester,
       seed: (c) async {
-        id = await trip(
-          c,
-          10,
-          20,
-          preTrip: {await spend(c, 'Flights', 5000, 1)},
-        );
+        id = await trip(c, 10, 20, add: {await spend(c, 'Flights', 5000, 1)});
         await spend(c, 'Pho', 100, 12);
         await c
             .read(entriesRepositoryProvider)
@@ -334,9 +359,7 @@ void main() {
           c,
           10,
           20,
-          preTrip: {
-            await spend(c, 'طيران القاهرة هانوي ذهاب وعودة', 2075000, 1),
-          },
+          add: {await spend(c, 'طيران القاهرة هانوي ذهاب وعودة', 2075000, 1)},
         );
         await c
             .read(entriesRepositoryProvider)
