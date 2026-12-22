@@ -15,7 +15,7 @@ final _homeCountryProvider = FutureProvider<String?>(
   (ref) => ref.watch(locationSourceProvider).homeCountry(),
 );
 
-/// The day weeks start on in the phone's region (ADR 0026, 0052): that of its
+/// The day weeks start on in the phone's region (ADR 0026, 0057): that of its
 /// SIM card, as "English (United States)" is a common language in Egypt too;
 /// without one, that of its language.
 final firstWeekdayProvider = Provider<int>(
