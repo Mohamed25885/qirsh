@@ -54,6 +54,25 @@ void main() {
     expect(sum(shares.of.values), 78523);
   });
 
+  test('a huge bill still adds up, and a free one shares its tip', () {
+    final huge = bill(
+      currency: 'IRR',
+      dishes: [
+        dish('Feast', 900000000000, [splitMe]),
+        dish('Tea', 900000000001, ['o', 's']),
+      ],
+    ).copyWith(taxBp: 1000).shares;
+    expect(sum(huge.of.values), huge.total.minorUnits);
+    expect(huge.of.values.every((m) => m.minorUnits >= 0), isTrue);
+    final free = bill(
+      dishes: [
+        dish('Water', 0, [splitMe]),
+      ],
+    ).copyWith(tip: 1001).shares;
+    expect(free.of['o'], Money(250, 'EGP'));
+    expect(sum(free.of.values), 1001);
+  });
+
   test('tax can leave the service alone', () {
     final shares = e7sebly.copyWith(taxOnService: false).shares;
     expect(shares.tax, Money(8610, 'EGP'));

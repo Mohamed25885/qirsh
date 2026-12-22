@@ -22,7 +22,11 @@ ADR 0034 says how a bill is split and that an unfinished one is kept. This one r
 - Everything is shared out as a Spread is (ADR 0020): rounded down, then one minor unit at a time to the first people. The user comes first.
 - A **deposit** doesn't change anyone's share. It lowers what the person who paid it still has to pay. When it was more than their share, they get the difference back.
 - A Partial Split is in whole percent. Taking someone out of the bill turns their Partial Splits into equal ones, since the parts no longer reach 100%.
-- Changing the currency keeps the typed numbers. The usual tax and service follow the currency unless the user changed them.
+- Changing the currency keeps the typed numbers, as far as the new one has decimals. The usual tax and service follow the currency unless the user changed them.
+
+## Where it starts
+
+From "Split a bill" in the Add menu. The Split button on the Add Expense form that ADR 0034 names is not here yet; it comes with "Split this bill" on a receipt (#85).
 
 ## Contacts
 

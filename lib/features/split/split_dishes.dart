@@ -10,7 +10,6 @@ import '../../core/widgets/hero_amount_field.dart';
 import '../../core/widgets/person.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/qirsh_sheet.dart';
-import '../../core/widgets/snackbars.dart';
 import '../../core/widgets/widgets.dart';
 import '../../domain/bill_split.dart';
 import '../../domain/money.dart';
@@ -18,16 +17,20 @@ import 'split_text.dart';
 
 /// The dishes of a bill and who shared each one.
 class SplitDishesStep extends ConsumerWidget {
-  const SplitDishesStep(this.split, this.onChanged, {super.key});
+  const SplitDishesStep(
+    this.split,
+    this.onChanged, {
+    super.key,
+    required this.onDelete,
+  });
 
   final BillSplit split;
   final ValueChanged<BillSplit> onChanged;
+  final ValueChanged<int> onDelete;
 
-  void _put(int index, SplitDish? dish) {
+  void _put(int index, SplitDish dish) {
     final dishes = [...split.dishes];
-    if (dish == null) {
-      dishes.removeAt(index);
-    } else if (index == dishes.length) {
+    if (index == dishes.length) {
       dishes.add(dish);
     } else {
       dishes[index] = dish;
@@ -150,16 +153,7 @@ class SplitDishesStep extends ConsumerWidget {
                         key: Key('deleteDish.$i'),
                         tooltip: context.tr('delete'),
                         icon: Icon(Icons.delete_outline, color: scheme.error),
-                        onPressed: () {
-                          final before = split;
-                          _put(i, null);
-                          showUndoSnackbar(
-                            ScaffoldMessenger.of(context),
-                            message: context.tr('dishDeleted'),
-                            undoLabel: context.tr('undo'),
-                            onUndo: () => onChanged(before),
-                          );
-                        },
+                        onPressed: () => onDelete(i),
                       ),
                     ],
                   ),
@@ -172,7 +166,7 @@ class SplitDishesStep extends ConsumerWidget {
                       for (final id in split.everyone)
                         if (dish.percents == null || dish.eaters.contains(id))
                           PersonChip(
-                            key: Key('ate.$i.${say.name(split, id)}'),
+                            key: Key('ate.$i.$id'),
                             id: id,
                             name: say.name(split, id),
                             selected: dish.eaters.contains(id),
@@ -438,7 +432,7 @@ class _PartialSplitState extends ConsumerState<_PartialSplit> {
                   child: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 8),
                     child: TextField(
-                      key: Key('part.${say.name(widget.split, id)}'),
+                      key: Key('part.$id'),
                       controller: _parts[id],
                       enabled: _ticked.contains(id),
                       keyboardType: TextInputType.number,

@@ -61,7 +61,8 @@ class BillDraftRepository {
     final row = await _db.select(_db.billDrafts).getSingleOrNull();
     if (row == null) return null;
     try {
-      return BillSplit.fromJson(row.draft);
+      // Its sums too: what they can't take must not reach a screen.
+      return BillSplit.fromJson(row.draft)..shares;
     } on Object catch (e) {
       // From another version of Qirsh: it must not block a new one.
       debugPrint('Unreadable Bill Split draft: ${e.runtimeType}');

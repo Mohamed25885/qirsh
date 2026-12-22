@@ -577,6 +577,25 @@ Working out who pays what on a shared bill, by dish, with tax, service, discount
 _Arabic_: تقسيم فاتورة
 _Avoid_: Split (on its own; a **Spread** is something else), split bill
 
+**Unfinished split**:
+The one Bill Split the user has started and not finished. It is kept on this phone, and in a Backup, until they finish it or start over (ADR 0055).
+_Arabic_: تقسيم لم يكتمل
+_Avoid_: Draft (in the app's words)
+
+**Dish**:
+One line of a Bill Split: a name, how many, and the price of the whole line. Each Dish is shared by one or more People.
+_Arabic_: طبق (الأطباق)
+_Avoid_: Item, order
+
+**Extras**:
+What comes on top of a Bill Split's Dishes: tax, service, discount, tip, delivery and the Deposit.
+_Arabic_: الإضافات
+_Avoid_: Adjustments, fees (a **Fee** is something else)
+
+**Deposit** (Bill Split):
+What one of them had already paid of the bill. It lowers what that person still has to pay, never anyone's share.
+_Arabic_: العربون
+
 **Person**:
 Someone the user splits bills with: a name kept in Qirsh, never a contact the app reads. A Person has no Account.
 _Arabic_: شخص (الأشخاص)

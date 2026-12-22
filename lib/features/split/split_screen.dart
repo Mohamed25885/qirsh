@@ -16,6 +16,7 @@ import '../../core/widgets/person.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/qirsh_sheet.dart';
 import '../../core/widgets/rows.dart';
+import '../../core/widgets/snackbars.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/providers.dart';
 import '../../domain/bill_split.dart';
@@ -33,13 +34,14 @@ final peopleProvider = StreamProvider<List<SplitPerson>>(
 /// sheet it is called from.
 Future<void> openSplit(BuildContext context, WidgetRef ref) async {
   final nav = Navigator.of(context);
+  final drafts = ref.read(billDraftRepositoryProvider);
   final fresh = BillSplit.start(
     currency: ref.read(settingsProvider).value?.defaultCurrency ?? 'EGP',
     day: ref.read(currentMonthDayProvider),
   );
-  final draft = await ref.read(billDraftRepositoryProvider).read();
-  if (!nav.mounted) return;
   nav.pop();
+  final draft = await drafts.read();
+  if (!nav.mounted) return;
   var split = fresh;
   if (draft != null) {
     final goOn = await showQirshSheet<bool>(
@@ -47,7 +49,12 @@ Future<void> openSplit(BuildContext context, WidgetRef ref) async {
       builder: (_) => _UnfinishedSplit(draft),
     );
     if (goOn == null || !nav.mounted) return;
-    if (goOn) split = draft;
+    if (goOn) {
+      split = draft;
+    } else {
+      await drafts.discard();
+      if (!nav.mounted) return;
+    }
   }
   await nav.push(MotionPageRoute<void>(builder: (_) => SplitScreen(split)));
 }
@@ -143,6 +150,15 @@ class _SplitScreenState extends ConsumerState<SplitScreen> {
   final _invalid = <String>{};
   bool _finishing = false;
 
+  /// A name typed on the People step and not added yet.
+  final _name = TextEditingController();
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
   void _set(BillSplit split) {
     setState(() => _split = split);
     final drafts = ref.read(billDraftRepositoryProvider);
@@ -156,7 +172,58 @@ class _SplitScreenState extends ConsumerState<SplitScreen> {
 
   void _goTo(SplitStep step) {
     FocusManager.instance.primaryFocus?.unfocus();
+    // The fields open again with what the bill has.
+    _invalid.clear();
     _set(_split.copyWith(step: step));
+  }
+
+  void _next(SplitStep next) async {
+    // A name nobody pressed + for is in the bill too.
+    if (_name.text.trim().isNotEmpty) {
+      if (!await _addNamed(_name.text)) return;
+      _name.clear();
+    }
+    _goTo(next);
+  }
+
+  void _add(SplitPerson person) {
+    if (_split.people.any((p) => p.id == person.id)) return;
+    _set(_split.copyWith(people: [..._split.people, person]));
+  }
+
+  /// False when it couldn't be, and the user was told, or this has closed.
+  Future<bool> _addNamed(String name) async {
+    SplitPerson? person;
+    await saveOrShowError(context, () async {
+      person = await ref.read(peopleRepositoryProvider).named(name);
+    });
+    if (person == null || !mounted) return false;
+    _add(person!);
+    return true;
+  }
+
+  void _deleteDish(int index) {
+    final dish = _split.dishes[index];
+    _set(_split.copyWith(dishes: [..._split.dishes]..removeAt(index)));
+    showUndoSnackbar(
+      ScaffoldMessenger.of(context),
+      message: context.tr('dishDeleted'),
+      undoLabel: context.tr('undo'),
+      onUndo: () {
+        if (!mounted) return;
+        // Into the bill as it is by then, without anyone who has left it.
+        final there = _split.everyone;
+        final back = dish.eaters.every(there.contains)
+            ? dish
+            : dish.copyWith(
+                eaters: [...dish.eaters.where(there.contains)],
+                percents: () => null,
+              );
+        final dishes = [..._split.dishes];
+        dishes.insert(index.clamp(0, dishes.length), back);
+        _set(_split.copyWith(dishes: dishes));
+      },
+    );
   }
 
   bool get _ready =>
@@ -208,8 +275,17 @@ class _SplitScreenState extends ConsumerState<SplitScreen> {
       selected: _split.currency,
     );
     if (currency == null || currency.isEmpty || !mounted) return;
+    final split = _split.inCurrency(currency);
     _invalid.clear();
-    _set(_split.inCurrency(currency));
+    // Less tax can leave a deposit too big: back to where that is said.
+    _set(
+      split.copyWith(
+        step: SplitStep.values
+            .take(split.step.index)
+            .where((s) => !split.isDone(s))
+            .firstOrNull,
+      ),
+    );
   }
 
   @override
@@ -300,8 +376,18 @@ class _SplitScreenState extends ConsumerState<SplitScreen> {
                   key: ValueKey(step),
                   padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
                   child: switch (step) {
-                    SplitStep.people => _PeopleStep(_split, _set),
-                    SplitStep.dishes => SplitDishesStep(_split, _set),
+                    SplitStep.people => _PeopleStep(
+                      _split,
+                      _set,
+                      name: _name,
+                      onAdd: _add,
+                      onAddNamed: _addNamed,
+                    ),
+                    SplitStep.dishes => SplitDishesStep(
+                      _split,
+                      _set,
+                      onDelete: _deleteDish,
+                    ),
                     SplitStep.extras => SplitExtrasStep(
                       _split,
                       _set,
@@ -345,16 +431,25 @@ class _SplitScreenState extends ConsumerState<SplitScreen> {
                           ],
                         ),
                       ),
-                    PillButton(
-                      key: const Key('splitNext'),
-                      label: next == null
-                          ? context.tr('done')
-                          : context.tr('splitNext', args: [say.step(next)]),
-                      onPressed: !_ready || _finishing
-                          ? null
-                          : next == null
-                          ? _finish
-                          : () => _goTo(next),
+                    // The button of the next step is in the same place: a
+                    // double tap must not press that one too.
+                    TweenAnimationBuilder(
+                      key: ValueKey(step),
+                      tween: Tween(begin: 0.0, end: 1.0),
+                      duration: const Duration(milliseconds: 400),
+                      builder: (_, opened, button) =>
+                          AbsorbPointer(absorbing: opened < 1, child: button),
+                      child: PillButton(
+                        key: const Key('splitNext'),
+                        label: next == null
+                            ? context.tr('done')
+                            : context.tr('splitNext', args: [say.step(next)]),
+                        onPressed: !_ready || _finishing
+                            ? null
+                            : next == null
+                            ? _finish
+                            : () => _next(next),
+                      ),
                     ),
                   ],
                 ),
@@ -440,47 +535,46 @@ class SplitStepper extends ConsumerWidget {
 }
 
 class _PeopleStep extends ConsumerStatefulWidget {
-  const _PeopleStep(this.split, this.onChanged);
+  const _PeopleStep(
+    this.split,
+    this.onChanged, {
+    required this.name,
+    required this.onAdd,
+    required this.onAddNamed,
+  });
 
   final BillSplit split;
   final ValueChanged<BillSplit> onChanged;
+  final TextEditingController name;
+  final ValueChanged<SplitPerson> onAdd;
+  final Future<bool> Function(String) onAddNamed;
 
   @override
   ConsumerState<_PeopleStep> createState() => _PeopleStepState();
 }
 
 class _PeopleStepState extends ConsumerState<_PeopleStep> {
-  final _name = TextEditingController();
+  TextEditingController get _name => widget.name;
   final _focus = FocusNode();
 
   @override
   void dispose() {
-    _name.dispose();
     _focus.dispose();
     super.dispose();
   }
 
-  void _add(SplitPerson person) {
-    final split = widget.split;
-    if (split.people.any((p) => p.id == person.id)) return;
-    widget.onChanged(split.copyWith(people: [...split.people, person]));
-  }
-
-  Future<void> _addNamed(String? name) async {
-    if (name == null || name.trim().isEmpty) return;
-    SplitPerson? person;
-    await saveOrShowError(context, () async {
-      person = await ref.read(peopleRepositoryProvider).named(name);
-    });
-    if (person == null || !mounted) return;
-    _add(person!);
-  }
-
   Future<void> _addTyped() async {
     final name = _name.text;
+    if (name.trim().isEmpty) return;
     _name.clear();
-    await _addNamed(name);
+    await widget.onAddNamed(name);
     if (mounted) _focus.requestFocus();
+  }
+
+  Future<void> _pickContact() async {
+    final name = await ref.read(contactPickerProvider)();
+    if (name == null || name.trim().isEmpty || !mounted) return;
+    await widget.onAddNamed(name);
   }
 
   @override
@@ -524,7 +618,7 @@ class _PeopleStepState extends ConsumerState<_PeopleStep> {
               PersonChip(id: splitMe, name: you, selected: true),
             for (final p in split.people)
               PersonChip(
-                key: Key('inBill.${p.name}'),
+                key: Key('inBill.${p.id}'),
                 id: p.id,
                 name: p.name,
                 selected: true,
@@ -570,8 +664,7 @@ class _PeopleStepState extends ConsumerState<_PeopleStep> {
                 ),
               ),
               icon: const Icon(Icons.contacts_outlined),
-              onPressed: () async =>
-                  _addNamed(await ref.read(contactPickerProvider)()),
+              onPressed: _pickContact,
             ),
           ],
         ),
@@ -583,10 +676,10 @@ class _PeopleStepState extends ConsumerState<_PeopleStep> {
             children: [
               for (final p in recent.take(12))
                 PersonChip(
-                  key: Key('recent.${p.name}'),
+                  key: Key('recent.${p.id}'),
                   id: p.id,
                   name: p.name,
-                  onTap: () => _add(p),
+                  onTap: () => widget.onAdd(p),
                 ),
             ],
           ),

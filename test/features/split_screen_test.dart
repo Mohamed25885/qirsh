@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qirsh/core/contact_picker.dart';
+import 'package:qirsh/core/widgets/person.dart';
 import 'package:qirsh/core/widgets/pill_button.dart';
 import 'package:qirsh/data/providers.dart';
 import 'package:qirsh/domain/bill_split.dart';
@@ -16,6 +17,15 @@ String said(WidgetTester tester, Finder finder) => tester
     .map((t) => t.data ?? t.textSpan!.toPlainText())
     .join(' ')
     .replaceAll(RegExp('[\u2066-\u2069]'), '');
+
+/// The chip of [name] whose key starts with [prefix]; the rest is an id.
+Finder chip(String prefix, String name) => find.byWidgetPredicate(
+  (w) =>
+      w is PersonChip &&
+      w.name == name &&
+      w.key is ValueKey<String> &&
+      (w.key! as ValueKey<String>).value.startsWith('$prefix.'),
+);
 
 void main() {
   Future<ProviderContainer> phone(
@@ -59,6 +69,12 @@ void main() {
     await settle(tester);
   }
 
+  Future<void> tapChip(WidgetTester tester, String prefix, String name) async {
+    await see(tester, chip(prefix, name));
+    await tester.tap(chip(prefix, name));
+    await settle(tester);
+  }
+
   Future<void> type(WidgetTester tester, String key, String text) async {
     await see(tester, find.byKey(Key(key)));
     await tester.enterText(find.byKey(Key(key)), text);
@@ -89,7 +105,7 @@ void main() {
     await type(tester, 'dishPrice', price);
     await tap(tester, 'saveDish');
     for (final e in eaters) {
-      await tap(tester, 'ate.$index.$e');
+      await tapChip(tester, 'ate.$index', e);
     }
   }
 
@@ -103,10 +119,10 @@ void main() {
       expect(enabled(tester, 'splitNext'), isFalse);
       await type(tester, 'addName', 'Omar');
       await tap(tester, 'addNameButton');
-      await tap(tester, 'recent.Sara');
-      expect(find.byKey(const Key('recent.Sara')), findsNothing);
+      await tapChip(tester, 'recent', 'Sara');
+      expect(chip('recent', 'Sara'), findsNothing);
       await tap(tester, 'pickContact');
-      expect(find.byKey(const Key('inBill.Mona')), findsOneWidget);
+      expect(chip('inBill', 'Mona'), findsOneWidget);
       await tap(tester, 'splitNext');
 
       expect(enabled(tester, 'splitNext'), isFalse);
@@ -116,7 +132,7 @@ void main() {
         isFalse,
         reason: 'nobody ate it yet',
       );
-      await tap(tester, 'ate.0.$you');
+      await tapChip(tester, 'ate.0', you);
       expect(enabled(tester, 'splitNext'), isTrue);
       await addDish(tester, 'Grill', '340', [you, 'Omar', 'Sara'], index: 1);
       await addDish(tester, 'Tahini', '60', [
@@ -194,18 +210,18 @@ void main() {
         );
         await tap(tester, 'continueSplit');
         await tap(tester, 'partial.0');
-        await type(tester, 'part.Sara', '60');
+        await type(tester, 'part.s', '60');
         expect(enabled(tester, 'partialDone'), isFalse, reason: '110%');
-        await type(tester, 'part.Mona', '20');
+        await type(tester, 'part.m', '20');
         expect(
           tester.widget<Text>(find.byKey(const Key('percentLeft'))).data,
           contains('20%'),
         );
         expect(enabled(tester, 'partialDone'), isFalse, reason: '80%');
-        await type(tester, 'part.Mona', '40');
+        await type(tester, 'part.m', '40');
         await tap(tester, 'partialDone');
         expect(
-          said(tester, find.byKey(const Key('ate.0.Sara'))),
+          said(tester, find.byKey(const Key('ate.0.s'))),
           contains('Sara 60%'),
         );
         expect(tester.takeException(), isNull);
@@ -245,16 +261,24 @@ void main() {
     expect(total(), contains('127.68'));
     await type(tester, 'extra.tax', '1000');
     expect(enabled(tester, 'splitNext'), isFalse);
+    // Going back leaves the bad number behind.
+    await tap(tester, 'splitStep.people');
+    expect(find.byKey(const Key('extra.tax')), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await settle(tester);
+    await tap(tester, 'splitNext');
+    expect(enabled(tester, 'splitNext'), isTrue);
+    expect(total(), contains('127.68'));
     await type(tester, 'extra.tax', '0');
     expect(total(), contains('112.00'));
     await type(tester, 'extra.discount', '100.01');
     expect(enabled(tester, 'splitNext'), isFalse);
     await type(tester, 'extra.discount', '');
     await type(tester, 'extra.delivery', '10');
-    await tap(tester, 'delivery.You');
+    await tap(tester, 'delivery.me');
     await type(tester, 'extra.deposit', '70');
     expect(enabled(tester, 'splitNext'), isFalse, reason: 'nobody paid it');
-    await tap(tester, 'deposit.Omar');
+    await tap(tester, 'deposit.o');
     await tap(tester, 'splitNext');
     // Omar: 56 of the dish and service, the delivery, less the deposit.
     expect(
@@ -274,7 +298,76 @@ void main() {
     });
     await openMenu(tester);
     await tap(tester, 'splitStartOver');
-    expect(find.byKey(const Key('inBill.Omar')), findsNothing);
+    expect(chip('inBill', 'Omar'), findsNothing);
+    // It is gone, even when the new one is closed at once.
+    await tap(tester, 'closeSplit');
+    await tester.runAsync(() async {
+      expect(await c.read(billDraftRepositoryProvider).read(), isNull);
+    });
+  });
+
+  testWidgets('a double tap on Next does not finish the split, and a name '
+      'left in the field counts', (tester) async {
+    final c = await phone(
+      tester,
+      draft: BillSplit.start(currency: 'EGP', day: CalendarDay(2026, 12, 19))
+          .copyWith(
+            people: const [SplitPerson('o', 'Omar')],
+            dishes: const [
+              SplitDish(name: 'Koshari', price: 10000, eaters: [splitMe, 'o']),
+            ],
+          ),
+    );
+    await openMenu(tester);
+    await tap(tester, 'continueSplit');
+    await tester.enterText(find.byKey(const Key('addName')), 'Sara');
+    await tester.pump();
+    await tap(tester, 'splitNext');
+    expect(chip('ate.0', 'Sara'), findsOneWidget);
+    await tap(tester, 'splitNext');
+    final next = tester.getCenter(find.byKey(const Key('splitNext')));
+    await tester.tapAt(next);
+    await tester.pump(const Duration(milliseconds: 60));
+    await tester.tapAt(next);
+    await settle(tester);
+    expect(find.byKey(const Key('splitTotal')), findsOneWidget);
+    await tester.runAsync(() async {
+      expect(await c.read(billDraftRepositoryProvider).read(), isNotNull);
+    });
+  });
+
+  testWidgets('a currency that leaves the deposit too big goes back to it', (
+    tester,
+  ) async {
+    await phone(
+      tester,
+      people: ['You'],
+      draft: BillSplit.start(currency: 'EGP', day: CalendarDay(2026, 12, 19))
+          .copyWith(
+            step: SplitStep.share,
+            people: const [SplitPerson('o', 'Omar'), SplitPerson('p', 'Omar')],
+            dishes: const [
+              SplitDish(name: 'Koshari', price: 10000, eaters: [splitMe, 'o']),
+            ],
+            deposit: 12000,
+            depositBy: () => 'o',
+          ),
+    );
+    await openMenu(tester);
+    await tap(tester, 'continueSplit');
+    await tester.tap(find.byKey(const Key('splitMenu')));
+    await settle(tester);
+    await tester.tap(find.byKey(const Key('splitCurrency')));
+    await settle(tester);
+    await tester.enterText(find.byType(TextField).last, 'USD');
+    await settle(tester);
+    await tester.tap(find.textContaining('USD').last);
+    await settle(tester);
+    expect(find.byKey(const Key('extra.deposit')), findsOneWidget);
+    expect(enabled(tester, 'splitNext'), isFalse);
+    // Two People with one name are two chips.
+    expect(chip('deposit', 'Omar'), findsNWidgets(2));
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('another currency brings its own tax, and a dish can be deleted '
@@ -294,9 +387,13 @@ void main() {
     await tap(tester, 'continueSplit');
     await tap(tester, 'deleteDish.0');
     expect(find.byKey(const Key('dish.0')), findsNothing);
+    // What is changed meanwhile stays.
+    await addDish(tester, 'Tea', '5', ['You'], index: 0);
     await tester.tap(find.text('Undo'));
     await settle(tester);
-    expect(find.byKey(const Key('dish.0')), findsOneWidget);
+    expect(said(tester, find.byKey(const Key('dish.0'))), contains('Pho'));
+    expect(said(tester, find.byKey(const Key('dish.1'))), contains('Tea'));
+    await tap(tester, 'deleteDish.1');
     await tester.tap(find.byKey(const Key('splitMenu')));
     await settle(tester);
     await tester.tap(find.byKey(const Key('splitCurrency')));

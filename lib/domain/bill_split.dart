@@ -222,8 +222,10 @@ final class BillSplit {
     final service = _part(inDishes, serviceBp);
     final tax = _part(inDishes + (taxOnService ? service : 0), taxBp);
     final sums = {...ordered};
+    // Everything was free: what comes on top is shared equally.
+    final weights = inDishes == 0 ? {for (final id in ids) id: 1} : ordered;
     for (final extra in [service, tax, tip]) {
-      _deal(extra, ordered, sums);
+      _deal(extra, weights, sums);
     }
     _deal(discount, ordered, sums, sign: -1);
     _deal(delivery, {for (final id in _delivered) id: 1}, sums);
@@ -254,7 +256,11 @@ final class BillSplit {
   }) {
     final all = weights.values.fold(0, (s, w) => s + w);
     if (all == 0) return;
-    final parts = weights.map((id, w) => MapEntry(id, amount * w ~/ all));
+    // A big bill in a small currency times a big weight is over 64 bits.
+    final whole = BigInt.from(amount), of = BigInt.from(all);
+    final parts = weights.map(
+      (id, w) => MapEntry(id, (whole * BigInt.from(w) ~/ of).toInt()),
+    );
     var rest = amount - parts.values.fold(0, (s, p) => s + p);
     for (final MapEntry(key: id, value: part) in parts.entries) {
       final extra = rest > 0 && weights[id]! > 0 ? 1 : 0;
@@ -392,8 +398,11 @@ final class BillSplit {
             name: d['name']! as String,
             price: d['price']! as int,
             quantity: d['quantity']! as int,
-            eaters: (d['eaters']! as List).cast(),
-            percents: (d['percents'] as Map?)?.cast(),
+            eaters: List.from(d['eaters']! as List),
+            percents: switch (d['percents']) {
+              final Map<String, Object?> parts => Map.from(parts),
+              _ => null,
+            },
           ),
       ],
       taxBp: j['taxBp']! as int,
@@ -402,7 +411,10 @@ final class BillSplit {
       discount: j['discount']! as int,
       tip: j['tip']! as int,
       delivery: j['delivery']! as int,
-      deliveredTo: (j['deliveredTo'] as List?)?.cast<String>().toSet(),
+      deliveredTo: switch (j['deliveredTo']) {
+        final List<Object?> ids => Set.from(ids),
+        _ => null,
+      },
       deposit: j['deposit']! as int,
       depositBy: j['depositBy'] as String?,
     );

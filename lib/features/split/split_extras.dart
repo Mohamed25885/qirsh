@@ -92,7 +92,7 @@ class SplitExtrasStep extends ConsumerWidget {
           children: [
             for (final id in split.everyone)
               PersonChip(
-                key: Key('$field.${say.name(split, id)}'),
+                key: Key('$field.$id'),
                 id: id,
                 name: say.name(split, id),
                 selected: picked(id),
