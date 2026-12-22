@@ -8,7 +8,7 @@
 - **Two icon sources.** iOS wants an opaque square and rounds it itself, so it gets a full-bleed navy-06 square. Android before 8.0 has no adaptive icon and gets the squircle (rx 23) with transparent corners. `flutter_launcher_icons` insets the adaptive layers 16% on each side, so the foreground and monochrome PNGs are drawn as that inner square: the mark lands at the handoff SVG's place, inside the 66 dp safe zone.
 - **The splash is a state that lives and dies with the process.** `splashPendingProvider` is true until the splash hands off, once per process, so a resume (the same process) never shows it. It waits for `appReadyProvider` (settings loaded) and never adds a delay: it holds on its finished frame if the app is late, and finishes drawing if the app is early. Under Reduce motion the mark shows at once (identical to the native splash, so there is no flash), the wordmark and note fade in over 200 ms, and the usual hold and 200 ms fade-through follow. Tests skip it through `makeContainer` (`splash: false` by default).
 - **The native splash and the animated one share a spot.** Both put the middle of what the mark covers on the middle of the screen, the native image 160 dp wide for the 100 box.
-- **The App Lock hand-off is left for #17.** A Hero from the splash mark into the lock icon belongs to the lock screen; the splash has a `// shortcut:` note where it plugs in.
+- **The App Lock hand-off** came with #17: when the app opens locked, the splash's mark flies into the lock screen's (ADR 0042).
 
 ## Alternatives not taken
 

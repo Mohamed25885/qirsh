@@ -1,11 +1,16 @@
 import 'package:easy_localization/easy_localization.dart';
+// ignore: implementation_imports
+import 'package:easy_localization/src/plural_rules.dart' show pluralRules;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'core/countries.dart';
 import 'core/device_preferences.dart';
 import 'core/languages.dart';
 import 'core/theme.dart';
 import 'data/providers.dart';
+import 'domain/money.dart';
+import 'features/app_lock/app_lock_gate.dart';
 import 'features/inbox/import_listener.dart';
 import 'features/splash/splash_screen.dart';
 import 'features/shell/main_shell.dart';
@@ -18,7 +23,11 @@ class QirshApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Arabic picks its own forms (3 أيام, 25 يومًا). English keeps the plain
+    // zero / one / other, as its own rule has no zero ("No Entries").
+    pluralRules.remove('en');
     return EasyLocalization(
+      ignorePluralRules: false,
       supportedLocales: [
         for (final code in supportedLanguages.keys) Locale(code),
       ],
@@ -29,10 +38,19 @@ class QirshApp extends StatelessWidget {
       // phone, never in the synced database (ADR 0011). Until one is picked,
       // the phone's language is used.
       saveLocale: true,
-      child: const _App(),
+      child: const AppLockScope(child: _App()),
     );
   }
 }
+
+/// The country the phone is in and its currency, for onboarding's suggestion.
+final _homeProvider = FutureProvider((ref) async {
+  final country = await ref.watch(locationSourceProvider).country();
+  final currency = country == null ? null : currencyOfCountry(country);
+  return currency != null && Money.currencies.contains(currency)
+      ? (country: country!, currency: currency)
+      : null;
+});
 
 class _App extends ConsumerWidget {
   const _App();
@@ -57,15 +75,26 @@ class _App extends ConsumerWidget {
       // Dark or Light (docs/design/theme.md).
       themeMode: ref.watch(themeModeProvider).value ?? ThemeMode.system,
       // Above onboarding, so a share that starts the app is held, not lost.
-      // The splash lies over everything on a cold start (never on resume).
+      // The lock lies over every screen and dialog, and the splash over
+      // everything on a cold start (never on resume).
       builder: (context, child) => ImportListener(
-        child: ColdStartSplash(child: child ?? const SizedBox.shrink()),
+        child: ColdStartSplash(
+          child: AppLockGate(child: child ?? const SizedBox.shrink()),
+        ),
       ),
       theme: qirshTheme(Brightness.light),
       darkTheme: qirshTheme(Brightness.dark),
       debugShowCheckedModeBanner: false,
       home: switch (settings) {
-        AsyncData(value: null) => const OnboardingScreen(),
+        AsyncData(value: null) => OnboardingScreen(
+          suggestion: switch (ref.watch(_homeProvider).value) {
+            (:final country, :final currency) => (
+              currency: currency,
+              country: countryName(country, context.locale.languageCode),
+            ),
+            null => null,
+          },
+        ),
         AsyncData() => const MainShell(),
         // Most likely the database couldn't be opened (for example its key
         // is gone). Details go to the log, not to the screen.

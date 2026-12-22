@@ -8,7 +8,6 @@ import '../../domain/default_title.dart';
 import '../../domain/entry.dart';
 import '../../domain/entry_item.dart';
 import '../../domain/import_link.dart';
-import '../../domain/quick_entry_parser.dart';
 import '../entries/category_display.dart';
 import '../entries/entries_providers.dart';
 import '../quick_entry/quick_entry.dart';
@@ -61,21 +60,16 @@ class TextImporter {
       final known = await _ref.read(quickEntryContextProvider.future);
       if (known == null) return ImportResult.notReady;
       final today = CalendarDay.of(_ref.read(clockProvider)());
-      final ParsedExpense? parsed;
-      try {
-        parsed = _ref
-            .read(quickEntryParserProvider)
-            .parse(text, known.copyWith(today: today));
-      } on AccountCurrencyMismatch {
-        return ImportResult.unreadable;
-      }
+      final parsed = _ref
+          .read(quickEntryParserProvider)
+          .parse(text, known.copyWith(today: today));
       if (parsed == null) return ImportResult.unreadable;
       // The typed words name it; with none, its Category does (ADR 0027).
       var title = parsed.title;
       if (title.isEmpty) {
         final categories = await _ref.read(categoriesProvider.future);
         final category = categories
-            .where((c) => c.id == parsed!.categoryId)
+            .where((c) => c.id == parsed.categoryId)
             .firstOrNull;
         title = defaultTitle(
           type: EntryType.expense,
@@ -85,6 +79,8 @@ class TextImporter {
           tr: tr,
         );
       }
+      // shortcut: a foreign amount on a bank or card with no rate to hand fails
+      // here, until a Pending Entry can wait for its conversion rate too.
       await _ref
           .read(entriesRepositoryProvider)
           .logPendingExpense(

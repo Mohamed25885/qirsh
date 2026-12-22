@@ -6,7 +6,7 @@ import '../../core/widgets/qirsh_sheet.dart';
 import '../../data/database.dart';
 import '../entries/add_entry_screen.dart';
 import '../installments/new_installment_screen.dart';
-import '../stubs/stub_screen.dart';
+import '../trips/trip_form_screen.dart';
 
 /// The "+" Add menu (canvas row 19 `AddMenu`): Add Expense, New Installment
 /// Plan and New Trip. Scan a receipt and Split a bill are v2 and not shown.
@@ -58,10 +58,7 @@ class AddMenuSheet extends StatelessWidget {
             icon: Icons.flight_takeoff,
             title: context.tr('newTrip'),
             subtitle: context.tr('newTripSub'),
-            onTap: () => _go(
-              context,
-              StubScreen(title: context.tr('newTrip')),
-            ),
+            onTap: () => _go(context, const TripFormScreen()),
           ),
           const SizedBox(height: 14),
           Text(

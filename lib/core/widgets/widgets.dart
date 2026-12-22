@@ -77,7 +77,10 @@ class EntryRow extends StatelessWidget {
     this.note,
     this.subtitle,
     this.style,
+    this.padding = const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
   });
+
+  final EdgeInsetsGeometry padding;
 
   /// The built-in Category's key, or null for a Category the user added.
   final String? category;
@@ -106,48 +109,50 @@ class EntryRow extends StatelessWidget {
       color: Theme.of(context).colorScheme.onSurfaceVariant,
     );
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-      child: Row(
-        children: [
-          _CategoryIcon(category, style: style),
-          const SizedBox(width: 16),
-          Expanded(
-            flex: 3,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: text.bodyLarge,
-                ),
-                if (subtitle != null)
+      padding: padding,
+      child: LayoutBuilder(
+        builder: (context, box) => Row(
+          children: [
+            _CategoryIcon(category, style: style),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
                   Text(
-                    subtitle!,
-                    maxLines: 1,
+                    title,
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: muted,
+                    style: text.bodyLarge,
                   ),
-              ],
+                  if (subtitle != null)
+                    Text(
+                      subtitle!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: muted,
+                    ),
+                ],
+              ),
             ),
-          ),
-          const SizedBox(width: 12),
-          // Flexible, so a long amount wraps instead of overflowing.
-          Flexible(
-            flex: 2,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                MoneyText(amount, income: income, style: text.bodyLarge),
-                if (original != null && original.currency != amount.currency)
-                  MoneyText(original, style: muted),
-                if (note != null)
-                  Text(note!, textAlign: TextAlign.end, style: muted),
-              ],
+            const SizedBox(width: 12),
+            // As wide as its amount, up to half of what the icon leaves: past
+            // that it shrinks, never wraps. The Title has the rest.
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: box.maxWidth * 0.4),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  OneLineMoney(amount, income: income, style: text.bodyLarge),
+                  if (original != null && original.currency != amount.currency)
+                    OneLineMoney(original, style: muted),
+                  if (note != null)
+                    Text(note!, textAlign: TextAlign.end, style: muted),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -167,11 +172,17 @@ class DayGroupHeader extends StatelessWidget {
         .copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
     return Padding(
       padding: const EdgeInsetsDirectional.fromSTEB(20, 20, 20, 4),
-      child: Row(
-        children: [
-          Expanded(child: Text(label, style: style)),
-          MoneyText(total, style: style),
-        ],
+      child: LayoutBuilder(
+        builder: (context, box) => Row(
+          children: [
+            Expanded(child: Text(label, style: style)),
+            // Long enough for millions, but never pushing the day out.
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: box.maxWidth * 0.75),
+              child: MoneyText(total, style: style),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -183,7 +194,19 @@ class DayGroupHeader extends StatelessWidget {
 /// cleared only when that returns true. The + opens the full form through
 /// [onAdd].
 class QuickEntryBar extends StatefulWidget {
-  const QuickEntryBar({super.key, required this.onSubmit, required this.onAdd});
+  const QuickEntryBar({
+    super.key,
+    required this.onSubmit,
+    required this.onAdd,
+    this.currency,
+    this.hint,
+  });
+
+  /// The currency a line is read in, shown before it (Trip Mode).
+  final String? currency;
+
+  /// An example line; Home's when null.
+  final String? hint;
 
   final Future<bool> Function(String text) onSubmit;
   final VoidCallback onAdd;
@@ -228,7 +251,34 @@ class _QuickEntryBarState extends State<QuickEntryBar> {
               // be fixed at once.
               onEditingComplete: () => _submit(_text.text),
               decoration: InputDecoration(
-                hintText: context.tr('quickEntryHint'),
+                hintText: widget.hint ?? context.tr('quickEntryHint'),
+                prefixIconConstraints: const BoxConstraints(),
+                prefixIcon: widget.currency == null
+                    ? null
+                    : Padding(
+                        padding: const EdgeInsetsDirectional.only(start: 8),
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: scheme.surfaceContainerHigh,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
+                            child: Text(
+                              widget.currency!,
+                              key: const Key('quickEntryCurrency'),
+                              style: Theme.of(context).textTheme.bodySmall!
+                                  .copyWith(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                            ),
+                          ),
+                        ),
+                      ),
                 hintStyle: TextStyle(color: scheme.onSurfaceVariant),
                 filled: true,
                 fillColor: scheme.surfaceContainer,
@@ -236,8 +286,8 @@ class _QuickEntryBarState extends State<QuickEntryBar> {
                 enabledBorder: none,
                 focusedBorder: none,
                 isDense: true,
-                contentPadding: const EdgeInsetsDirectional.fromSTEB(
-                  16,
+                contentPadding: EdgeInsetsDirectional.fromSTEB(
+                  widget.currency == null ? 16 : 8,
                   14,
                   6,
                   14,
@@ -276,11 +326,8 @@ class FloatingNavBar extends StatelessWidget {
     super.key,
     required this.selected,
     required this.onSelected,
-    this.tabs = NavTab.values,
   });
 
-  /// The places that exist so far; the rest arrive with their tickets.
-  final List<NavTab> tabs;
   final NavTab selected;
   final ValueChanged<NavTab> onSelected;
 
@@ -308,8 +355,8 @@ class FloatingNavBar extends StatelessWidget {
           children: [
             Positioned.fill(
               child: SlidingFill(
-                index: tabs.indexOf(selected),
-                count: tabs.length,
+                index: NavTab.values.indexOf(selected),
+                count: NavTab.values.length,
                 duration: Motion.medium,
                 decoration: ShapeDecoration(
                   color: scheme.secondaryContainer,
@@ -319,7 +366,7 @@ class FloatingNavBar extends StatelessWidget {
             ),
             Row(
               children: [
-                for (final tab in tabs)
+                for (final tab in NavTab.values)
                   Expanded(
                     child: _NavItem(
                       icon: _icons[tab]!,
@@ -798,7 +845,7 @@ class ValueRow extends StatelessWidget {
         children: [
           Expanded(child: Text(label, style: style)),
           const SizedBox(width: 12),
-          Flexible(
+          Expanded(
             child: Text(value, textAlign: TextAlign.end, style: style),
           ),
         ],
@@ -827,19 +874,10 @@ class DisplayCurrencyLine extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final converted = rate.convert(amount, currency);
-    var unit = 1;
-    for (var i = 0; i < Money.decimalsOf(currency); i++) {
-      unit *= 10;
-    }
-    // Whole units, half away from zero: an equivalent, not a figure to add up.
-    final abs = converted.minorUnits.abs();
-    final whole = Money((abs + unit ~/ 2) ~/ unit * unit, currency);
+    final whole = rate.convert(amount, currency).rounded;
     final p = moneyParts(whole, marks: ref.marks, arabicIndic: ref.arabicIndic);
     // "below zero" only if a whole unit is left to be below zero.
-    final below = converted.minorUnits < 0 && whole.minorUnits != 0
-        ? ' ${context.tr('belowZero')}'
-        : '';
+    final below = whole.minorUnits < 0 ? ' ${context.tr('belowZero')}' : '';
     final base = style ?? theme.textTheme.bodyMedium!.copyWith(fontSize: 13);
     return Text(
       '≈ $ltrIsolateStart${p.currency} ${p.whole}$ltrIsolateEnd$below',

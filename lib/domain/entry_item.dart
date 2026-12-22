@@ -2,6 +2,7 @@ import 'calendar_day.dart';
 import 'coverage.dart';
 import 'entry.dart';
 import 'ledger.dart';
+import 'local_time.dart';
 import 'money.dart';
 import 'rate.dart';
 
@@ -18,8 +19,13 @@ final class EntryItem {
     this.refundOfEntryId,
     this.description,
     this.tagIds = const {},
+    this.localTime,
     this.dayRate,
+    this.original,
+    this.originalRate,
     this.coverage,
+    this.tripId,
+    this.oneOff = false,
     this.estimated = false,
     this.debitCardId,
     this.installmentPlanId,
@@ -37,12 +43,27 @@ final class EntryItem {
   final EntryType type;
   final CalendarDay paidDate;
 
+  /// The time and time zone it happened in, when known (ADR 0012).
+  final LocalTime? localTime;
+
   /// The Entry's Legs. External is a missing Leg (ADR 0016).
   final List<LegDraft> legs;
   final String? categoryId;
   final String? refundOfEntryId;
   final Set<String> tagIds;
   final DayRate? dayRate;
+
+  /// What was really paid, when that is in another currency than the Account
+  /// (ADR 0025), and the rate that turned it into the Leg. Both or neither.
+  final Money? original;
+  final DayRate? originalRate;
+
+  /// The amount the user edits: what was really paid.
+  Money get paid => original ?? amount;
+
+  /// The Trip it is on, and whether it is a One-off there (ADR 0045).
+  final String? tripId;
+  final bool oneOff;
 
   /// The days an Expense is for, if more than its Paid Date.
   final Coverage? coverage;
@@ -85,20 +106,28 @@ final class EntryItem {
     return leg.amount.minorUnits < 0 ? -leg.amount : leg.amount;
   }
 
-  /// [amount] in [home] when the Entry kept a rate into it, with the original
-  /// underneath; otherwise just [amount].
+  /// [amount] in [home] when the Entry kept a rate into it, with what was
+  /// really paid underneath when that was another currency; otherwise just
+  /// [amount].
   ({Money amount, Money? original}) shownIn(String home) {
     final own = amount;
+    // Paid in [home] itself: that is the amount, and no rate comes into it.
+    // What the Account was charged says more underneath.
+    if (original?.currency == home) return (amount: original!, original: own);
     final rate = dayRate;
     if (own.currency != home && rate != null && rate.to == home) {
-      return (amount: rate.rate.convert(own, home), original: own);
+      return (
+        amount: rate.rate.convert(own, home),
+        original: original ?? own,
+      );
     }
-    return (amount: own, original: null);
+    return (amount: own, original: original);
   }
 
   /// The Entry's type and net Legs in [home], for [CashFlow.of]. One that
   /// kept no rate into [home] stays in its own currency.
   FlowEntry flowIn(String home) {
+    if (original?.currency == home) return (type: type, net: -original!);
     final first = legs.first.amount.currency;
     var net = Money(
       legs
@@ -117,12 +146,19 @@ final class EntryItem {
 /// Which Entries the list shows. A null field matches everything. The search
 /// text needs names, so the screen applies it itself.
 final class EntryFilter {
-  const EntryFilter({this.type, this.accountId, this.categoryId, this.tagId});
+  const EntryFilter({
+    this.type,
+    this.accountId,
+    this.categoryId,
+    this.tagId,
+    this.tripId,
+  });
 
   final EntryType? type;
   final String? accountId;
   final String? categoryId;
   final String? tagId;
+  final String? tripId;
 
   /// A copy with the fields given changed. A field is a function, so it can
   /// be set to null to clear it: `copyWith(type: () => null)`.
@@ -131,16 +167,19 @@ final class EntryFilter {
     String? Function()? accountId,
     String? Function()? categoryId,
     String? Function()? tagId,
+    String? Function()? tripId,
   }) => EntryFilter(
     type: type == null ? this.type : type(),
     accountId: accountId == null ? this.accountId : accountId(),
     categoryId: categoryId == null ? this.categoryId : categoryId(),
     tagId: tagId == null ? this.tagId : tagId(),
+    tripId: tripId == null ? this.tripId : tripId(),
   );
 
   bool matches(EntryItem e) =>
       (type == null || e.type == type) &&
       (accountId == null || e.legs.any((l) => l.accountId == accountId)) &&
       (categoryId == null || e.categoryId == categoryId) &&
-      (tagId == null || e.tagIds.contains(tagId));
+      (tagId == null || e.tagIds.contains(tagId)) &&
+      (tripId == null || e.tripId == tripId);
 }

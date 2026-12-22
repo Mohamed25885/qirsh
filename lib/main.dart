@@ -6,9 +6,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'app.dart';
+import 'core/app_lock.dart';
 import 'core/device_secrets.dart';
+import 'data/backup_repository.dart';
 import 'data/database.dart';
 import 'data/providers.dart';
+import 'features/app_lock/app_lock_providers.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -19,9 +22,15 @@ Future<void> main() async {
   DateFormat.useNativeDigitsByDefaultFor('ar', false);
   final secrets = await loadDeviceSecrets();
   final dir = await getApplicationSupportDirectory();
+  final file = File('${dir.path}/qirsh.db');
+  final hasData = await file.exists();
+  // An iPhone keeps the Keychain when an app is deleted: the old install's
+  // Passphrase must not lock a new one's Backups.
+  if (!hasData) await const SecureBackupStore().clear();
+  final lock = await loadAppLock(const SecureAppLockStore(), hasData: hasData);
   final db = AppDatabase.encrypted(
     key: secrets.databaseKey,
-    file: File('${dir.path}/qirsh.db'),
+    file: file,
     hlcNode: secrets.hlcNode,
   );
   runApp(
@@ -29,6 +38,7 @@ Future<void> main() async {
       overrides: [
         databaseProvider.overrideWithValue(db),
         hlcNodeProvider.overrideWithValue(secrets.hlcNode),
+        initialAppLockProvider.overrideWithValue(lock),
       ],
       child: const QirshApp(),
     ),

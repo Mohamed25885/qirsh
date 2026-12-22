@@ -1,9 +1,11 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/digits.dart';
 import '../../core/number_marks.dart';
+import '../../core/time_zones.dart';
 import '../../core/widgets/amount_restyler.dart';
 import '../../core/format_day.dart';
 import '../../core/motion/motion.dart';
@@ -30,10 +32,16 @@ import '../../domain/calendar_day.dart';
 import '../../domain/coverage.dart';
 import '../../domain/money.dart';
 import '../../domain/rate.dart';
+import '../../domain/trip.dart';
+import '../trips/trip_rows.dart';
+import '../trips/trips_providers.dart';
 import 'category_display.dart';
 import 'coverage_tile.dart';
 import 'debit_card_chips.dart';
 import 'entries_providers.dart';
+import 'foreign_spend.dart';
+import 'suggested_currency.dart';
+import 'local_time_row.dart';
 import 'rate_dialog.dart';
 import 'tags_section.dart';
 import 'title_fields.dart';
@@ -62,7 +70,8 @@ class AddEntryScreen extends ConsumerStatefulWidget {
   final bool startAsTransfer;
 
   /// The Account the Expense is paid from at first; the user can pick any
-  /// other. The amount is in the chosen Account's currency.
+  /// other. The amount is in the chosen Account's currency, unless the user
+  /// picked another for an Expense (ADR 0025).
   final Account account;
 
   /// A Credit Card to pay: the form opens as a Card Payment of what it owes
@@ -95,7 +104,22 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
   /// The Expense a Refund is linked to, if any.
   ExpenseSummary? _linked;
   String? _categoryId;
+
+  /// The currency the user picked for an Expense, kept when they then pick an
+  /// Account in another one (ADR 0025). Null follows the Account.
+  String? _spendCurrency;
+
+  /// Where the user is, when that isn't home (ADR 0012).
+  SuggestedCurrency? _away;
+
+  /// Whether the currency is still the suggested one, not one the user chose.
+  bool _suggested = false;
+  final _foreign = ForeignSpend();
   Set<String> _tagIds = {};
+
+  /// The Trip the user picked; until then it is the one of the Paid Date.
+  Value<String?> _trip = const Value.absent();
+  bool _oneOff = false;
   Coverage? _coverage;
 
   /// The Debit Card an Expense was paid with, if picked. Cleared when the
@@ -108,14 +132,24 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
   String? _typedFor;
 
   bool _saving = false;
-  late DateTime _paidDate = ref.read(clockProvider)();
+  late final DateTime _openedAt = ref.read(clockProvider)();
+
+  /// The Paid Date and Local Time the user set; null follows the phone.
+  LocalMoment? _edited;
+
+  LocalMoment _onPhone(String? zone) => momentOnPhone(_openedAt, zone);
+  LocalMoment get _moment =>
+      _edited ?? _onPhone(ref.read(phoneZoneProvider).value);
 
   @override
   void initState() {
     super.initState();
     if (widget.startAsTransfer) _kind = _Kind.transfer;
     final card = widget.payCard;
-    if (card == null) return;
+    if (card == null) {
+      if (_kind == _Kind.expense) _suggestCurrency();
+      return;
+    }
     _kind = _Kind.transfer;
     _toAccount = card.account;
     _amount.text = ref.amountText(-card.balance);
@@ -152,6 +186,7 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
     _amount.dispose();
     _received.dispose();
     _fee.dispose();
+    _foreign.dispose();
     _title.dispose();
     _description.dispose();
     super.dispose();
@@ -168,7 +203,9 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
     final from = _fromExternal ? null : _account;
     final currency = _currency(to);
     final amount = ref.parseMoney(_amount.text, currency)!;
-    final day = CalendarDay.of(_paidDate);
+    final LocalMoment(:day, :time) = _moment;
+    final foreign = _foreignKey(currency, day);
+    final ledger = foreign?.to ?? currency;
     final home = ref.read(settingsProvider).value?.defaultCurrency;
     // The validator has accepted whatever is typed as the Fee, so a typed one
     // is never null here and is never dropped.
@@ -177,13 +214,14 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
         : null;
     // Only a rate the user typed is passed on; otherwise the repository uses
     // the rate it fetched for this day, which the form is showing.
-    final typed = _typedFor == _rateKey(currency, day) && home != null
+    final typed = _typedFor == _rateKey(ledger, day) && home != null
         ? DayRate(_typedRate!, home, RateKind.manual)
         : null;
     // An Exchange may leave its Title empty: it is then named by its kind.
     final title = _title.text.trim().isEmpty && _kind == _Kind.exchange
         ? defaultTitle(type: EntryType.exchange, tr: context.tr)
         : _title.text;
+    final trips = ref.read(tripsProvider).value ?? [];
     final feeTitle = defaultTitle(
       type: EntryType.expense,
       fee: true,
@@ -200,9 +238,16 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
           amount: amount,
           categoryId: _categoryId!,
           paidDate: day,
+          localTime: time,
+          trip: _trip,
           dayRate: typed,
+          conversion: foreign == null ? null : _foreign.typed(foreign),
+          fee: foreign == null ? null : _foreign.feeAmount(ref, foreign.to),
+          feeTitle: context.tr('foreignFee'),
           tagIds: _tagIds,
           coverage: _coverage,
+          oneOff:
+              _oneOff && canBeOneOff(trips, _tripOf(trips, day), day),
           // Only a card of the Account still picked.
           debitCardId: liveCardId(ref, _account.id, _debitCardId),
         ),
@@ -212,6 +257,8 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
           accountId: _account.id,
           amount: amount,
           paidDate: day,
+          localTime: time,
+          trip: _trip,
           dayRate: typed,
           tagIds: _tagIds,
         ),
@@ -221,6 +268,8 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
           accountId: _account.id,
           amount: amount,
           paidDate: day,
+          localTime: time,
+          trip: _trip,
           refundOfEntryId: _linked?.id,
           categoryId: _linked == null ? _categoryId : null,
           dayRate: typed,
@@ -235,6 +284,8 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
           sent: amount,
           received: ref.parseMoney(_received.text, to.currency)!,
           paidDate: day,
+          localTime: time,
+          trip: _trip,
           fee: fee,
           // Typed for the Fee: the Exchange itself needs no rate.
           feeRate: typed,
@@ -249,6 +300,8 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
             fromAccountId: from?.id,
             amount: amount,
             paidDate: day,
+            localTime: time,
+            trip: _trip,
             dayRate: typed,
             tagIds: _tagIds,
           ),
@@ -259,6 +312,8 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
           toAccountId: to?.id,
           amount: amount,
           paidDate: day,
+          localTime: time,
+          trip: _trip,
           dayRate: typed,
           tagIds: _tagIds,
         ),
@@ -318,8 +373,10 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
   /// Whether a Day's Rate is needed: for an Entry in a foreign currency, and
   /// for an Exchange's Fee in one. A Transfer between two Accounts nets to
   /// nothing, so needs none, and an Exchange carries its own rate.
-  bool _needsRate(String? home, String currency, Money? fee) {
-    if (home == null || currency == home) return false;
+  /// A converted Expense needs one for its Account's currency, unless it was
+  /// paid in the Default Currency: that rate says it already (ADR 0025).
+  bool _needsRate(String? home, String currency, Money? fee, String? paidIn) {
+    if (home == null || currency == home || paidIn == home) return false;
     return switch (_kind) {
       _Kind.exchange => fee != null,
       _Kind.transfer => _external != null,
@@ -327,26 +384,84 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
     };
   }
 
+  /// Starts a new Expense in the currency of where the user is, unless they
+  /// have begun filling it in.
+  Future<void> _suggestCurrency() async {
+    final away = await suggestCurrency(ref);
+    if (away == null || !mounted) return;
+    setState(() => _away = away);
+    if (_canSuggest) await _useCurrency(away.currency, suggested: true);
+  }
+
+  bool get _canSuggest =>
+      _kind == _Kind.expense &&
+      _spendCurrency == null &&
+      _account.id == widget.account.id &&
+      _amount.text.isEmpty;
+
+  void _pickKind(_Kind kind) {
+    setState(() {
+      _kind = kind;
+      // An Exchange has no External side.
+      if (kind == _Kind.exchange) _external = null;
+      // Only an Expense starts in the currency of where the user is.
+      if (kind != _Kind.expense && _suggested) {
+        _account = widget.account;
+        _spendCurrency = null;
+        _suggested = false;
+      }
+    });
+    if (kind == _Kind.expense) _suggestCurrency();
+  }
+
   static String _rateKey(String currency, CalendarDay day) => '$currency@$day';
 
-  /// Picks any currency for the amount. The Entry is paid from its Cash
-  /// Wallet, which is created on save if this is the first time the currency
-  /// is used.
+  /// The conversion an Expense in [currency] needs to be paid from the chosen
+  /// Account; null when that Account is in it.
+  DayRateKey? _foreignKey(String currency, CalendarDay day) =>
+      currency == _account.currency || _kind != _Kind.expense
+      ? null
+      : (from: currency, to: _account.currency, day: day);
+
+  /// Picks any currency for the amount. An Expense on a Bank Account or Credit
+  /// Card stays there and is converted (ADR 0025). Anything else is paid from
+  /// that currency's Cash Wallet, which is created on save if this is the
+  /// first time the currency is used.
   Future<void> _pickCurrency({required bool received}) async {
     final code = await showCurrencySheet(
       context,
-      selected: received ? _toAccount?.currency : _account.currency,
+      selected: received ? _toAccount?.currency : _currency(null),
     );
     if (code == null || !mounted) return;
+    await _useCurrency(code, received: received);
+  }
+
+  Future<void> _useCurrency(
+    String code, {
+    bool received = false,
+    bool suggested = false,
+  }) async {
+    if (!received &&
+        _kind == _Kind.expense &&
+        _account.type != AccountType.cashWallet) {
+      setState(() {
+        _spendCurrency = code;
+        _suggested = suggested;
+      });
+      return;
+    }
     // Nothing is written here: the wallet is created when the Entry is saved.
     final wallet = await ref
         .read(accountsRepositoryProvider)
         .pendingCashWallet(code);
-    if (!mounted) return;
+    // The user may have started filling it in meanwhile.
+    if (!mounted || suggested && !_canSuggest) return;
     setState(() {
       if (received) {
         if (code != _account.currency) _toAccount = wallet;
       } else {
+        _spendCurrency = _kind == _Kind.expense ? code : null;
+        _suggested = suggested;
         _account = wallet;
         _debitCardId = null;
         _linked = null;
@@ -359,7 +474,7 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
     if (rate == null) return;
     setState(() {
       _typedRate = rate;
-      _typedFor = _rateKey(currency, CalendarDay.of(_paidDate));
+      _typedFor = _rateKey(currency, _moment.day);
     });
   }
 
@@ -419,6 +534,9 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
     setState(() {
       _debitCardId = null;
       _account = account;
+      _suggested = false;
+      // Cash is paid in its own currency (ADR 0025).
+      if (account.type == AccountType.cashWallet) _spendCurrency = null;
       // A Refund's Expense is in one currency.
       if (_linked?.amount.currency != account.currency) _linked = null;
     });
@@ -518,6 +636,8 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
   String _currency(Account? to) =>
       _kind == _Kind.transfer && _fromExternal && to != null
       ? to.currency
+      : _kind == _Kind.expense
+      ? _spendCurrency ?? _account.currency
       : _account.currency;
 
   Future<void> _pickExpense(String currency) async {
@@ -536,16 +656,6 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
   Future<void> _addCategory() async {
     final id = await addCategoryDialog(context, ref);
     if (id != null && mounted) setState(() => _categoryId = id);
-  }
-
-  Future<void> _pickDate() async {
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: _paidDate,
-      firstDate: DateTime(2000),
-      lastDate: DateTime(2100),
-    );
-    if (picked != null) setState(() => _paidDate = picked);
   }
 
   /// What an Exchange worked out to, once both amounts are typed.
@@ -568,8 +678,20 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
     );
   }
 
+  String? _tripOf(List<Trip> trips, CalendarDay day) {
+    if (_trip.present) return _trip.value;
+    // A linked Refund goes where its Expense went (ADR 0045).
+    final linked = _kind == _Kind.refund ? _linked : null;
+    if (linked == null) return tripOn(trips, day)?.id;
+    return (ref.watch(entryItemsProvider).value ?? [])
+        .where((e) => e.id == linked.id)
+        .firstOrNull
+        ?.tripId;
+  }
+
   @override
   Widget build(BuildContext context) {
+    final trips = ref.watch(tripsProvider).value ?? [];
     final categories = ref.watch(categoriesProvider).value ?? [];
     _categoryId ??= categories.firstOrNull?.id;
     final theme = Theme.of(context);
@@ -583,21 +705,39 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
         : null;
     final currency = _currency(to);
     final home = ref.watch(settingsProvider).value?.defaultCurrency;
-    final day = CalendarDay.of(_paidDate);
+    final now = _onPhone(ref.watch(phoneZoneProvider).value);
+    final moment = _edited ?? now;
+    final day = moment.day;
     // An Entry in a foreign currency is converted with its Day's Rate, and so
     // is an Exchange's Fee.
     final fee = exchange ? _feeAmount(currency) : null;
-    final needsRate = _needsRate(home, currency, fee);
+    final foreign = _foreignKey(currency, day);
+    // What the Account is charged in, and so what the Entry is stored in.
+    final ledger = foreign?.to ?? currency;
+    final needsRate = _needsRate(
+      home,
+      ledger,
+      fee,
+      foreign == null ? null : currency,
+    );
     final lookup = needsRate
-        ? ref.watch(dayRateProvider((from: currency, to: home!, day: day)))
+        ? ref.watch(dayRateProvider((from: ledger, to: home!, day: day)))
         : null;
-    final typed = _typedFor == _rateKey(currency, day) ? _typedRate : null;
+    final typed = _typedFor == _rateKey(ledger, day) ? _typedRate : null;
     final shownRate = !needsRate
         ? null
         : typed != null
         ? DayRate(typed, home!, RateKind.manual)
         : lookup?.value;
     final amountMoney = ref.parseMoney(_amount.text, currency);
+    final conversion = foreign == null
+        ? null
+        : _foreign.watchRate(ref, foreign);
+    final charged = foreign == null
+        ? amountMoney
+        : conversion == null || amountMoney == null
+        ? null
+        : conversion.rate.convert(amountMoney, foreign.to);
     final showCategories =
         _kind == _Kind.expense || (_kind == _Kind.refund && _linked == null);
 
@@ -641,6 +781,21 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
                         hintText: ref.digits('0'),
                         onChanged: (_) => setState(() {}),
                       ),
+                      if (_kind == _Kind.expense && _away != null)
+                        AwayCurrencies(
+                          _away!,
+                          home: home,
+                          selected: currency,
+                          onPicked: _useCurrency,
+                        ),
+                      if (foreign != null)
+                        ForeignSpendCard(
+                          spend: _foreign,
+                          amount: amountMoney,
+                          rateKey: foreign,
+                          account: _account,
+                          onChanged: () => setState(() {}),
+                        ),
                       const SizedBox(height: 12),
                       // Expense / Income / Refund / Transfer / Exchange: one
                       // row that scrolls sideways on a small phone, never wraps.
@@ -653,11 +808,7 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
                               label: Text(context.tr('kind.${kind.name}')),
                               selected: _kind == kind,
                               showCheckmark: false,
-                              onSelected: (_) => setState(() {
-                                _kind = kind;
-                                // An Exchange has no External side.
-                                if (kind == _Kind.exchange) _external = null;
-                              }),
+                              onSelected: (_) => _pickKind(kind),
                             ),
                         ],
                       ),
@@ -862,7 +1013,9 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
                       ],
                       // Blocks Save when a foreign Entry has no rate yet.
                       FormField<String>(
-                        validator: (_) => needsRate && shownRate == null
+                        validator: (_) =>
+                            needsRate && shownRate == null ||
+                                foreign != null && conversion == null
                             ? context.tr('rateRequired')
                             : null,
                         builder: (field) => field.hasError
@@ -908,24 +1061,31 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
                             ),
                           if (needsRate)
                             DayRateTile(
-                              currency: currency,
+                              currency: ledger,
                               home: home!,
                               loading: lookup!.isLoading && typed == null,
-                              amount: exchange ? fee : amountMoney,
+                              amount: exchange ? fee : charged,
                               rate: shownRate,
                               titleKey: exchange ? 'feeRate' : 'dayRate',
-                              onTap: () => _typeRate(currency, home),
+                              onTap: () => _typeRate(ledger, home),
                             ),
                           if (exchange) _impliedTile(context, to, amountMoney),
-                          NavRow(
-                            title: context.tr('paidDate'),
-                            value: formatDay(
-                              _paidDate,
-                              Localizations.localeOf(context).toLanguageTag(),
-                              arabicIndicDigits: ref.arabicIndic,
-                            ),
-                            chevron: false,
-                            onTap: _pickDate,
+                          LocalTimeRow(
+                            moment: moment,
+                            now: now,
+                            onChanged: (m) => setState(() => _edited = m),
+                          ),
+                          ...tripRows(
+                            context,
+                            trips: trips,
+                            tripId: _tripOf(trips, day),
+                            onTrip: (id) => setState(() => _trip = Value(id)),
+                            oneOff: _oneOff,
+                            onOneOff:
+                                _kind == _Kind.expense &&
+                                    canBeOneOff(trips, _tripOf(trips, day), day)
+                                ? (on) => setState(() => _oneOff = on)
+                                : null,
                           ),
                         ],
                       ),
@@ -949,7 +1109,11 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
                 child: PillButton(
-                  label: context.tr('save'),
+                  label: _foreign.saveLabel(
+                    context,
+                    ref,
+                    foreign == null ? null : charged,
+                  ),
                   onPressed: _saving ? null : _save,
                 ),
               ),

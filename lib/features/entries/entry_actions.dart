@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -10,6 +11,8 @@ import '../../core/widgets/action_sheet.dart';
 import '../../data/providers.dart';
 import '../../domain/entry.dart';
 import '../../domain/entry_item.dart';
+import '../trips/trip_text.dart';
+import '../trips/trips_providers.dart';
 import 'edit_entry_screen.dart';
 import 'entry_undo.dart';
 
@@ -22,12 +25,14 @@ Future<void> showEntryActions(
   EntryItem e,
 ) async {
   final locale = Localizations.localeOf(context).toLanguageTag();
+  final trips = ref.read(tripsProvider).value ?? const [];
   final action = await showEntryActionSheet(
     context,
     title:
         '${isolate(e.title)} · '
         '${moneyLine(e.amount, locale, arabicIndic: ref.arabicIndic, marks: ref.marksNow)}',
     canDuplicate: e.type != EntryType.installment,
+    canMove: trips.isNotEmpty,
   );
   if (action == null || !context.mounted) return;
   switch (action) {
@@ -43,6 +48,15 @@ Future<void> showEntryActions(
     case EntryAction.delete:
       await deleteEntryWithUndo(context, ref, e.id);
     case EntryAction.moveToTrip:
-      break; // Disabled until Trips exist (#12).
+      final picked = await showTripPicker(context, trips, e.tripId);
+      if (picked == null || picked.value == e.tripId || !context.mounted) {
+        return;
+      }
+      await saveOrShowError(
+        context,
+        () => ref
+            .read(entriesRepositoryProvider)
+            .update(e.id, trip: Value(picked.value)),
+      );
   }
 }

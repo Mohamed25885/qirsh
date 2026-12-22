@@ -35,6 +35,8 @@ class SettingsRepository {
               id: _id,
               hlc: _hlc.stamp(),
               defaultCurrency: defaultCurrency,
+              // On from the start; Settings turns it off (ADR 0012).
+              locationBasedCurrency: const Value(true),
             ),
           );
     });

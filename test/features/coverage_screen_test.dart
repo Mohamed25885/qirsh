@@ -138,16 +138,20 @@ void main() {
     // Scroll until it is clear of the pinned Save button.
     for (
       var i = 0;
-      i < 30 && tester.getCenter(find.text('Paid Date')).dy > 410;
+      i < 30 && tester.getCenter(find.byKey(const Key('paidDate'))).dy > 410;
       i++
     ) {
       await tester.drag(find.byType(Scrollable).first, const Offset(0, -60));
       await settle(tester);
     }
-    await tester.tap(find.text('Paid Date'));
+    await tester.tap(find.byKey(const Key('paidDate')));
+    await settle(tester);
+    await tester.tap(find.byKey(const Key('pickDay')));
     await settle(tester);
     await tester.tap(find.text('20'));
     await tester.tap(find.text('OK'));
+    await settle(tester);
+    await tester.tap(find.text('Done'));
     await settle(tester);
     await show(tester, find.byKey(const Key('coverage')));
     expect(coverageText(), before);

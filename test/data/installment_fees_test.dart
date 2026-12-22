@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qirsh/data/accounts_repository.dart';
+import 'package:qirsh/data/entries_repository.dart';
 import 'package:qirsh/data/installments_repository.dart';
 import 'package:qirsh/data/providers.dart';
 import 'package:qirsh/data/tables.dart';
@@ -9,6 +10,7 @@ import 'package:qirsh/domain/entry.dart';
 import 'package:qirsh/domain/entry_item.dart';
 import 'package:qirsh/domain/installment.dart';
 import 'package:qirsh/domain/installment_fee.dart';
+import 'package:qirsh/domain/installment_plan.dart';
 import 'package:qirsh/domain/money.dart';
 import 'package:qirsh/domain/obligation.dart';
 import 'package:qirsh/domain/recurrence.dart';
@@ -352,5 +354,200 @@ void main() {
     );
     expect(await plans().watchFeePayments().first, isEmpty);
     expect(await balance(visa), egp(0));
+  });
+
+  // ---- #112: a payment follows its Entry, wherever it was made.
+
+  Future<String> upfront({String? account}) => plans().addPlan(
+    name: 'Laptop',
+    principal: egp(89500),
+    rateBp: 845,
+    method: FinancingMethod.upfrontCommission,
+    months: 6,
+    firstDue: d(2026, 3, 1),
+    accountId: account ?? visa,
+    policy: SchedulePolicy.nbe(requestDate: d(2026, 2, 5)),
+  );
+  Future<void> payCommission(String planId, int amount) => plans().payFee(
+    planId: planId,
+    feeId: null,
+    index: 0,
+    amount: egp(amount),
+    accountId: visa,
+    paidDate: d(2026, 2, 20),
+  );
+  Future<Money> owed() async => installmentPlanOwed(
+    (await plans().watchPlans().first).single,
+    await plans().watchPayments().first,
+    fees: await plans().watchFees().first,
+    feePayments: await plans().watchFeePayments().first,
+  );
+
+  test('a commission charged to an Account with no due day is still posted '
+      'and owed', () async {
+    final cash = await c
+        .read(accountsRepositoryProvider)
+        .createBankAccount(name: 'CIB', currency: 'EGP');
+    await upfront(account: cash);
+    expect((await pending()).single.amount, egp(7563));
+    expect(await owed(), egp(97063));
+  });
+
+  test('confirming the commission in the Inbox pays it: it is not owed and '
+      'cannot be paid again', () async {
+    final planId = await upfront();
+    final entries = c.read(entriesRepositoryProvider);
+    final id = (await pending()).single.id;
+    await entries.confirm(id);
+    final payment = (await plans().watchFeePayments().first).single;
+    expect(payment.entryId, id);
+    expect(payment.feeId, isNull);
+    expect(payment.amount, egp(7563));
+    expect(payment.accountId, visa);
+    expect(await owed(), egp(89500));
+    await expectLater(payCommission(planId, 7563), throwsArgumentError);
+    expect(await balance(visa), egp(-7563));
+  });
+
+  test('confirming a fee in the Inbox pays that fee, not the commission',
+      () async {
+    await planWithFee(kind: FeeKind.commission);
+    await plans().generateFeeDue(d(2026, 2, 5));
+    final fee = (await plans().watchFees().first).single;
+    await c.read(entriesRepositoryProvider).confirm((await pending()).single.id);
+    final payment = (await plans().watchFeePayments().first).single;
+    expect(payment.feeId, fee.id);
+    expect(payment.occurrenceIndex, 0);
+  });
+
+  test('deleting a fee payment Entry makes it owed again, and restoring pays '
+      'it again', () async {
+    final planId = await upfront();
+    final entries = c.read(entriesRepositoryProvider);
+    await payCommission(planId, 7563);
+    final id = (await plans().watchFeePayments().first).single.entryId!;
+    await entries.delete(id);
+    expect(await owed(), egp(97063));
+    await entries.restore(id);
+    expect(await owed(), egp(89500));
+  });
+
+  test('editing a fee payment Entry keeps its payment in step', () async {
+    final planId = await upfront();
+    await payCommission(planId, 2000);
+    final id = (await plans().watchFeePayments().first).single.entryId!;
+    await c
+        .read(entriesRepositoryProvider)
+        .update(id, amount: egp(3000), paidDate: d(2026, 2, 21));
+    final payment = (await plans().watchFeePayments().first).single;
+    expect(payment.amount, egp(3000));
+    expect(payment.paidDate, d(2026, 2, 21));
+    expect(await owed(), egp(94063));
+    expect((await pending()).single.amount, egp(4563));
+  });
+
+  test('purging a fee payment Entry removes its payment row', () async {
+    final planId = await upfront();
+    await payCommission(planId, 7563);
+    final entries = c.read(entriesRepositoryProvider);
+    await entries.delete(
+      (await plans().watchFeePayments().first).single.entryId!,
+    );
+    clock.now = DateTime(2026, 4, 1, 9);
+    await entries.purgeExpired();
+    final db = c.read(databaseProvider);
+    expect(await db.select(db.installmentFeePayments).get(), isEmpty);
+  });
+
+  test('deleting a plan takes its waiting fees out of the Inbox', () async {
+    final planId = await upfront();
+    await plans().addFee(
+      planId: planId,
+      kind: FeeKind.processing,
+      label: 'processing',
+      amount: egp(5000),
+      timing: PaymentTiming.upfront,
+    );
+    await plans().generateFeeDue(d(2026, 2, 5));
+    expect(await pending(), hasLength(2));
+    await plans().deletePlan(planId);
+    expect(await pending(), isEmpty);
+  });
+
+  test('restoring a payment whose charge was paid again meanwhile is refused',
+      () async {
+    final planId = await upfront();
+    final entries = c.read(entriesRepositoryProvider);
+    await payCommission(planId, 7563);
+    final id = (await plans().watchFeePayments().first).single.entryId!;
+    await entries.delete(id);
+    await payCommission(planId, 7563);
+    await expectLater(
+      entries.restore(id),
+      throwsA(
+        isA<RestoreBlockedException>().having(
+          (e) => e.reason,
+          'reason',
+          RestoreBlock.alreadyPaid,
+        ),
+      ),
+    );
+    expect(await balance(visa), egp(-7563));
+    expect(await owed(), egp(89500));
+  });
+
+  test('restoring an Installment payment that was paid again is refused',
+      () async {
+    final planId = await upfront();
+    final entries = c.read(entriesRepositoryProvider);
+    final due = (await plans().watchPlans().first).single.schedule.amounts[0];
+    Future<void> pay() => plans().payInstallment(
+      planId: planId,
+      index: 0,
+      amount: due,
+      accountId: visa,
+      paidDate: d(2026, 3, 1),
+    );
+    await pay();
+    final id = (await plans().watchPayments().first).single.entryId!;
+    await entries.delete(id);
+    await pay();
+    await expectLater(
+      entries.restore(id),
+      throwsA(isA<RestoreBlockedException>()),
+    );
+    expect(await balance(visa), egp(-due.minorUnits));
+  });
+
+  test('a plan whose charged Account was deleted can still be paid from '
+      'another', () async {
+    final planId = await upfront();
+    await plans().addFee(
+      planId: planId,
+      kind: FeeKind.processing,
+      label: 'processing',
+      amount: egp(5000),
+      timing: PaymentTiming.upfront,
+    );
+    final bank = await c
+        .read(accountsRepositoryProvider)
+        .createBankAccount(name: 'CIB', currency: 'EGP');
+    await c.read(accountsRepositoryProvider).delete(visa);
+    await plans().payFee(
+      planId: planId,
+      feeId: null,
+      index: 0,
+      amount: egp(7563),
+      accountId: bank,
+      paidDate: d(2026, 2, 6),
+    );
+    await plans().payInstallment(
+      planId: planId,
+      index: 0,
+      amount: egp(100),
+      accountId: bank,
+      paidDate: d(2026, 3, 2),
+    );
+    expect(await balance(bank), egp(-7663));
   });
 }

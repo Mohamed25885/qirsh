@@ -6,9 +6,11 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/motion/page_route.dart';
 import '../../core/number_marks.dart';
 import '../../core/save_or_show_error.dart';
+import '../../core/widgets/day_field.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/providers.dart';
+import '../../domain/calendar_day.dart';
 import '../../domain/entry_item.dart';
 import '../../domain/money.dart';
 import '../../domain/rate.dart';
@@ -16,7 +18,9 @@ import '../entries/edit_entry_screen.dart';
 import '../entries/entries_feed.dart';
 import '../entries/category_display.dart';
 import '../entries/entries_providers.dart';
+import '../entries/foreign_spend.dart';
 import '../entries/rate_dialog.dart';
+import '../installments/installments_providers.dart';
 import 'import_listener.dart';
 import 'inbox_providers.dart';
 import '../reminders/reminder_permission.dart';
@@ -162,16 +166,41 @@ class _ActionsState extends ConsumerState<_Actions> {
   /// A rate the user typed, for an Entry that has none yet.
   Rate? _typedRate;
   bool _rateError = false;
+  bool _saving = false;
+  final _foreign = ForeignSpend();
+
+  @override
+  void dispose() {
+    _foreign.dispose();
+    super.dispose();
+  }
+
+  @override
+  void didUpdateWidget(_Actions old) {
+    super.didUpdateWidget(old);
+    // Its day was edited: what was picked here was for the old one.
+    if (old.entry.paidDate != _entry.paidDate) {
+      _picked = null;
+      _typedRate = null;
+    }
+  }
 
   EntryItem get _entry => widget.entry;
 
+  /// The day a plan's charge was paid, when the user picked another than its
+  /// due date (ADR 0050).
+  CalendarDay? _picked;
+  CalendarDay get _paidOn => _picked ?? _entry.paidDate;
+
   /// A foreign Entry with no Day's Rate (it was imported offline): Confirm
   /// needs one, as every other screen does (ADR 0017, ADR 0022).
+  /// Paid on another day, it needs that day's.
   bool get _needsRate =>
-      _entry.dayRate == null && _entry.amount.currency != widget.home;
+      (_entry.dayRate == null || _paidOn != _entry.paidDate) &&
+      _entry.amount.currency != widget.home;
 
   DayRateKey get _rateKey =>
-      (from: _entry.amount.currency, to: widget.home, day: _entry.paidDate);
+      (from: _entry.amount.currency, to: widget.home, day: _paidOn);
 
   Future<void> _typeRate() async {
     final rate = await showRateDialog(
@@ -188,6 +217,19 @@ class _ActionsState extends ConsumerState<_Actions> {
   }
 
   Future<void> _confirm() async {
+    if (_saving) return;
+    _saving = true;
+    try {
+      await _confirmOnce();
+    } finally {
+      _saving = false;
+    }
+  }
+
+  Future<void> _confirmOnce() async {
+    final charged = _entry.original == null ? null : _entry.amount.currency;
+    if (charged != null && !_foreign.feeValid(ref, charged)) return;
+    final feeTitle = context.tr('foreignFee');
     // An estimate is confirmed only with the real amount (ADR 0023).
     Money? real;
     if (_entry.estimated) {
@@ -207,7 +249,10 @@ class _ActionsState extends ConsumerState<_Actions> {
           .read(entriesRepositoryProvider)
           .confirm(
             _entry.id,
+            paidDate: _picked,
             amount: real,
+            fee: charged == null ? null : _foreign.feeAmount(ref, charged),
+            feeTitle: feeTitle,
             dayRate: typed == null
                 ? null
                 : DayRate(typed, widget.home, RateKind.manual),
@@ -222,9 +267,31 @@ class _ActionsState extends ConsumerState<_Actions> {
     final shown = typed != null
         ? DayRate(typed, widget.home, RateKind.manual)
         : lookup?.value;
+    final plan = ref.watch(
+      planPaidByProvider((
+        entryId: _entry.id,
+        planId: _entry.installmentPlanId,
+      )),
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (plan != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+            child: DayField(
+              key: const Key('paidOn'),
+              caption: context.tr('paidOn'),
+              day: _paidOn,
+              first: plan.start,
+              last: CalendarDay.of(ref.read(clockProvider)()),
+              onPicked: (day) => setState(() {
+                _picked = day;
+                // A typed rate was for another day.
+                _typedRate = null;
+              }),
+            ),
+          ),
         if (_needsRate) ...[
           if (_rateError && shown == null)
             Padding(
@@ -243,6 +310,16 @@ class _ActionsState extends ConsumerState<_Actions> {
             onTap: _typeRate,
           ),
         ],
+        // Paid in another currency than the Account's (ADR 0025).
+        if (_entry.original != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+            child: ForeignFeeField(
+              spend: _foreign,
+              currency: _entry.amount.currency,
+              onChanged: () => setState(() {}),
+            ),
+          ),
         Padding(
           padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
           child: Wrap(

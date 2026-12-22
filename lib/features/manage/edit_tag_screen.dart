@@ -16,7 +16,6 @@ import '../../core/widgets/tag_chip.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/database.dart';
 import '../../data/providers.dart';
-import '../../domain/entry_item.dart';
 import '../entries/category_display.dart';
 import '../entries/entries_providers.dart';
 import '../entries/entries_screen.dart';
@@ -155,7 +154,7 @@ class _EditTagScreenState extends ConsumerState<EditTagScreen> {
                           onTap: () {
                             ref
                                 .read(entriesQueryProvider.notifier)
-                                .setFilter(EntryFilter(tagId: tag.id));
+                                .showTag(tag.id);
                             Navigator.of(context).push(
                               MotionPageRoute<void>(
                                 builder: (_) => const EntriesScreen(),

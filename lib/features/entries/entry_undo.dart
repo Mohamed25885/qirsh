@@ -16,13 +16,12 @@ void showEntryDeleted(
   String id, {
   required String done,
   required String undo,
-  required String blocked,
 }) => showUndoSnackbar(
   messenger,
   message: done,
   undoLabel: undo,
-  onUndo: () => repo.restore(id).catchError((Object _) {
-    showInfoSnackbar(messenger, blocked);
+  onUndo: () => repo.restore(id).catchError((Object error) {
+    showInfoSnackbar(messenger, saveErrorText(error));
     return false;
   }),
 );
@@ -38,7 +37,6 @@ Future<void> deleteEntryWithUndo(
   final repo = ref.read(entriesRepositoryProvider);
   final done = context.tr('entryDeleted');
   final undo = context.tr('undo');
-  final blocked = context.tr('restoreBlocked');
   final wait = Motion.duration(context, Motion.medium);
   if (!await saveOrShowError(context, () => repo.delete(id))) return;
   if (wait > Duration.zero) await Future<void>.delayed(wait);
@@ -49,6 +47,5 @@ Future<void> deleteEntryWithUndo(
     id,
     done: done,
     undo: undo,
-    blocked: blocked,
   );
 }

@@ -44,6 +44,14 @@ void main() {
         );
         await tester.tap(find.byTooltip(entries));
         await settle(tester);
+        // Under the totals and filters, off a small phone at this text size.
+        await tester.dragUntilVisible(
+          find.text('Lunch'),
+          find.byType(CustomScrollView),
+          const Offset(0, -100),
+        );
+        await tester.ensureVisible(find.text('Lunch'));
+        await settle(tester);
         await tester.longPress(find.text('Lunch'));
         await settle(tester);
       }

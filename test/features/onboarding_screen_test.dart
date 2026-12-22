@@ -63,8 +63,8 @@ void main() {
     expect(phone!.getString('locale'), 'ar');
   });
 
-  testWidgets('forward through the three steps; step 3 offers a PIN that is '
-      'not available yet', (tester) async {
+  testWidgets('forward through the three steps; step 3 suggests a PIN, '
+      'never forces one', (tester) async {
     final c = makeContainer();
     await pumpQirsh(tester, c, phoneStorage: {'locale': 'en'});
 
@@ -73,9 +73,7 @@ void main() {
     await _tap(tester, find.text('Continue'));
 
     expect(find.text('Lock Qirsh?'), findsOneWidget);
-    expect(_enabled(tester, 'Set a PIN · Coming soon'), isFalse);
-    // Only the button says it; the rows are the canvas's plain ones.
-    expect(find.text('Coming soon'), findsNothing);
+    expect(_enabled(tester, 'Set a PIN'), isTrue);
     expect(find.text('Not now'), findsOneWidget);
     // "Not now" is the borderless ghost pill.
     expect(find.widgetWithText(TextButton, 'Not now'), findsOneWidget);
@@ -240,7 +238,7 @@ void main() {
     await _tap(tester, find.text('Continue'));
 
     expect(
-      find.text('Suggested from your mobile network: \u2068Saudi Arabia\u2069'),
+      find.text("Suggested because you're in \u2068Saudi Arabia\u2069"),
       findsOneWidget,
     );
     expect(_chipSelected(tester, 'SAR'), isTrue);
@@ -346,7 +344,7 @@ void main() {
       await _tap(tester, find.text('متابعة'));
 
       expect(find.text('قفل قرش؟'), findsOneWidget);
-      expect(_enabled(tester, 'تعيين رمز · قريبًا'), isFalse);
+      expect(_enabled(tester, 'تعيين رمز'), isTrue);
       expect(find.byType(PillButton), findsNWidgets(2));
       await _tap(tester, find.byType(BackButton));
       expect(_chipSelected(tester, 'AED'), isTrue);

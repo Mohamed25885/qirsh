@@ -456,6 +456,96 @@ void main() {
       expect((await pending()).single.paidDate, d(2026, 12, 7));
     });
 
+    group('restoring a discarded one (#92)', () {
+      /// A daily rule turned weekly: 7 December stays, the 8th and 9th are
+      /// discarded.
+      Future<List<String>> discarded() async {
+        final id = await rules().add(
+          RecurringRule.draft(
+            kind: EntryType.expense,
+            name: 'Bus',
+            accountId: wallet,
+            amount: egp(100),
+            categoryId: bills,
+            recurrence: const Recurrence(RecurrenceUnit.days),
+            start: d(2026, 12, 7),
+          ),
+        );
+        await rules().generateDue(d(2026, 12, 9));
+        await rules().update(
+          id,
+          edited(start: d(2026, 12, 7), unit: RecurrenceUnit.weeks),
+          d(2026, 12, 9),
+        );
+        return [
+          for (final e in await all())
+            if (e.deleted) e.id,
+        ];
+      }
+
+      Matcher refused() => throwsA(
+        isA<RestoreBlockedException>().having(
+          (e) => e.reason,
+          'reason',
+          RestoreBlock.periodTaken,
+        ),
+      );
+
+      test('is refused while its Period has a live one, Pending or '
+          'confirmed', () async {
+        final entries = c.read(entriesRepositoryProvider);
+        final gone = await discarded();
+        await expectLater(entries.restore(gone.first), refused());
+        expect((await row(gone.first)).deleted, isTrue);
+        await entries.confirm((await pending()).single.id);
+        await expectLater(entries.restore(gone.first), refused());
+      });
+
+      test('works once the Period is free, for one of them', () async {
+        final entries = c.read(entriesRepositoryProvider);
+        final gone = await discarded();
+        await entries.delete((await pending()).single.id);
+        expect(await entries.restore(gone.first), isTrue);
+        expect(await entries.restore(gone.first), isFalse, reason: 'live');
+        await expectLater(entries.restore(gone.last), refused());
+      });
+
+      test('never keeps a confirmed one that was deleted from coming '
+          'back', () async {
+        final entries = c.read(entriesRepositoryProvider);
+        final id = await rules().add(
+          RecurringRule.draft(
+            kind: EntryType.expense,
+            name: 'Bus',
+            accountId: wallet,
+            amount: egp(100),
+            categoryId: bills,
+            recurrence: const Recurrence(RecurrenceUnit.days),
+            start: d(2026, 12, 7),
+          ),
+        );
+        await rules().generateDue(d(2026, 12, 9));
+        for (final e in await pending()) {
+          await entries.confirm(e.id);
+        }
+        await rules().update(
+          id,
+          edited(start: d(2026, 12, 7), unit: RecurrenceUnit.weeks),
+          d(2026, 12, 9),
+        );
+        final one = (await live()).first.id;
+        await entries.delete(one);
+        expect(await entries.restore(one), isTrue);
+      });
+
+      test('a rule since deleted still holds its Periods', () async {
+        final entries = c.read(entriesRepositoryProvider);
+        final gone = await discarded();
+        await rules().delete((await row(gone.first)).recurringRuleId!);
+        await expectLater(entries.restore(gone.first), refused());
+      });
+    });
+
     test('an edit writes no Delete Markers', () async {
       final id = await monthly(d(2026, 10, 1));
       await rules().generateDue(d(2026, 12, 12));

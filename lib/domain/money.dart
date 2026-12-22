@@ -18,6 +18,23 @@ final class Money {
   /// How many decimal places [currency] has, e.g. 2 for EGP, 0 for VND.
   static int decimalsOf(String currency) => _decimals[currency]!;
 
+  /// The minor units in one whole unit of [currency]: 100 for EGP, 1 for VND.
+  static int unitOf(String currency) {
+    var unit = 1;
+    for (var i = 0; i < decimalsOf(currency); i++) {
+      unit *= 10;
+    }
+    return unit;
+  }
+
+  /// Rounded to whole units, half away from zero: for an "about" (≈), not a
+  /// figure to add up.
+  Money get rounded {
+    final unit = unitOf(currency);
+    final whole = (minorUnits.abs() + unit ~/ 2) ~/ unit * unit;
+    return Money(minorUnits < 0 ? -whole : whole, currency);
+  }
+
   /// [text] with Arabic-Indic digits and the Arabic marks `٫` (decimal) and
   /// `٬` (thousands) turned into their Western `0-9`, `.` (decimal) and `,`
   /// (thousands). With [marks] `dot` a typed `.` groups and `,` is the

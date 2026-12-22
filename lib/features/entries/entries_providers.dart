@@ -1,14 +1,17 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/motion/motion.dart';
+import '../../data/accounts_repository.dart';
 import '../../data/database.dart';
 import '../../data/entries_repository.dart';
 import '../../data/providers.dart';
 import '../../data/rates_repository.dart';
+import '../../domain/account.dart';
 import '../../domain/calendar_day.dart';
 import '../../domain/entry_item.dart';
 import '../../domain/ledger.dart';
 import '../../domain/rate.dart';
+import '../budgets/budgets_providers.dart';
 
 /// Every Category, live, for the Expense form.
 final categoriesProvider = StreamProvider<List<Category>>(
@@ -82,27 +85,76 @@ final deletedEntriesProvider = StreamProvider<List<EntryItem>>(
   (ref) => ref.watch(entriesRepositoryProvider).watchDeleted(),
 );
 
-/// What the Entries tab is narrowed to: the filters, and the search text.
-class EntriesQuery {
-  const EntriesQuery({this.filter = const EntryFilter(), this.text = ''});
+/// The Entries tab's views.
+enum EntriesView { daily, calendar, monthly }
 
+/// What the Entries tab shows: the view, the filters and the search text, and
+/// the Calendar's month and picked day.
+class EntriesQuery {
+  const EntriesQuery({
+    this.view = EntriesView.daily,
+    this.filter = const EntryFilter(),
+    this.text = '',
+    this.month,
+    this.day,
+  });
+
+  final EntriesView view;
   final EntryFilter filter;
   final String text;
 
-  EntriesQuery copyWith({EntryFilter? filter, String? text}) =>
-      EntriesQuery(filter: filter ?? this.filter, text: text ?? this.text);
+  /// The Calendar's month by its first day. Null: this month.
+  final CalendarDay? month;
+
+  /// The day picked in the Calendar. Null: the whole month.
+  final CalendarDay? day;
 }
 
 class EntriesQueryNotifier extends Notifier<EntriesQuery> {
   @override
   EntriesQuery build() => const EntriesQuery();
 
-  void setFilter(EntryFilter filter) => state = state.copyWith(filter: filter);
+  void _set({
+    EntriesView? view,
+    EntryFilter? filter,
+    String? text,
+    CalendarDay? Function()? month,
+    CalendarDay? Function()? day,
+  }) => state = EntriesQuery(
+    view: view ?? state.view,
+    filter: filter ?? state.filter,
+    text: text ?? state.text,
+    month: month == null ? state.month : month(),
+    day: day == null ? state.day : day(),
+  );
 
-  void setText(String text) => state = state.copyWith(text: text);
+  void setView(EntriesView view) => _set(view: view);
+
+  void setFilter(EntryFilter filter) => _set(filter: filter);
+
+  void setText(String text) => _set(text: text);
+
+  /// Opens [month] in the Calendar, with no day picked. This month is kept as
+  /// "this month", so the Calendar moves on with the date.
+  void openMonth(CalendarDay month) {
+    final now = ref.read(currentMonthDayProvider).firstOfMonth;
+    _set(
+      view: EntriesView.calendar,
+      month: () => month == now ? null : month,
+      day: () => null,
+    );
+  }
+
+  /// Picks [day] in the Calendar, or lets it go when it was picked already.
+  void toggleDay(CalendarDay day) =>
+      _set(day: () => state.day == day ? null : day);
+
+  /// Shows every Entry with Tag [id], whatever the tab was narrowed to.
+  void showTag(String id) =>
+      state = EntriesQuery(filter: EntryFilter(tagId: id));
 }
 
-/// The Entries tab's filters and search, kept while the user moves between
+/// The Entries tab's view, filters and search, kept while the user moves between
 /// tabs.
 final entriesQueryProvider =
     NotifierProvider<EntriesQueryNotifier, EntriesQuery>(
@@ -111,8 +163,8 @@ final entriesQueryProvider =
 
 /// Home's money in, money out and External inflows for the current calendar
 /// month, in the Default Currency. Empty until onboarding is done.
-// shortcut: this calendar month only; Home's Today / Week / Month chips and
-// other currencies come with Reports.
+// shortcut: this calendar month only; Home's Today / Week / Month chips have
+// no ticket yet.
 final thisMonthCashFlowProvider = StreamProvider<CashFlow?>((ref) {
   final currency = ref.watch(settingsProvider).value?.defaultCurrency;
   if (currency == null) return Stream.value(null);
@@ -151,3 +203,17 @@ final dayRateProvider = FutureProvider.autoDispose.family<DayRate?, DayRateKey>(
   (ref, key) =>
       ref.watch(ratesRepositoryProvider).dayRate(key.from, key.to, key.day),
 );
+
+/// The default Cash Wallet of the Default Currency: Expenses are logged from
+/// it (ADR 0036).
+final homeWalletProvider = Provider<AccountBalance?>((ref) {
+  final currency = ref.watch(settingsProvider).value?.defaultCurrency;
+  final wallets = [
+    for (final b in ref.watch(balancesProvider).value ?? <AccountBalance>[])
+      if (b.account.type == AccountType.cashWallet &&
+          b.account.currency == currency)
+        b,
+  ];
+  return wallets.where((b) => b.account.isDefault).firstOrNull ??
+      wallets.firstOrNull;
+});

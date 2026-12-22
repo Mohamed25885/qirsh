@@ -5,10 +5,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/digits.dart';
 import '../../core/number_marks.dart';
-import '../../core/format_day.dart';
 import '../../core/format_money.dart';
 import '../../core/motion/motion.dart';
 import '../../core/save_or_show_error.dart';
+import '../../core/time_zones.dart';
 import '../../core/widgets/account_field_row.dart';
 import '../../core/widgets/account_sheet.dart';
 import '../../core/widgets/delete_button.dart';
@@ -25,11 +25,16 @@ import '../../domain/coverage.dart';
 import '../../domain/entry.dart';
 import '../../domain/entry_item.dart';
 import '../../domain/rate.dart';
+import '../installments/installments_providers.dart';
+import '../trips/trip_rows.dart';
+import '../trips/trips_providers.dart';
 import 'category_display.dart';
 import 'coverage_tile.dart';
 import 'debit_card_chips.dart';
 import 'entries_providers.dart';
 import 'entry_undo.dart';
+import 'foreign_spend.dart';
+import 'local_time_row.dart';
 import 'rate_dialog.dart';
 import 'tags_section.dart';
 import 'title_fields.dart';
@@ -58,13 +63,15 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
   late String? _accountId = widget.entry.legs.first.accountId;
   late String? _debitCardId = widget.entry.debitCardId;
   late Set<String> _tagIds = {...widget.entry.tagIds};
-  late DateTime _paidDate = DateTime(
-    widget.entry.paidDate.year,
-    widget.entry.paidDate.month,
-    widget.entry.paidDate.day,
+  late LocalMoment _moment = LocalMoment(
+    widget.entry.paidDate,
+    widget.entry.localTime,
   );
   late Coverage? _coverage = widget.entry.coverage;
+  late String? _tripId = widget.entry.tripId;
+  late bool _oneOff = widget.entry.oneOff;
   Rate? _typedRate;
+  final _foreign = ForeignSpend();
   bool _saving = false;
 
   EntryItem get _entry => widget.entry;
@@ -85,7 +92,7 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
   @override
   void initState() {
     super.initState();
-    _amount.text = ref.amountText(_entry.amount);
+    _amount.text = ref.amountText(_entry.paid);
   }
 
   @override
@@ -93,13 +100,27 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
     _amount.dispose();
     _title.dispose();
     _description.dispose();
+    _foreign.dispose();
     super.dispose();
   }
+
+  /// The conversion a converted Entry kept (ADR 0025); null for any other.
+  /// Its rate stays when the Paid Date changes, as a Day's Rate does.
+  DayRateKey? get _foreignKey => _entry.original == null
+      ? null
+      : (
+          from: _entry.original!.currency,
+          to: _entry.amount.currency,
+          day: _entry.paidDate,
+        );
 
   Future<void> _save() async {
     if (_saving || !_form.currentState!.validate()) return;
     setState(() => _saving = true);
-    final currency = _entry.amount.currency;
+    final currency = _entry.paid.currency;
+    final typedAmount = _exchange
+        ? null
+        : ref.parseMoney(_amount.text, currency);
     final rate = _typedRate;
     // Only a change the user made is sent: the cards may not have loaded.
     final card = _expense && _debitCardId != _entry.debitCardId
@@ -114,11 +135,23 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
             title: _title.text,
             // An empty text removes the Description.
             description: _description.text,
-            amount: _exchange ? null : ref.parseMoney(_amount.text, currency),
+            // The same amount is not a change: it isn't converted again.
+            amount: typedAmount == _entry.paid ? null : typedAmount,
+            conversion: _foreignKey == null
+                ? null
+                : _foreign.typed(_foreignKey!),
             accountId: _singleLeg ? _accountId : null,
             categoryId: _hasCategory ? _categoryId : null,
-            paidDate: CalendarDay.of(_paidDate),
+            paidDate: _moment.day,
+            localTime: _moment.time,
             tagIds: _tagIds,
+            // Only a change is sent, so an old Trip isn't checked again.
+            trip: _tripId == _entry.tripId
+                ? const Value.absent()
+                : Value(_tripId),
+            oneOff: _tripId == _entry.tripId && _oneOff == _entry.oneOff
+                ? null
+                : _tripId != null && _oneOff,
             coverage: _coverage,
             clearCoverage:
                 _entry.type == EntryType.expense && _coverage == null,
@@ -144,7 +177,6 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
     final id = _entry.id;
     final done = context.tr('entryDeleted');
     final undo = context.tr('undo');
-    final blocked = context.tr('restoreBlocked');
     final wait = Motion.duration(context, Motion.medium);
     final route = ModalRoute.of(context);
     if (!await saveOrShowError(context, () => repo.delete(id))) return;
@@ -159,18 +191,7 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
       id,
       done: done,
       undo: undo,
-      blocked: blocked,
     );
-  }
-
-  Future<void> _pickDate() async {
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: _paidDate,
-      firstDate: DateTime(2000),
-      lastDate: DateTime(2100),
-    );
-    if (picked != null) setState(() => _paidDate = picked);
   }
 
   Future<void> _addCategory() async {
@@ -216,6 +237,13 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final trips = ref.watch(tripsProvider).value ?? [];
+    final plan = ref.watch(
+      planPaidByProvider((
+        entryId: _entry.id,
+        planId: _entry.installmentPlanId,
+      )),
+    );
     final theme = Theme.of(context);
     final muted = TextStyle(color: theme.colorScheme.onSurfaceVariant);
     final currency = _entry.amount.currency;
@@ -269,7 +297,23 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
                         HeroAmountField(
                           key: const Key('amount'),
                           controller: _amount,
-                          currency: currency,
+                          currency: _entry.paid.currency,
+                          onChanged: (_) => setState(() {}),
+                        ),
+                      if (_foreignKey != null && chosen != null)
+                        ForeignSpendCard(
+                          spend: _foreign,
+                          amount: ref.parseMoney(
+                            _amount.text,
+                            _entry.paid.currency,
+                          ),
+                          rateKey: _foreignKey!,
+                          account: chosen.account,
+                          stored: _entry.originalRate,
+                          // Asked for on saving, or on confirming a Pending
+                          // one: it is an Entry of its own.
+                          showFee: false,
+                          onChanged: () => setState(() {}),
                         ),
                       TitleFields(title: _title, description: _description),
                       if (_hasCategory) ...[
@@ -317,7 +361,11 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
                       SectionCaption(context.tr('details')),
                       InsetGroupedRows(
                         children: [
-                          if (stored != null && rate != null)
+                          // Paid in the Default Currency: the card has the
+                          // one rate there is.
+                          if (stored != null &&
+                              rate != null &&
+                              _entry.original?.currency != stored.to)
                             NavRow(
                               key: const Key('dayRate'),
                               title: context.tr('dayRate'),
@@ -343,22 +391,32 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
                           if (_entry.type == EntryType.expense)
                             CoverageTile(
                               coverage: _coverage,
-                              paidDate: CalendarDay.of(_paidDate),
+                              paidDate: _moment.day,
                               defaultUnit: categoryById(
                                 categories,
                                 _categoryId,
                               ).defaultCoverageUnit,
                               onChanged: (c) => setState(() => _coverage = c),
                             ),
-                          NavRow(
-                            title: context.tr('paidDate'),
-                            value: formatDay(
-                              _paidDate,
-                              Localizations.localeOf(context).toLanguageTag(),
-                              arabicIndicDigits: ref.arabicIndic,
-                            ),
-                            chevron: false,
-                            onTap: _pickDate,
+                          LocalTimeRow(
+                            moment: _moment,
+                            // A plan's payment keeps the days Paid on has
+                            // (ADR 0050).
+                            first: plan?.start,
+                            last: plan == null
+                                ? null
+                                : CalendarDay.of(ref.read(clockProvider)()),
+                            onChanged: (m) => setState(() => _moment = m),
+                          ),
+                          ...tripRows(
+                            context,
+                            trips: trips,
+                            tripId: _tripId,
+                            onTrip: (id) => setState(() => _tripId = id),
+                            oneOff: _oneOff,
+                            onOneOff: _expense && canBeOneOff(trips, _tripId, _moment.day)
+                                ? (on) => setState(() => _oneOff = on)
+                                : null,
                           ),
                         ],
                       ),

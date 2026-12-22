@@ -162,7 +162,7 @@ _Avoid_: Subscription (that is one use of a Recurring Rule), repeating transacti
 One date on which a Recurring Rule is due. Each one that has come round becomes one Pending Entry, with an id fixed by the rule and the date, so it is made once. A rule makes at most one a Period. Editing the rule never changes a Confirmed one; a Pending one takes the new values and keeps its id, and one in the current Period or later moves to the new date in its Period (ADR 0023).
 
 **Period**:
-The stretch of time a Recurring Rule makes at most one Occurrence in: a calendar day, ISO week (Monday to Sunday), calendar month or calendar year by its unit, or N of them for "every N", counted from its start day. Any Entry the rule made counts for its Period, whether confirmed, Pending or discarded. An edited rule makes nothing for a Period before the edit (ADR 0023).
+The stretch of time a Recurring Rule makes at most one Occurrence in: a calendar day, ISO week (Monday to Sunday), calendar month or calendar year by its unit, or N of them for "every N", counted from its start day. Any Entry the rule made counts for its Period, whether confirmed, Pending or discarded. A discarded one can be restored only while no other Entry of the rule is live in its Period. An edited rule makes nothing for a Period before the edit (ADR 0023).
 
 **Estimated amount**:
 An amount that is a guess, such as an electricity bill. A Pending Entry made from it can't be confirmed until the user enters the real amount (ADR 0023).
@@ -179,7 +179,7 @@ _Avoid_: Alert, push notification
 The one interface through which Qirsh asks the phone to show Reminders. Tests use a fake one (ADR 0024).
 
 **Installment Plan**:
-A purchase repaid in scheduled Installments. It has a name, a principal, a quoted rate (0 to 400%), a financing method and a rate basis, a period in months, a first due date and the Account it is charged to, whose currency is the plan's. Its schedule is worked out from those terms, never stored: a flat rate charges interest on the whole principal for the whole period, a reducing rate only on what is still owed; 0% is an ordinary plan. Due dates are monthly from the first, clamping to a short month's last day. Deleting a plan discards its Pending Installments and keeps the payments already made (ADR 0038).
+A purchase repaid in scheduled Installments. It has a name, a principal, a quoted rate (0 to 400%), a financing method and a rate basis, a period in months, a **Start date**, a first due date and the Account it is charged to, whose currency is the plan's. Its schedule is worked out from those terms, never stored: a flat rate charges interest on the whole principal for the whole period, a reducing rate only on what is still owed; 0% is an ordinary plan. Due dates are monthly from the first, clamping to a short month's last day. Deleting a plan discards its Pending Installments and keeps the payments already made (ADR 0038).
 _Avoid_: Loan, financing
 
 **Financing method**:
@@ -197,11 +197,11 @@ One scheduled repayment of an Installment Plan, due a month apart. Each becomes 
 _Avoid_: Instalment, EMI, payment plan
 
 **True Cost**:
-The real annual cost of an Installment Plan, in two figures (ADR 0038). The **nominal** annual cost is twelve times the monthly rate at which the Installments' present value equals the principal, to one decimal of a percent; it is the headline. The **effective** annual cost is the same monthly rate compounded over twelve months, (1 + r)¹² − 1, shown alongside whenever the two differ. Both come from the plan's dated cash flows: the purchase at the purchase date, each repayment at its period. 18% flat over 12 months is 31.7% a year nominal and 36.8% effective; a reducing plan's nominal True Cost is its quoted rate; a 0% plan is 0%. It is never capped.
+The real annual cost of an Installment Plan, in two figures (ADR 0038). The **nominal** annual cost is twelve times the monthly rate at which the Installments' present value equals the principal, to one decimal of a percent; it is the headline. The **effective** annual cost is the same monthly rate compounded over twelve months, (1 + r)¹² − 1, shown alongside whenever the two differ. Both come from the plan's dated cash flows: the purchase at the purchase date, each repayment one month apart, or, under the NBE preset, in the calendar month it is really due, counted from the request month. 18% flat over 12 months is 31.7% a year nominal and 36.8% effective; a reducing plan's nominal True Cost is its quoted rate; a 0% plan is 0%. It is never capped.
 _Arabic_: التكلفة الحقيقية
 
 **Owed on an Installment Plan**:
-The schedule's total less everything paid toward the plan, never below zero, with how many Installments are not paid in full. It counts as part of what the user owes, shown under a Credit Card when the plan is charged to one (ADR 0038).
+What is left on each Installment, plus what is left on the plan's commission and fees, each counted once and never below zero (ADR 0041), with how many Installments are not paid in full. It counts as part of what the user owes, shown under a Credit Card when the plan is charged to one (ADR 0038).
 
 **Purchase currency** / **Repayment currency**:
 The currency an Installment Plan's purchase was made in, and the currency it is repaid in (ADR 0039). They are the same for a same-currency plan. For a cross-currency plan the purchase amount is stored in the **Purchase currency** and the repayment principal in the **Repayment currency** (the charged Account's), and the schedule is always worked out in the Repayment currency.
@@ -226,13 +226,24 @@ One dated step in a **Payment obligation**'s life (ADR 0040): created, posted, d
 **Payment timing**:
 When a charge falls relative to a plan (ADR 0040): **Upfront**, **first payment**, **recurring** (every period, per its Recurrence) or **final payment**. Stored on a fee from ticket #103.
 
+**Plan charges**:
+A plan's commission and its Fees together: every **Payment obligation** beside the principal Installments (ADR 0041).
+_Avoid_: charge (on its own)
+
 **Fee** (a plan charge):
 A charge a plan adds beside its principal Installments (ADR 0041): a kind (`commission`, `processing`, `admin`, `insurance`, `other`), an amount, a **Payment timing** and — when recurring — a **Recurrence**. Each occurrence makes its own **Payment obligation**. It is **not** interest and is **never** spread across the principal Installments, and it is not the Exchange **Fee**: this one is a plan charge.
 _Avoid_: Interest, charge (on its own)
 
 **Fee projection**:
-The Pending `expense` posting a fee occurrence (or the plan's own commission) makes on the charged Account (ADR 0022, 0041): it shows in the Inbox as projected and counts toward nothing, under the fixed id `installment-fee/<fee id>/<occurrence>` (`installment-fee/commission/<plan id>` for the plan's own commission). It carries a Leg so confirming it knows the Account, but a Pending Leg is never summed. Paying it from an Account discards it and records a Confirmed Fees `expense` titled `"<plan> · <fee label>"`; a partial payment rewrites it to the remainder.
+The Pending `expense` posting a fee occurrence (or the plan's own commission) makes on the charged Account (ADR 0022, 0041): it shows in the Inbox as projected and counts toward nothing, under the fixed id `installment-fee/<fee id>/<occurrence>` (`installment-fee/commission/<plan id>` for the plan's own commission). It carries a Leg so confirming it knows the Account, but a Pending Leg is never summed. Paying it from an Account discards it and records a Confirmed Fees `expense` titled `"<plan> · <fee label>"`; a partial payment rewrites it to the remainder. Confirming it in the Inbox is a payment too: the projection's own Entry becomes the Confirmed expense, and the fee payment follows that Entry through edit, delete and restore.
 _Avoid_: Schedule
+
+**Start date** (of an Installment Plan):
+The day the plan began: today, or an earlier day when the user adds an older plan. Its commission is charged on that day and a purchase in another currency takes that day's rate. No payment toward the plan is from before it (ADR 0050).
+_Avoid_: Creation date
+
+**Paid on**:
+What a plan's payment calls its Paid Date: the day the money really left. It is suggested, a commission's as the plan's Start date, a waiting charge's as the day it was due (on a Credit Card, the day it went on the card) and any other as today, and the user can change it (ADR 0050).
 
 **Schedule policy**:
 A plan's stored rule for how it posts and when it falls due (ADR 0040): its kind (`simple` or the NBE preset), its request date and its grace days. It is **data**, so a provider's shape is a preset, never an engine branch. The **NBE preset**: an 8.45% commission posted in the request month and due the card's due day the following month; the first principal Installment posted on the 1st of the month following the request month, each due the card's due day the month after its posting.
@@ -288,7 +299,7 @@ What an Account that still holds money shows instead of the Confirm dialog ("Set
 A panel that slides up for a choice about the screen below, never to confirm alone: radius-28 top corners, a drag handle, a title, and dragging down closes it. Every one is a QirshSheet. A dialog is for confirming.
 
 **Action sheet**:
-What a long-press on an Entry row opens: Edit, Duplicate, Move to Trip, then a divider and Delete in amber, last. Move to Trip is disabled until Trips exist.
+What a long-press on an Entry row opens: Edit, Duplicate, Move to Trip, then a divider and Delete in amber, last. Move to Trip is disabled until there is a Trip.
 
 **Duplicate**:
 An Action sheet row that copies an Entry as a new one paid today: a new id and stamp, and the same title, description, type, amount, Category, Tags, Accounts and Coverage. Nothing else is copied: a Refund's link to its Expense is dropped (it becomes a plain Refund under the same Category), and Pending, Estimated and Recurring Rule marks do not carry over. A foreign Entry gets today's Day's Rate; an Exchange keeps its own implied rate. The new Entry glows in the list like any new Entry.
@@ -308,18 +319,19 @@ The currency the user thinks in. Totals are reported in it. The user can change 
 A cached rate whose day is not today. The CurrencySheet shows each currency's newest cached rate against the Default Currency, never fetches, and marks an older one with a clock and "from 15 Dec". "Today" is the phone's calendar day; the 6-hour freshness window of ADR 0017 belongs to fetching and doesn't apply to a list that never fetches. A currency with no cached rate shows no rate line and is still pickable.
 
 **Location-Based Currency**:
-A Money setting, synced, that turns on suggesting the currency of the country the phone's network is in (ADR 0012). Stored now; #21 makes it work.
+Pre-selecting the currency of the country the phone is in when the user adds an Expense (ADR 0012). A Money setting, synced; it can be turned off.
+_Avoid_: Auto currency, GPS currency
 
 **Money setting**:
 A setting that describes the user's data, such as the Default Currency, the Display Currency and Location-Based Currency. It lives in the synced settings record and travels with a Backup and a Merge (ADR 0011).
 _Avoid_: Synced preference
 
 **Device preference**:
-A setting that describes one phone: language, digits, theme (System, Dark or Light) and Reminders on or off. It stays on that phone and never enters the database (ADR 0011).
+A setting that describes one phone: language, digits, theme (System, Dark or Light), Reminders on or off, the upcoming Trip's card on Home on or off, and App Lock. It stays on that phone and never enters the database (ADR 0011).
 _Avoid_: Local setting
 
 **Settings screen**:
-Opened from the gear in Home's app bar. Groups: Money settings, Manage (Categories, Tags, Recurring Rules), This phone (Device preferences), Security and backup (App Lock and Backup, disabled "Coming soon" until #17 and #18) and About (version and licences).
+Opened from the gear in Home's app bar. Groups: Money settings, Manage (Categories, Tags, Recurring Rules), This phone (Device preferences), Security and backup (App Lock and Backup, both on the Security screen) and About (version and licences).
 
 **Display Currency**:
 An optional second currency whose equivalent is shown next to totals. It must differ from the Default Currency, so Settings leaves the Default Currency out of its picker, and a Display Currency that equals a newly chosen Default Currency is cleared.
@@ -327,6 +339,15 @@ _Avoid_: Backed currency, secondary currency
 
 **Display Currency line**:
 The "≈" line under a total: its equivalent in the Display Currency at the latest rate, in whole units, rounded half away from zero. It is an equivalent, not a figure to add up. A negative equivalent is said in words ("≈ USD 20 below zero"), never with a minus sign.
+
+**Original amount**:
+What was really paid when an Expense, an Installment or a plan fee is in another currency than the Account that paid it, such as USD 20 on an EGP Credit Card. The Entry keeps it with the rate used; the Account's Leg is the converted amount (ADR 0025).
+_Arabic_: المبلغ الأصلي
+_Avoid_: Foreign amount (that can also mean an Entry in a foreign Account's own currency)
+
+**Foreign transaction fee**:
+What a bank adds for paying in another currency than the Account's. Optional, in the Account's currency, and saved as its own Expense in Fees beside the spend, or, for the purchase of an Installment Plan, as an upfront fee of the plan (ADR 0025).
+_Arabic_: رسوم المعاملة الأجنبية
 
 **Day's Rate**:
 The exchange rate on an Entry's Paid Date. It is filled in automatically and the user can override it. The Entry keeps it as an exact decimal and converts with it, so the converted value never changes later (ADR 0017).
@@ -342,27 +363,23 @@ Where rates are fetched from: fawazahmed0/exchange-api first, then Frankfurter. 
 **Implied rate**:
 The rate an Exchange worked out to: what was received over what was sent.
 
-**Location-Based Currency**:
-Pre-selecting the currency of the country the user is in when they add an Entry. It can be turned off.
-_Avoid_: Auto currency, GPS currency
-
 **Thousands Shorthand**:
-A per-currency setting under which a bare number typed in quick entry means thousands, so `150` means 150,000. A number with `k` or `m` is never multiplied twice. It is on for VND and IDR (ADR 0021).
+A per-currency setting under which a bare number typed in quick entry means thousands, so `150` means 150,000. A number of 10,000 or more is taken as typed, and one with `k` or `m` is never multiplied twice. It is on for VND and IDR (ADR 0021).
 
 ## Trips
 
 **Trip**:
-A journey with a date range, a Trip Budget and the currencies used along the way. Only one Trip is active at a time.
+A journey with a first day, a **Trip Budget**, a typed **Daily Budget** or both, and the currencies used along the way. It may have no last day: then it goes on until the user ends it, and it needs a Daily Budget (ADR 0049). Only one Trip is active at a time: two never share a day. What the user adds by hand on its days joins it; what a Recurring Rule or an Installment Plan makes does not (ADR 0045).
 _Avoid_: Travel mode (that is the screen, not the thing)
 
 **Trip Mode**:
-The home screen shown while a Trip is active. Home-life Entries don't appear on it.
+The home screen shown while a Trip is active. Home-life Entries don't appear on it. Its Home button shows Home Mode until the app is next started; pausing Trip Mode shows Home Mode until the user goes back (ADR 0046).
 
 **Home Mode**:
 The everyday view of all Accounts, budgets and Entries outside a Trip.
 
 **Trip Budget**:
-The total a Trip may cost, in any currency.
+The total a Trip may cost, in any currency. Optional when the user types a Daily Budget.
 
 **Pre-trip Expense**:
 An Expense tagged to a Trip but paid before the Trip starts, such as flights. It counts toward the Trip total but not toward the Daily Pool.
@@ -371,17 +388,17 @@ An Expense tagged to a Trip but paid before the Trip starts, such as flights. It
 A large Expense during a Trip that counts toward the Trip total but not toward the Daily Pool, such as a tour or a domestic flight.
 
 **Daily Pool**:
-The Trip Budget minus Pre-trip Expenses and One-offs. It is the part spread across the Trip's days.
+The Trip Budget minus Pre-trip Expenses and One-offs. It is the part spread across the Trip's days. Without a Trip Budget there is none.
 _Arabic_: رصيد الأيام
 
 **Daily Budget**:
-The Daily Pool divided evenly across the Trip's days. It is fixed for the whole Trip. Its ring fills clockwise in every language; it does not mirror in Arabic (decided 2026-12-13).
+What a day of the Trip may cost, day-to-day spending only. The user types it, or it is worked out: the Daily Pool divided evenly across the Trip's days, zero once the pool is used up before them (ADR 0049). It is fixed for the whole Trip: day-to-day spending never moves it. Its ring fills clockwise in every language; it does not mirror in Arabic (decided 2026-12-13).
 
 **Catch-up**:
-A suggested lower daily spend that brings an over-budget Trip back on track within a chosen number of days. When a Trip is under budget there is no Catch-up: the difference is shown as saved, never as permission to spend more.
+A suggested lower daily spend that brings an over-budget Trip back on track within the days left, or fewer that the user picks; on a Trip with no last day, within 3, 7 or 14 days. When a Trip is under budget there is no Catch-up: the difference is shown as saved, never as permission to spend more.
 
 **Write-off**:
-A One-off Expense that zeroes a Cash Wallet's leftover at the end of a Trip, so the Trip total reflects money that won't come back.
+A One-off Expense that zeroes a Cash Wallet's leftover at the end of a Trip, so the Trip total reflects money that won't come back. It is offered with Convert (an Exchange back) and Keep.
 _Arabic_: شطب
 
 ## Budgets
@@ -452,32 +469,33 @@ _Arabic_: محوّل إلى الأهداف
 ## Security
 
 **App Lock**:
-The PIN or biometric check that opens Qirsh.
+The check that opens Qirsh: a PIN of 4 to 6 digits, with the phone's fingerprint or face beside it when the user turns that on. It asks at launch and whenever Qirsh comes back to the screen. A Device preference, off until the user sets a PIN; only the PIN's hash is stored (ADR 0042).
 
 **Passphrase**:
-The user's secret that protects the data for Backups and device pairing.
+The user's secret that protects the data for Backups and device pairing. Chosen at the first export, at least 8 characters; Qirsh can't recover it (ADR 0043).
 _Avoid_: Password, PIN
 
 **Recovery Code**:
-A generated code that restores access if the Passphrase is forgotten.
+A generated code, 24 letters and digits, that opens a Backup if the Passphrase is forgotten. It stays the same when the Passphrase changes (ADR 0043).
 _Arabic_: رمز الاسترداد
 
 **Backup**:
-An encrypted file holding all data, restorable on another device with the Passphrase.
+An encrypted `.qirsh` file holding all data, delete markers included, restorable on another device with the Passphrase or the Recovery Code. Device preferences are not in it (ADR 0043).
 _Avoid_: Export (unless you mean a non-encrypted report)
 
 **Replace Import**:
-Importing a Backup so that it wipes and replaces all of this device's data.
+Importing a Backup so that it wipes and replaces all of this device's data, after a warning. A Backup that can't be opened changes nothing.
 _Arabic_: استيراد مع استبدال
 _Avoid_: Restore
 
 **Merge Import**:
-Importing a Backup by combining it with this device's data. For each record, the newer change wins.
+Importing a Backup by combining it with this device's data. For each record, the newer change wins, and nothing here is wiped (ADR 0044).
 _Arabic_: استيراد مع دمج
 _Avoid_: Sync (that's the automatic v3 version of the same merge)
 
 **Conflict**:
-A record that was changed on two devices since they last merged. It is resolved for the whole record, either automatically (newer wins) or by the user (Ask me), depending on the conflict setting.
+A record that was changed on two devices since they last merged. It is resolved for the whole record, either automatically (Newer wins) or by the user (Ask me), depending on the conflict setting, a Device preference. Until the user picks, this phone's version stays (ADR 0044).
+_Arabic_: تعارض
 _Avoid_: Collision, clash
 
 **Delete Marker**:
@@ -485,7 +503,7 @@ What deleting a record leaves behind: the row stays, flagged as deleted, with a 
 _Avoid_: Tombstone, soft delete
 
 **HLC stamp**:
-The mark of when a record last changed. Stamps made on different phones can be compared, so a Merge can tell which change is newer.
+The mark of when a record last changed. Stamps made on different phones can be compared, so a Merge can tell which change is newer. What the app makes by itself, such as a built-in Category or a Pending occurrence, has the oldest stamp there is, so anything the user did wins over it (ADR 0044).
 _Avoid_: Timestamp, version
 
 **Stable id**:
@@ -497,7 +515,7 @@ The id of a record that every phone creates on its own, such as a built-in Categ
 Settings that describe the user's money, such as the Default Currency. They travel with a Backup and a Merge, so all of the user's phones share them.
 
 **Device preferences**:
-Settings that describe one phone, such as the language, the digits (Western or Arabic-Indic) and, later, the App Lock. They stay on that phone and never travel with a Backup or a Merge.
+Settings that describe one phone, such as the language, the digits (Western or Arabic-Indic) and App Lock. They stay on that phone and never travel with a Backup or a Merge.
 _Avoid_: Local settings
 
 **Onboarding**:

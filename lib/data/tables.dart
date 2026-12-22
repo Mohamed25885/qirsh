@@ -84,6 +84,24 @@ class MonthlyBudgets extends Table with SyncRecord {
   TextColumn get currency => text()();
 }
 
+/// Trips (ADR 0045). Both days are part of the Trip, [amount] is the Trip
+/// Budget, [dailyAmount] the Daily Budget the user typed, both in [currency],
+/// and [currencies] are codes joined with commas. The last day and either
+/// budget may be missing (ADR 0049).
+@DataClassName('TripRow')
+class Trips extends Table with SyncRecord {
+  TextColumn get name => text()();
+  TextColumn get startDate => text()();
+  TextColumn get endDate => text().nullable()();
+  IntColumn get amount => integer().nullable()();
+  IntColumn get dailyAmount => integer().nullable()();
+  TextColumn get currency => text()();
+  TextColumn get currencies => text()();
+
+  /// The day the user ended it, null until then (ADR 0047).
+  TextColumn get endedOn => text().nullable()();
+}
+
 /// An optional monthly Category Limit or Tag Limit (ADR 0037): one per
 /// target, with its amount in the Default Currency when it was set.
 class Limits extends Table with SyncRecord {
@@ -285,6 +303,24 @@ class Entries extends Table with SyncRecord {
   TextColumn get dayRateTo => text().nullable()();
   TextColumn get dayRateKind => textEnum<RateKind>().nullable()();
 
+  /// What was really paid, when that is in another currency than the Account
+  /// (ADR 0025): the amount in its smallest unit, above zero, its currency,
+  /// and the exact rate that turned it into the Leg. All four are null, or
+  /// all set.
+  IntColumn get originalAmount => integer().nullable()();
+  TextColumn get originalCurrency => text().nullable()();
+  TextColumn get originalRate => text().nullable()();
+  TextColumn get originalRateKind => textEnum<RateKind>().nullable()();
+
+  /// The time of day it happened as `hh:mm`, and the IANA time zone it
+  /// happened in (ADR 0012). Both or neither; [paidDate] is the day there.
+  TextColumn get localTime => text().nullable()();
+  TextColumn get timeZone => text().nullable()();
+
+  /// The Trip it is on, and whether it is a One-off there (ADR 0045).
+  TextColumn get tripId => text().nullable()();
+  BoolColumn get oneOff => boolean().withDefault(const Constant(false))();
+
   /// The Recurring Rule that made this Entry, if one did (ADR 0023). Never a
   /// foreign key: the Entry outlives its rule.
   TextColumn get recurringRuleId => text().nullable()();
@@ -326,9 +362,8 @@ class InstallmentPlans extends Table with SyncRecord {
 
   /// What the quoted rate is quoted against: annual for every plan saved
   /// before rate bases existed (ADR 0038).
-  TextColumn get rateBasis => textEnum<RateBasis>().withDefault(
-    Constant(RateBasis.annual.name),
-  )();
+  TextColumn get rateBasis =>
+      textEnum<RateBasis>().withDefault(Constant(RateBasis.annual.name))();
 
   /// How many monthly Installments the plan has.
   IntColumn get months => integer()();
@@ -474,6 +509,36 @@ class RecurringRules extends Table with SyncRecord {
 /// HLC stamp and `deleted`, nothing else. Merge can still pass the delete on,
 /// so an old copy of the Entry on another phone can't bring it back.
 class DeleteMarkers extends Table with SyncRecord {}
+
+/// The newest stamp of each phone ([node]) whose changes this data has, from
+/// Merges and restores (ADR 0044). This phone's own is only written into a
+/// Backup, since it always has its own changes. Not a record.
+@DataClassName('SeenRow')
+class MergeSeen extends Table {
+  TextColumn get node => text()();
+  TextColumn get hlc => text()();
+
+  @override
+  Set<Column> get primaryKey => {node};
+}
+
+/// The other phone's version of a record in a Conflict, until the user picks
+/// (ADR 0007, 0044). This phone's version is the record itself. Not a record:
+/// a Merge never passes it on.
+@DataClassName('ConflictRow')
+class MergeConflicts extends Table {
+  /// The id of the record.
+  TextColumn get id => text()();
+
+  /// The other version's stamp.
+  TextColumn get hlc => text()();
+
+  /// The other version, as `MergeRecord` writes it in JSON.
+  TextColumn get version => text()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
 
 /// Rates fetched from a rate source, kept on this phone only (ADR 0017). Not a
 /// synced record: it is a cache, and each Entry keeps the rate it used.

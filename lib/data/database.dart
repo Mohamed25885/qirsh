@@ -24,6 +24,7 @@ part 'database.g.dart';
     Accounts,
     MonthlyBudgets,
     Limits,
+    Trips,
     DebitCards,
     Categories,
     CategoryRules,
@@ -38,6 +39,8 @@ part 'database.g.dart';
     Legs,
     DeleteMarkers,
     CachedRates,
+    MergeSeen,
+    MergeConflicts,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -81,8 +84,13 @@ class AppDatabase extends _$AppDatabase {
     );
   }
 
+  /// Tells every open screen to read again, after rows were written with plain
+  /// SQL.
+  void notifyAll() =>
+      notifyUpdates({for (final t in allTables) TableUpdate.onTable(t)});
+
   @override
-  int get schemaVersion => 23;
+  int get schemaVersion => 29;
 
   /// Gives each Entry saved before Titles existed its Category's name, else
   /// its type's. A built-in Category's or a type's name is fixed English text,
@@ -297,7 +305,10 @@ class AppDatabase extends _$AppDatabase {
       if (from >= 19 && from < 22) {
         await m.addColumn(installmentPlans, installmentPlans.policyKind);
         await m.addColumn(installmentPlans, installmentPlans.requestDate);
-        await m.addColumn(installmentPlans, installmentPlans.graceDaysPrincipal);
+        await m.addColumn(
+          installmentPlans,
+          installmentPlans.graceDaysPrincipal,
+        );
         await m.addColumn(
           installmentPlans,
           installmentPlans.graceDaysCommission,
@@ -309,12 +320,40 @@ class AppDatabase extends _$AppDatabase {
         await m.createTable(installmentFees);
         await m.createTable(installmentFeePayments);
       }
+      if (from < 24) {
+        await m.createTable(mergeSeen);
+        await m.createTable(mergeConflicts);
+      }
+      if (from < 25) {
+        await m.addColumn(entries, entries.originalAmount);
+        await m.addColumn(entries, entries.originalCurrency);
+        await m.addColumn(entries, entries.originalRate);
+        await m.addColumn(entries, entries.originalRateKind);
+      }
+      if (from < 26) {
+        await m.addColumn(entries, entries.localTime);
+        await m.addColumn(entries, entries.timeZone);
+      }
+      if (from < 27) {
+        await m.createTable(trips);
+        await m.addColumn(entries, entries.tripId);
+        await m.addColumn(entries, entries.oneOff);
+      } else if (from < 29) {
+        // v29 (ADR 0049): a Trip may have no last day or no Trip Budget, and
+        // SQLite can't make a column nullable in place.
+        await m.alterTable(
+          TableMigration(
+            trips,
+            newColumns: [if (from < 28) trips.endedOn, trips.dailyAmount],
+          ),
+        );
+      }
     },
     onCreate: (m) async {
       await m.createAll();
       // Seeded with the oldest possible stamp, so any edit the user makes wins
       // a Merge.
-      final seed = const Hlc(0, 0, 'seed').toString();
+      final seed = Hlc.seed;
       await batch(
         (b) => b.insertAll(categories, [
           for (final (i, key) in builtInCategories.indexed)

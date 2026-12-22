@@ -11,6 +11,18 @@ final class Hlc {
   /// The device that made the stamp; breaks ties between devices.
   final String node;
 
+  /// The node of the records every phone starts with, such as the built-in
+  /// Categories.
+  static const seedNode = 'seed';
+
+  /// The stamp of those records, and of a Pending Entry the app makes by
+  /// itself. It is older than any other, so whatever the user did wins.
+  static final seed = const Hlc(0, 0, seedNode).toString();
+
+  /// The device that made a stamp in its stored text form.
+  static String nodeOf(String stamp) =>
+      stamp.substring(stamp.indexOf('Z') + '-0000-'.length + 1);
+
   /// The time a stamp in its stored text form was made.
   static DateTime? timeOf(String stamp) =>
       DateTime.tryParse(stamp.substring(0, stamp.indexOf('Z') + 1));
@@ -22,9 +34,6 @@ final class Hlc {
 }
 
 /// Hands out increasing [Hlc] stamps for this device.
-// shortcut: starts from the wall clock on each launch, so a clock set back
-// across a restart could reuse old times; seed it from the newest stored stamp
-// when Merge Import lands.
 class HlcClock {
   HlcClock({required this.node, required this._now});
 
@@ -35,6 +44,17 @@ class HlcClock {
   /// The wall clock this one runs on.
   DateTime get now => _now();
 
+  /// Makes every later stamp newer than [stamp], one from the database or
+  /// another device: a change made after it must win over it.
+  void observe(String stamp) {
+    final time = Hlc.timeOf(stamp)!.millisecondsSinceEpoch;
+    final last = _last;
+    if (last != null && last.toString().compareTo(stamp) >= 0) return;
+    // The next millisecond, as this node's own stamp may sort before
+    // [stamp]'s at the same time and counter.
+    _last = Hlc(time + 1, 0, node);
+  }
+
   /// A new stamp in its stored text form.
   String stamp() => tick().toString();
 
@@ -43,8 +63,9 @@ class HlcClock {
     final last = _last;
     final next = last == null || wall > last.millis
         ? Hlc(wall, 0, node)
+        : last.counter == 0xFFFF
+        ? Hlc(last.millis + 1, 0, node)
         : Hlc(last.millis, last.counter + 1, node);
-    if (next.counter > 0xFFFF) throw StateError('HLC counter overflow');
     return _last = next;
   }
 }

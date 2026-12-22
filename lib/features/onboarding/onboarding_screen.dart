@@ -22,6 +22,7 @@ import '../../core/widgets/step_dots.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/providers.dart';
 import '../../domain/money.dart';
+import '../app_lock/pin_flow_screen.dart';
 
 const _quickCurrencies = ['EGP', 'USD', 'EUR', 'SAR', 'AED'];
 const _steps = 3;
@@ -47,10 +48,8 @@ double _topGap(BuildContext context, double canvas, {double above = 0}) {
 /// last step ends. The app then switches to Home on its own.
 class OnboardingScreen extends ConsumerStatefulWidget {
   /// [suggestion] is the currency, and the name of the country it came from,
-  /// that the phone's network points to. It is chosen to begin with and
+  /// the phone is in (ADR 0012). It is chosen to begin with and
   /// named under the field.
-  // shortcut: nothing passes a suggestion yet; Location-Based Currency (#21)
-  // supplies it from app.dart.
   const OnboardingScreen({super.key, this.suggestion});
 
   final ({String currency, String country})? suggestion;
@@ -81,6 +80,12 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           .completeOnboarding(defaultCurrency: _currency);
     });
     if (!saved && mounted) setState(() => _saving = false);
+  }
+
+  /// Sets a PIN, then ends as "Not now" does. Closing the PIN steps stays
+  /// here.
+  Future<void> _setPin() async {
+    if (await showPinFlow(context, PinFlow.set) && mounted) await _finish();
   }
 
   Future<void> _pickCurrency() async {
@@ -352,7 +357,6 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           style: theme.textTheme.bodyLarge!.copyWith(height: 1.55),
         ),
         const SizedBox(height: 32),
-        // Both ways of locking arrive with App Lock (#17).
         InsetGroupedRows(
           children: [
             NavRow(
@@ -380,8 +384,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   }
 
   List<Widget> _lockButtons(BuildContext context) => [
-    // shortcut: disabled until App Lock (#17), which turns it on.
-    PillButton(label: '${context.tr('setPin')} · ${context.tr('comingSoon')}'),
+    PillButton(
+      label: context.tr('setPin'),
+      onPressed: _saving ? null : _setPin,
+    ),
     const SizedBox(height: 10),
     PillButton(
       label: context.tr('notNow'),

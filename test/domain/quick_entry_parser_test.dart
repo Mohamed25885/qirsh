@@ -575,21 +575,15 @@ void main() {
     );
   }
 
-  test('an amount in another currency than its Account says which', () {
+  test('an amount in another currency than its Account keeps both', () {
     for (final line in [
       '20 usd taxi 4521',
       '20 usd taxi visa',
       'usd 20 visa',
     ]) {
-      expect(
-        () => parser.parse(line, context()),
-        throwsA(
-          isA<AccountCurrencyMismatch>()
-              .having((e) => e.account, 'account', visa)
-              .having((e) => e.amountCurrency, 'amountCurrency', 'USD'),
-        ),
-        reason: line,
-      );
+      final read = parser.parse(line, context())!;
+      expect(read.amount, Money(2000, 'USD'), reason: line);
+      expect(read.accountId, 'visa', reason: line);
     }
     // The same currency as the Account is fine.
     expect(parser.parse('20 egp taxi 4521', context())!.accountId, 'visa');

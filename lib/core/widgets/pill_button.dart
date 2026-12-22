@@ -40,7 +40,7 @@ class PillButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final text = Text(label);
+    final text = Text(label, textAlign: TextAlign.center);
     final leading = icon == null ? null : Icon(icon);
     final sized = compact
         ? FilledButton.styleFrom(minimumSize: const Size(96, 40))
@@ -69,10 +69,8 @@ class PillButton extends StatelessWidget {
           foregroundColor: scheme.primary,
           minimumSize: compact ? const Size(96, 40) : const Size.fromHeight(52),
           shape: const StadiumBorder(),
-          textStyle: Theme.of(context).textTheme.labelLarge!.copyWith(
-            fontSize: 16,
-            fontWeight: FontWeight.w600,
-          ),
+          textStyle: Theme.of(context).textTheme.labelLarge!
+              .copyWith(fontSize: 16, fontWeight: FontWeight.w600),
         );
         return leading == null
             ? TextButton(style: style, onPressed: onPressed, child: text)

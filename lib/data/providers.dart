@@ -1,6 +1,8 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 
+import '../core/location_source.dart';
 import '../domain/calendar_day.dart';
 import '../domain/hlc.dart';
 import '../domain/rate.dart';
@@ -11,11 +13,13 @@ import 'category_rules_repository.dart';
 import 'database.dart';
 import 'entries_repository.dart';
 import 'installments_repository.dart';
+import 'merge_repository.dart';
 import 'rate_source.dart';
 import 'rates_repository.dart';
 import 'recurring_repository.dart';
 import 'settings_repository.dart';
 import 'tags_repository.dart';
+import 'trips_repository.dart';
 
 // The pattern every feature follows (ADR 0006):
 // - Reading: a feature's StreamProvider watches a repository's live query, and
@@ -35,6 +39,11 @@ final hlcNodeProvider = Provider<String>(
 
 /// The wall clock. Tests override it with a fake one.
 final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
+
+/// Where the phone is. Tests override it with a fake one.
+final locationSourceProvider = Provider<LocationSource>(
+  (ref) => const PhoneLocationSource(),
+);
 
 final hlcClockProvider = Provider(
   (ref) =>
@@ -74,6 +83,17 @@ final accountsRepositoryProvider = Provider(
   ),
 );
 
+/// The Merge, for a Merge Import now and for sync later (ADR 0044).
+final mergeRepositoryProvider = Provider(
+  (ref) =>
+      MergeRepository(
+        ref.watch(databaseProvider),
+        ref.watch(hlcClockProvider),
+        ref.watch(installmentsRepositoryProvider),
+        ref.watch(recurringRepositoryProvider),
+      ),
+);
+
 final settingsRepositoryProvider = Provider(
   (ref) => SettingsRepository(
     ref.watch(databaseProvider),
@@ -106,6 +126,7 @@ final entriesRepositoryProvider = Provider(
     ref.watch(databaseProvider),
     ref.watch(hlcClockProvider),
     ref.watch(ratesRepositoryProvider),
+    ref.watch(locationSourceProvider),
   ),
 );
 
@@ -140,4 +161,42 @@ final recurringRepositoryProvider = Provider(
 /// Every live Recurring Rule, updating live (ADR 0023).
 final recurringRulesProvider = StreamProvider<List<RecurringRule>>(
   (ref) => ref.watch(recurringRepositoryProvider).watch(),
+);
+
+/// Makes the Pending Entries of everything that came round by today:
+/// Recurring Rules (ADR 0023), Installments (ADR 0038), and posted fees and
+/// commissions (ADR 0041). Run at start, each time the app returns to the
+/// foreground, so a phone left on across midnight makes today's, and after a
+/// restore. Safe to repeat, and one failing stops neither the others nor the
+/// caller.
+final catchUpProvider = Provider<Future<void> Function()>(
+  (ref) => () async {
+    final today = CalendarDay.of(ref.read(clockProvider)());
+    final plans = ref.read(installmentsRepositoryProvider);
+    Future<void> run(
+      String what,
+      Future<int> Function(CalendarDay) make,
+    ) async {
+      try {
+        await make(today);
+      } on Object catch (e) {
+        debugPrint('$what failed: $e');
+      }
+    }
+
+    await Future.wait([
+      run('Recurring Rules', ref.read(recurringRepositoryProvider).generateDue),
+      run('Installments', plans.generateDue),
+      run('Fees', plans.generateFeeDue),
+    ]);
+  },
+);
+
+final tripsRepositoryProvider = Provider(
+  (ref) => TripsRepository(
+    ref.watch(databaseProvider),
+    ref.watch(hlcClockProvider),
+    ref.watch(entriesRepositoryProvider),
+    ref.watch(ratesRepositoryProvider),
+  ),
 );

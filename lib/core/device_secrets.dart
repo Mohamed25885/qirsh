@@ -6,7 +6,8 @@ import 'package:uuid/uuid.dart';
 /// Per-device values kept in the Android Keystore or iOS Keychain (ADR 0008).
 typedef DeviceSecrets = ({String databaseKey, String hlcNode});
 
-const _storage = FlutterSecureStorage(
+/// This phone's Keystore or Keychain, as every secret here is kept.
+const deviceStorage = FlutterSecureStorage(
   // Never wipe the store on a read error: that would lose the database key.
   aOptions: AndroidOptions(resetOnError: false),
   // Readable after the first unlock (so the app can start), and never copied
@@ -23,10 +24,10 @@ Future<DeviceSecrets> loadDeviceSecrets() async => (
 );
 
 Future<String> _readOrCreate(String name, String Function() create) async {
-  final existing = await _storage.read(key: name);
+  final existing = await deviceStorage.read(key: name);
   if (existing != null) return existing;
   final value = create();
-  await _storage.write(key: name, value: value);
+  await deviceStorage.write(key: name, value: value);
   return value;
 }
 

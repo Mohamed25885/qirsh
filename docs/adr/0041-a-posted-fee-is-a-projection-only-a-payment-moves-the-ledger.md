@@ -36,3 +36,12 @@ The Inbox shows the projected posted fees; Home Upcoming shows due obligations; 
 - **A fee as an Installment.** A fee is not a repayment of principal; keeping it a separate obligation keeps the principal Installments' sum exact and lets a fee have its own timing.
 - **A second recurrence system for recurring fees.** The existing `Recurrence` already says every N days/weeks/months/years, counted from a start day, clamping to a short month's last day; a fee reuses it.
 - **Duplicating the projection on a partial payment.** Rewriting the one fixed-id projection to the remainder keeps the Inbox honest and the id stable across phones.
+
+## Amendment (2026-12-21, #112): a fee payment follows its Entry
+
+- **Confirming the projection in the Inbox pays the charge.** It records the fee payment, linked to the projection's own Entry, so the plan no longer owes it and refuses a second payment. A projection confirmed before this change gets its payment the next time charges are posted.
+- **The payment follows its Entry**, as an Installment's does (ADR 0038): deleting the Entry makes the charge owed again, restoring pays it again, editing its amount, Account or Paid Date changes the payment, and purging removes it.
+- **Deleting a plan discards its waiting fee projections** too.
+- **What a plan owes is one figure everywhere**: `installmentPlanOwed` counts what is left on the Installments, the commission and the fees, on the plan screen, the plan list and the Accounts tab.
+- **A charge is paid once, through restore too.** Restoring a payment whose Installment or fee was paid again meanwhile is refused with its own message; the Entry stays in Recently deleted.
+- **A plan outlives its charged Account.** Once that Account is deleted, the plan makes no more Pending Entries, and what is left can still be paid from other Accounts or External.

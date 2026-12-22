@@ -1,6 +1,7 @@
 import 'calendar_day.dart';
 import 'exchange_rate_snapshot.dart';
 import 'installment.dart';
+import 'installment_fee.dart';
 import 'money.dart';
 import 'obligation.dart';
 
@@ -56,6 +57,9 @@ final class InstallmentPlan {
   /// How the plan posts its charges and when they fall due (ADR 0040);
   /// [SchedulePolicy.simple] for a plan saved before policies existed.
   final SchedulePolicy policy;
+
+  /// The day the plan started (ADR 0050); null for one saved without it.
+  CalendarDay? get start => policy.requestDate;
 
   String get currency => principal.currency;
 
@@ -177,21 +181,24 @@ List<InstallmentLine> installmentLines(
   ];
 }
 
-/// What a plan still owes across its Installments (ADR 0038): the schedule's
-/// total less everything paid, never below zero.
+/// What a plan still owes (ADR 0038, 0041): what is left on each Installment,
+/// plus what is left of its commission and [fees].
 Money installmentPlanOwed(
   InstallmentPlan plan,
-  Iterable<InstallmentPayment> payments,
-) {
-  final total = plan.schedule.total.minorUnits;
-  var paid = 0;
-  for (final p in payments) {
-    if (p.planId != plan.id) continue;
-    paid += p.amount.minorUnits;
-  }
-  final owed = total - paid;
-  return Money(owed < 0 ? 0 : owed, plan.currency);
-}
+  Iterable<InstallmentPayment> payments, {
+  List<InstallmentFee> fees = const [],
+  Iterable<FeePayment> feePayments = const [],
+}) => planOwed(
+  plan: plan,
+  lines: installmentLines(plan, payments),
+  // What is owed doesn't depend on when it is due.
+  feeObligations: planCharges(
+    plan: plan,
+    fees: fees,
+    cardDueDay: null,
+    payments: feePayments,
+  ),
+);
 
 /// How many Installments are not paid in full yet.
 int installmentsLeft(

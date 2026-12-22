@@ -39,6 +39,7 @@ final class ParserAccount {
 final class QuickEntryContext {
   const QuickEntryContext({
     required this.defaultCurrency,
+    this.awayCurrency,
     required this.today,
     required this.categoryIds,
     this.accounts = const [],
@@ -47,9 +48,12 @@ final class QuickEntryContext {
     this.marks = NumberMarks.standard,
   });
 
-  /// The currency of an amount that names none. In a Trip it will be the
-  /// Trip's last-used currency; the Trip arrives with its ticket (#12).
+  /// The currency of an amount that names none.
   final String defaultCurrency;
+
+  /// The currency of where the user is, away from home (ADR 0012). It comes
+  /// before a named Account's own: a card pays abroad in the local currency.
+  final String? awayCurrency;
   final CalendarDay today;
   final List<ParserAccount> accounts;
 
@@ -70,6 +74,7 @@ final class QuickEntryContext {
   /// The same, with the given fields replaced.
   QuickEntryContext copyWith({
     String? defaultCurrency,
+    String? awayCurrency,
     CalendarDay? today,
     List<ParserAccount>? accounts,
     Map<String, String>? categoryIds,
@@ -78,6 +83,7 @@ final class QuickEntryContext {
     NumberMarks? marks,
   }) => QuickEntryContext(
     defaultCurrency: defaultCurrency ?? this.defaultCurrency,
+    awayCurrency: awayCurrency ?? this.awayCurrency,
     today: today ?? this.today,
     categoryIds: categoryIds ?? this.categoryIds,
     accounts: accounts ?? this.accounts,
@@ -122,26 +128,13 @@ final class ParsedExpense {
   final String title;
 }
 
-/// A line that names an amount in another currency than the bank or credit
-/// Account it names. An Expense is in its Account's currency (ADR 0004), and
-/// the Add Entry form can't enter one either, so the user is told why.
-final class AccountCurrencyMismatch implements Exception {
-  const AccountCurrencyMismatch({
-    required this.account,
-    required this.amountCurrency,
-  });
-
-  final ParserAccount account;
-  final String amountCurrency;
-}
-
 /// Turns one typed line into a draft Expense. Everything that reads quick
 /// entry goes through this interface, so a phone's built-in language model
 /// can replace the rules in v2 (ADR 0021).
 abstract interface class QuickEntryParser {
   /// The draft [text] describes, or null if it isn't clear: nothing is
-  /// guessed. Throws [AccountCurrencyMismatch] when the line is clear but
-  /// puts an amount in another currency than its Account's.
+  /// guessed. The amount may be in another currency than its Account's, which
+  /// then pays the converted amount (ADR 0025).
   ParsedExpense? parse(String text, QuickEntryContext context);
 }
 
@@ -364,19 +357,16 @@ final class RuleQuickEntryParser implements QuickEntryParser {
   }
 
   /// The amount's currency: the one written, else the Account's, else the
-  /// Default Currency. Throws [AccountCurrencyMismatch] when the Account is in
-  /// another one (an Expense is in its Account's currency).
+  /// Default Currency.
   static String _currency(
     _Line line,
     ParserAccount? account,
     QuickEntryContext context,
-  ) {
-    final explicit = line.currencies.firstOrNull;
-    if (account != null && explicit != null && explicit != account.currency) {
-      throw AccountCurrencyMismatch(account: account, amountCurrency: explicit);
-    }
-    return explicit ?? account?.currency ?? context.defaultCurrency;
-  }
+  ) =>
+      line.currencies.firstOrNull ??
+      context.awayCurrency ??
+      account?.currency ??
+      context.defaultCurrency;
 
   /// Reads the typed number in the style the Number format gives [currency].
   /// Under Default a dot-style currency still reads "12.5" as 12.5: a lone
@@ -399,7 +389,10 @@ final class RuleQuickEntryParser implements QuickEntryParser {
         'k' => 1000,
         'm' => 1000000,
         _ =>
-          !line.grouped && context.thousandsShorthand.contains(currency)
+          !line.grouped &&
+                  context.thousandsShorthand.contains(currency) &&
+                  // Nobody leaves the thousands off 60,000 (ADR 0021).
+                  (double.tryParse(line.number) ?? 0) < 10000
               ? 1000
               : 1,
       };

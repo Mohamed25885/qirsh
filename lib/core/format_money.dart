@@ -27,10 +27,7 @@ String groupThousands(String whole, String group) =>
       ? text.replaceAllMapped(RegExp('[0-9]'), (m) => toArabicIndic(m[0]!))
       : text;
   final decimals = Money.decimalsOf(money.currency);
-  var unit = 1;
-  for (var i = 0; i < decimals; i++) {
-    unit *= 10;
-  }
+  final unit = Money.unitOf(money.currency);
   final abs = money.minorUnits.abs();
   final whole = shown(groupThousands('${abs ~/ unit}', group));
   final fraction = decimals == 0
@@ -70,14 +67,39 @@ String moneyShortLine(
 }) {
   final p = moneyParts(money, marks: marks, arabicIndic: arabicIndic);
   final decimals = Money.decimalsOf(money.currency);
-  var unit = 1;
-  for (var i = 0; i < decimals; i++) {
-    unit *= 10;
-  }
+  final unit = Money.unitOf(money.currency);
   final fraction = decimals > 0 && money.minorUnits % unit != 0
       ? p.fraction
       : '';
   return '$ltrIsolateStart${p.currency} ${p.whole}$fraction$ltrIsolateEnd';
+}
+
+/// [money]'s size for a calendar cell, with no code or sign: whole under a
+/// thousand ("335"), else to a tenth of a thousand or a million ("1.3k",
+/// "2m"). Something under half a unit still shows as "<1", never as nothing.
+/// Integer maths, as [moneyParts].
+String moneyCompact(
+  Money money, {
+  bool arabicIndic = false,
+  NumberMarks marks = NumberMarks.standard,
+}) {
+  final unit = Money.unitOf(money.currency);
+  final abs = money.minorUnits.abs();
+  int rounded(int per) => (abs + per ~/ 2) ~/ per;
+  final point = arabicIndic
+      ? arabicDecimalMark
+      : marks.resolve(money.currency).decimal;
+  String shown(int n) => arabicIndic ? toArabicIndic('$n') : '$n';
+  String tenths(int n, String suffix) =>
+      '${shown(n ~/ 10)}${n % 10 == 0 ? '' : '$point${shown(n % 10)}'}$suffix';
+  if (rounded(unit) < 1000) {
+    final whole = rounded(unit);
+    return whole == 0 && abs > 0 ? '<${shown(1)}' : shown(whole);
+  }
+  final thousands = rounded(unit * 100);
+  return thousands < 10000
+      ? tenths(thousands, 'k')
+      : tenths(rounded(unit * 100000), 'm');
 }
 
 /// A whole amount's number for a sentence: grouped, with its cents only when
@@ -89,10 +111,7 @@ String moneyShortNumber(
 }) {
   final p = moneyParts(money, marks: marks, arabicIndic: arabicIndic);
   final decimals = Money.decimalsOf(money.currency);
-  var unit = 1;
-  for (var i = 0; i < decimals; i++) {
-    unit *= 10;
-  }
+  final unit = Money.unitOf(money.currency);
   final fraction = decimals > 0 && money.minorUnits % unit != 0
       ? p.fraction
       : '';

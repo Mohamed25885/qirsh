@@ -15,16 +15,16 @@ void main() {
     return c;
   }
 
-  test('Location-Based Currency is off by default and is saved in the synced '
+  test('Location-Based Currency is on by default and is saved in the synced '
       'settings record, with a newer stamp', () async {
     final c = await start();
     final before = (await latest(c, settingsProvider.future))!;
-    expect(before.locationBasedCurrency, isFalse);
+    expect(before.locationBasedCurrency, isTrue);
 
-    await c.read(settingsRepositoryProvider).setLocationBasedCurrency(true);
+    await c.read(settingsRepositoryProvider).setLocationBasedCurrency(false);
 
     final after = (await latest(c, settingsProvider.future))!;
-    expect(after.locationBasedCurrency, isTrue);
+    expect(after.locationBasedCurrency, isFalse);
     expect(after.hlc.compareTo(before.hlc), greaterThan(0));
   });
 

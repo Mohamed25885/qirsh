@@ -7,6 +7,7 @@
 @Tags(['screenshots'])
 library;
 
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:drift/drift.dart' show Value;
@@ -17,6 +18,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:qirsh/app.dart';
 import 'package:qirsh/core/widgets/currency_sheet.dart';
 import 'package:qirsh/core/widgets/delete_button.dart';
+import 'package:qirsh/core/widgets/segmented_control.dart';
 import 'package:qirsh/core/widgets/snackbars.dart';
 import 'package:qirsh/core/widgets/widgets.dart';
 import 'package:qirsh/core/widgets/tag_chip.dart';
@@ -25,9 +27,13 @@ import 'package:qirsh/data/database.dart';
 import 'package:qirsh/data/providers.dart';
 import 'package:qirsh/domain/account.dart';
 import 'package:qirsh/domain/budget.dart';
+import 'package:qirsh/data/tables.dart' show stableId;
 import 'package:qirsh/domain/calendar_day.dart';
+import 'package:qirsh/domain/coverage.dart';
+import 'package:qirsh/domain/local_time.dart';
 import 'package:qirsh/domain/entry.dart';
 import 'package:qirsh/domain/installment.dart';
+import 'package:qirsh/domain/merge.dart';
 import 'package:qirsh/domain/money.dart';
 import 'package:qirsh/domain/recurrence.dart';
 import 'package:qirsh/domain/recurring_rule.dart';
@@ -49,7 +55,21 @@ import 'package:qirsh/features/manage/edit_tag_screen.dart';
 import 'package:qirsh/features/manage/manage_tags_screen.dart';
 import 'package:qirsh/features/recurring/recurring_rule_form.dart';
 import 'package:qirsh/features/recurring/recurring_rules_screen.dart';
+import 'package:qirsh/features/app_lock/pin_flow_screen.dart';
+import 'package:qirsh/core/backup_crypto.dart';
+import 'package:qirsh/core/widgets/pill_button.dart';
+import 'package:qirsh/core/widgets/secret_field.dart';
+import 'package:qirsh/features/backup/backup_providers.dart';
+import 'package:qirsh/features/backup/conflicts_screen.dart';
+import 'package:qirsh/features/backup/import_sheet.dart';
+import 'package:qirsh/features/backup/passphrase_screen.dart';
+import 'package:qirsh/features/backup/recovery_code_screen.dart';
+import 'package:qirsh/features/settings/security_screen.dart';
 import 'package:qirsh/features/splash/splash_screen.dart';
+import 'package:qirsh/features/trips/end_trip_screen.dart';
+import 'package:qirsh/features/trips/trip_form_screen.dart';
+import 'package:qirsh/features/trips/trip_screen.dart';
+import 'package:qirsh/features/trips/trips_providers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 
@@ -232,7 +252,7 @@ Future<void> _seed(ProviderContainer c, FakeClock clock) async {
       .insert(
         TagsCompanion.insert(
           id: 'tag/work',
-          hlc: 'h',
+          hlc: '2026-12-01T09:00:00.000Z-0000-seed',
           name: 'work',
           colour: const Value(0xFF2F80ED),
           sortOrder: const Value(9),
@@ -282,11 +302,7 @@ Future<void> _seed(ProviderContainer c, FakeClock clock) async {
       amount: egp(pounds),
     );
   }
-  await budgets.setLimit(
-    kind: LimitKind.tag,
-    targetId: subs,
-    amount: egp(800),
-  );
+  await budgets.setLimit(kind: LimitKind.tag, targetId: subs, amount: egp(800));
   // The canvas Installment Plan (#11): Laptop · Valu, EGP 36,000 at 18% flat
   // over 12 months, charged to Visa, first due 25 Sep. September and October
   // are paid, November is paid in part from CIB, December is Pending, so
@@ -317,7 +333,6 @@ Future<void> _seed(ProviderContainer c, FakeClock clock) async {
     amount: egp(2000),
     accountId: cib,
     paidDate: CalendarDay(2026, 11, 25),
-    today: CalendarDay(2026, 12, 13),
   );
 }
 
@@ -344,6 +359,11 @@ void main() {
         WidgetTester tester, {
         bool seeded = true,
         bool splash = false,
+        FakeAppLockStore? appLock,
+        FakeBackupStore? backupStore,
+        FakeBiometrics? biometrics,
+        FakeLocationSource? location,
+        Future<void> Function(ProviderContainer)? prepare,
       }) async {
         tester.view.physicalSize = const Size(780, 1688);
         tester.view.devicePixelRatio = 2;
@@ -366,12 +386,18 @@ void main() {
           clock: clock,
           rates: FakeRateSource()
             ..rates['EGP>USD'] = '0.0203'
-            ..rates['USD>EGP'] = '49.3',
+            ..rates['USD>EGP'] = '49.3'
+            ..rates['VND>EGP'] = '0.0019',
           splash: splash,
+          appLockStore: appLock,
+          backupStore: backupStore,
+          biometrics: biometrics,
+          location: location,
           // The splash holds on its finished frame, for the shot.
           overrides: [if (splash) appReadyProvider.overrideWithValue(false)],
         );
         if (seeded) await tester.runAsync(() => _seed(c, clock));
+        if (prepare != null) await tester.runAsync(() => prepare(c));
         await tester.pumpWidget(
           RepaintBoundary(
             key: _shot,
@@ -434,6 +460,551 @@ void main() {
         await tester.tap(find.text(arabic ? 'متابعة' : 'Continue'));
         await _drain(tester);
         await shoot(tester, '01_onboarding_3_lock');
+      });
+
+      testWidgets('backup $variant', (tester) async {
+        final keys = (await tester.runAsync(
+          () => const BackupCrypto().newKeys(
+            passphrase: 'ful with a lot of tahini',
+            recoveryCode: 'K7QM2XRT9BHDWP4NVJ6CE8FS',
+          ),
+        ))!;
+        final store = FakeBackupStore()
+          ..savedKeys = keys
+          ..last = (made: DateTime(2026, 12, 6), records: 2418);
+        final c = await start(tester, backupStore: store);
+        await open(tester, const SecurityScreen());
+        await shoot(tester, '28_security_backup');
+        await open(tester, RecoveryCodeScreen(code: keys.recoveryCode));
+        await shoot(tester, '28_recovery_code');
+        await back(tester);
+
+        Future<void> type(String key, String text) async {
+          await tester.enterText(find.byKey(Key(key)), text);
+          await _drain(tester);
+        }
+
+        await open(tester, const PassphraseScreen());
+        await type('passphrase', 'koshary with crispy onions');
+        await type('repeatPassphrase', 'koshary with crispy onions');
+        await shoot(tester, '28_passphrase_set');
+        await back(tester);
+        await open(tester, PassphraseScreen(current: keys));
+        await type('currentPassphrase', 'ful with a lot of tahini');
+        await type('passphrase', 'koshary and rice');
+        await type('repeatPassphrase', 'koshary and ri');
+        await shoot(tester, '28_passphrase_change');
+        await back(tester);
+
+        final repo = c.read(backupRepositoryProvider);
+        final file = (await tester.runAsync(() => repo.export(keys)))!.file;
+        unawaited(
+          showImportSheet(
+            tester.element(find.byType(SecurityScreen)),
+            replace: true,
+            header: repo.readHeader(file),
+            recordsHere: 1204,
+            import: (secret) =>
+                c.read(backupProvider.notifier).replaceWith(file, secret),
+          ),
+        );
+        await _drain(tester);
+        await tester.enterText(find.byType(SecretField), 'wrong one');
+        await _drain(tester);
+        await shoot(tester, '28_replace_import');
+        await tester.ensureVisible(find.byType(PillButton).first);
+        await tester.tap(find.byType(PillButton).first);
+        for (var i = 0; i < 40; i++) {
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 50)),
+          );
+          await tester.pump(const Duration(milliseconds: 50));
+        }
+        await shoot(tester, '28_passphrase_wrong');
+      });
+
+      testWidgets('conflicts $variant', (tester) async {
+        const passphrase = 'ful with a lot of tahini';
+        final c = await start(
+          tester,
+          prepare: (c) async {
+            final file = await conflictingBackup(c, passphrase);
+            await c
+                .read(backupRepositoryProvider)
+                .mergeWith(
+                  file,
+                  const PassphraseSecret(passphrase),
+                  ConflictPolicy.askMe,
+                );
+          },
+        );
+        await open(tester, const SecurityScreen());
+        await shoot(tester, '29_security_import');
+        await open(tester, const ConflictsScreen());
+        await shoot(tester, '29_conflicts');
+        expect(c.read(conflictsProvider).value, hasLength(3));
+      });
+
+      testWidgets('foreign spending $variant', (tester) async {
+        late String planId;
+        final c = await start(
+          tester,
+          prepare: (c) async {
+            final bank = await c
+                .read(accountsRepositoryProvider)
+                .createBankAccount(name: 'USD Bank', currency: 'USD');
+            planId = await c
+                .read(installmentsRepositoryProvider)
+                .addPlan(
+                  name: 'Laptop',
+                  principal: Money(120000, 'USD'),
+                  rateBp: 0,
+                  method: FinancingMethod.flat,
+                  months: 12,
+                  firstDue: CalendarDay(2026, 12, 1),
+                  accountId: bank,
+                );
+            await c
+                .read(ratesRepositoryProvider)
+                .dayRate('USD', 'EGP', CalendarDay.of(c.read(clockProvider)()));
+          },
+        );
+        Future<void> pickVisa(String field) async {
+          await tester.ensureVisible(find.byKey(Key(field)));
+          await _drain(tester);
+          await tester.tap(find.byKey(Key(field)));
+          await _drain(tester);
+          final visa = find.descendant(
+            of: find.byKey(const Key('accountSheet')),
+            matching: find.textContaining('Visa'),
+          );
+          await tester.scrollUntilVisible(
+            visa,
+            80,
+            scrollable: find.descendant(
+              of: find.byKey(const Key('accountSheet')),
+              matching: find.byType(Scrollable),
+            ),
+          );
+          await tester.tap(visa);
+          await _drain(tester);
+        }
+
+        final visa = c
+            .read(balancesProvider)
+            .requireValue
+            .firstWhere((b) => b.account.type == AccountType.creditCard)
+            .account;
+        await open(tester, AddEntryScreen(account: visa));
+        await tester.ensureVisible(find.byKey(const Key('currencyPill')));
+        await tester.tap(find.byKey(const Key('currencyPill')));
+        await _drain(tester);
+        await tester.tap(find.byKey(const Key('currency.USD')).first);
+        await _drain(tester);
+        await tester.enterText(find.byKey(const Key('amount')), '20');
+        await tester.enterText(find.byKey(const Key('foreignFee')), '29.64');
+        await _drain(tester);
+        await tester.ensureVisible(find.byKey(const Key('amount')));
+        await shoot(tester, '30_foreign_spend');
+        await tester.ensureVisible(find.byKey(const Key('paidDate')));
+        await _drain(tester);
+        await shoot(tester, '31_local_time_row');
+        await tester.tap(find.byKey(const Key('paidDate')));
+        await _drain(tester);
+        await shoot(tester, '31_local_time_sheet');
+        await tester.tap(find.byKey(const Key('pickZone')));
+        await _drain(tester);
+        await shoot(tester, '31_time_zones');
+        await back(tester);
+        await back(tester);
+        await back(tester);
+        await open(tester, InstallmentPlanScreen(planId: planId));
+        await tester.ensureVisible(find.byKey(const Key('installment.0')));
+        await tester.tap(find.byKey(const Key('installment.0')));
+        await _drain(tester);
+        await pickVisa('payAccount');
+        await shoot(tester, '30_foreign_installment');
+      });
+
+      // In Vietnam (#21): Add Expense starts in VND.
+      testWidgets('away $variant', (tester) async {
+        await start(
+          tester,
+          location: FakeLocationSource('Asia/Ho_Chi_Minh', 'VN'),
+        );
+        await tester.tap(find.byKey(const Key('quickEntryAdd')));
+        await _drain(tester);
+        await tester.tap(find.byKey(const Key('addMenu.expense')));
+        await _drain(tester);
+        await shoot(tester, '33_away');
+      }, timeout: const Timeout(Duration(seconds: 60)));
+
+      // Trips (#12): today is Day 4 of one, or the next is planned.
+      for (final active in [true, false]) {
+        final shot = active ? 'trip' : 'trip_next';
+        testWidgets('$shot $variant', (tester) async {
+          final c = await start(
+            tester,
+            prepare: (c) async {
+              final repo = c.read(entriesRepositoryProvider);
+              final trips = c.read(tripsRepositoryProvider);
+              final all = await latest(c, entryItemsProvider.future);
+              final start = CalendarDay(2026, 12, active ? 10 : 16);
+              final id = await trips.save(
+                name: arabic ? 'فيتنام' : 'Vietnam',
+                start: start,
+                end: start.plusDays(24),
+                budget: Money(150000, 'USD'),
+                currencies: const ['VND', 'USD'],
+                add: {
+                  ...all
+                      .where(
+                        (e) =>
+                            e.type == EntryType.expense && e.paidDate < start,
+                      )
+                      .take(2)
+                      .map((e) => e.id),
+                },
+              );
+              for (final e in all) {
+                if (e.paidDate >= start) {
+                  await repo.update(e.id, trip: Value(id));
+                }
+              }
+              final trip = (await trips.watchAll().first).single;
+              // Their rates are cached, so the screens show them at once.
+              await trips.watchTotals(trip, 'USD').first;
+            },
+          );
+          final trip = c.read(tripsProvider).value!.single;
+          await shoot(tester, '32_home_$shot');
+          await open(tester, TripFormScreen(trip: trip));
+          await shoot(tester, '32_form_$shot');
+          await back(tester);
+          await open(tester, TripScreen(tripId: trip.id));
+          await shoot(tester, '32_$shot');
+        }, timeout: const Timeout(Duration(seconds: 60)));
+      }
+
+      // Trip Mode (#13), under and over the Daily Budget.
+      for (final over in [false, true]) {
+        final shot = over ? 'trip_mode_over' : 'trip_mode';
+        testWidgets('$shot $variant', (tester) async {
+          await start(
+            tester,
+            prepare: (c) async {
+              final repo = c.read(entriesRepositoryProvider);
+              final trips = c.read(tripsRepositoryProvider);
+              final dong = await c
+                  .read(accountsRepositoryProvider)
+                  .createCashWallet(
+                    currency: 'VND',
+                    openingBalance: Money(3500000, 'VND'),
+                  );
+              final start = CalendarDay(2026, 12, 10);
+              final id = await trips.save(
+                name: arabic ? 'فيتنام' : 'Vietnam',
+                start: start,
+                end: start.plusDays(24),
+                budget: Money(102500, 'USD'),
+                currencies: const ['VND', 'USD'],
+              );
+              Future<void> spend(
+                String title,
+                int dongs,
+                int day,
+                String category, {
+                String? time,
+                Coverage? coverage,
+              }) => repo.logExpense(
+                title: title,
+                accountId: dong,
+                amount: Money(dongs, 'VND'),
+                categoryId: stableId('category/$category'),
+                paidDate: start.plusDays(day - 1),
+                localTime: time == null
+                    ? null
+                    : LocalTime.tryParse(time, 'Asia/Ho_Chi_Minh'),
+                coverage: coverage,
+                trip: Value(id),
+              );
+              await spend(
+                arabic ? 'النُّزل' : 'Hostel',
+                1200000,
+                1,
+                'lodging',
+                coverage: Coverage(
+                  start,
+                  start.plusDays(4),
+                  CoverageUnit.nights,
+                ),
+              );
+              await spend(arabic ? 'عشاء' : 'Dinner', 600000, 1, 'food');
+              await spend(arabic ? 'جولة' : 'Tour', 900000, 2, 'food');
+              await spend(arabic ? 'سوق' : 'Market', 500000, 3, 'food');
+              await spend(
+                arabic ? 'فو ثين' : 'Phở Thìn',
+                60000,
+                4,
+                'food',
+                time: '08:10',
+              );
+              await spend(
+                arabic ? 'جراب إلى الحي القديم' : 'Grab to Old Quarter',
+                104000,
+                4,
+                'transport',
+                time: '11:35',
+              );
+              if (over) {
+                await spend(
+                  arabic ? 'عرض الدمى المائية' : 'Water puppet show',
+                  2354000,
+                  4,
+                  'food',
+                  time: '19:00',
+                );
+              }
+              final trip = (await trips.watchAll().first).single;
+              await trips.watchTotals(trip, 'USD').first;
+              await trips.watchTotals(trip, 'EGP').first;
+            },
+          );
+          await shoot(tester, '34_$shot');
+          await tester.drag(
+            find.byType(ListView).first,
+            const Offset(0, -3000),
+          );
+          await _drain(tester);
+          await shoot(tester, '34_${shot}_end');
+        }, timeout: const Timeout(Duration(seconds: 60)));
+      }
+
+      // Ending a Trip on Day 24 of 25, and its summary after (#14).
+      testWidgets('end_trip $variant', (tester) async {
+        late String id;
+        final c = await start(
+          tester,
+          prepare: (c) async {
+            final repo = c.read(entriesRepositoryProvider);
+            final trips = c.read(tripsRepositoryProvider);
+            final dong = await c
+                .read(accountsRepositoryProvider)
+                .createCashWallet(
+                  currency: 'VND',
+                  openingBalance: Money(26000000, 'VND'),
+                );
+            final start = CalendarDay(2026, 11, 20);
+            id = await trips.save(
+              name: arabic ? 'فيتنام' : 'Vietnam',
+              start: start,
+              end: start.plusDays(24),
+              budget: Money(102500, 'USD'),
+              currencies: const ['VND'],
+            );
+            const kinds = [
+              'food',
+              'transport',
+              'lodging',
+              'travel_activities',
+              'shopping',
+            ];
+            for (var i = 0; i < 24; i++) {
+              await repo.logExpense(
+                title: 'Thing',
+                accountId: dong,
+                amount: Money(500000 + (i * 7 % 11) * 110000, 'VND'),
+                categoryId: stableId('category/${kinds[i * i % 5]}'),
+                paidDate: start.plusDays(i),
+                localTime: LocalTime.tryParse(
+                  '12:00',
+                  i < 20 ? 'Asia/Ho_Chi_Minh' : 'Asia/Phnom_Penh',
+                ),
+                trip: Value(id),
+              );
+            }
+            final trip = (await trips.watchAll().first).single;
+            await trips.watchTotals(trip, 'USD').first;
+            await trips.watchTotals(trip, 'EGP').first;
+          },
+        );
+        await open(tester, EndTripScreen(tripId: id));
+        await shoot(tester, '35_end_trip');
+        await back(tester);
+        await tester.runAsync(
+          () => c
+              .read(tripsRepositoryProvider)
+              .end(id, day: CalendarDay(2026, 12, 13)),
+        );
+        await _drain(tester);
+        await open(tester, TripScreen(tripId: id));
+        await shoot(tester, '35_past_trip');
+        await tester.drag(
+          find.byType(CustomScrollView).last,
+          const Offset(0, -640),
+        );
+        await _drain(tester);
+        await shoot(tester, '35_past_trip_end');
+      }, timeout: const Timeout(Duration(seconds: 60)));
+
+      // The canvas's December (#16).
+      testWidgets('reports $variant', (tester) async {
+        await start(
+          tester,
+          seeded: false,
+          prepare: (c) async {
+            await c
+                .read(settingsRepositoryProvider)
+                .completeOnboarding(defaultCurrency: 'EGP');
+            final repo = c.read(entriesRepositoryProvider);
+            final accounts = c.read(accountsRepositoryProvider);
+            Money egp(int pounds) => Money(pounds * 100, 'EGP');
+            final bank = await accounts.createBankAccount(
+              name: 'CIB',
+              currency: 'EGP',
+              openingBalance: egp(4000),
+            );
+            final visa = await accounts.createCreditCard(
+              name: 'Visa',
+              terms: CreditCardTerms(
+                limit: egp(50000),
+                statementDay: 1,
+                dueDay: 25,
+                last4: '4521',
+              ),
+            );
+            for (final (key, spent, limit) in [
+              ('groceries', 2180, 3000),
+              ('bills_utilities', 1640, 2000),
+              ('food', 1240, 1500),
+              ('shopping', 1105, 1000),
+              ('transport', 920, 1200),
+              ('health', 450, 800),
+              ('entertainment', 315, 600),
+            ]) {
+              await repo.logExpense(
+                title: 'Thing',
+                accountId: spent > 2000 || spent < 1000 ? bank : visa,
+                amount: egp(spent),
+                categoryId: stableId('category/$key'),
+                paidDate: CalendarDay(2026, 12, 5),
+              );
+              await c
+                  .read(budgetsRepositoryProvider)
+                  .setLimit(
+                    kind: LimitKind.category,
+                    targetId: stableId('category/$key'),
+                    amount: egp(limit),
+                  );
+            }
+            for (final (i, out) in [9500, 11000, 10400, 12800, 10100].indexed) {
+              await repo.logExpense(
+                title: 'Thing',
+                accountId: bank,
+                amount: egp(out),
+                categoryId: stableId('category/bills_utilities'),
+                paidDate: CalendarDay(2026, 7 + i, 9),
+              );
+            }
+            for (var m = 7; m <= 12; m++) {
+              await repo.logIncome(
+                title: 'Salary',
+                accountId: bank,
+                amount: egp(m == 10 ? 13500 : 12500),
+                paidDate: CalendarDay(2026, m, 1),
+              );
+            }
+            await repo.logTransfer(
+              title: 'Savings',
+              fromAccountId: null,
+              toAccountId: bank,
+              amount: egp(4000),
+              paidDate: CalendarDay(2026, 10, 3),
+            );
+            await c
+                .read(installmentsRepositoryProvider)
+                .addPlan(
+                  name: arabic ? 'أقساط اللابتوب' : 'Laptop installments',
+                  principal: egp(36000),
+                  rateBp: 0,
+                  method: FinancingMethod.flat,
+                  months: 12,
+                  firstDue: CalendarDay(2026, 12, 25),
+                  accountId: visa,
+                );
+          },
+        );
+        await tester.tap(find.byIcon(Icons.bar_chart));
+        await _drain(tester);
+        await shoot(tester, '36_reports');
+        await tester.drag(find.byType(ListView).first, const Offset(0, -620));
+        await _drain(tester);
+        await shoot(tester, '36_reports_middle');
+        await tester.drag(find.byType(ListView).first, const Offset(0, -2000));
+        await _drain(tester);
+        await shoot(tester, '36_reports_end');
+      }, timeout: const Timeout(Duration(seconds: 60)));
+
+      testWidgets('app lock $variant', (tester) async {
+        Future<void> type(String pin) async {
+          for (final d in pin.split('')) {
+            await tester.tap(find.byKey(Key('pinKey.$d')));
+            await tester.pump();
+          }
+          await _drain(tester);
+        }
+
+        Future<void> flow(PinFlow flow) =>
+            open(tester, PinFlowScreen(flow: flow));
+
+        await start(tester, appLock: FakeAppLockStore.on(fingerprint: true));
+        await open(tester, const SecurityScreen());
+        await shoot(tester, '27_security');
+        await flow(PinFlow.change);
+        await type('1');
+        await shoot(tester, '27_pin_change');
+        await back(tester);
+        await flow(PinFlow.set);
+        await type('12');
+        await shoot(tester, '27_pin_set');
+        await type('34');
+        await tester.tap(find.byKey(const Key('pinKey.corner')));
+        await _drain(tester);
+        await type('1111');
+        await shoot(tester, '27_pin_mismatch');
+        await type('1234');
+        await tester.tap(find.byKey(const Key('pinKey.corner')));
+        await _drain(tester);
+        await type('1234');
+        await shoot(tester, '27_pin_fingerprint');
+      });
+
+      testWidgets('locked $variant', (tester) async {
+        await start(
+          tester,
+          seeded: false,
+          appLock: FakeAppLockStore.on(fingerprint: true),
+          biometrics: FakeBiometrics()..passes = false,
+        );
+        await tester.tap(find.byKey(const Key('pinKey.1')));
+        await tester.pump();
+        await tester.tap(find.byKey(const Key('pinKey.2')));
+        await shoot(tester, '27_app_lock');
+      });
+
+      testWidgets('entries views $variant', (tester) async {
+        await start(tester);
+        await tab(tester, 1);
+        for (final i in [1, 2]) {
+          final segment = find.byType(SegmentedControl<EntriesView>);
+          final box = tester.getRect(segment);
+          final at = arabic ? 2 - i : i;
+          await tester.tapAt(
+            Offset(box.left + box.width * (at + 0.5) / 3, box.center.dy),
+          );
+          await _drain(tester);
+          await shoot(tester, i == 1 ? '37_calendar' : '37_monthly');
+        }
       });
 
       testWidgets('every screen $variant', (tester) async {
@@ -640,7 +1211,7 @@ void main() {
         await tester.tapAt(const Offset(2, 2));
         await _drain(tester);
 
-        await tab(tester, 2);
+        await tab(tester, 3);
         await shoot(tester, '07_accounts');
         // Installment Plans (#11): the plan, its pay sheet, and the New form
         // in its three states (filled, 0%, invalid rate).
@@ -664,6 +1235,8 @@ void main() {
           150,
           scrollable: find.byType(Scrollable).first,
         );
+        await tester.ensureVisible(find.byKey(const Key('payRest.2')));
+        await _drain(tester);
         await tester.tap(find.byKey(const Key('payRest.2')));
         await _drain(tester);
         await shoot(tester, '23_installment_pay');
@@ -679,10 +1252,13 @@ void main() {
           find.byKey(const Key('installmentPrincipal')),
           '36000',
         );
-        await tester.enterText(
-          find.byKey(const Key('installmentRate')),
-          '18',
-        );
+        await tester.enterText(find.byKey(const Key('installmentRate')), '18');
+        await _drain(tester);
+        // The canvas shows 12 months.
+        final year = find.byKey(const Key('period.12'));
+        await tester.ensureVisible(year);
+        await _drain(tester);
+        await tester.tap(year);
         await _drain(tester);
         // The live preview card is below the fold.
         await tester.scrollUntilVisible(
@@ -695,10 +1271,7 @@ void main() {
         await tester.enterText(find.byKey(const Key('installmentRate')), '0');
         await _drain(tester);
         await shoot(tester, '23_new_installment_zero');
-        await tester.enterText(
-          find.byKey(const Key('installmentRate')),
-          '180',
-        );
+        await tester.enterText(find.byKey(const Key('installmentRate')), '500');
         await _drain(tester);
         await tester.scrollUntilVisible(
           find.byKey(const Key('installmentRate')),
@@ -947,7 +1520,7 @@ void main() {
         await budgetsRepo.removeMonthlyBudget('2026-12');
         for (final limit in (await tester.runAsync(
           () => latest(c, limitsProvider.future),
-        ))! ) {
+        ))!) {
           await budgetsRepo.removeLimit(limit.kind, limit.targetId);
         }
         await open(tester, const BudgetsScreen());

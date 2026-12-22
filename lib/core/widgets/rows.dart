@@ -15,10 +15,14 @@ class NavRow extends StatelessWidget {
     this.onTap,
     this.chevron = true,
     this.enabled = true,
+    this.iconColor,
   });
 
   final String title;
   final IconData? icon;
+
+  /// Amber for a row that leads to wiping data; muted otherwise.
+  final Color? iconColor;
   final String? subtitle;
 
   /// A richer muted line than [subtitle] (a Wrap of amounts); wins over it.
@@ -57,7 +61,7 @@ class NavRow extends StatelessWidget {
           child: LayoutBuilder(
             builder: (context, box) => Row(
               children: [
-                ..._leading(theme, icon),
+                ..._leading(theme, icon, iconColor),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -169,9 +173,9 @@ class ToggleRow extends StatelessWidget {
 }
 
 /// The optional icon and the gap after it, shared by the rows.
-List<Widget> _leading(ThemeData theme, IconData? icon) => [
+List<Widget> _leading(ThemeData theme, IconData? icon, [Color? color]) => [
   if (icon != null) ...[
-    Icon(icon, size: 22, color: theme.colorScheme.onSurfaceVariant),
+    Icon(icon, size: 22, color: color ?? theme.colorScheme.onSurfaceVariant),
     const SizedBox(width: 12),
   ],
 ];

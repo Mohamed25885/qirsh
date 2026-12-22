@@ -73,11 +73,6 @@ final class FeePayment {
   final String? entryId;
 }
 
-/// The Entry Title of a paid fee: `"<plan> · <fee label>"` (ADR 0041),
-/// matching the Exchange-fee precedent.
-String feeEntryTitle(String planName, InstallmentFee fee) =>
-    '$planName · ${fee.label}';
-
 /// Every obligation a plan's [fees] make (ADR 0041), dated by the plan's
 /// policy like its principal Installments. [cardDueDay] is the charged card's
 /// due day, or null. A recurring fee makes one obligation per occurrence
@@ -97,13 +92,11 @@ List<PaymentObligation> feeObligations({
     final postings = _feePostings(plan, fee);
     for (var i = 0; i < postings.length; i++) {
       final posting = postings[i];
-      var paid = 0;
-      CalendarDay? paidDate;
-      for (final p in payments) {
-        if (p.feeId != fee.id || p.occurrenceIndex != i) continue;
-        paid += p.amount.minorUnits;
-        paidDate = p.paidDate;
-      }
+      final paid = paidToward([
+        for (final p in payments)
+          if (p.feeId == fee.id && p.occurrenceIndex == i)
+            (p.amount, p.paidDate),
+      ]);
       obligations.add(
         PaymentObligation(
           kind: fee.obligationKind,
@@ -114,8 +107,8 @@ List<PaymentObligation> feeObligations({
               ? posting
               : posting.firstOfNextMonth.nextDayOfMonth(cardDueDay),
           graceDays: graceDays,
-          paidMinorUnits: paid,
-          paidDate: paidDate,
+          paidMinorUnits: paid.minorUnits,
+          paidDate: paid.lastDate,
           cancelled: false,
           label: fee.label,
           feeId: fee.id,
@@ -124,6 +117,42 @@ List<PaymentObligation> feeObligations({
     }
   }
   return obligations;
+}
+
+/// Everything [plan] charges beside its principal Installments: its own
+/// commission, then every occurrence of its [fees], each with what [payments]
+/// have paid toward it (ADR 0040, 0041).
+List<PaymentObligation> planCharges({
+  required InstallmentPlan plan,
+  required List<InstallmentFee> fees,
+  required int? cardDueDay,
+  Iterable<FeePayment> payments = const [],
+}) {
+  final own = [
+    for (final p in payments)
+      if (p.planId == plan.id) p,
+  ];
+  final commission = paidToward([
+    for (final p in own)
+      if (p.feeId == null) (p.amount, p.paidDate),
+  ]);
+  return [
+    ...planObligations(
+      plan: plan,
+      cardDueDay: cardDueDay,
+      commissionPaidMinorUnits: commission.minorUnits,
+      commissionPaidDate: commission.lastDate,
+    ).where((o) => o.kind == ObligationKind.commission),
+    ...feeObligations(
+      plan: plan,
+      fees: [
+        for (final f in fees)
+          if (f.planId == plan.id) f,
+      ],
+      cardDueDay: cardDueDay,
+      payments: own,
+    ),
+  ];
 }
 
 /// The posting date of each occurrence of [fee] (ADR 0041): once for an

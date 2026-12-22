@@ -12,6 +12,7 @@ import '../../core/widgets/account_field_row.dart';
 import '../../core/widgets/account_sheet.dart';
 import '../../core/widgets/captioned_field.dart';
 import '../../core/widgets/currency_sheet.dart';
+import '../../core/widgets/day_field.dart';
 import '../../core/widgets/hero_amount_field.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/rows.dart';
@@ -30,6 +31,7 @@ import '../../domain/obligation.dart';
 import '../../domain/rate.dart';
 import '../accounts/account_display.dart';
 import '../entries/entries_providers.dart';
+import '../entries/foreign_spend.dart';
 import '../entries/rate_dialog.dart';
 import 'installment_plan_screen.dart';
 import 'installment_widgets.dart';
@@ -56,11 +58,11 @@ class _NewInstallmentScreenState extends ConsumerState<NewInstallmentScreen> {
 
   FinancingMethod _method = FinancingMethod.flat;
   RateBasis _basis = RateBasis.annual;
-  int _months = 12;
+  int _months = installmentDurations.first;
   String? _accountId;
 
-  /// The original purchase currency when it differs from the Account's
-  /// (the repayment currency); null for a same-currency plan (#110).
+  /// The original purchase currency the user picked; null until they do, when
+  /// it is the Default Currency (#110).
   String? _purchaseCurrency;
 
   /// A rate the user typed (ADR 0017), and the pair and day it was typed for:
@@ -77,15 +79,18 @@ class _NewInstallmentScreenState extends ConsumerState<NewInstallmentScreen> {
     if (_initialised) return;
     _initialised = true;
     final now = ref.read(clockProvider)();
-    _requestDate = CalendarDay.of(now);
+    _startDate = _today = CalendarDay.of(now);
   }
 
-  /// When the plan was requested: today. It drives the NBE posting policy
-  /// (#110).
-  CalendarDay _requestDate = CalendarDay(2000, 1, 1);
+  /// The day the plan started: today, or an earlier day the user picks
+  /// (ADR 0050). It is the commission's day and the exchange rate's, and the
+  /// NBE posting policy counts from it (#110).
+  CalendarDay _startDate = CalendarDay(2000, 1, 1);
+  CalendarDay _today = CalendarDay(2000, 1, 1);
 
   @override
   void dispose() {
+    _foreign.dispose();
     _name.dispose();
     _amount.dispose();
     _rate.dispose();
@@ -115,33 +120,37 @@ class _NewInstallmentScreenState extends ConsumerState<NewInstallmentScreen> {
   SchedulePolicy get _policy => switch (_method) {
     FinancingMethod.upfrontCommission ||
     FinancingMethod.financedCommission => SchedulePolicy.nbe(
-      requestDate: _requestDate,
+      requestDate: _startDate,
     ),
-    _ => SchedulePolicy.simple,
+    _ => SchedulePolicy(
+      kind: SchedulePolicyKind.simple,
+      requestDate: _startDate,
+    ),
   };
 
   /// When the first principal Installment is posted (#110): the 1st of the
   /// month after the request month under the NBE preset, else the picked day.
   CalendarDay get _firstPosting =>
       _policy.kind == SchedulePolicyKind.nbe
-      ? _requestDate.firstOfNextMonth
-      : CalendarDay.of(_firstDue);
+      ? _startDate.firstOfNextMonth
+      : _firstDue;
 
-  late DateTime _firstDue = DateTime(
-    _requestDate.year,
-    _requestDate.month + 1,
-    _requestDate.day,
-  );
+  /// The first due date the user picked; until then, a month after the start.
+  CalendarDay? _pickedFirstDue;
 
-  Future<void> _pickDate() async {
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: _firstDue,
-      firstDate: DateTime(2000),
-      lastDate: DateTime(2100),
-    );
-    if (picked != null) setState(() => _firstDue = picked);
-  }
+  CalendarDay get _firstDue =>
+      _pickedFirstDue ??
+      CalendarDay.clamped(
+        _startDate.firstOfNextMonth.year,
+        _startDate.firstOfNextMonth.month,
+        _startDate.day,
+      );
+
+  void _pickStart(CalendarDay day) => setState(() {
+    _startDate = day;
+    // Nothing is due before the plan starts.
+    if (_pickedFirstDue case final due? when due < day) _pickedFirstDue = null;
+  });
 
   /// The one Account picker (ADR 0035): the existing AccountFieldRow plus
   /// showAccountSheet. Every Account is offered, in any currency, so a plan
@@ -164,16 +173,13 @@ class _NewInstallmentScreenState extends ConsumerState<NewInstallmentScreen> {
 
   /// Picks the original purchase currency the way Add Expense does: the
   /// currency pill opens the CurrencySheet. The purchase currency stays
-  /// independent of the Account's (#110); picking the repayment currency
-  /// again makes it a same-currency plan.
-  Future<void> _pickPurchaseCurrency(String repaymentCurrency) async {
-    final code = await showCurrencySheet(
-      context,
-      selected: _purchaseCurrency ?? repaymentCurrency,
-    );
+  /// independent of the Account's (#110); picking the Account's own makes it
+  /// a same-currency plan.
+  Future<void> _pickPurchaseCurrency(String current) async {
+    final code = await showCurrencySheet(context, selected: current);
     if (code == null || !mounted) return;
     setState(() {
-      _purchaseCurrency = code == repaymentCurrency ? null : code;
+      _purchaseCurrency = code;
       // A typed rate was for another pair.
       _typedRate = null;
       _typedFor = null;
@@ -187,9 +193,12 @@ class _NewInstallmentScreenState extends ConsumerState<NewInstallmentScreen> {
     if (rate == null || !mounted) return;
     setState(() {
       _typedRate = rate;
-      _typedFor = '$from>$to@$_requestDate';
+      _typedFor = '$from>$to@$_startDate';
     });
   }
+
+  /// The bank's fee on a purchase in another currency (ADR 0025).
+  final _foreign = ForeignSpend();
 
   Future<void> _save({
     required int rateBp,
@@ -219,8 +228,12 @@ class _NewInstallmentScreenState extends ConsumerState<NewInstallmentScreen> {
               accountId: accountId,
               policy: _policy,
               purchase: purchase,
-              purchaseDate: purchase == null ? null : _requestDate,
+              purchaseDate: purchase == null ? null : _startDate,
               exchangeRate: snapshot,
+              foreignFee: purchase == null
+                  ? null
+                  : _foreign.feeAmount(ref, principal.currency),
+              foreignFeeLabel: context.tr('foreignFee'),
             );
       },
     );
@@ -271,11 +284,11 @@ class _NewInstallmentScreenState extends ConsumerState<NewInstallmentScreen> {
             dayRateProvider((
               from: purchaseCurrency,
               to: repaymentCurrency,
-              day: _requestDate,
+              day: _startDate,
             )),
           )
         : null;
-    final typed = _typedFor == '$purchaseCurrency>$repaymentCurrency@$_requestDate'
+    final typed = _typedFor == '$purchaseCurrency>$repaymentCurrency@$_startDate'
         ? _typedRate
         : null;
     final snapshot = !crossCurrency
@@ -284,16 +297,16 @@ class _NewInstallmentScreenState extends ConsumerState<NewInstallmentScreen> {
         ? ExchangeRateSnapshot(
             rate: typed,
             kind: RateKind.manual,
-            effectiveDate: _requestDate,
-            recordedDate: _requestDate,
+            effectiveDate: _startDate,
+            recordedDate: _today,
           )
         : lookup?.value == null
         ? null
         : ExchangeRateSnapshot(
             rate: lookup!.value!.rate,
             kind: lookup.value!.kind,
-            effectiveDate: _requestDate,
-            recordedDate: _requestDate,
+            effectiveDate: _startDate,
+            recordedDate: _today,
           );
     // The repayment principal, always in the repayment currency (ADR 0039).
     final principal = !crossCurrency
@@ -307,7 +320,8 @@ class _NewInstallmentScreenState extends ConsumerState<NewInstallmentScreen> {
         purchase != null &&
         principal != null &&
         rateBp != null &&
-        account != null;
+        account != null &&
+        (!crossCurrency || _foreign.feeValid(ref, repaymentCurrency));
 
     // The commission, when the method charges one (#110): 8.45% of the
     // repayment principal under the NBE preset. The amount is independent of
@@ -329,12 +343,12 @@ class _NewInstallmentScreenState extends ConsumerState<NewInstallmentScreen> {
     final commissionAmount = needsCommission
         ? previewSchedule?.commission
         : null;
-    final obligations = principal == null
+    final previewPlan = principal == null
+        ? null
+        : _previewPlan(principal: principal, rateBp: rateBp ?? 0);
+    final obligations = previewPlan == null
         ? const <PaymentObligation>[]
-        : planObligations(
-            plan: _previewPlan(principal: principal, rateBp: rateBp ?? 0),
-            cardDueDay: account?.dueDay,
-          );
+        : planObligations(plan: previewPlan, cardDueDay: account?.dueDay);
     final commission = obligations
         .where((o) => o.kind == ObligationKind.commission)
         .firstOrNull;
@@ -393,7 +407,7 @@ class _NewInstallmentScreenState extends ConsumerState<NewInstallmentScreen> {
                       controller: _amount,
                       currency: purchaseCurrency,
                       currencyKey: const Key('currencyPill'),
-                      onCurrency: () => _pickPurchaseCurrency(repaymentCurrency),
+                      onCurrency: () => _pickPurchaseCurrency(purchaseCurrency),
                       hintText: ref.digits('0'),
                       onChanged: (_) => setState(() {}),
                     ),
@@ -460,41 +474,24 @@ class _NewInstallmentScreenState extends ConsumerState<NewInstallmentScreen> {
                       ],
                     ),
                     const SizedBox(height: 18),
+                    DayField(
+                      key: const Key('installmentStart'),
+                      caption: context.tr('planStart'),
+                      day: _startDate,
+                      last: _today,
+                      onPicked: _pickStart,
+                    ),
+                    const SizedBox(height: 18),
                     // A simple plan picks when the first principal is posted;
                     // the NBE preset computes it (1st of the next month).
                     if (_policy.kind == SchedulePolicyKind.simple) ...[
-                      CaptionedField(
+                      DayField(
+                        key: const Key('installmentFirstDue'),
                         caption: context.tr('firstPostingCaption'),
-                        child: Semantics(
-                          button: true,
-                          child: Material(
-                            color: Colors.transparent,
-                            child: InkWell(
-                              key: const Key('installmentFirstDue'),
-                              borderRadius: BorderRadius.circular(12),
-                              onTap: _pickDate,
-                              child: Container(
-                                constraints: const BoxConstraints(minHeight: 52),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 16,
-                                ),
-                                alignment: AlignmentDirectional.centerStart,
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(color: scheme.outline),
-                                ),
-                                child: Text(
-                                  formatDay(
-                                    _firstDue,
-                                    locale,
-                                    arabicIndicDigits: ref.arabicIndic,
-                                  ),
-                                  style: theme.textTheme.bodyLarge,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
+                        day: _firstDue,
+                        first: _startDate,
+                        onPicked: (day) =>
+                            setState(() => _pickedFirstDue = day),
                       ),
                       const SizedBox(height: 18),
                     ],
@@ -571,9 +568,9 @@ class _NewInstallmentScreenState extends ConsumerState<NewInstallmentScreen> {
                             label: context.tr('effectiveDate'),
                             value: formatDay(
                               DateTime(
-                                _requestDate.year,
-                                _requestDate.month,
-                                _requestDate.day,
+                                _startDate.year,
+                                _startDate.month,
+                                _startDate.day,
                               ),
                               locale,
                               arabicIndicDigits: ref.arabicIndic,
@@ -593,6 +590,13 @@ class _NewInstallmentScreenState extends ConsumerState<NewInstallmentScreen> {
                               ),
                             ),
                         ],
+                      ),
+                      const SizedBox(height: 14),
+                      ForeignFeeField(
+                        spend: _foreign,
+                        currency: repaymentCurrency,
+                        noteKey: 'foreignFeePlanNote',
+                        onChanged: () => setState(() {}),
                       ),
                       const SizedBox(height: 18),
                     ],
@@ -667,15 +671,9 @@ class _NewInstallmentScreenState extends ConsumerState<NewInstallmentScreen> {
                     ],
                     if (valid)
                       InstallmentPreviewCard(
-                        principal: principal,
-                        rateBp: rateBp,
-                        method: _method,
-                        rateBasis: _basis,
-                        months: _months,
-                        firstDue: _firstPosting,
-                        purchase: purchase,
-                        purchaseCurrency: purchaseCurrency,
-                        commission: commissionAmount,
+                        plan: previewPlan!,
+                        cardDueDay: account.dueDay,
+                        purchase: crossCurrency ? purchase : null,
                       )
                     else
                       const InstallmentPreviewPlaceholder(),

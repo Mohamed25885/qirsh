@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qirsh/data/database.dart';
 import 'package:qirsh/data/providers.dart';
+import 'package:qirsh/data/rate_source.dart';
 import 'package:qirsh/domain/calendar_day.dart';
 import 'package:qirsh/domain/money.dart';
 import 'package:qirsh/features/entries/entries_providers.dart';
@@ -46,7 +47,7 @@ void main() {
   });
 
   test(
-    'an Expense in another currency than its Cash Wallet is refused',
+    'an Expense in another currency than its Cash Wallet needs a rate',
     () async {
       await expectLater(
         c
@@ -58,7 +59,7 @@ void main() {
               categoryId: foodId,
               paidDate: CalendarDay(2026, 12, 12),
             ),
-        throwsArgumentError,
+        throwsA(isA<RateUnavailableException>()),
       );
       expect(await walletBalance(), Money(0, 'EGP'));
     },

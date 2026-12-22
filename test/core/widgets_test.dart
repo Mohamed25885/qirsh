@@ -26,6 +26,36 @@ double _xOf(WidgetTester tester, Finder text, String plain, String char) {
 /// pumpInArabic.
 void main() {
   displayCurrencyLineTests();
+  for (final direction in TextDirection.values) {
+    testWidgets('a ValueRow puts a short value at the end, $direction', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Directionality(
+            textDirection: direction,
+            child: const Material(
+              child: ValueRow(label: 'Rate', value: '18%'),
+            ),
+          ),
+        ),
+      );
+      final row = tester.getRect(find.byType(ValueRow));
+      final text = tester.renderObject<RenderParagraph>(find.text('18%'));
+      final box = text
+          .getBoxesForSelection(
+            const TextSelection(baseOffset: 0, extentOffset: 3),
+          )
+          .map((b) => b.toRect().shift(text.localToGlobal(Offset.zero)))
+          .reduce((a, b) => a.expandToInclude(b));
+      expect(
+        direction == TextDirection.ltr
+            ? row.right - box.right
+            : box.left - row.left,
+        closeTo(16, 1),
+      );
+    });
+  }
   group('MoneyText', () {
     testWidgets('in Arabic, the + and the code stay left of the number', (
       tester,
@@ -137,6 +167,33 @@ void main() {
     );
     expect(original.top, greaterThanOrEqualTo(converted.bottom));
     expect(find.byIcon(Icons.movie_outlined), findsOneWidget);
+  });
+
+  testWidgets('EntryRow keeps a long amount on one line (#129)', (
+    tester,
+  ) async {
+    double heightOf(String text) =>
+        tester.getSize(find.textContaining(text, findRichText: true)).height;
+    await pumpInArabic(
+      tester,
+      Center(
+        child: SizedBox(
+          width: 340,
+          child: Column(
+            children: [
+              for (final minor in [100, 60000000])
+                EntryRow(
+                  category: 'food',
+                  title: 'A Title long enough to need all of the row',
+                  amount: Money(minor, 'EGP'),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    expect(heightOf('EGP 600,000.00'), heightOf('EGP 1.00'));
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('EntryRow hides the original when it is in the same currency', (

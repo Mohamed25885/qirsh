@@ -173,81 +173,110 @@ final class SchedulePolicy {
 /// Which posting/due rule a plan uses (ADR 0040).
 enum SchedulePolicyKind { simple, nbe }
 
-/// Every obligation a plan creates: one per principal Installment, plus the
-/// commission the policy charges (ADR 0040). [cardDueDay] is the charged
-/// Credit Card's due day, or null when it is not a card or has none.
+/// What a set of payments adds up to, and the day of the latest one.
+({int minorUnits, CalendarDay? lastDate}) paidToward(
+  Iterable<(Money, CalendarDay)> payments,
+) {
+  var paid = 0;
+  CalendarDay? last;
+  for (final (amount, date) in payments) {
+    paid += amount.minorUnits;
+    if (last == null || date > last) last = date;
+  }
+  return (minorUnits: paid, lastDate: last);
+}
+
+/// Every obligation a plan creates (ADR 0040): its own commission, when the
+/// method charges one separately, then one per principal Installment with what
+/// [payments] have paid toward it. [cardDueDay] is the charged Credit Card's
+/// due day; null (not a card, or a card with none) makes each charge due the
+/// day it is posted.
 List<PaymentObligation> planObligations({
   required InstallmentPlan plan,
   required int? cardDueDay,
+  Iterable<InstallmentPayment> payments = const [],
   int commissionPaidMinorUnits = 0,
   CalendarDay? commissionPaidDate,
 }) {
   final schedule = plan.schedule;
+  final policy = plan.policy;
+  final nbe = policy.kind == SchedulePolicyKind.nbe;
+  CalendarDay dueAfter(CalendarDay posting) => !nbe || cardDueDay == null
+      ? posting
+      : posting.firstOfNextMonth.nextDayOfMonth(cardDueDay);
   final obligations = <PaymentObligation>[];
-  switch (plan.policy.kind) {
-    case SchedulePolicyKind.simple:
-      for (var i = 0; i < plan.months; i++) {
-        final due = plan.dueDate(i);
-        obligations.add(
-          PaymentObligation(
-            kind: ObligationKind.principal,
-            index: i,
-            amount: schedule.amounts[i],
-            postingDate: due,
-            policyDueDate: due,
-            graceDays: plan.policy.graceDaysPrincipal,
-            paidMinorUnits: 0,
-            cancelled: false,
-          ),
-        );
-      }
-    case SchedulePolicyKind.nbe:
-      final request = plan.policy.requestDate!;
-      // The commission is a separate charge only when the plan charges it
-      // once, on top of the principal Installments (upfrontCommission). A
-      // financed commission is already inside them, and a flat/reducing rate
-      // is interest, so neither adds one (ADR 0038, 0040).
-      if (plan.method == FinancingMethod.upfrontCommission &&
-          schedule.commission.minorUnits > 0 &&
-          cardDueDay != null) {
-        obligations.add(
-          PaymentObligation(
-            kind: ObligationKind.commission,
-            index: 0,
-            amount: schedule.commission,
-            postingDate: request,
-            policyDueDate: request.firstOfNextMonth.nextDayOfMonth(cardDueDay),
-            graceDays: plan.policy.graceDaysCommission,
-            paidMinorUnits: commissionPaidMinorUnits,
-            paidDate: commissionPaidDate,
-            cancelled: false,
-            label: 'commission',
-          ),
-        );
-      }
-      // The first principal Installment is posted on the 1st of the month
-      // following the request month; each is due the card's due day the month
-      // after its posting.
-      var posting = request.firstOfNextMonth;
-      for (var i = 0; i < plan.months; i++) {
-        obligations.add(
-          PaymentObligation(
-            kind: ObligationKind.principal,
-            index: i,
-            amount: schedule.amounts[i],
-            postingDate: posting,
-            policyDueDate: cardDueDay == null
-                ? posting
-                : posting.firstOfNextMonth.nextDayOfMonth(cardDueDay),
-            graceDays: plan.policy.graceDaysPrincipal,
-            paidMinorUnits: 0,
-            cancelled: false,
-          ),
-        );
-        posting = posting.firstOfNextMonth;
-      }
+  // A financed commission is already inside the Installments, and a
+  // flat/reducing rate is interest, so neither adds one (ADR 0038, 0040).
+  if (plan.method == FinancingMethod.upfrontCommission &&
+      schedule.commission.minorUnits > 0) {
+    final posting = policy.requestDate ?? plan.firstDue;
+    obligations.add(
+      PaymentObligation(
+        kind: ObligationKind.commission,
+        index: 0,
+        amount: schedule.commission,
+        postingDate: posting,
+        policyDueDate: dueAfter(posting),
+        graceDays: policy.graceDaysCommission,
+        paidMinorUnits: commissionPaidMinorUnits,
+        paidDate: commissionPaidDate,
+        cancelled: false,
+        label: 'commission',
+      ),
+    );
+  }
+  // Under the NBE preset the first Installment is posted on the 1st of the
+  // month after the request, and later ones on the 1st of each month after.
+  var nbePosting = nbe ? policy.requestDate!.firstOfNextMonth : null;
+  for (var i = 0; i < plan.months; i++) {
+    final posting = nbePosting ?? plan.dueDate(i);
+    final paid = paidToward([
+      for (final p in payments)
+        if (p.planId == plan.id && p.installmentIndex == i)
+          (p.amount, p.paidDate),
+    ]);
+    obligations.add(
+      PaymentObligation(
+        kind: ObligationKind.principal,
+        index: i,
+        amount: schedule.amounts[i],
+        postingDate: posting,
+        policyDueDate: dueAfter(posting),
+        graceDays: policy.graceDaysPrincipal,
+        paidMinorUnits: paid.minorUnits,
+        paidDate: paid.lastDate,
+        cancelled: false,
+      ),
+    );
+    nbePosting = nbePosting?.firstOfNextMonth;
   }
   return obligations;
+}
+
+/// The True Cost of [plan] over the months its charges are really due
+/// (ADR 0038): counted from the request month under the NBE preset, else one
+/// month apart from the purchase, as the schedule alone gives it. A simple
+/// plan's first due date is the user's to pick, and a day in the start's own
+/// month would count as no month at all.
+TrueCost planTrueCost(InstallmentPlan plan, {required int? cardDueDay}) {
+  final request = plan.policy.requestDate;
+  if (request == null || plan.policy.kind == SchedulePolicyKind.simple) {
+    final schedule = plan.schedule;
+    return TrueCost(
+      nominalPercent: schedule.trueCostPercent,
+      effectivePercent: schedule.trueCostEffectivePercent,
+    );
+  }
+  int month(CalendarDay day) => day.year * 12 + day.month;
+  return solveTrueCost([
+        TrueCostFlow(0, -plan.principal.minorUnits),
+        for (final o in planObligations(plan: plan, cardDueDay: cardDueDay))
+          TrueCostFlow(
+            month(o.effectiveDueDate) - month(request),
+            o.amount.minorUnits,
+          ),
+      ]) ??
+      const TrueCost(nominalPercent: 0, effectivePercent: 0);
 }
 
 /// How [o] stands on [today], derived (ADR 0040). Never stored.
