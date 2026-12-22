@@ -12,6 +12,7 @@ import '../../domain/goal.dart';
 import 'goal_form_screen.dart';
 import 'goal_widgets.dart';
 import 'goals_providers.dart';
+import 'past_goals_screen.dart';
 
 /// Every Goal, grouped by how it stands, the ones behind first.
 class GoalsScreen extends ConsumerWidget {
@@ -21,6 +22,7 @@ class GoalsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final loaded = ref.watch(goalsProvider).hasValue;
     final goals = ref.watch(goalProgressProvider);
+    final past = ref.watch(pastGoalsProvider).value ?? const <PastGoal>[];
     final groups = [
       for (final status in [
         GoalStatus.behind,
@@ -50,7 +52,7 @@ class GoalsScreen extends ConsumerWidget {
         ],
       ),
       body: loaded && goals.isEmpty
-          ? const _NoGoals()
+          ? _NoGoals(past: past.isNotEmpty)
           : ListView(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
               children: [
@@ -63,6 +65,10 @@ class GoalsScreen extends ConsumerWidget {
                       children: [for (final g in own) GoalCard(g)],
                     ),
                   ],
+                if (past.isNotEmpty) ...[
+                  const SizedBox(height: 20),
+                  const PastGoalsRow(),
+                ],
               ],
             ),
     );
@@ -70,7 +76,9 @@ class GoalsScreen extends ConsumerWidget {
 }
 
 class _NoGoals extends StatelessWidget {
-  const _NoGoals();
+  const _NoGoals({required this.past});
+
+  final bool past;
 
   @override
   Widget build(BuildContext context) {
@@ -118,6 +126,11 @@ class _NoGoals extends StatelessWidget {
             ),
           ),
         ),
+        if (past)
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 20),
+            child: PastGoalsRow(),
+          ),
         SafeArea(
           top: false,
           child: Padding(
@@ -134,31 +147,39 @@ class _NoGoals extends StatelessWidget {
   }
 }
 
-/// "All 4": the end of a GOALS caption, opening every Goal.
+/// "All 4": the end of a GOALS caption, opening every Goal. With none left it
+/// opens the Past Goals, and without those either it isn't there.
 class AllGoalsLink extends ConsumerWidget {
   const AllGoalsLink({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => Padding(
-    padding: const EdgeInsets.only(top: 16),
-    child: TextButton(
-      key: const Key('allGoals'),
-      onPressed: () =>
-          Navigator.of(context)
-              .push(MotionPageRoute<void>(builder: (_) => const GoalsScreen())),
-      child: Text(
-        context.tr(
-          'goalsAll',
-          args: [ref.digits('${ref.watch(goalProgressProvider).length}')],
-        ),
-        style: Theme.of(context).textTheme.bodySmall!.copyWith(
-          fontSize: 13,
-          fontWeight: FontWeight.w600,
-          color: Theme.of(context).colorScheme.primary,
+  Widget build(BuildContext context, WidgetRef ref) {
+    final count = ref.watch(goalProgressProvider).length;
+    if (count == 0 && (ref.watch(pastGoalsProvider).value ?? []).isEmpty) {
+      return const SizedBox.shrink();
+    }
+    return Padding(
+      padding: const EdgeInsets.only(top: 16),
+      child: TextButton(
+        key: const Key('allGoals'),
+        onPressed: () => count == 0
+            ? openPastGoals(context)
+            : Navigator.of(context).push(
+                MotionPageRoute<void>(builder: (_) => const GoalsScreen()),
+              ),
+        child: Text(
+          count == 0
+              ? context.tr('pastGoals')
+              : context.tr('goalsAll', args: [ref.digits('$count')]),
+          style: Theme.of(context).textTheme.bodySmall!.copyWith(
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+            color: Theme.of(context).colorScheme.primary,
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// Home's GOALS: up to 3, the ones behind first. Nothing without a Goal.

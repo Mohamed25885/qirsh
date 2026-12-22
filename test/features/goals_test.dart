@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qirsh/core/widgets/account_sheet.dart';
+import 'package:qirsh/core/widgets/pill_button.dart';
 import 'package:qirsh/data/accounts_repository.dart';
 import 'package:qirsh/data/goals_repository.dart';
 import 'package:qirsh/data/providers.dart';
@@ -16,6 +17,8 @@ import 'package:qirsh/features/goals/goal_screen.dart';
 import 'package:qirsh/features/goals/goal_widgets.dart';
 import 'package:qirsh/features/goals/goals_providers.dart';
 import 'package:qirsh/features/goals/goals_screen.dart';
+import 'package:qirsh/features/trips/trip_form_screen.dart';
+import 'package:qirsh/features/trips/trips_providers.dart';
 
 import '../helpers.dart';
 import '../widget_helpers.dart';
@@ -298,6 +301,138 @@ void main() {
       expect(c.read(firstWeekdayProvider), first, reason: home);
     }
   });
+
+  /// Vietnam with all its EGP 20,000.
+  Future<GoalFacts> saved(WidgetTester tester, ProviderContainer c) =>
+      vietnam(tester, c, december: 8000);
+
+  Future<Goal> read(WidgetTester tester, ProviderContainer c, String id) async {
+    await tester.pumpAndSettle();
+    return c.read(goalsProvider).value!.firstWhere((f) => f.goal.id == id).goal;
+  }
+
+  for (final (language, use, note) in [
+    ('en', 'Use EGP 20,000', 'Vietnam moves to Past Goals'),
+    ('ar', 'استخدام EGP 20,000', 'الأهداف السابقة'),
+  ]) {
+    testWidgets('Use moves the whole balance and the Goal is a Past Goal '
+        '($language)', (tester) async {
+      final c = await phone(tester);
+      final goal = (await saved(tester, c)).goal;
+      await open(tester, c, language: language);
+      await push(tester, const GoalsScreen());
+      expect(find.byKey(const Key('pastGoals')), findsNothing);
+      await tap(tester, find.byKey(Key('goal.${goal.id}')));
+      expect(find.byKey(const Key('putMoneyIn')), findsNothing);
+      await tap(tester, find.byKey(const Key('useGoal')));
+      expect(says(note), findsOneWidget);
+      expect(says(use), findsOneWidget);
+      // The Account it is under is picked already.
+      await tap(tester, find.byKey(const Key('moveAndDelete')));
+      // Back on the list, where no Goal is left but the Past Goals are.
+      expect(find.byType(GoalScreen), findsNothing);
+      await tap(tester, find.byKey(const Key('pastGoals')));
+      expect(find.byKey(Key('pastGoal.${goal.id}')), findsOneWidget);
+      expect(says('CIB'), findsOneWidget);
+      expect(says('20,000'), findsOneWidget);
+      expect(says(language == 'ar' ? 'اكتمل' : 'Reached'), findsOneWidget);
+      final entries = c.read(entryItemsProvider).value!;
+      expect(entries.where((e) => e.type == EntryType.transfer), hasLength(4));
+    });
+  }
+
+  testWidgets('Keep saving raises the target; the balance stays', (
+    tester,
+  ) async {
+    final c = await phone(tester);
+    final goal = (await saved(tester, c)).goal;
+    await open(tester, c);
+    await push(tester, GoalScreen(goalId: goal.id));
+    await tap(tester, find.byKey(const Key('keepSaving')));
+    bool enabled() =>
+        tester
+            .widget<PillButton>(find.byKey(const Key('saveKeepSaving')))
+            .onPressed !=
+        null;
+    // The same target, or a lower one, isn't more to save.
+    expect(enabled(), isFalse);
+    await tester.enterText(find.byKey(const Key('newTarget')), '15000');
+    await tester.pumpAndSettle();
+    expect(enabled(), isFalse);
+    await tester.enterText(find.byKey(const Key('newTarget')), '30000');
+    await tester.pumpAndSettle();
+    expect(says('Your EGP 20,000 stays.'), findsOneWidget);
+    expect(says('a month'), findsOneWidget);
+    await tap(tester, find.byKey(const Key('saveKeepSaving')));
+    expect((await read(tester, c, goal.id)).target, egp(30000));
+    expect(c.read(goalsProvider).value!.single.balance, egp(20000));
+    expect(find.byKey(const Key('putMoneyIn')), findsOneWidget);
+  });
+
+  testWidgets('a Goal for a Trip not created yet offers its target as the Trip '
+      'Budget, and the Trip gets it', (tester) async {
+    final c = await phone(tester);
+    final goal = (await saved(tester, c)).goal;
+    await open(tester, c);
+    await push(tester, GoalFormScreen(goal: goal));
+    await tap(tester, find.byKey(const Key('goalTrip')));
+    await tap(tester, find.byKey(const Key('pick:Not created yet')));
+    await tap(tester, find.byKey(const Key('saveGoal')));
+    expect((await read(tester, c, goal.id)).trip, (tripId: null));
+
+    await push(tester, const TripFormScreen());
+    expect(says('From your Vietnam Goal'), findsOneWidget);
+    expect(says('EGP 20,000 of 20,000 · Reached'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('tripName')), 'Hanoi');
+    await tap(tester, find.byKey(Key('useAsBudget.${goal.id}')));
+    for (final key in ['tripStart', 'tripEnd']) {
+      await tap(tester, find.byKey(Key(key)));
+      await tap(tester, find.text('OK'));
+    }
+    await tap(tester, find.byKey(const Key('saveTrip')));
+    final trip = c.read(tripsProvider).value!.single;
+    expect(trip.budget, egp(20000));
+    expect((await read(tester, c, goal.id)).trip, (tripId: trip.id));
+    await push(tester, const TripFormScreen());
+    expect(says('From your Vietnam Goal'), findsNothing);
+  });
+
+  for (final used in [true, false]) {
+    testWidgets('the start of its Trip asks to use the Goal once: '
+        '${used ? 'Use' : 'Not now'}', (tester) async {
+      final c = await phone(tester);
+      final goal = (await saved(tester, c)).goal;
+      await tester.runAsync(
+        () => c
+            .read(tripsRepositoryProvider)
+            .save(
+              name: 'Hanoi',
+              start: day('2026-12-22'),
+              end: day('2026-12-30'),
+              budget: egp(20000),
+              currencies: const [],
+              goalId: goal.id,
+            ),
+      );
+      await open(tester, c);
+      expect(says('Hanoi starts today'), findsOneWidget);
+      expect(says('Your Vietnam Goal is ready'), findsOneWidget);
+      await tap(
+        tester,
+        used ? find.byKey(const Key('moveAndDelete')) : find.text('Not now'),
+      );
+      expect(says('Hanoi starts today'), findsNothing);
+      if (used) {
+        expect(c.read(goalsProvider).value, isEmpty);
+      } else {
+        expect((await read(tester, c, goal.id)).askedTripId, isNotNull);
+      }
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpAndSettle();
+      await open(tester, c);
+      expect(says('Hanoi starts today'), findsNothing);
+    });
+  }
 
   testWidgets('a Monthly Goal is on track once its amount arrived', (
     tester,

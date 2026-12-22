@@ -32,6 +32,11 @@ final goalsProvider = StreamProvider<List<GoalFacts>>(
       .watchAll(ref.watch(currentMonthDayProvider)),
 );
 
+/// The Goals that were used or stopped, the latest first.
+final pastGoalsProvider = StreamProvider<List<PastGoal>>(
+  (ref) => ref.watch(goalsRepositoryProvider).watchPast(),
+);
+
 /// How every Goal stands: the ones behind first and the Reached ones last,
 /// each by date.
 final goalProgressProvider = Provider<List<GoalProgress>>((ref) {

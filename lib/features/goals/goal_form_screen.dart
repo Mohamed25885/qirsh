@@ -29,6 +29,7 @@ import '../../domain/money.dart';
 import '../budgets/budgets_providers.dart';
 import '../entries/add_entry_screen.dart';
 import '../entries/entries_providers.dart';
+import 'goal_use.dart';
 import 'goal_widgets.dart';
 import 'goals_providers.dart';
 
@@ -57,6 +58,7 @@ class _GoalFormScreenState extends ConsumerState<GoalFormScreen> {
       'EGP';
   late String _keptIn = _currency;
   late String? _parentId = widget.goal?.parentId;
+  late TripLink? _trip = widget.goal?.trip;
   bool _saving = false;
 
   @override
@@ -129,14 +131,19 @@ class _GoalFormScreenState extends ConsumerState<GoalFormScreen> {
               affordable: amount,
               keptIn: keptIn,
               parentId: parentId,
+              trip: every == null ? _trip : null,
             )
-          : repo.update(
-              id,
-              name: _name.text,
-              target: target,
-              date: date,
-              affordable: amount,
-            ),
+          : repo
+                .update(
+                  id,
+                  name: _name.text,
+                  target: target,
+                  date: date,
+                  affordable: amount,
+                )
+                .then((_) async {
+                  if (_trip != widget.goal!.trip) await repo.link(id, _trip);
+                }),
     );
     if (!mounted) return;
     if (saved) {
@@ -268,6 +275,16 @@ class _GoalFormScreenState extends ConsumerState<GoalFormScreen> {
     final parentName = parent == null
         ? null
         : isolate(accountPickerName(context, parent));
+    final tripRow = NavRow(
+      key: const Key('goalTrip'),
+      icon: Icons.flight_outlined,
+      title: context.tr('goalForTripOptional'),
+      value: tripLinkText(context, ref, _trip),
+      onTap: () async {
+        final picked = await pickTripLink(context, ref, _trip);
+        if (picked != null && mounted) setState(() => _trip = picked.value);
+      },
+    );
 
     return Scaffold(
       appBar: AppBar(
@@ -458,6 +475,10 @@ class _GoalFormScreenState extends ConsumerState<GoalFormScreen> {
                           style: muted.copyWith(fontSize: 12),
                         ),
                       ),
+                      if (every == null) ...[
+                        const SizedBox(height: 20),
+                        InsetGroupedRows(children: [tripRow]),
+                      ],
                     ] else ...[
                       const SizedBox(height: 20),
                       InsetGroupedRows(
@@ -473,6 +494,7 @@ class _GoalFormScreenState extends ConsumerState<GoalFormScreen> {
                             subtitle: context.tr('goalLockedNote'),
                             chevron: false,
                           ),
+                          if (every == null) tripRow,
                         ],
                       ),
                       const SizedBox(height: 20),

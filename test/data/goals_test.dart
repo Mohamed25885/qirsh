@@ -395,7 +395,11 @@ void main() {
           reached: true,
         );
     expect(await all(), isEmpty);
-    expect(await accounts().balanceOf(goal.accountId), egp(0));
+    final db = c.read(databaseProvider);
+    final legs = await (db.select(
+      db.legs,
+    )..where((l) => l.accountId.equals(goal.accountId))).get();
+    expect([for (final l in legs) l.amount], [2000000, -2000000]);
     expect(await accounts().entryCount(goal.accountId), 2);
     final past = (await goals().watchPast().first).single;
     expect((past.name, past.reached), ('Vietnam', true));

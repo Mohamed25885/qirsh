@@ -111,7 +111,7 @@ class AccountsScreen extends ConsumerWidget {
           Row(
             children: [
               Expanded(child: SectionCaption(context.tr('goals'))),
-              if (goals.isNotEmpty) const AllGoalsLink(),
+              const AllGoalsLink(),
             ],
           ),
           InsetGroupedRows(

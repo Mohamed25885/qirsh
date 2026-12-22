@@ -147,6 +147,32 @@ class GoalBar extends StatelessWidget {
   );
 }
 
+/// The Goal icon in its 40 px tile, [muted] for a Past Goal.
+class GoalTile extends StatelessWidget {
+  const GoalTile({super.key, this.muted = false});
+
+  final bool muted;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final colour = muted ? scheme.onSurfaceVariant : scheme.primary;
+    return Container(
+      width: 40,
+      height: 40,
+      decoration: BoxDecoration(
+        color: colour.withValues(alpha: 0.13),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Icon(
+        accountIcon(AccountType.goalAccount),
+        size: 20,
+        color: colour,
+      ),
+    );
+  }
+}
+
 /// A Goal on Home and in the Goals list: its name and status, how much of the
 /// target is saved, and one line about this month. Opens the Goal.
 class GoalCard extends ConsumerWidget {
@@ -180,19 +206,7 @@ class GoalCard extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           spacing: 12,
           children: [
-            Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                color: scheme.primary.withValues(alpha: 0.13),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Icon(
-                accountIcon(AccountType.goalAccount),
-                size: 20,
-                color: scheme.primary,
-              ),
-            ),
+            const GoalTile(),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -252,9 +266,17 @@ class GoalCard extends ConsumerWidget {
                     else ...[
                       const SizedBox(height: 8),
                       GoalBar(check.saved, check.target),
-                      if (check.status != GoalStatus.reached) ...[
+                      ...[
                         const SizedBox(height: 8),
-                        if (check.isLate)
+                        if (check.status == GoalStatus.reached)
+                          Text(
+                            context.tr('goalUseOrKeep'),
+                            style: line.copyWith(
+                              fontWeight: FontWeight.w600,
+                              color: scheme.primary,
+                            ),
+                          )
+                        else if (check.isLate)
                           Text.rich(
                             TextSpan(
                               text: context.tr(
