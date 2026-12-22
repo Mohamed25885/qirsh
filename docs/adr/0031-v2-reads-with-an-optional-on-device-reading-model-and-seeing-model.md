@@ -17,6 +17,25 @@ In v2 a small model runs **on the phone** and reads what the user types, dictate
 - **Updates.** The model list ships with the app. When an update lists a newer model, Qirsh offers it with its size and never downloads it by itself; the old one works until the user switches.
 - **Memory.** A model loads when needed and unloads when the app goes to the background or after about a minute unused. When the slots hold different models, only one is in memory at a time.
 
+## Reading is a queued job
+
+Decided by the user on 2026-12-22. **The user never waits for a read.** They hand over a receipt photo or a text and carry on. The app puts it in a queue, reads it off the main isolate, and tells the user when it is done.
+
+- **The result is a Pending Expense in the Inbox.** This changes the receipt path: it used to open the confirm screen straight away.
+- **A notification says it is ready.** Tapping it opens that Pending Expense in the full Expense form, the same one as Add Expense, so anything read wrongly can be corrected before Confirm (ADR 0022 already gives Pending Entries the same edit screen).
+- **One at a time, in order.** Two models never load together.
+- **A read that fails says so** in the same notification, and offers to try again or type it.
+- Bank Messages keep ADR 0033: no notification for each one, because the bank already sent one.
+
+An isolate keeps the screen smooth but ends when the system closes the app. So the queue is stored in the encrypted database, not only in memory, and an unfinished read starts again when Qirsh next runs.
+
+Still open, to settle before the ticket is built:
+
+- **The photo.** It has to be kept, encrypted, until it is read. Proposed: keep it until the Expense is confirmed or discarded, so the user can compare the two, then delete it.
+- **Reading while Qirsh is in the background.** This contradicts "unloads when the app goes to the background" above. Android would need a foreground service with its own notice; iOS may not allow it for long. To be tried on a phone first.
+- **Typed lines.** Whether they are queued too, or read at once by rules, waits for the results of #68.
+- **The Bill Split.** Proposed: the notification opens the split draft instead of the Expense form.
+
 ## Before any v2 ticket
 
 A throwaway prototype runs the candidate models on a real mid-range Android phone with the user's own receipts (Egyptian Arabic, English, travel) and about 50 typed lines (`٨٥ قهوة كاش`, `150k pho cash`), and reports accuracy and time. No small model publishes receipt or Arabic results, so the default model is only confirmed after that.
