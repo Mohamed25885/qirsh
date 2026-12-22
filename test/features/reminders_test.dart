@@ -11,6 +11,7 @@ import 'package:qirsh/domain/recurring_rule.dart';
 import 'package:qirsh/domain/reminders.dart';
 import 'package:qirsh/features/entries/entries_providers.dart';
 import 'package:qirsh/features/goals/goals_providers.dart';
+import 'package:qirsh/features/reminders/reminder_permission.dart';
 import 'package:qirsh/features/reminders/reminders_providers.dart';
 
 import 'package:shared_preferences/shared_preferences.dart';
@@ -170,6 +171,15 @@ void main() {
       expect(ofKind(scheduler.scheduled, ReminderKind.goal), isEmpty);
     });
   }
+
+  test('what was planned before notifications were allowed is sent once they '
+      'are', () async {
+    await synced();
+    final calls = scheduler.replaceCalls;
+    expect(await c.read(reminderPermissionProvider).askOnce(), isFalse);
+    await pumpEventQueue(times: 50);
+    expect(scheduler.replaceCalls, calls + 1);
+  });
 
   test('an unchanged plan is not scheduled again', () async {
     await synced();

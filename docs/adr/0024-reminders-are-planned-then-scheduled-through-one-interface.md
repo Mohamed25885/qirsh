@@ -7,7 +7,7 @@ A **Reminder** is a local notification, shown by the phone with no server (ADR 0
 - **Pending Entries:** a single one-shot at the next 9 in the morning while the Inbox isn't empty (ADR 0022); it does not repeat, so an Inbox left alone is reminded once until the plan is made again. It says entries are waiting, not how many.
 - **Goals:** the start of each week or month, or one progress note a week (ADR 0054).
 
-A moment already past is dropped, never fired late. The plan keeps the 40 soonest (iOS keeps only 64). Notification text carries **no amounts**, since it shows on a locked screen; only those of Goals do (ADR 0054).
+A moment already past is dropped, never fired late. The plan keeps 40 at most (iOS keeps only 64): the soonest, with those of Goals only in what the others leave free. Notification text carries **no amounts**, since it shows on a locked screen; only those of Goals do (ADR 0054).
 
 ## Re-planned, not cancelled by hand
 

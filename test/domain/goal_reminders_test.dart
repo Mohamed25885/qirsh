@@ -33,22 +33,25 @@ GoalProgress dated({
   today: CalendarDay.of(now),
 );
 
-GoalProgress every(GoalEvery every, {required DateTime now}) =>
-    GoalProgress.every(
-      goal: Goal(
-        id: 'w',
-        name: 'Rainy day',
-        accountId: 'a',
-        target: egp(500),
-        every: every,
-        started: CalendarDay(2026, 12, 1),
-      ),
-      balance: egp(0),
-      moves: const [],
-      today: CalendarDay.of(now),
-      firstWeekday: DateTime.saturday,
-      rateOn: (_) => null,
-    );
+GoalProgress every(
+  GoalEvery every, {
+  required DateTime now,
+  List<GoalMove> moves = const [],
+}) => GoalProgress.every(
+  goal: Goal(
+    id: 'w',
+    name: 'Rainy day',
+    accountId: 'a',
+    target: egp(500),
+    every: every,
+    started: CalendarDay(2026, 12, 1),
+  ),
+  balance: egp(0),
+  moves: moves,
+  today: CalendarDay.of(now),
+  firstWeekday: DateTime.saturday,
+  rateOn: (_) => null,
+);
 
 List<Reminder> plan(DateTime now, List<GoalProgress> goals) => planReminders(
   now: now,
@@ -173,6 +176,16 @@ void main() {
       when(plan(saturday, [every(GoalEvery.week, now: saturday)]).first),
       '2026-12-26 9',
     );
+  });
+
+  test('a week whose amount is in already is not asked for', () {
+    final saturday = DateTime(2026, 12, 26, 7);
+    final paid = every(
+      GoalEvery.week,
+      now: saturday,
+      moves: [(day: CalendarDay(2026, 12, 26), amount: egp(500))],
+    );
+    expect(plan(saturday, [paid]).first.at, DateTime(2027, 1, 2, 9));
   });
 
   test('switched off it says nothing, and bills go before Goals', () {

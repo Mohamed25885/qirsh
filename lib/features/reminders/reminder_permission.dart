@@ -33,6 +33,8 @@ class ReminderPermission {
           .read(reminderSchedulerProvider)
           .requestPermission()
           .catchError((Object _) => false);
+      // What was planned while they were not allowed was never scheduled.
+      if (granted) _ref.invalidate(reminderSyncProvider);
       return !granted;
     } finally {
       _asking = false;

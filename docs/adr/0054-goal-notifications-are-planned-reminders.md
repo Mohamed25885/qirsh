@@ -5,10 +5,12 @@ ADR 0026 asks for a reminder at the start of each week or month, and for a calm 
 ## When they come
 
 - They are a fourth kind of Reminder in `planReminders` (ADR 0024), so nothing cancels one by name: a Goal that is used, stopped, deleted or switched off is no longer in the plan, and its notifications go with it.
-- **Weekly and Monthly Goals:** at 9 in the morning on the first day of each week or month, 3 or 4 ahead.
+- **Weekly and Monthly Goals:** at 9 in the morning on the first day of each week or month, 3 or 4 ahead: "Put EGP 500 toward Rainy day". None comes for one whose amount is in already.
 - **Goals by a date:** at 11 in the morning, on one weekday that is worked out from the Goal's id. That is what keeps it to one a week: however often the plan is made again, the moments stay the same, always 7 days apart, and different Goals usually fall on different days. The next 3 are planned, none after the date.
 - When there are more than 40 Reminders, those of Goals are left out first: a bill matters more.
 - An app that isn't opened for 3 weeks goes quiet, as the other Reminders do. A line planned ahead can't know of later money, but every change of the data plans again.
+
+- **Limit:** a notification is set for a moment, not for a local hour, and Qirsh doesn't record which ones were shown. Someone who flies across time zones without opening Qirsh can get one early or late in the day, and a second one that week once they open it.
 
 ## What they say
 

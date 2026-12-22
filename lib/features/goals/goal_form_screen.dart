@@ -153,7 +153,7 @@ class _GoalFormScreenState extends ConsumerState<GoalFormScreen> {
     );
     if (!mounted) return;
     if (saved) {
-      if (_notes && !(widget.goal?.notes ?? false)) {
+      if (_notes) {
         await askToRemindOnce(context, ref);
         if (!mounted) return;
       }

@@ -21,7 +21,6 @@ import '../../domain/reminders.dart';
 import 'goal_screen.dart';
 import 'goals_providers.dart';
 
-/// Says a Goal's amounts and days in the phone's language and digits.
 /// The switch of a Goal's notifications (ADR 0054). [put] is what a Weekly or
 /// Monthly one would say, once that is known.
 class GoalNotesRow extends ConsumerWidget {
@@ -81,6 +80,7 @@ class GoalNotesRow extends ConsumerWidget {
   }
 }
 
+/// Says a Goal's amounts and days in the phone's language and digits.
 class GoalText {
   GoalText(this.context, this.ref);
 
