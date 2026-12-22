@@ -2,6 +2,7 @@ import 'calendar_day.dart';
 import 'coverage.dart';
 import 'entry.dart';
 import 'ledger.dart';
+import 'local_time.dart';
 import 'money.dart';
 import 'rate.dart';
 
@@ -18,6 +19,7 @@ final class EntryItem {
     this.refundOfEntryId,
     this.description,
     this.tagIds = const {},
+    this.localTime,
     this.dayRate,
     this.original,
     this.originalRate,
@@ -38,6 +40,9 @@ final class EntryItem {
   final String? description;
   final EntryType type;
   final CalendarDay paidDate;
+
+  /// The time and time zone it happened in, when known (ADR 0012).
+  final LocalTime? localTime;
 
   /// The Entry's Legs. External is a missing Leg (ADR 0016).
   final List<LegDraft> legs;

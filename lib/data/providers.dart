@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 
+import '../core/location_source.dart';
 import '../domain/calendar_day.dart';
 import '../domain/hlc.dart';
 import '../domain/rate.dart';
@@ -37,6 +38,11 @@ final hlcNodeProvider = Provider<String>(
 
 /// The wall clock. Tests override it with a fake one.
 final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
+
+/// Where the phone is. Tests override it with a fake one.
+final locationSourceProvider = Provider<LocationSource>(
+  (ref) => const PhoneLocationSource(),
+);
 
 final hlcClockProvider = Provider(
   (ref) =>
@@ -119,6 +125,7 @@ final entriesRepositoryProvider = Provider(
     ref.watch(databaseProvider),
     ref.watch(hlcClockProvider),
     ref.watch(ratesRepositoryProvider),
+    ref.watch(locationSourceProvider),
   ),
 );
 

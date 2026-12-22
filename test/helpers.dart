@@ -8,6 +8,7 @@ import 'package:qirsh/domain/money.dart';
 import 'package:qirsh/domain/merge.dart';
 import 'package:qirsh/data/tables.dart';
 import 'package:qirsh/data/accounts_repository.dart';
+import 'package:qirsh/core/location_source.dart';
 import 'package:qirsh/core/app_lock.dart';
 import 'package:qirsh/core/backup_crypto.dart';
 import 'package:qirsh/data/backup_repository.dart';
@@ -53,6 +54,15 @@ class FakeRateSource implements RateSource {
   }
 }
 
+/// A phone in [zone], Cairo unless a test moves it.
+class FakeLocationSource implements LocationSource {
+  FakeLocationSource([this.zone = 'Africa/Cairo']);
+  String? zone;
+
+  @override
+  Future<String?> timeZone() async => zone;
+}
+
 /// Nothing is ever shared or linked: tests never touch the plugins.
 class SilentIncoming implements IncomingSource {
   @override
@@ -66,6 +76,7 @@ class SilentIncoming implements IncomingSource {
 ProviderContainer makeContainer({
   FakeClock? clock,
   FakeRateSource? rates,
+  FakeLocationSource? location,
   IncomingSource? incoming,
   FakeAppLockStore? appLockStore,
   FakeBiometrics? biometrics,
@@ -87,6 +98,9 @@ ProviderContainer makeContainer({
       clockProvider.overrideWithValue((clock ?? FakeClock()).call),
       hlcNodeProvider.overrideWithValue(node),
       rateSourceProvider.overrideWithValue(rates ?? FakeRateSource()),
+      locationSourceProvider.overrideWithValue(
+        location ?? FakeLocationSource(),
+      ),
       incomingSourceProvider.overrideWithValue(incoming ?? SilentIncoming()),
       reminderSchedulerProvider.overrideWithValue(
         reminders ?? FakeReminderScheduler(),

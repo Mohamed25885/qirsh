@@ -892,8 +892,8 @@ void main() {
     expect(db.installmentPlans.policyKind.name, 'policy_kind');
   });
 
-  test('a version 24 database upgrades to 25: an Entry has no original '
-      'amount', () async {
+  test('a version 24 database upgrades to 26: an Entry has no original '
+      'amount and no Local Time', () async {
     final db = AppDatabase(
       NativeDatabase.memory(
         setup: (raw) {
@@ -918,7 +918,14 @@ void main() {
     final e = await db.select(db.entries).getSingle();
     expect(e.title, 'Dinner');
     expect(
-      [e.originalAmount, e.originalCurrency, e.originalRate, e.originalRateKind],
+      [
+        e.originalAmount,
+        e.originalCurrency,
+        e.originalRate,
+        e.originalRateKind,
+        e.localTime,
+        e.timeZone,
+      ],
       everyElement(isNull),
     );
   });

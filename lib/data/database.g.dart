@@ -3954,6 +3954,28 @@ class $EntriesTable extends Entries with TableInfo<$EntriesTable, Entry> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   ).withConverter<RateKind?>($EntriesTable.$converteroriginalRateKindn);
+  static const VerificationMeta _localTimeMeta = const VerificationMeta(
+    'localTime',
+  );
+  @override
+  late final GeneratedColumn<String> localTime = GeneratedColumn<String>(
+    'local_time',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _timeZoneMeta = const VerificationMeta(
+    'timeZone',
+  );
+  @override
+  late final GeneratedColumn<String> timeZone = GeneratedColumn<String>(
+    'time_zone',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _recurringRuleIdMeta = const VerificationMeta(
     'recurringRuleId',
   );
@@ -4036,6 +4058,8 @@ class $EntriesTable extends Entries with TableInfo<$EntriesTable, Entry> {
     originalCurrency,
     originalRate,
     originalRateKind,
+    localTime,
+    timeZone,
     recurringRuleId,
     estimated,
     debitCardId,
@@ -4166,6 +4190,18 @@ class $EntriesTable extends Entries with TableInfo<$EntriesTable, Entry> {
           data['original_rate']!,
           _originalRateMeta,
         ),
+      );
+    }
+    if (data.containsKey('local_time')) {
+      context.handle(
+        _localTimeMeta,
+        localTime.isAcceptableOrUnknown(data['local_time']!, _localTimeMeta),
+      );
+    }
+    if (data.containsKey('time_zone')) {
+      context.handle(
+        _timeZoneMeta,
+        timeZone.isAcceptableOrUnknown(data['time_zone']!, _timeZoneMeta),
       );
     }
     if (data.containsKey('recurring_rule_id')) {
@@ -4309,6 +4345,14 @@ class $EntriesTable extends Entries with TableInfo<$EntriesTable, Entry> {
           data['${effectivePrefix}original_rate_kind'],
         ),
       ),
+      localTime: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}local_time'],
+      ),
+      timeZone: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}time_zone'],
+      ),
       recurringRuleId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}recurring_rule_id'],
@@ -4410,6 +4454,11 @@ class Entry extends DataClass implements Insertable<Entry> {
   final String? originalRate;
   final RateKind? originalRateKind;
 
+  /// The time of day it happened as `hh:mm`, and the IANA time zone it
+  /// happened in (ADR 0012). Both or neither; [paidDate] is the day there.
+  final String? localTime;
+  final String? timeZone;
+
   /// The Recurring Rule that made this Entry, if one did (ADR 0023). Never a
   /// foreign key: the Entry outlives its rule.
   final String? recurringRuleId;
@@ -4449,6 +4498,8 @@ class Entry extends DataClass implements Insertable<Entry> {
     this.originalCurrency,
     this.originalRate,
     this.originalRateKind,
+    this.localTime,
+    this.timeZone,
     this.recurringRuleId,
     required this.estimated,
     this.debitCardId,
@@ -4516,6 +4567,12 @@ class Entry extends DataClass implements Insertable<Entry> {
         $EntriesTable.$converteroriginalRateKindn.toSql(originalRateKind),
       );
     }
+    if (!nullToAbsent || localTime != null) {
+      map['local_time'] = Variable<String>(localTime);
+    }
+    if (!nullToAbsent || timeZone != null) {
+      map['time_zone'] = Variable<String>(timeZone);
+    }
     if (!nullToAbsent || recurringRuleId != null) {
       map['recurring_rule_id'] = Variable<String>(recurringRuleId);
     }
@@ -4580,6 +4637,12 @@ class Entry extends DataClass implements Insertable<Entry> {
       originalRateKind: originalRateKind == null && nullToAbsent
           ? const Value.absent()
           : Value(originalRateKind),
+      localTime: localTime == null && nullToAbsent
+          ? const Value.absent()
+          : Value(localTime),
+      timeZone: timeZone == null && nullToAbsent
+          ? const Value.absent()
+          : Value(timeZone),
       recurringRuleId: recurringRuleId == null && nullToAbsent
           ? const Value.absent()
           : Value(recurringRuleId),
@@ -4632,6 +4695,8 @@ class Entry extends DataClass implements Insertable<Entry> {
       originalRateKind: $EntriesTable.$converteroriginalRateKindn.fromJson(
         serializer.fromJson<String?>(json['originalRateKind']),
       ),
+      localTime: serializer.fromJson<String?>(json['localTime']),
+      timeZone: serializer.fromJson<String?>(json['timeZone']),
       recurringRuleId: serializer.fromJson<String?>(json['recurringRuleId']),
       estimated: serializer.fromJson<bool>(json['estimated']),
       debitCardId: serializer.fromJson<String?>(json['debitCardId']),
@@ -4675,6 +4740,8 @@ class Entry extends DataClass implements Insertable<Entry> {
       'originalRateKind': serializer.toJson<String?>(
         $EntriesTable.$converteroriginalRateKindn.toJson(originalRateKind),
       ),
+      'localTime': serializer.toJson<String?>(localTime),
+      'timeZone': serializer.toJson<String?>(timeZone),
       'recurringRuleId': serializer.toJson<String?>(recurringRuleId),
       'estimated': serializer.toJson<bool>(estimated),
       'debitCardId': serializer.toJson<String?>(debitCardId),
@@ -4704,6 +4771,8 @@ class Entry extends DataClass implements Insertable<Entry> {
     Value<String?> originalCurrency = const Value.absent(),
     Value<String?> originalRate = const Value.absent(),
     Value<RateKind?> originalRateKind = const Value.absent(),
+    Value<String?> localTime = const Value.absent(),
+    Value<String?> timeZone = const Value.absent(),
     Value<String?> recurringRuleId = const Value.absent(),
     bool? estimated,
     Value<String?> debitCardId = const Value.absent(),
@@ -4740,6 +4809,8 @@ class Entry extends DataClass implements Insertable<Entry> {
     originalRateKind: originalRateKind.present
         ? originalRateKind.value
         : this.originalRateKind,
+    localTime: localTime.present ? localTime.value : this.localTime,
+    timeZone: timeZone.present ? timeZone.value : this.timeZone,
     recurringRuleId: recurringRuleId.present
         ? recurringRuleId.value
         : this.recurringRuleId,
@@ -4796,6 +4867,8 @@ class Entry extends DataClass implements Insertable<Entry> {
       originalRateKind: data.originalRateKind.present
           ? data.originalRateKind.value
           : this.originalRateKind,
+      localTime: data.localTime.present ? data.localTime.value : this.localTime,
+      timeZone: data.timeZone.present ? data.timeZone.value : this.timeZone,
       recurringRuleId: data.recurringRuleId.present
           ? data.recurringRuleId.value
           : this.recurringRuleId,
@@ -4835,6 +4908,8 @@ class Entry extends DataClass implements Insertable<Entry> {
           ..write('originalCurrency: $originalCurrency, ')
           ..write('originalRate: $originalRate, ')
           ..write('originalRateKind: $originalRateKind, ')
+          ..write('localTime: $localTime, ')
+          ..write('timeZone: $timeZone, ')
           ..write('recurringRuleId: $recurringRuleId, ')
           ..write('estimated: $estimated, ')
           ..write('debitCardId: $debitCardId, ')
@@ -4866,6 +4941,8 @@ class Entry extends DataClass implements Insertable<Entry> {
     originalCurrency,
     originalRate,
     originalRateKind,
+    localTime,
+    timeZone,
     recurringRuleId,
     estimated,
     debitCardId,
@@ -4896,6 +4973,8 @@ class Entry extends DataClass implements Insertable<Entry> {
           other.originalCurrency == this.originalCurrency &&
           other.originalRate == this.originalRate &&
           other.originalRateKind == this.originalRateKind &&
+          other.localTime == this.localTime &&
+          other.timeZone == this.timeZone &&
           other.recurringRuleId == this.recurringRuleId &&
           other.estimated == this.estimated &&
           other.debitCardId == this.debitCardId &&
@@ -4924,6 +5003,8 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
   final Value<String?> originalCurrency;
   final Value<String?> originalRate;
   final Value<RateKind?> originalRateKind;
+  final Value<String?> localTime;
+  final Value<String?> timeZone;
   final Value<String?> recurringRuleId;
   final Value<bool> estimated;
   final Value<String?> debitCardId;
@@ -4951,6 +5032,8 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
     this.originalCurrency = const Value.absent(),
     this.originalRate = const Value.absent(),
     this.originalRateKind = const Value.absent(),
+    this.localTime = const Value.absent(),
+    this.timeZone = const Value.absent(),
     this.recurringRuleId = const Value.absent(),
     this.estimated = const Value.absent(),
     this.debitCardId = const Value.absent(),
@@ -4979,6 +5062,8 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
     this.originalCurrency = const Value.absent(),
     this.originalRate = const Value.absent(),
     this.originalRateKind = const Value.absent(),
+    this.localTime = const Value.absent(),
+    this.timeZone = const Value.absent(),
     this.recurringRuleId = const Value.absent(),
     this.estimated = const Value.absent(),
     this.debitCardId = const Value.absent(),
@@ -5010,6 +5095,8 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
     Expression<String>? originalCurrency,
     Expression<String>? originalRate,
     Expression<String>? originalRateKind,
+    Expression<String>? localTime,
+    Expression<String>? timeZone,
     Expression<String>? recurringRuleId,
     Expression<bool>? estimated,
     Expression<String>? debitCardId,
@@ -5038,6 +5125,8 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
       if (originalCurrency != null) 'original_currency': originalCurrency,
       if (originalRate != null) 'original_rate': originalRate,
       if (originalRateKind != null) 'original_rate_kind': originalRateKind,
+      if (localTime != null) 'local_time': localTime,
+      if (timeZone != null) 'time_zone': timeZone,
       if (recurringRuleId != null) 'recurring_rule_id': recurringRuleId,
       if (estimated != null) 'estimated': estimated,
       if (debitCardId != null) 'debit_card_id': debitCardId,
@@ -5068,6 +5157,8 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
     Value<String?>? originalCurrency,
     Value<String?>? originalRate,
     Value<RateKind?>? originalRateKind,
+    Value<String?>? localTime,
+    Value<String?>? timeZone,
     Value<String?>? recurringRuleId,
     Value<bool>? estimated,
     Value<String?>? debitCardId,
@@ -5096,6 +5187,8 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
       originalCurrency: originalCurrency ?? this.originalCurrency,
       originalRate: originalRate ?? this.originalRate,
       originalRateKind: originalRateKind ?? this.originalRateKind,
+      localTime: localTime ?? this.localTime,
+      timeZone: timeZone ?? this.timeZone,
       recurringRuleId: recurringRuleId ?? this.recurringRuleId,
       estimated: estimated ?? this.estimated,
       debitCardId: debitCardId ?? this.debitCardId,
@@ -5178,6 +5271,12 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
         $EntriesTable.$converteroriginalRateKindn.toSql(originalRateKind.value),
       );
     }
+    if (localTime.present) {
+      map['local_time'] = Variable<String>(localTime.value);
+    }
+    if (timeZone.present) {
+      map['time_zone'] = Variable<String>(timeZone.value);
+    }
     if (recurringRuleId.present) {
       map['recurring_rule_id'] = Variable<String>(recurringRuleId.value);
     }
@@ -5222,6 +5321,8 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
           ..write('originalCurrency: $originalCurrency, ')
           ..write('originalRate: $originalRate, ')
           ..write('originalRateKind: $originalRateKind, ')
+          ..write('localTime: $localTime, ')
+          ..write('timeZone: $timeZone, ')
           ..write('recurringRuleId: $recurringRuleId, ')
           ..write('estimated: $estimated, ')
           ..write('debitCardId: $debitCardId, ')
@@ -14121,6 +14222,8 @@ typedef $$EntriesTableCreateCompanionBuilder = EntriesCompanion Function({
   Value<String?> originalCurrency,
   Value<String?> originalRate,
   Value<RateKind?> originalRateKind,
+  Value<String?> localTime,
+  Value<String?> timeZone,
   Value<String?> recurringRuleId,
   Value<bool> estimated,
   Value<String?> debitCardId,
@@ -14149,6 +14252,8 @@ typedef $$EntriesTableUpdateCompanionBuilder = EntriesCompanion Function({
   Value<String?> originalCurrency,
   Value<String?> originalRate,
   Value<RateKind?> originalRateKind,
+  Value<String?> localTime,
+  Value<String?> timeZone,
   Value<String?> recurringRuleId,
   Value<bool> estimated,
   Value<String?> debitCardId,
@@ -14335,6 +14440,16 @@ class $$EntriesTableFilterComposer
   get originalRateKind => $composableBuilder(
     column: $table.originalRateKind,
     builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnFilters<String> get localTime => $composableBuilder(
+    column: $table.localTime,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get timeZone => $composableBuilder(
+    column: $table.timeZone,
+    builder: (column) => ColumnFilters(column),
   );
 
   ColumnFilters<String> get recurringRuleId => $composableBuilder(
@@ -14558,6 +14673,16 @@ class $$EntriesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get localTime => $composableBuilder(
+    column: $table.localTime,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get timeZone => $composableBuilder(
+    column: $table.timeZone,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get recurringRuleId => $composableBuilder(
     column: $table.recurringRuleId,
     builder: (column) => ColumnOrderings(column),
@@ -14713,6 +14838,12 @@ class $$EntriesTableAnnotationComposer
         column: $table.originalRateKind,
         builder: (column) => column,
       );
+
+  GeneratedColumn<String> get localTime =>
+      $composableBuilder(column: $table.localTime, builder: (column) => column);
+
+  GeneratedColumn<String> get timeZone =>
+      $composableBuilder(column: $table.timeZone, builder: (column) => column);
 
   GeneratedColumn<String> get recurringRuleId => $composableBuilder(
     column: $table.recurringRuleId,
@@ -14887,6 +15018,8 @@ class $$EntriesTableTableManager
                 Value<String?> originalCurrency = const Value.absent(),
                 Value<String?> originalRate = const Value.absent(),
                 Value<RateKind?> originalRateKind = const Value.absent(),
+                Value<String?> localTime = const Value.absent(),
+                Value<String?> timeZone = const Value.absent(),
                 Value<String?> recurringRuleId = const Value.absent(),
                 Value<bool> estimated = const Value.absent(),
                 Value<String?> debitCardId = const Value.absent(),
@@ -14914,6 +15047,8 @@ class $$EntriesTableTableManager
                 originalCurrency: originalCurrency,
                 originalRate: originalRate,
                 originalRateKind: originalRateKind,
+                localTime: localTime,
+                timeZone: timeZone,
                 recurringRuleId: recurringRuleId,
                 estimated: estimated,
                 debitCardId: debitCardId,
@@ -14943,6 +15078,8 @@ class $$EntriesTableTableManager
                 Value<String?> originalCurrency = const Value.absent(),
                 Value<String?> originalRate = const Value.absent(),
                 Value<RateKind?> originalRateKind = const Value.absent(),
+                Value<String?> localTime = const Value.absent(),
+                Value<String?> timeZone = const Value.absent(),
                 Value<String?> recurringRuleId = const Value.absent(),
                 Value<bool> estimated = const Value.absent(),
                 Value<String?> debitCardId = const Value.absent(),
@@ -14970,6 +15107,8 @@ class $$EntriesTableTableManager
                 originalCurrency: originalCurrency,
                 originalRate: originalRate,
                 originalRateKind: originalRateKind,
+                localTime: localTime,
+                timeZone: timeZone,
                 recurringRuleId: recurringRuleId,
                 estimated: estimated,
                 debitCardId: debitCardId,

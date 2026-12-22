@@ -165,10 +165,15 @@ void main() {
     await db.customStatement('DROP TABLE installment_fees');
     await db.customStatement('DROP TABLE merge_seen');
     await db.customStatement('DROP TABLE merge_conflicts');
-    for (final column in ['amount', 'currency', 'rate', 'rate_kind']) {
-      await db.customStatement(
-        'ALTER TABLE entries DROP COLUMN original_$column',
-      );
+    for (final column in [
+      'original_amount',
+      'original_currency',
+      'original_rate',
+      'original_rate_kind',
+      'local_time',
+      'time_zone',
+    ]) {
+      await db.customStatement('ALTER TABLE entries DROP COLUMN $column');
     }
     await db.customStatement('PRAGMA user_version = 22');
     await db.close();

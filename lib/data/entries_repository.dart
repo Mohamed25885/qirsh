@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart' show debugPrint;
 
 import 'package:uuid/uuid.dart';
 
+import '../core/location_source.dart';
 import '../domain/account.dart';
 import '../domain/calendar_day.dart';
 import '../domain/coverage.dart';
@@ -10,6 +11,7 @@ import '../domain/default_title.dart';
 import '../domain/entry.dart';
 import '../domain/entry_item.dart';
 import '../domain/hlc.dart';
+import '../domain/local_time.dart';
 import '../domain/installment.dart';
 import '../domain/installment_fee.dart';
 import '../domain/installment_plan.dart';
@@ -73,10 +75,11 @@ class AmountRequiredException implements Exception {
 }
 
 class EntriesRepository {
-  EntriesRepository(this._db, this._hlc, this._rates);
+  EntriesRepository(this._db, this._hlc, this._rates, this._location);
 
   final AppDatabase _db;
   final HlcClock _hlc;
+  final LocationSource _location;
   final RatesRepository _rates;
 
   static const _uuid = Uuid();
@@ -95,6 +98,7 @@ class EntriesRepository {
     required Money amount,
     required String categoryId,
     required CalendarDay paidDate,
+    LocalTime? localTime,
     DayRate? dayRate,
     DayRate? conversion,
     Money? fee,
@@ -107,6 +111,7 @@ class EntriesRepository {
       EntryType.expense,
       expenseLegs(from: accountId, amount: amount),
       paidDate,
+      localTime: localTime,
       categoryId: categoryId,
       dayRate: dayRate,
       conversion: conversion,
@@ -135,6 +140,7 @@ class EntriesRepository {
           fee,
           title,
           converted: spend.original != null,
+          localTime: spend.localTime,
           dayRate: spend.dayRate,
         );
 
@@ -144,6 +150,7 @@ class EntriesRepository {
     Money fee,
     String? title, {
     required bool converted,
+    required LocalTime? localTime,
     required DayRate? dayRate,
   }) async {
     if (!converted || fee.minorUnits <= 0) {
@@ -156,6 +163,7 @@ class EntriesRepository {
       EntryType.expense,
       expenseLegs(from: leg.accountId, amount: fee),
       paidDate,
+      localTime: localTime,
       categoryId: stableId('category/fees'),
       dayRate: dayRate,
       title: title ?? defaultTitle(type: EntryType.expense, fee: true),
@@ -812,6 +820,7 @@ class EntriesRepository {
             fee,
             feeTitle,
             converted: _storedOriginal(entry) != null,
+            localTime: LocalTime.tryParse(entry.localTime, entry.timeZone),
             // One into a former Default Currency says nothing now.
             dayRate: rate ?? (stored?.to == home ? stored : null),
           );
@@ -912,12 +921,14 @@ class EntriesRepository {
     required String accountId,
     required Money amount,
     required CalendarDay paidDate,
+    LocalTime? localTime,
     DayRate? dayRate,
     Set<String> tagIds = const {},
   }) => _record(
     EntryType.income,
     incomeLegs(into: accountId, amount: amount),
     paidDate,
+    localTime: localTime,
     dayRate: dayRate,
     tagIds: tagIds,
     title: title,
@@ -935,6 +946,7 @@ class EntriesRepository {
     required String accountId,
     required Money amount,
     required CalendarDay paidDate,
+    LocalTime? localTime,
     String? refundOfEntryId,
     String? categoryId,
     DayRate? dayRate,
@@ -962,6 +974,7 @@ class EntriesRepository {
       EntryType.refund,
       refundLegs(into: accountId, amount: amount),
       paidDate,
+      localTime: localTime,
       categoryId: category,
       refundOfEntryId: refundOfEntryId,
       dayRate: dayRate,
@@ -981,6 +994,7 @@ class EntriesRepository {
     required String? toAccountId,
     required Money amount,
     required CalendarDay paidDate,
+    LocalTime? localTime,
     DayRate? dayRate,
     Set<String> tagIds = const {},
   }) async {
@@ -996,6 +1010,7 @@ class EntriesRepository {
           : EntryType.transfer,
       legs,
       paidDate,
+      localTime: localTime,
       dayRate: dayRate,
       tagIds: tagIds,
       title: title,
@@ -1011,6 +1026,7 @@ class EntriesRepository {
     required String? fromAccountId,
     required Money amount,
     required CalendarDay paidDate,
+    LocalTime? localTime,
     DayRate? dayRate,
     Set<String> tagIds = const {},
   }) async {
@@ -1025,6 +1041,7 @@ class EntriesRepository {
       toAccountId: cardId,
       amount: amount,
       paidDate: paidDate,
+      localTime: localTime,
       dayRate: dayRate,
       tagIds: tagIds,
     );
@@ -1047,6 +1064,7 @@ class EntriesRepository {
     required Money sent,
     required Money received,
     required CalendarDay paidDate,
+    LocalTime? localTime,
     Money? fee,
     DayRate? feeRate,
     Set<String> tagIds = const {},
@@ -1060,6 +1078,7 @@ class EntriesRepository {
         received: received,
       ),
       paidDate,
+      localTime: localTime,
       dayRate: DayRate(
         Rate.implied(sent, received),
         received.currency,
@@ -1075,6 +1094,7 @@ class EntriesRepository {
             EntryType.expense,
             expenseLegs(from: fromAccountId, amount: fee),
             paidDate,
+            localTime: exchange.localTime,
             categoryId: stableId('category/fees'),
             dayRate: feeRate,
             title: feeTitle ?? defaultTitle(type: EntryType.expense, fee: true),
@@ -1183,6 +1203,7 @@ class EntriesRepository {
     EntryType type,
     List<LegDraft> legs,
     CalendarDay paidDate, {
+    LocalTime? localTime,
     required String title,
     String? description,
     String? categoryId,
@@ -1197,6 +1218,7 @@ class EntriesRepository {
       type,
       legs,
       paidDate,
+      localTime: localTime,
       title: title,
       description: description,
       categoryId: categoryId,
@@ -1251,6 +1273,7 @@ class EntriesRepository {
     EntryType type,
     List<LegDraft> legs,
     CalendarDay paidDate, {
+    LocalTime? localTime,
     required String title,
     String? description,
     String? categoryId,
@@ -1331,7 +1354,22 @@ class EntriesRepository {
       installmentIndex,
       original,
       originalRate,
+      // One the app makes ahead of time hasn't happened yet.
+      localTime ??
+          (status == EntryStatus.pending && id != null
+              ? null
+              : await _timeNow(paidDate)),
     );
+  }
+
+  /// The time it is where the phone is, for an Entry paid [day]. Null for
+  /// another day than today, whose time nobody told, and when the phone
+  /// doesn't know its time zone.
+  Future<LocalTime?> _timeNow(CalendarDay day) async {
+    final zone = await _location.timeZone();
+    if (zone == null) return null;
+    final now = LocalMoment.at(_hlc.now, zone);
+    return now.day == day ? now.time : null;
   }
 
   /// The rate that turns [from] into the Account's currency [to]: [typed] if
@@ -1445,6 +1483,8 @@ class EntriesRepository {
             originalCurrency: Value(d.original?.currency),
             originalRate: Value(d.originalRate?.rate.toString()),
             originalRateKind: Value(d.originalRate?.kind),
+            localTime: Value(d.localTime?.clock),
+            timeZone: Value(d.localTime?.zone),
           ),
         );
     for (final tag in d.tagIds) {
@@ -1740,6 +1780,7 @@ class EntriesRepository {
     String? accountId,
     String? categoryId,
     CalendarDay? paidDate,
+    LocalTime? localTime,
     Set<String>? tagIds,
     DayRate? dayRate,
     DayRate? conversion,
@@ -1888,6 +1929,12 @@ class EntriesRepository {
         dayRateKind: homeRate == null
             ? const Value.absent()
             : Value(homeRate.kind),
+        localTime: localTime == null
+            ? const Value.absent()
+            : Value(localTime.clock),
+        timeZone: localTime == null
+            ? const Value.absent()
+            : Value(localTime.zone),
         originalAmount: converts
             ? Value(newOriginal!.minorUnits)
             : const Value.absent(),
@@ -2079,6 +2126,7 @@ class EntriesRepository {
               categoryId: e.categoryId,
               refundOfEntryId: e.refundOfEntryId,
               tagIds: tags[e.id] ?? const {},
+              localTime: LocalTime.tryParse(e.localTime, e.timeZone),
               dayRate: _storedRate(e),
               original: _storedOriginal(e),
               originalRate: _storedOriginalRate(
@@ -2235,6 +2283,7 @@ class _Draft {
     this.installmentIndex,
     this.original,
     this.originalRate,
+    this.localTime,
   );
 
   final String id;
@@ -2256,4 +2305,5 @@ class _Draft {
   final int? installmentIndex;
   final Money? original;
   final DayRate? originalRate;
+  final LocalTime? localTime;
 }

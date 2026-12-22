@@ -294,6 +294,11 @@ class Entries extends Table with SyncRecord {
   TextColumn get originalRate => text().nullable()();
   TextColumn get originalRateKind => textEnum<RateKind>().nullable()();
 
+  /// The time of day it happened as `hh:mm`, and the IANA time zone it
+  /// happened in (ADR 0012). Both or neither; [paidDate] is the day there.
+  TextColumn get localTime => text().nullable()();
+  TextColumn get timeZone => text().nullable()();
+
   /// The Recurring Rule that made this Entry, if one did (ADR 0023). Never a
   /// foreign key: the Entry outlives its rule.
   TextColumn get recurringRuleId => text().nullable()();
