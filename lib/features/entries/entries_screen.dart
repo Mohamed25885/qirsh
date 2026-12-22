@@ -349,21 +349,20 @@ class _Figure extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final caption = theme.textTheme.labelMedium!.copyWith(
+      fontSize: 13,
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    final below = money.minorUnits < 0;
     return Expanded(
       child: Column(
         children: [
-          Text(
-            label,
-            style: theme.textTheme.labelMedium!.copyWith(
-              fontSize: 13,
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          ),
+          Text(label, style: caption),
           const SizedBox(height: 6),
           FittedBox(
             fit: BoxFit.scaleDown,
             child: MoneyText(
-              money,
+              below ? -money : money,
               income: income,
               style: theme.textTheme.titleSmall!.copyWith(
                 fontSize: 18,
@@ -371,6 +370,13 @@ class _Figure extends StatelessWidget {
               ),
             ),
           ),
+          // On its own line, or the amount would shrink to make room for it.
+          if (below)
+            Text(
+              context.tr('belowZero'),
+              textAlign: TextAlign.center,
+              style: caption,
+            ),
         ],
       ),
     );

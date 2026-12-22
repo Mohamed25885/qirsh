@@ -139,6 +139,33 @@ void main() {
     expect(find.byIcon(Icons.movie_outlined), findsOneWidget);
   });
 
+  testWidgets('EntryRow keeps a long amount on one line (#129)', (
+    tester,
+  ) async {
+    double heightOf(String text) =>
+        tester.getSize(find.textContaining(text, findRichText: true)).height;
+    await pumpInArabic(
+      tester,
+      Center(
+        child: SizedBox(
+          width: 340,
+          child: Column(
+            children: [
+              for (final minor in [100, 60000000])
+                EntryRow(
+                  category: 'food',
+                  title: 'A Title long enough to need all of the row',
+                  amount: Money(minor, 'EGP'),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    expect(heightOf('EGP 600,000.00'), heightOf('EGP 1.00'));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('EntryRow hides the original when it is in the same currency', (
     tester,
   ) async {

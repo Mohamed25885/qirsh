@@ -113,9 +113,7 @@ void main() {
     await open(tester);
     expect(find.byType(EntriesScreen), findsOneWidget);
     final headers = find.byType(DayGroupHeader);
-    expect(headers, findsNWidgets(2));
     expect(find.text('Today'), findsOneWidget);
-    expect(find.text('Yesterday'), findsOneWidget);
     // Today's total is what was spent that day: 85.00 + 250.00.
     expect(
       find.descendant(
@@ -125,6 +123,11 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Lunch'), findsOneWidget);
+    await tester.dragUntilVisible(
+      find.text('Yesterday'),
+      find.byType(CustomScrollView),
+      const Offset(0, -100),
+    );
     // An older day is headed by its date.
     await tester.dragUntilVisible(
       find.text('Thu, Dec 3'),
@@ -192,6 +195,32 @@ void main() {
       find.byKey(Key('day.${CalendarDay(2026, month, d)}'));
   Finder inDay(int d, String text, [int month = 12]) =>
       find.descendant(of: day(d, month), matching: find.text(text));
+
+  testWidgets('a Net below zero says so under its amount (#129)', (
+    tester,
+  ) async {
+    await seed(tester);
+    await tester.runAsync(
+      () async => c
+          .read(entriesRepositoryProvider)
+          .logExpense(
+            title: 'Laptop',
+            accountId: bank,
+            amount: egp(2000000),
+            categoryId: petsId,
+            paidDate: CalendarDay(2026, 12, 12),
+          ),
+    );
+    await open(tester);
+    final amount = find.text(
+      '\u2066EGP 10,375.00\u2069',
+      findRichText: true,
+    );
+    expect(
+      tester.getTopLeft(find.text('below zero')).dy,
+      greaterThanOrEqualTo(tester.getBottomLeft(amount).dy),
+    );
+  });
 
   testWidgets('Calendar shows a month from Saturday, with what each day '
       'cost, and In, Out and Net of that month', (tester) async {

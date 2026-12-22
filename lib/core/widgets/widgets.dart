@@ -112,7 +112,6 @@ class EntryRow extends StatelessWidget {
           _CategoryIcon(category, style: style),
           const SizedBox(width: 16),
           Expanded(
-            flex: 3,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -133,16 +132,17 @@ class EntryRow extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 12),
-          // A share of the row, so a long amount wraps instead of overflowing
-          // and every amount ends at the edge.
-          Expanded(
-            flex: 2,
+          // As wide as its amount, which never wraps; the Title has the rest.
+          ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: MediaQuery.sizeOf(context).width / 2,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                MoneyText(amount, income: income, style: text.bodyLarge),
+                OneLineMoney(amount, income: income, style: text.bodyLarge),
                 if (original != null && original.currency != amount.currency)
-                  MoneyText(original, style: muted),
+                  OneLineMoney(original, style: muted),
                 if (note != null)
                   Text(note!, textAlign: TextAlign.end, style: muted),
               ],
