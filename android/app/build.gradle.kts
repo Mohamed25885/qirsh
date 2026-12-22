@@ -6,8 +6,7 @@ plugins {
 
 android {
     namespace = "com.qirsh.app"
-    // receive_sharing_intent needs 37 (ADR 0022); targetSdk is unchanged.
-    compileSdk = maxOf(flutter.compileSdkVersion, 37)
+    compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
     compileOptions {

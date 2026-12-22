@@ -3,23 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/backup_crypto.dart';
-import '../../core/digits.dart';
-import '../../core/format_day.dart';
 import '../../core/save_or_show_error.dart';
 import '../../core/widgets/captioned_field.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/qirsh_sheet.dart';
 import '../../core/widgets/secret_field.dart';
-
-/// "2,418 records".
-String recordCount(BuildContext context, WidgetRef ref, int records) =>
-    ref.digits(
-      context.plural(
-        'recordCount',
-        records,
-        format: NumberFormat('#,##0', 'en'),
-      ),
-    );
+import 'import_flow.dart';
 
 /// Asks for the Backup's Passphrase or Recovery Code and runs [import] with
 /// it. With [replace] it first warns that this phone is wiped (canvas
@@ -113,12 +102,7 @@ class _ImportState extends ConsumerState<_Import> {
     final muted = theme.textTheme.bodyMedium!.copyWith(
       color: theme.colorScheme.onSurfaceVariant,
     );
-    final day = formatDay(
-      widget.header.made.toLocal(),
-      Localizations.localeOf(context).toString(),
-      year: true,
-      arabicIndicDigits: ref.arabicIndic,
-    );
+    final day = backupDay(context, ref, widget.header.made);
     Widget count(String label, int n) => Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       child: Row(

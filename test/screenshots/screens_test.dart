@@ -62,6 +62,7 @@ import 'package:qirsh/core/widgets/secret_field.dart';
 import 'package:qirsh/features/backup/backup_providers.dart';
 import 'package:qirsh/features/backup/conflicts_screen.dart';
 import 'package:qirsh/features/backup/import_sheet.dart';
+import 'package:qirsh/features/backup/opened_backup_sheet.dart';
 import 'package:qirsh/features/backup/passphrase_screen.dart';
 import 'package:qirsh/features/backup/recovery_code_screen.dart';
 import 'package:qirsh/features/settings/security_screen.dart';
@@ -498,9 +499,18 @@ void main() {
 
         final repo = c.read(backupRepositoryProvider);
         final file = (await tester.runAsync(() => repo.export(keys)))!.file;
+        final sheets = tester.element(find.byType(SecurityScreen));
+        unawaited(showOpenedBackupSheet(sheets, repo.readHeader(file)));
+        await _drain(tester);
+        await shoot(tester, '28_opened_backup');
+        await tester.tap(find.byKey(const Key('replaceImport')).last);
+        await _drain(tester);
+        await shoot(tester, '28_opened_backup_replace');
+        await tester.tap(find.byType(PillButton).last);
+        await _drain(tester);
         unawaited(
           showImportSheet(
-            tester.element(find.byType(SecurityScreen)),
+            sheets,
             replace: true,
             header: repo.readHeader(file),
             recordsHere: 1204,

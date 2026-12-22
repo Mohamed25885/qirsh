@@ -20,6 +20,44 @@
 			</array>
 		</dict>
 	</array>
+	<!-- A .qirsh Backup opened from Files or another app (ADR 0043). Unverified: not built on Windows. -->
+	<key>UTExportedTypeDeclarations</key>
+	<array>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>com.qirsh.app.backup</string>
+			<key>UTTypeDescription</key>
+			<string>Qirsh Backup</string>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+			</array>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>qirsh</string>
+				</array>
+			</dict>
+		</dict>
+	</array>
+	<key>CFBundleDocumentTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>Qirsh Backup</string>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>LSHandlerRank</key>
+			<string>Owner</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>com.qirsh.app.backup</string>
+			</array>
+		</dict>
+	</array>
+	<key>LSSupportsOpeningDocumentsInPlace</key>
+	<false/>
 	<!-- app_links reads the link; Flutter must not also route it. -->
 	<key>FlutterDeepLinkingEnabled</key>
 	<false/>

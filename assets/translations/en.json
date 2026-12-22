@@ -660,6 +660,7 @@
   "keepBothHint": "To keep both, use Merge Import instead.",
   "mergeImport": "Merge Import",
   "mergeImportHint": "Combine with this phone's data",
+  "openedBackupTitle": "Import this Backup?",
   "mergeImportTitle": "Merge this Backup?",
   "mergeImportBody": "What is new in the Backup from {} is added to this phone. Nothing here is wiped.",
   "mergedNothing": "Nothing to add: this phone is up to date",

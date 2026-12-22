@@ -76,6 +76,8 @@ class SilentIncoming implements IncomingSource {
   Stream<String> get sharedText => const Stream.empty();
   @override
   Stream<Uri> get links => const Stream.empty();
+  @override
+  Stream<Uint8List?> get openedFiles => const Stream.empty();
 }
 
 /// The real providers and repositories on an in-memory encrypted database.

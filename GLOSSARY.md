@@ -480,7 +480,7 @@ A generated code, 24 letters and digits, that opens a Backup if the Passphrase i
 _Arabic_: رمز الاسترداد
 
 **Backup**:
-An encrypted `.qirsh` file holding all data, delete markers included, restorable on another device with the Passphrase or the Recovery Code. Device preferences are not in it (ADR 0043).
+An encrypted `.qirsh` file holding all data, delete markers included, restorable on another device with the Passphrase or the Recovery Code, from the Security screen or by opening the file from a file app. Device preferences are not in it (ADR 0043).
 _Avoid_: Export (unless you mean a non-encrypted report)
 
 **Replace Import**:

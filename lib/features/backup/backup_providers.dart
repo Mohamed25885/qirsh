@@ -14,6 +14,9 @@ import '../../data/providers.dart';
 import '../../domain/calendar_day.dart';
 import '../../domain/merge.dart';
 
+/// Far above any Backup: 10,000 Entries take about 5 MB.
+const maxBackupBytes = 256 * 1024 * 1024;
+
 /// The phone's own save and open dialogs. Tests use a fake.
 abstract interface class PhoneFiles {
   /// Lets the user save [bytes] where they like. False when they cancel.
@@ -41,14 +44,11 @@ class PickerPhoneFiles implements PhoneFiles {
   Future<Uint8List?> pick() async {
     final file = await FilePicker.pickFile();
     // A video picked by mistake must not fill the memory first.
-    if ((await file?.length() ?? 0) > _maxBytes) {
+    if ((await file?.length() ?? 0) > maxBackupBytes) {
       throw const BackupException(BackupProblem.notABackup);
     }
     return file?.readAsBytes();
   }
-
-  /// Far above any Backup: 10,000 Entries take about 5 MB.
-  static const _maxBytes = 256 * 1024 * 1024;
 }
 
 final phoneFilesProvider = Provider<PhoneFiles>(
