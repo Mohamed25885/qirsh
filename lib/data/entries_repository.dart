@@ -214,6 +214,19 @@ class EntriesRepository {
         ?.defaultCurrency;
     final bill = _uuid.v4();
     final shares = split.shares;
+    // Food, or what is left when the user deleted that Category.
+    final live = {
+      for (final row
+          in await (_db.select(_db.categories)
+                ..where((c) => c.deleted.not())
+                ..orderBy([(c) => OrderingTerm(expression: c.sortOrder)]))
+              .get())
+        row.id,
+    };
+    final category = [
+      stableId('category/food'),
+      stableId('category/other'),
+    ].firstWhere(live.contains, orElse: () => live.last);
     Future<_Draft> draft(
       EntryType type,
       String accountId,
@@ -227,7 +240,7 @@ class EntriesRepository {
         [LegDraft(accountId, amount)],
         split.day,
         title: title,
-        categoryId: person == null ? stableId('category/food') : null,
+        categoryId: person == null ? category : null,
         conversion: to == split.currency ? null : rates[(split.currency, to)],
         dayRate: to == home ? null : rates[(to, home ?? to)],
         converts: true,
@@ -2097,6 +2110,11 @@ class EntriesRepository {
       if (account.currency != currency) {
         throw ArgumentError.value(accountId, 'accountId', 'Not in $currency');
       }
+      if (entry.personId != null &&
+          legs.single.amount > 0 &&
+          account.type == AccountType.creditCard) {
+        throw ArgumentError('A Payback never goes into a Credit Card');
+      }
     }
     if (categoryId != null &&
         await (_db.select(_db.categories)
@@ -2424,6 +2442,7 @@ class EntriesRepository {
               type: e.type,
               paidDate: CalendarDay.parse(e.paidDate),
               legs: legs[e.id] ?? const [],
+              pending: e.status == EntryStatus.pending,
               categoryId: e.categoryId,
               refundOfEntryId: e.refundOfEntryId,
               tagIds: tags[e.id] ?? const {},

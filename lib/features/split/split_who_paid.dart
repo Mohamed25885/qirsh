@@ -16,13 +16,6 @@ import '../entries/foreign_spend.dart';
 import '../entries/rate_dialog.dart';
 import 'split_text.dart';
 
-/// The Accounts the others' money can come into: nobody pays a friend onto
-/// their Credit Card.
-List<AccountBalance> paybackAccounts(List<AccountBalance> accounts) => [
-  for (final b in accounts)
-    if (b.account.type != AccountType.creditCard) b,
-];
-
 /// [split] with an Account for all that needs one: the one picked, if it is
 /// still there, else the first in the bill's currency.
 BillSplit withAccounts(BillSplit split, List<AccountBalance> accounts) {

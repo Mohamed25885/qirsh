@@ -242,9 +242,22 @@ class _SplitScreenState extends ConsumerState<SplitScreen> {
   }
 
   /// Whether every step before [step] has what it needs.
-  bool _canOpen(SplitStep step) =>
+  ///
+  /// What is saved is reached only from who paid, when that is [ready]: its
+  /// Accounts can be gone, and its rates depend on the day.
+  bool _canOpen(SplitStep step, {required bool ready}) =>
       _invalid.isEmpty &&
-      SplitStep.values.take(step.index).every(_split.isDone);
+      SplitStep.values.take(step.index).every(_split.isDone) &&
+      (step != SplitStep.share ||
+          !_split.saves ||
+          _split.step == SplitStep.share ||
+          _split.step == SplitStep.whoPaid && ready);
+
+  /// Back to who paid from the last step, for the rates of another day or
+  /// currency.
+  SplitStep get _stepForRates => _split.saves && _split.step == SplitStep.share
+      ? SplitStep.whoPaid
+      : _split.step;
 
   Future<void> _finish() async {
     setState(() => _finishing = true);
@@ -292,7 +305,9 @@ class _SplitScreenState extends ConsumerState<SplitScreen> {
 
   Future<void> _pickDay() async {
     final day = await pickDay(context, _split.day);
-    if (day != null && mounted) _set(_split.copyWith(day: day));
+    if (day != null && mounted) {
+      _set(_split.copyWith(day: day, step: _stepForRates));
+    }
   }
 
   Future<void> _pickCurrency() async {
@@ -306,10 +321,12 @@ class _SplitScreenState extends ConsumerState<SplitScreen> {
     // Less tax can leave a deposit too big: back to where that is said.
     _set(
       split.copyWith(
-        step: SplitStep.values
-            .take(split.step.index)
-            .where((s) => !split.isDone(s))
-            .firstOrNull,
+        step:
+            SplitStep.values
+                .take(split.step.index)
+                .where((s) => !split.isDone(s))
+                .firstOrNull ??
+            _stepForRates,
       ),
     );
   }
@@ -406,7 +423,7 @@ class _SplitScreenState extends ConsumerState<SplitScreen> {
               child: SplitStepper(
                 current: step,
                 onOpen: _goTo,
-                canOpen: _canOpen,
+                canOpen: (step) => _canOpen(step, ready: ready),
               ),
             ),
             Expanded(
@@ -824,13 +841,18 @@ class _ShareStep extends ConsumerWidget {
         ),
         const SizedBox(height: 14),
         Text(
-          context.tr(
-            !split.saves
-                ? 'splitNothingSaved'
-                : split.owing.isEmpty
-                ? 'splitSavesShare'
-                : 'splitSavesPaybacks',
-          ),
+          [
+            if (!split.saves)
+              context.tr('splitNothingSaved')
+            else ...[
+              context.tr(
+                split.shares.toPay(splitMe).minorUnits > 0
+                    ? 'splitSavesShare'
+                    : 'splitSavesNoShare',
+              ),
+              if (split.owing.isNotEmpty) context.tr('splitOthersOwe'),
+            ],
+          ].join(' '),
           style: muted,
         ),
       ],

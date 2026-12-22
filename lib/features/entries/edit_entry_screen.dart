@@ -215,7 +215,7 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
     String currency,
   ) async {
     final entries = [
-      for (final b in accounts)
+      for (final b in _entry.isPayback ? paybackAccounts(accounts) : accounts)
         AccountSheetEntry(
           account: b.account,
           balance: b.balance,
@@ -398,6 +398,8 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
                               ).defaultCoverageUnit,
                               onChanged: (c) => setState(() => _coverage = c),
                             ),
+                          // A Payback gets its day when it is confirmed.
+                          if (!_entry.isPayback || !_entry.pending)
                           LocalTimeRow(
                             moment: _moment,
                             // A plan's payment keeps the days Paid on has

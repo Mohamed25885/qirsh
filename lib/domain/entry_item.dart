@@ -27,6 +27,7 @@ final class EntryItem {
     this.coverage,
     this.tripId,
     this.oneOff = false,
+    this.pending = false,
     this.estimated = false,
     this.debitCardId,
     this.installmentPlanId,
@@ -70,6 +71,9 @@ final class EntryItem {
 
   /// The days an Expense is for, if more than its Paid Date.
   final Coverage? coverage;
+
+  /// Whether it still waits in the Inbox (ADR 0022).
+  final bool pending;
 
   /// A Pending Entry whose amount is a guess: Confirm asks for the real one
   /// (ADR 0023).

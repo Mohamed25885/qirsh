@@ -12,6 +12,7 @@ import 'package:qirsh/domain/entry_item.dart';
 import 'package:qirsh/domain/ledger.dart';
 import 'package:qirsh/domain/money.dart';
 import 'package:qirsh/domain/rate.dart';
+import 'package:qirsh/features/budgets/budgets_providers.dart';
 
 import '../helpers.dart';
 
@@ -154,6 +155,47 @@ void main() {
     await entries().update(payback.id, accountId: bank);
     await entries().confirm(payback.id);
     expect((await balances())[bank], 11000);
+  });
+
+  test('a Payback never moves to a Credit Card', () async {
+    await save(bill());
+    final payback = await paybackOf(omar);
+    await expectLater(
+      entries().update(payback.id, accountId: visa),
+      throwsArgumentError,
+    );
+  });
+
+  test('a deposit bigger than the share lowers the budget, also through an '
+      'Account in another currency', () async {
+    final dollars = await c
+        .read(accountsRepositoryProvider)
+        .createBankAccount(name: 'Dollars', currency: 'USD');
+    rates.rates['EGP>USD'] = '0.02';
+    await save(
+      bill(account: dollars).copyWith(deposit: 15000, depositBy: () => splitMe),
+    );
+    final spent = await c
+        .read(budgetsRepositoryProvider)
+        .watchSpending(
+          currency: 'EGP',
+          from: CalendarDay(2026, 12, 1),
+          before: CalendarDay(2027, 1, 1),
+        )
+        .first;
+    expect(spent.confirmedOut, -5000);
+  });
+
+  test('without the Food Category the share is in Other', () async {
+    final other = stableId('category/other');
+    await c
+        .read(categoriesRepositoryProvider)
+        .delete(stableId('category/food'), moveTo: other);
+    await save(bill());
+    final expense = (await confirmed()).singleWhere(
+      (e) => e.type == EntryType.expense,
+    );
+    expect(expense.categoryId, other);
   });
 
   test('someone else paid: only the share, from the Account picked', () async {
