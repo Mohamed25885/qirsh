@@ -361,9 +361,10 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
       selected: received ? _toAccount?.currency : _currency(null),
     );
     if (code == null || !mounted) return;
-    if (!received && _kind == _Kind.expense) {
-      _spendCurrency = code;
-      if (_account.type != AccountType.cashWallet) {
+    if (!received) {
+      _spendCurrency = _kind == _Kind.expense ? code : null;
+      if (_kind == _Kind.expense &&
+          _account.type != AccountType.cashWallet) {
         setState(() {});
         return;
       }
@@ -640,7 +641,7 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
     final amountMoney = ref.parseMoney(_amount.text, currency);
     final conversion = foreign == null
         ? null
-        : _foreign.typed(foreign) ?? ref.watch(dayRateProvider(foreign)).value;
+        : _foreign.watchRate(ref, foreign);
     final charged = foreign == null
         ? amountMoney
         : conversion == null || amountMoney == null
@@ -1007,21 +1008,11 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
                 child: PillButton(
-                  label: foreign == null || charged == null
-                      ? context.tr('save')
-                      : context.tr(
-                          _foreign.feeAmount(ref, foreign.to) == null
-                              ? 'saveCharged'
-                              : 'saveChargedFee',
-                          args: [
-                            moneyLine(
-                              charged,
-                              Localizations.localeOf(context).toLanguageTag(),
-                              arabicIndic: ref.arabicIndic,
-                              marks: ref.marks,
-                            ),
-                          ],
-                        ),
+                  label: _foreign.saveLabel(
+                    context,
+                    ref,
+                    foreign == null ? null : charged,
+                  ),
                   onPressed: _saving ? null : _save,
                 ),
               ),

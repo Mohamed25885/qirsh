@@ -145,6 +145,7 @@ class BudgetsRepository {
   }) => _db
       .customSelect(
         'SELECT e.type, e.status, e.category_id, e.day_rate, e.day_rate_to, '
+        'e.original_amount, e.original_currency, '
         'SUM(l.amount) AS net, MIN(l.currency) AS currency, '
         '(SELECT GROUP_CONCAT(et.tag_id) FROM entry_tags et '
         'WHERE et.entry_id = e.id) AS tags, '
@@ -169,7 +170,10 @@ class BudgetsRepository {
           // An Expense's leg is negative and spending; a Refund's is positive
           // and lowers it.
           var money = Money(-net, own);
-          if (own != currency) {
+          if (row.readNullable<String>('original_currency') == currency) {
+            // Paid in this very currency: no rate comes into it.
+            money = Money(row.read<int>('original_amount'), currency);
+          } else if (own != currency) {
             final rate = Rate.tryParse(
               row.readNullable<String>('day_rate') ?? '',
             );

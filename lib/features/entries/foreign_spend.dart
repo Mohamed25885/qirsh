@@ -19,8 +19,7 @@ import 'rate_dialog.dart';
 /// What the user typed on a [ForeignSpendCard]. The form owns it, so it is
 /// kept while the card comes and goes.
 class ForeignSpend {
-  Rate? _rate;
-  DayRateKey? _rateFor;
+  final _rates = <DayRateKey, Rate>{};
   final _fees = <String, TextEditingController>{};
 
   /// The fee typed in [currency]: one field each, so a fee typed in EGP is
@@ -34,15 +33,37 @@ class ForeignSpend {
   bool feeValid(WidgetRef ref, String currency) =>
       fee(currency).text.trim().isEmpty || feeAmount(ref, currency) != null;
 
-  void typeRate(DayRateKey key, Rate rate) {
-    _rate = rate;
-    _rateFor = key;
-  }
+  void typeRate(DayRateKey key, Rate rate) => _rates[key] = rate;
 
-  /// The rate the user typed for [key]; it stops applying when the currency,
-  /// the Account's currency or the day changes.
-  DayRate? typed(DayRateKey key) =>
-      _rateFor == key ? DayRate(_rate!, key.to, RateKind.manual) : null;
+  /// The rate the user typed for [key]: for no other currency, Account's
+  /// currency or day.
+  DayRate? typed(DayRateKey key) => switch (_rates[key]) {
+    final rate? => DayRate(rate, key.to, RateKind.manual),
+    null => null,
+  };
+
+  /// The rate for [key]: the typed one, else the one looked up, if any.
+  DayRate? watchRate(WidgetRef ref, DayRateKey key) =>
+      typed(key) ?? ref.watch(dayRateProvider(key)).value;
+
+  /// What the Save pill says: what the Account is charged, when that is
+  /// another amount than the one typed (docs/design/theme.md).
+  String saveLabel(BuildContext context, WidgetRef ref, Money? charged) =>
+      charged == null
+      ? context.tr('save')
+      : context.tr(
+          feeAmount(ref, charged.currency) == null
+              ? 'saveCharged'
+              : 'saveChargedFee',
+          args: [
+            moneyLine(
+              charged,
+              Localizations.localeOf(context).toLanguageTag(),
+              arabicIndic: ref.arabicIndic,
+              marks: ref.marks,
+            ),
+          ],
+        );
 
   void dispose() {
     for (final c in _fees.values) {

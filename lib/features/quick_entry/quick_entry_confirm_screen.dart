@@ -233,8 +233,7 @@ class _ConfirmState extends ConsumerState<QuickEntryConfirmScreen> {
     final conversion = _foreignKey(named);
     final conversionRate = conversion == null
         ? null
-        : _foreign.typed(conversion) ??
-              ref.watch(dayRateProvider(conversion)).value;
+        : _foreign.watchRate(ref, conversion);
     final currency = _ledger(conversion);
     final foreign = _needsHomeRate(home, conversion);
     final lookup = foreign
@@ -335,7 +334,16 @@ class _ConfirmState extends ConsumerState<QuickEntryConfirmScreen> {
               const SizedBox(width: 12),
               Expanded(
                 child: PillButton(
-                  label: context.tr('save'),
+                  label: _foreign.saveLabel(
+                    context,
+                    ref,
+                    conversion == null
+                        ? null
+                        : conversionRate?.rate.convert(
+                            p.amount,
+                            conversion.to,
+                          ),
+                  ),
                   onPressed: _saving ? null : _save,
                 ),
               ),

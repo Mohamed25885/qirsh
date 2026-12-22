@@ -17,6 +17,8 @@ import 'package:qirsh/features/entries/entries_providers.dart';
 import 'package:qirsh/features/entries/foreign_spend.dart';
 import 'package:qirsh/features/installments/installment_plan_screen.dart';
 
+import 'package:qirsh/features/inbox/inbox_screen.dart';
+
 import '../helpers.dart';
 import '../widget_helpers.dart';
 
@@ -182,6 +184,103 @@ void main() {
     await tester.tap(find.textContaining('Save ·'));
     await settle(tester);
     expect((await entries(tester, c)).single.amount, egp(100000));
+  });
+
+  testWidgets('a pay sheet asks for every rate it needs, offline too', (
+    tester,
+  ) async {
+    late String planId;
+    final c = await start(
+      tester,
+      seed: (c, _) async {
+        final accounts = c.read(accountsRepositoryProvider);
+        final bank = await accounts.createBankAccount(
+          name: 'USD Bank',
+          currency: 'USD',
+        );
+        await accounts.createBankAccount(name: 'Euro Bank', currency: 'EUR');
+        planId = await c
+            .read(installmentsRepositoryProvider)
+            .addPlan(
+              name: 'Laptop',
+              principal: usd(120000),
+              rateBp: 0,
+              method: FinancingMethod.flat,
+              months: 12,
+              firstDue: CalendarDay(2026, 12, 1),
+              accountId: bank,
+            );
+        rates.offline = true;
+      },
+    );
+    Navigator.of(tester.element(find.byType(Scaffold).first)).push(
+      MaterialPageRoute<void>(
+        builder: (_) => InstallmentPlanScreen(planId: planId),
+      ),
+    );
+    await settle(tester);
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('installment.0')),
+      100,
+      scrollable: find
+          .descendant(
+            of: find.byType(InstallmentPlanScreen),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tap(tester, find.byKey(const Key('installment.0')));
+    await pickAccount(tester, 'payAccount', 'Euro Bank');
+    for (final (row, rate) in [('foreignRate', '0.9'), ('dayRate', '57')]) {
+      await tap(tester, find.byKey(Key(row)));
+      await tester.enterText(find.byKey(const Key('rateField')), rate);
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await settle(tester);
+    }
+    await tap(tester, find.byKey(const Key('payInstallment')));
+    final paid = (await entries(tester, c)).single;
+    expect(paid.amount, Money(9000, 'EUR'));
+    expect(paid.shownIn('EGP').amount, egp(513000));
+  });
+
+  testWidgets('the Inbox asks for the fee of a converted import', (
+    tester,
+  ) async {
+    final c = await start(
+      tester,
+      seed: (c, visa) => c
+          .read(entriesRepositoryProvider)
+          .logPendingExpense(
+            title: 'Taxi',
+            accountId: visa,
+            amount: usd(2000),
+            categoryId: stableId('category/transport'),
+            paidDate: CalendarDay(2026, 12, 12),
+          ),
+    );
+    Navigator.of(tester.element(find.byType(Scaffold).first)).push(
+      MaterialPageRoute<void>(builder: (_) => const InboxScreen()),
+    );
+    await settle(tester);
+    await tester.enterText(find.byKey(const Key('foreignFee')), '29.64');
+    await tap(tester, find.byKey(const Key('confirmPending')));
+    expect(
+      {for (final e in await entries(tester, c)) e.amount},
+      {egp(98800), egp(2964)},
+    );
+  });
+
+  testWidgets('a currency picked for Income is not kept for an Expense', (
+    tester,
+  ) async {
+    await start(tester);
+    await openAddExpense(tester);
+    await pickAccount(tester, 'accountField', 'Visa');
+    await pickCurrency(tester, 'USD');
+    await tap(tester, find.text('Income'));
+    await pickCurrency(tester, 'EUR');
+    await tap(tester, find.text('Expense'));
+    expect(find.byType(ForeignSpendCard), findsNothing);
   });
 
   testWidgets('back to the Account\'s own currency, nothing is converted', (

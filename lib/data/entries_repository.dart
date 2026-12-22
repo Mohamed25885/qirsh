@@ -126,28 +126,46 @@ class EntriesRepository {
 
   /// The Expense in Fees for the foreign transaction [fee] on [spend], in the
   /// currency of the Account that paid it; null when there is no fee.
-  Future<_Draft?> _foreignFee(_Draft spend, Money? fee, String? title) async {
-    if (fee == null) return null;
-    if (spend.original == null || fee.minorUnits <= 0) {
+  Future<_Draft?> _foreignFee(_Draft spend, Money? fee, String? title) async =>
+      fee == null
+      ? null
+      : _foreignFeeOn(
+          spend.legs.single,
+          spend.paidDate,
+          fee,
+          title,
+          converted: spend.original != null,
+          dayRate: spend.dayRate,
+        );
+
+  Future<_Draft> _foreignFeeOn(
+    LegDraft leg,
+    CalendarDay paidDate,
+    Money fee,
+    String? title, {
+    required bool converted,
+    required DayRate? dayRate,
+  }) async {
+    if (!converted || fee.minorUnits <= 0) {
       throw ArgumentError.value(fee, 'fee', 'Only on a foreign amount');
     }
-    final leg = spend.legs.single;
     if (fee.currency != leg.amount.currency) {
       throw ArgumentError.value(fee, 'fee', 'Must be in the Account currency');
     }
     return _draft(
       EntryType.expense,
       expenseLegs(from: leg.accountId, amount: fee),
-      spend.paidDate,
+      paidDate,
       categoryId: stableId('category/fees'),
-      dayRate: spend.dayRate,
+      dayRate: dayRate,
       title: title ?? defaultTitle(type: EntryType.expense, fee: true),
     );
   }
 
   /// Records a Pending Expense, which an import made: it waits in the Inbox
-  /// and counts toward nothing until [confirm]ed (ADR 0022). A foreign one
-  /// with no rate to hand is still saved, and asks for a rate when confirmed.
+  /// and counts toward nothing until [confirm]ed (ADR 0022). One in
+  /// another currency than its Account's needs a rate to convert it; one with
+  /// no rate into the Default Currency is saved, and asks when confirmed.
   Future<String> logPendingExpense({
     required String title,
     String? description,
@@ -243,6 +261,7 @@ class EntriesRepository {
     required String accountId,
     required Money amount,
     required CalendarDay paidDate,
+    DayRate? dayRate,
     DayRate? conversion,
     Money? fee,
     String? feeTitle,
@@ -253,6 +272,7 @@ class EntriesRepository {
       paidDate,
       id: id,
       title: title,
+      dayRate: dayRate,
       conversion: conversion,
       installmentPlanId: planId,
       installmentIndex: installmentIndex,
@@ -342,6 +362,7 @@ class EntriesRepository {
     required String accountId,
     required Money amount,
     required CalendarDay paidDate,
+    DayRate? dayRate,
     DayRate? conversion,
     Money? fee,
     String? feeTitle,
@@ -352,6 +373,7 @@ class EntriesRepository {
       paidDate,
       id: id,
       title: title,
+      dayRate: dayRate,
       conversion: conversion,
       categoryId: stableId('category/fees'),
     );
@@ -742,7 +764,15 @@ class EntriesRepository {
   /// [RateUnavailableException] and it stays Pending. An estimated one needs
   /// the real [amount], else this throws [AmountRequiredException]. Throws
   /// [ConfirmBlockedException] when one of its Accounts has been deleted.
-  Future<void> confirm(String id, {DayRate? dayRate, Money? amount}) async {
+  /// A converted one may have a foreign transaction [fee], saved with it as
+  /// its own Expense (ADR 0025).
+  Future<void> confirm(
+    String id, {
+    DayRate? dayRate,
+    Money? amount,
+    Money? fee,
+    String? feeTitle,
+  }) async {
     final entry = await requirePending(id);
     final legs = await (_db.select(
       _db.legs,
@@ -768,7 +798,21 @@ class EntriesRepository {
             dayRate,
             EntryStatus.confirmed,
           );
+    final feeDraft = fee == null
+        ? null
+        : await _foreignFeeOn(
+            LegDraft(
+              legs.single.accountId,
+              Money(legs.single.amount, legs.single.currency),
+            ),
+            CalendarDay.parse(entry.paidDate),
+            fee,
+            feeTitle,
+            converted: _storedOriginal(entry) != null,
+            dayRate: rate ?? _storedRate(entry),
+          );
     await _db.transaction(() async {
+      if (feeDraft != null) await _insert(feeDraft);
       await (_db.update(_db.entries)..where((e) => e.id.equals(id))).write(
         EntriesCompanion(
           status: const Value(EntryStatus.confirmed),
@@ -1245,7 +1289,8 @@ class EntriesRepository {
     }
     if (original != null) {
       legs = [_convertedLeg(legs.single.accountId, original, originalRate!)];
-      dayRate ??= await _homeRateOf(original.currency, originalRate);
+      dayRate =
+          await _homeRateOf(original.currency, originalRate) ?? dayRate;
     } else if (conversion != null) {
       throw ArgumentError.value(conversion, 'conversion', 'Nothing to convert');
     }
@@ -1797,10 +1842,10 @@ class EntriesRepository {
           ).amount
         : amount;
     final homeRate =
-        dayRate ??
         (conversion == null
             ? null
-            : await _homeRateOf(original!.currency, conversion));
+            : await _homeRateOf(original!.currency, conversion)) ??
+        dayRate;
     // A Coverage column is set, cleared to null, or left alone.
     Value<T?> change<T>(T? set) => set != null
         ? Value(set)
@@ -2117,7 +2162,8 @@ class EntriesRepository {
   ) => _db
       .customSelect(
         'SELECT e.type, l.currency, SUM(l.amount) AS net, e.day_rate, '
-        'e.day_rate_to FROM entries e JOIN legs l ON l.entry_id = e.id '
+        'e.day_rate_to, e.original_amount, e.original_currency '
+        'FROM entries e JOIN legs l ON l.entry_id = e.id '
         "WHERE e.deleted = 0 AND e.status = $confirmedStatusSql AND e.paid_date >= ? "
         'AND e.paid_date < ? GROUP BY e.id, l.currency',
         variables: [
@@ -2138,7 +2184,10 @@ class EntriesRepository {
             row.readNullable<String>('day_rate') ?? '',
           );
           final to = row.readNullable<String>('day_rate_to');
-          if (own != currency && rate != null && to != null) {
+          if (row.readNullable<String>('original_currency') == currency) {
+            // Paid in this very currency: no rate comes into it.
+            net = Money(-row.read<int>('original_amount'), currency);
+          } else if (own != currency && rate != null && to != null) {
             net = rate.convert(net, to);
             if (to != currency) {
               final hop = hops[to] ??= await _rates.latest(to, currency);

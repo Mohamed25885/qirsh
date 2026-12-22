@@ -300,7 +300,8 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
                           rateKey: _foreignKey!,
                           account: chosen.account,
                           stored: _entry.originalRate,
-                          // The fee is an Entry of its own by now.
+                          // Asked for on saving, or on confirming a Pending
+                          // one: it is an Entry of its own.
                           showFee: false,
                           onChanged: () => setState(() {}),
                         ),

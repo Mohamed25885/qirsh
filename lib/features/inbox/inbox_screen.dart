@@ -16,6 +16,7 @@ import '../entries/edit_entry_screen.dart';
 import '../entries/entries_feed.dart';
 import '../entries/category_display.dart';
 import '../entries/entries_providers.dart';
+import '../entries/foreign_spend.dart';
 import '../entries/rate_dialog.dart';
 import 'import_listener.dart';
 import 'inbox_providers.dart';
@@ -162,6 +163,13 @@ class _ActionsState extends ConsumerState<_Actions> {
   /// A rate the user typed, for an Entry that has none yet.
   Rate? _typedRate;
   bool _rateError = false;
+  final _foreign = ForeignSpend();
+
+  @override
+  void dispose() {
+    _foreign.dispose();
+    super.dispose();
+  }
 
   EntryItem get _entry => widget.entry;
 
@@ -188,6 +196,9 @@ class _ActionsState extends ConsumerState<_Actions> {
   }
 
   Future<void> _confirm() async {
+    final charged = _entry.original == null ? null : _entry.amount.currency;
+    if (charged != null && !_foreign.feeValid(ref, charged)) return;
+    final feeTitle = context.tr('foreignFee');
     // An estimate is confirmed only with the real amount (ADR 0023).
     Money? real;
     if (_entry.estimated) {
@@ -208,6 +219,8 @@ class _ActionsState extends ConsumerState<_Actions> {
           .confirm(
             _entry.id,
             amount: real,
+            fee: charged == null ? null : _foreign.feeAmount(ref, charged),
+            feeTitle: feeTitle,
             dayRate: typed == null
                 ? null
                 : DayRate(typed, widget.home, RateKind.manual),
@@ -243,6 +256,16 @@ class _ActionsState extends ConsumerState<_Actions> {
             onTap: _typeRate,
           ),
         ],
+        // Paid in another currency than the Account's (ADR 0025).
+        if (_entry.original != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+            child: ForeignFeeField(
+              spend: _foreign,
+              currency: _entry.amount.currency,
+              onChanged: () => setState(() {}),
+            ),
+          ),
         Padding(
           padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
           child: Wrap(

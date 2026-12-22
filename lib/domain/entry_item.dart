@@ -100,12 +100,14 @@ final class EntryItem {
   /// [amount].
   ({Money amount, Money? original}) shownIn(String home) {
     final own = amount;
+    // Paid in [home] itself: that is the amount, and no rate comes into it.
+    // What the Account was charged says more underneath.
+    if (original?.currency == home) return (amount: original!, original: own);
     final rate = dayRate;
     if (own.currency != home && rate != null && rate.to == home) {
       return (
         amount: rate.rate.convert(own, home),
-        // Paid in [home] itself: what the Account was charged says more.
-        original: original?.currency == home ? own : original ?? own,
+        original: original ?? own,
       );
     }
     return (amount: own, original: original);
@@ -114,6 +116,7 @@ final class EntryItem {
   /// The Entry's type and net Legs in [home], for [CashFlow.of]. One that
   /// kept no rate into [home] stays in its own currency.
   FlowEntry flowIn(String home) {
+    if (original?.currency == home) return (type: type, net: -original!);
     final first = legs.first.amount.currency;
     var net = Money(
       legs

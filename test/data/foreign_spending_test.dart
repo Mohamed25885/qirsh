@@ -16,6 +16,7 @@ import 'package:qirsh/domain/installment_plan.dart';
 import 'package:qirsh/domain/money.dart';
 import 'package:qirsh/domain/obligation.dart';
 import 'package:qirsh/domain/rate.dart';
+import 'package:qirsh/features/budgets/budgets_providers.dart';
 
 import '../helpers.dart';
 
@@ -164,6 +165,32 @@ void main() {
     expect(e.shownIn('EGP').amount, egp(100000));
   });
 
+  test('a spend in the Default Currency counts as exactly what was paid, '
+      'whatever Day\'s Rate is passed beside it', () async {
+    for (final minor in [10000, 500, 100000]) {
+      final e = await entry(
+        await dinner(
+          account: usdBank,
+          amount: egp(minor),
+          conversion: typed('0.0202429', 'USD'),
+          // Left over on the form from another currency.
+          dayRate: typed('60', 'EGP'),
+        ),
+      );
+      expect(e.shownIn('EGP').amount, egp(minor));
+      expect(e.flowIn('EGP').net, egp(-minor));
+      expect(e.dayRate!.rate, isNot(Rate.tryParse('60')));
+    }
+    final from = CalendarDay(2026, 12, 1), before = CalendarDay(2027, 1, 1);
+    final flow = await entries().watchCashFlow('EGP', from, before).first;
+    expect(flow.moneyOut, egp(110500));
+    final spend = await c
+        .read(budgetsRepositoryProvider)
+        .watchSpending(currency: 'EGP', from: from, before: before)
+        .first;
+    expect(spend.confirmedOut, 110500);
+  });
+
   test('three currencies: the original, the Account\'s and the Default '
       'Currency each keep their rate', () async {
     final id = await dinner(
@@ -247,6 +274,25 @@ void main() {
     await entries().confirm(id);
     expect(await balance(visa), egp(-49400));
     expect((await entry(id)).original, usd(1000));
+  });
+
+  test('confirming a converted import can add the fee, and only then', () async {
+    Future<String> pending(Money amount) => entries().logPendingExpense(
+      title: 'Taxi',
+      accountId: visa,
+      amount: amount,
+      categoryId: food,
+      paidDate: today,
+    );
+    final own = await pending(egp(1000));
+    await expectLater(entries().confirm(own, fee: egp(50)), throwsArgumentError);
+    expect(await live(), isEmpty);
+    final id = await pending(usd(1000));
+    await entries().confirm(id, fee: egp(1482), feeTitle: 'Bank fee');
+    expect(await balance(visa), egp(-49400 - 1482));
+    final fee = (await live()).firstWhere((e) => e.id != id);
+    expect(fee.title, 'Bank fee');
+    expect(fee.categoryId, stableId('category/fees'));
   });
 
   group('Installments', () {

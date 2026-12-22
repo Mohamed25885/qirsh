@@ -134,8 +134,7 @@ void main() {
     expect(find.byKey(const Key('dayRate')), findsNothing);
     await tester.enterText(find.byKey(const Key('foreignFee')), '30');
     await settle(tester);
-    await tester.ensureVisible(find.text('Save'));
-    await tester.tap(find.text('Save'));
+    await tester.tap(find.textContaining('+ fee'));
     await settle(tester);
     final saved = await expenses(tester, c);
     expect(

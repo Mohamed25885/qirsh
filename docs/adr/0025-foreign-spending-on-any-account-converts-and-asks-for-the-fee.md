@@ -6,6 +6,8 @@ An Expense can be in a currency different from the Account that pays it, for exa
 
 - The Account's leg is in the **Account's currency**. It is the foreign amount converted at the **Day's Rate** (ADR 0004, ADR 0017). The user can override the rate, and offline with no cached rate they type one, so they are never blocked.
 - The Entry keeps the **original foreign amount and currency**, so the user sees what they actually paid.
+- An original in the **Default Currency** is what counts in totals, Budgets and lists, exactly: it is never worked back from the rounded leg.
+- An imported spend waits in the Inbox with no one to ask, so its fee is asked for when it is confirmed.
 - Whenever the spend's currency differs from the Account's, the form asks for a **foreign transaction fee**. The fee is optional. If given, it is saved as its own Expense in the Fees Category on the same Account, atomically with the spend. This follows the same pattern as Exchange with Fee (ADR 0017).
 - Quick entry follows the same rule. `20 usd taxi 4521` on an EGP card opens the confirm screen with the rate and the fee field.
 

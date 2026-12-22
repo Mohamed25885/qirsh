@@ -33,6 +33,7 @@ import '../../domain/obligation.dart';
 import '../accounts/account_display.dart';
 import '../entries/entries_providers.dart';
 import '../entries/foreign_spend.dart';
+import '../entries/rate_dialog.dart';
 import 'installment_widgets.dart';
 import 'installments_providers.dart';
 
@@ -536,7 +537,11 @@ class _PayInstallmentSheetState extends ConsumerState<_PayInstallmentSheet> {
     });
   }
 
-  Future<void> _pay(Money amount, DayRateKey? foreign) async {
+  Future<void> _pay(
+    Money amount,
+    DayRateKey? foreign,
+    DayRateKey? home,
+  ) async {
     if (_saving) return;
     setState(() => _saving = true);
     final today = CalendarDay.of(ref.read(clockProvider)());
@@ -551,6 +556,7 @@ class _PayInstallmentSheetState extends ConsumerState<_PayInstallmentSheet> {
             accountId: _accountId,
             paidDate: today,
             today: today,
+            dayRate: home == null ? null : _foreign.typed(home),
             conversion: foreign == null ? null : _foreign.typed(foreign),
             fee: foreign == null ? null : _foreign.feeAmount(ref, foreign.to),
             feeTitle: context.tr('foreignFee'),
@@ -588,8 +594,9 @@ class _PayInstallmentSheetState extends ConsumerState<_PayInstallmentSheet> {
     // Paid from an Account in another currency: converted, with the fee asked
     // for, as an Expense is (ADR 0025).
     final foreign = _foreignKey(ref, currency, chosen?.account);
+    final home = _homeKey(ref, currency, chosen?.account);
     final valid =
-        amount != null && !tooMuch && _foreignReady(ref, _foreign, foreign);
+        amount != null && !tooMuch && _foreignReady(ref, _foreign, foreign, home);
     final locale = Localizations.localeOf(context).toLanguageTag();
     String money(Money m) => moneyShortLine(
       m,
@@ -659,11 +666,23 @@ class _PayInstallmentSheetState extends ConsumerState<_PayInstallmentSheet> {
             account: chosen!.account,
             onChanged: () => setState(() {}),
           ),
+        if (home != null)
+          _HomeRate(
+            spend: _foreign,
+            rateKey: home,
+            amount: foreign == null || amount == null
+                ? amount
+                : _foreign
+                      .watchRate(ref, foreign)
+                      ?.rate
+                      .convert(amount, foreign.to),
+            onChanged: () => setState(() {}),
+          ),
         const SizedBox(height: 20),
         PillButton(
           key: const Key('payInstallment'),
           label: context.tr('pay'),
-          onPressed: valid && !_saving ? () => _pay(amount, foreign) : null,
+          onPressed: valid && !_saving ? () => _pay(amount, foreign, home) : null,
         ),
       ],
     );
@@ -870,7 +889,11 @@ class _PayFeeSheetState extends ConsumerState<_PayFeeSheet> {
     });
   }
 
-  Future<void> _pay(Money amount, DayRateKey? foreign) async {
+  Future<void> _pay(
+    Money amount,
+    DayRateKey? foreign,
+    DayRateKey? home,
+  ) async {
     if (_saving) return;
     setState(() => _saving = true);
     final today = CalendarDay.of(ref.read(clockProvider)());
@@ -885,6 +908,7 @@ class _PayFeeSheetState extends ConsumerState<_PayFeeSheet> {
             amount: amount,
             accountId: _accountId,
             paidDate: today,
+            dayRate: home == null ? null : _foreign.typed(home),
             conversion: foreign == null ? null : _foreign.typed(foreign),
             fee: foreign == null ? null : _foreign.feeAmount(ref, foreign.to),
             feeTitle: context.tr('foreignFee'),
@@ -921,8 +945,9 @@ class _PayFeeSheetState extends ConsumerState<_PayFeeSheet> {
     // Paid from an Account in another currency: converted, with the fee asked
     // for, as an Expense is (ADR 0025).
     final foreign = _foreignKey(ref, currency, chosen?.account);
+    final home = _homeKey(ref, currency, chosen?.account);
     final valid =
-        amount != null && !tooMuch && _foreignReady(ref, _foreign, foreign);
+        amount != null && !tooMuch && _foreignReady(ref, _foreign, foreign, home);
     final locale = Localizations.localeOf(context).toLanguageTag();
     String money(Money m) => moneyShortLine(
       m,
@@ -989,11 +1014,23 @@ class _PayFeeSheetState extends ConsumerState<_PayFeeSheet> {
             account: chosen!.account,
             onChanged: () => setState(() {}),
           ),
+        if (home != null)
+          _HomeRate(
+            spend: _foreign,
+            rateKey: home,
+            amount: foreign == null || amount == null
+                ? amount
+                : _foreign
+                      .watchRate(ref, foreign)
+                      ?.rate
+                      .convert(amount, foreign.to),
+            onChanged: () => setState(() {}),
+          ),
         const SizedBox(height: 20),
         PillButton(
           key: const Key('payFee'),
           label: context.tr('pay'),
-          onPressed: valid && !_saving ? () => _pay(amount, foreign) : null,
+          onPressed: valid && !_saving ? () => _pay(amount, foreign, home) : null,
         ),
       ],
     );
@@ -1011,9 +1048,76 @@ DayRateKey? _foreignKey(WidgetRef ref, String currency, Account? account) =>
         day: CalendarDay.of(ref.read(clockProvider)()),
       );
 
-/// Whether [spend] has a rate for [foreign] and no unreadable fee.
-bool _foreignReady(WidgetRef ref, ForeignSpend spend, DayRateKey? foreign) =>
-    foreign == null ||
-    (spend.typed(foreign) ?? ref.watch(dayRateProvider(foreign)).value) !=
-            null &&
-        spend.feeValid(ref, foreign.to);
+/// The Day's Rate into the Default Currency that a payment from [account]
+/// also needs; null when the Account or the plan is in it already.
+DayRateKey? _homeKey(WidgetRef ref, String currency, Account? account) {
+  final home = ref.watch(settingsProvider).value?.defaultCurrency;
+  return account == null ||
+          home == null ||
+          account.currency == home ||
+          currency == home
+      ? null
+      : (
+          from: account.currency,
+          to: home,
+          day: CalendarDay.of(ref.read(clockProvider)()),
+        );
+}
+
+/// Whether [spend] has the rates a payment needs and no unreadable fee.
+bool _foreignReady(
+  WidgetRef ref,
+  ForeignSpend spend,
+  DayRateKey? foreign,
+  DayRateKey? home,
+) =>
+    (home == null || spend.watchRate(ref, home) != null) &&
+    (foreign == null ||
+        spend.watchRate(ref, foreign) != null &&
+            spend.feeValid(ref, foreign.to));
+
+/// The Day's Rate row of a pay sheet, for a payment that counts in the
+/// Default Currency at a rate.
+class _HomeRate extends ConsumerWidget {
+  const _HomeRate({
+    required this.spend,
+    required this.rateKey,
+    required this.amount,
+    required this.onChanged,
+  });
+
+  final ForeignSpend spend;
+  final DayRateKey rateKey;
+  final Money? amount;
+  final VoidCallback onChanged;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final rate = spend.watchRate(ref, rateKey);
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: InsetGroupedRows(
+        children: [
+          DayRateTile(
+            currency: rateKey.from,
+            home: rateKey.to,
+            loading:
+                rate == null && ref.watch(dayRateProvider(rateKey)).isLoading,
+            amount: amount,
+            rate: rate,
+            onTap: () async {
+              final typed = await showRateDialog(
+                context,
+                currency: rateKey.from,
+                home: rateKey.to,
+              );
+              if (typed == null) return;
+              spend.typeRate(rateKey, typed);
+              onChanged();
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
