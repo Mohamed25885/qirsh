@@ -5,9 +5,9 @@ ADR 0026 says what Use, Keep saving, Past Goals and the Trip link are. This one 
 ## Use and Past Goals
 
 - **Use is the Stop of ADR 0057**, with its own words: one Transfer (or Exchange) of the whole balance, and the Goal Account is deleted in the same transaction. The Goal's row stays, with `closedOn`.
-- The row also keeps `reached` and `usedByEntryId`. Whether the target was met can't be worked out later in another currency, as rates move. A Past Goal's amount and where it went are read from that Entry, so correcting the Entry corrects them. If the Entry is deleted, the Past Goal shows only its name and day.
+- The row also keeps `reached` and `usedByEntryId`. Whether the target was met can't be worked out later in another currency, as rates move. A Past Goal's amount and where it went are read from that Entry, so correcting the Entry corrects them. If the Entry is deleted or lowered, the Goal comes back with the money it holds again (ADR 0015) and leaves the Past Goals. Undoing that leaves the Goal live and empty, to use again or delete.
 - A Past Goal says "Reached" when it held its target, and "Stopped" in every other case: a Weekly or Monthly Goal, or a Goal by a date that its Trip used early.
-- Past Goals can't be opened, brought back or deleted.
+- Past Goals can't be opened or deleted, and only that brings one back.
 
 ## Keep saving
 

@@ -8,6 +8,8 @@ A **Credit Card's balance is negative when money is owed**, as for every Account
 
 An Account can be **deleted only when its balance is exactly zero**, whatever its type, a Credit Card included. Otherwise the repository refuses (`AccountNotSettledException`) and the screen tells the user, in plain words, to settle or move the balance first. This keeps money from silently dropping out of the totals.
 
+The same holds after the delete (2026-12-22). When an Entry is added, edited, deleted or restored and a deleted Account then holds money, or owes it, **the Account comes back** with that balance, as it already did after a Merge (ADR 0044). `AccountsRepository.bringBackWithMoney` does it in the same transaction as the change, with a new HLC stamp. Refusing the change instead was turned down: a mistake in an old Entry could then never be corrected.
+
 ## Consequences
 
 - A currency can't be changed after an Account is created, because its Legs are in that currency.
