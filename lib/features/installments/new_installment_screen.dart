@@ -31,6 +31,7 @@ import '../../domain/obligation.dart';
 import '../../domain/rate.dart';
 import '../accounts/account_display.dart';
 import '../entries/entries_providers.dart';
+import '../entries/foreign_spend.dart';
 import '../entries/rate_dialog.dart';
 import 'installment_plan_screen.dart';
 import 'installment_widgets.dart';
@@ -87,6 +88,7 @@ class _NewInstallmentScreenState extends ConsumerState<NewInstallmentScreen> {
 
   @override
   void dispose() {
+    _foreign.dispose();
     _name.dispose();
     _amount.dispose();
     _rate.dispose();
@@ -599,6 +601,13 @@ class _NewInstallmentScreenState extends ConsumerState<NewInstallmentScreen> {
                               ),
                             ),
                         ],
+                      ),
+                      const SizedBox(height: 14),
+                      ForeignFeeField(
+                        spend: _foreign,
+                        currency: repaymentCurrency,
+                        noteKey: 'foreignFeePlanNote',
+                        onChanged: () => setState(() {}),
                       ),
                       const SizedBox(height: 18),
                     ],

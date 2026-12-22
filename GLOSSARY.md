@@ -332,6 +332,15 @@ _Avoid_: Backed currency, secondary currency
 **Display Currency line**:
 The "≈" line under a total: its equivalent in the Display Currency at the latest rate, in whole units, rounded half away from zero. It is an equivalent, not a figure to add up. A negative equivalent is said in words ("≈ USD 20 below zero"), never with a minus sign.
 
+**Original amount**:
+What was really paid when an Expense, an Installment or a plan fee is in another currency than the Account that paid it, such as USD 20 on an EGP Credit Card. The Entry keeps it with the rate used; the Account's Leg is the converted amount (ADR 0025).
+_Arabic_: المبلغ الأصلي
+_Avoid_: Foreign amount (that can also mean an Entry in a foreign Account's own currency)
+
+**Foreign transaction fee**:
+What a bank adds for paying in another currency than the Account's. Optional, in the Account's currency, and saved as its own Expense in Fees beside the spend, or, for the purchase of an Installment Plan, as an upfront fee of the plan (ADR 0025).
+_Arabic_: رسوم المعاملة الأجنبية
+
 **Day's Rate**:
 The exchange rate on an Entry's Paid Date. It is filled in automatically and the user can override it. The Entry keeps it as an exact decimal and converts with it, so the converted value never changes later (ADR 0017).
 _Avoid_: Current rate, today's rate

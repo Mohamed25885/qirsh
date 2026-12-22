@@ -20,6 +20,6 @@ Quick entry turns one typed line (`150k pho cash`, `20 usd taxi 4521`, `٨٥ ق�
 
 - Schema version 8 adds `category_rules`, with a migration.
 - A rule whose Category was deleted is ignored when parsing.
-- An amount in another currency than the chosen bank or credit Account is refused (an Expense is in its Account's currency, ADR 0004); a bare foreign amount goes to the Cash Wallet of that currency, created on first use.
+- An amount in another currency than the chosen bank or credit Account is converted into the Account's currency (ADR 0025; it was refused until #33); a bare foreign amount goes to the Cash Wallet of that currency, created on first use.
 - The confirm screen shows the Day's Rate row of a foreign-currency Expense, the same row and rate dialog as the Add Entry form, so a rate can be typed when none is found (ADR 0017): the user is never blocked.
-- A line that puts an amount in another currency than its bank or credit Account gets its own message, saying which currency each is in, instead of "couldn't read that". The parser reports it by throwing `AccountCurrencyMismatch`.
+- A line that puts an amount in another currency than its bank or credit Account opens the confirm screen with the conversion and the foreign transaction fee field (ADR 0025).

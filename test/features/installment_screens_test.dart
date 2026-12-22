@@ -599,6 +599,9 @@ void main() {
     expect(shown(tester, 'PURCHASE CURRENCY'), isTrue);
     expect(shown(tester, 'Original purchase'), isTrue);
     expect(shown(tester, 'Repayment principal'), isTrue);
+    // The bank's fee on that purchase, in the Account's currency.
+    await tester.ensureVisible(find.byKey(const Key('foreignFee')));
+    expect(shown(tester, "Added to the plan's fees"), isTrue);
     expect(tester.takeException(), isNull);
     expect(c, isNotNull);
   });

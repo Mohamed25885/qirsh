@@ -535,6 +535,76 @@ void main() {
         expect(c.read(conflictsProvider).value, hasLength(3));
       });
 
+      testWidgets('foreign spending $variant', (tester) async {
+        late String planId;
+        final c = await start(
+          tester,
+          prepare: (c) async {
+            final bank = await c
+                .read(accountsRepositoryProvider)
+                .createBankAccount(name: 'USD Bank', currency: 'USD');
+            planId = await c
+                .read(installmentsRepositoryProvider)
+                .addPlan(
+                  name: 'Laptop',
+                  principal: Money(120000, 'USD'),
+                  rateBp: 0,
+                  method: FinancingMethod.flat,
+                  months: 12,
+                  firstDue: CalendarDay(2026, 12, 1),
+                  accountId: bank,
+                );
+            await c
+                .read(ratesRepositoryProvider)
+                .dayRate('USD', 'EGP', CalendarDay.of(c.read(clockProvider)()));
+          },
+        );
+        Future<void> pickVisa(String field) async {
+          await tester.ensureVisible(find.byKey(Key(field)));
+          await _drain(tester);
+          await tester.tap(find.byKey(Key(field)));
+          await _drain(tester);
+          final visa = find.descendant(
+            of: find.byKey(const Key('accountSheet')),
+            matching: find.textContaining('Visa'),
+          );
+          await tester.scrollUntilVisible(
+            visa,
+            80,
+            scrollable: find.descendant(
+              of: find.byKey(const Key('accountSheet')),
+              matching: find.byType(Scrollable),
+            ),
+          );
+          await tester.tap(visa);
+          await _drain(tester);
+        }
+
+        final visa = c
+            .read(balancesProvider)
+            .requireValue
+            .firstWhere((b) => b.account.type == AccountType.creditCard)
+            .account;
+        await open(tester, AddEntryScreen(account: visa));
+        await tester.ensureVisible(find.byKey(const Key('currencyPill')));
+        await tester.tap(find.byKey(const Key('currencyPill')));
+        await _drain(tester);
+        await tester.tap(find.byKey(const Key('currency.USD')).first);
+        await _drain(tester);
+        await tester.enterText(find.byKey(const Key('amount')), '20');
+        await tester.enterText(find.byKey(const Key('foreignFee')), '29.64');
+        await _drain(tester);
+        await tester.ensureVisible(find.byKey(const Key('amount')));
+        await shoot(tester, '30_foreign_spend');
+        await back(tester);
+        await open(tester, InstallmentPlanScreen(planId: planId));
+        await tester.ensureVisible(find.byKey(const Key('installment.0')));
+        await tester.tap(find.byKey(const Key('installment.0')));
+        await _drain(tester);
+        await pickVisa('payAccount');
+        await shoot(tester, '30_foreign_installment');
+      });
+
       testWidgets('app lock $variant', (tester) async {
         Future<void> type(String pin) async {
           for (final d in pin.split('')) {

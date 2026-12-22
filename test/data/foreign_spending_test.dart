@@ -9,6 +9,7 @@ import 'package:qirsh/data/tables.dart';
 import 'package:qirsh/domain/calendar_day.dart';
 import 'package:qirsh/domain/entry.dart';
 import 'package:qirsh/domain/entry_item.dart';
+import 'package:qirsh/domain/exchange_rate_snapshot.dart';
 import 'package:qirsh/domain/installment.dart';
 import 'package:qirsh/domain/installment_fee.dart';
 import 'package:qirsh/domain/installment_plan.dart';
@@ -401,5 +402,37 @@ void main() {
       expect(after.amount, 10000);
       expect((await read(planId)).id, planId);
     });
+  });
+
+  test('the fee on a foreign purchase is an upfront fee of its plan, or no '
+      'plan is made', () async {
+    final plans = c.read(installmentsRepositoryProvider);
+    Future<String> buy(Money fee) => plans.addPlan(
+      name: 'Phone',
+      principal: egp(4940000),
+      rateBp: 0,
+      method: FinancingMethod.flat,
+      months: 12,
+      firstDue: CalendarDay(2027, 1, 1),
+      accountId: visa,
+      purchase: usd(100000),
+      purchaseDate: today,
+      exchangeRate: ExchangeRateSnapshot(
+        rate: Rate.tryParse('49.4')!,
+        kind: RateKind.manual,
+        effectiveDate: today,
+        recordedDate: today,
+      ),
+      foreignFee: fee,
+      foreignFeeLabel: 'Foreign transaction fee',
+    );
+    await expectLater(buy(usd(100)), throwsArgumentError);
+    await expectLater(buy(egp(0)), throwsArgumentError);
+    expect(await plans.watchPlans().first, isEmpty);
+    final id = await buy(egp(148200));
+    final fee = (await plans.watchFees().first).single;
+    expect(fee.planId, id);
+    expect(fee.amount, egp(148200));
+    expect(fee.timing, PaymentTiming.upfront);
   });
 }

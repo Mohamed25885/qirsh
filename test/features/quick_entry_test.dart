@@ -8,6 +8,7 @@ import 'package:qirsh/domain/entry_item.dart';
 import 'package:qirsh/domain/money.dart';
 import 'package:qirsh/domain/rate.dart';
 import 'package:qirsh/features/entries/entries_providers.dart';
+import 'package:qirsh/features/entries/foreign_spend.dart';
 import 'package:qirsh/features/home/home_screen.dart';
 import 'package:qirsh/features/quick_entry/quick_entry.dart';
 import 'package:qirsh/features/quick_entry/quick_entry_confirm_screen.dart';
@@ -113,26 +114,37 @@ void main() {
     expect(find.text('coffee'), findsOneWidget);
   });
 
-  testWidgets('an amount in another currency than its card says why', (
-    tester,
-  ) async {
+  testWidgets('an amount in another currency than its card shows the rate and '
+      'the fee field', (tester) async {
+    late String nbe;
     final c = await start(
       tester,
       'EGP',
+      rates: FakeRateSource()..rates['USD>EGP'] = '49.4',
       seed: (c) async {
         final repo = c.read(accountsRepositoryProvider);
-        final id = await repo.createBankAccount(name: 'NBE', currency: 'EGP');
-        await repo.addDebitCard(id, name: 'Platinum', last4: '4521');
+        nbe = await repo.createBankAccount(name: 'NBE', currency: 'EGP');
+        await repo.addDebitCard(nbe, name: 'Platinum', last4: '4521');
       },
     );
     await type(tester, '20 usd taxi 4521');
-    expect(find.byType(QuickEntryConfirmScreen), findsNothing);
+    expect(find.byType(QuickEntryConfirmScreen), findsOneWidget);
+    expect(find.byType(ForeignSpendCard), findsOneWidget);
+    // One rate says it all: no second one into the Default Currency.
+    expect(find.byKey(const Key('dayRate')), findsNothing);
+    await tester.enterText(find.byKey(const Key('foreignFee')), '30');
+    await settle(tester);
+    await tester.ensureVisible(find.text('Save'));
+    await tester.tap(find.text('Save'));
+    await settle(tester);
+    final saved = await expenses(tester, c);
     expect(
-      find.textContaining('is in EGP; the amount is in USD'),
-      findsOneWidget,
+      {for (final e in saved) (e.amount, e.original, e.legs.single.accountId)},
+      {
+        (Money(98800, 'EGP'), Money(2000, 'USD'), nbe),
+        (Money(3000, 'EGP'), null, nbe),
+      },
     );
-    expect(find.textContaining("Couldn't read that"), findsNothing);
-    expect(await expenses(tester, c), isEmpty);
   });
 
   testWidgets('before the app is set up, a line is ignored, not thrown', (

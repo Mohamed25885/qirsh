@@ -172,6 +172,10 @@ class ConflictText {
         'account_id': [for (final l in legs) ?_account(l['account_id'])]
             .join(' → '),
       },
+      // What was really paid, when the Leg is the converted amount (ADR 0025).
+      if ((row['original_amount'], row['original_currency'])
+          case (final int amount, final String paid))
+        'original_amount': _money(amount, paid),
       if (names.isNotEmpty) 'tags': names.join(', '),
       for (final MapEntry(:key, :value) in row.entries)
         if (value != null && value != '')

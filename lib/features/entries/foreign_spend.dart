@@ -8,7 +8,6 @@ import '../../core/number_marks.dart';
 import '../../core/widgets/amount_restyler.dart';
 import '../../core/widgets/captioned_field.dart';
 import '../../core/widgets/hero_amount_field.dart';
-import '../../core/widgets/money_text.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/database.dart';
 import '../../domain/money.dart';
