@@ -2,7 +2,7 @@
 
 Follows [0002](0002-on-device-receipt-reading.md). The question: is there something that reads our receipts better or faster than Qwen3.5-0.8B on a six-year-old Android 11 phone? This is evidence, not a decision. ADR 0031 stays as it is until the user decides.
 
-**Interim.** The phone test (#68) is still running. Numbers marked "measured" are ours. The rest are the owners' own claims.
+The phone test (#68) is done except for two minor model runs. Numbers marked "measured" are ours. The rest are the owners' own claims.
 
 ## Short answer
 
@@ -15,10 +15,14 @@ Egyptian, Turkish, Vietnamese, Malaysian, French and Swiss, cropped by hand. The
 | | Right total | Right date | Time on the phone |
 |---|---|---|---|
 | Qwen3.5-0.8B reads the photo (512 x 512, forced JSON) | 14 of 28 (no visible total counts as right when left empty) | 12 of 27 | 37 s |
+| Qwen3.5-0.8B reads the photo, free answer | 20 of 28 | 19 of 27 | 41 s |
 | Qwen3.5-0.8B reads PP-OCRv5 Arabic text, free answer | 19 of 28 | 17 of 27 | 34 s + OCR |
 | receipt-extractor-lfm2.5-350m reads PP-OCRv5 Latin text | 11 of 26 | not offered | 9 s + OCR |
 | receipt-extractor-qwen3-0.6b | not testable: its chat template ignores the list-shaped messages our library sends | | |
-| **Rules read the text of both PP-OCRv5 readers** | **20 of 26** | **26 of 27** | a few ms + OCR |
+| **Rules read the text of both PP-OCRv5 readers (OCR run on a PC)** | **20 of 26** | **26 of 27** | |
+| The same, photos not cropped | 20 of 26 | 24 of 27 | |
+| **OCR and rules, OCR run on the phone, not cropped** | **17 of 26** | **24 of 27** | **about 9 s** for both readers (added up from separate runs) |
+| The same, Latin reader only | 14 of 26 | 24 of 27 | 5.3 s (slowest 8.7 s) |
 | The right answer is somewhere in the Latin text | 25 of 26 | 26 of 27 | |
 | The right answer is somewhere in the Arabic text | 24 of 26 | 22 of 27 | |
 
@@ -35,9 +39,10 @@ Egyptian, Turkish, Vietnamese, Malaysian, French and Swiss, cropped by hand. The
 
 - About 98% of the line prices were in the OCR text too, which matters for the Bill Split.
 - Shop names are weaker: 13 of 21 with both readers. Many are logos.
-- Nine of the 28 model answers were only commas. Forcing the JSON shape may cause that, so the model may score better when it answers freely. Not tested yet.
-- OCR ran on a computer, about 4 s a receipt while it was busy with a build. **Its time on the phone is not measured.**
-- The photos were cropped by hand. The app needs to find the receipt's edges itself, or ask the user to crop.
+- Forcing the JSON shape hurt the model: free answers took it from 14 to 20 right totals. If a shape is forced, list values must be one word, because values are cut at a space.
+- **OCR on the phone:** `flutter_onnxruntime` 1.10.0, processor only. Median 5.3 s with the Latin reader, 5.6 s with the Arabic one: 1.6 s to find the lines, the rest to read them one by one. Smaller photos (960 px) save about 1 s and cost one date. Memory peaked at 1.07 GB with test code that wastes it; the model peaks at 2.1 GB.
+- **The phone scores are lower than the PC's** (17 against 20 totals). The test app finds text lines in a simpler way than the real PaddleOCR code, and misses most of two photos. Doing that step properly should close the gap, but this is not shown yet.
+- Android release builds need shrinking off, or a keep rule for `ai.onnxruntime`. Otherwise the app crashes on the first read.
 
 Model times measured on the phone: receipt about 37 s, typed line about 19 s, bank text about 31 s (two tries). The GPU was slower than the CPU for all three.
 
@@ -76,12 +81,24 @@ Both receipt models come from one author with about 30 downloads each. Their sco
 
 ADR 0031 already allows this: the Seeing Model may be a plain OCR engine. The new part is making it the **default**, and letting rules or a much smaller model pick the fields. The sum check (do the dishes add up to the total?) can tell the user when to look twice.
 
-## Still to test
+## Recommendation (for the user to decide)
 
-1. The OCR engine's time on the phone.
-2. OCR text into Qwen3.5-0.8B and into the 350M receipt model.
-3. The photo model answering without a forced shape.
-4. Receipts that are not cropped by hand.
+| What is read | First | When that isn't enough |
+|---|---|---|
+| Typed lines | Qirsh's v1 rules | Ask the user. The model did worse |
+| Bank texts | One set of rules per bank | The optional model, for banks without rules |
+| Receipts: total, date, currency, card | PaddleOCR and rules | Leave the field empty and mark it |
+| Receipts: shop and category | OCR text, then what the user corrected before | Type it |
+| Bill Split items | OCR text as a starting point the user edits | Type them |
+
+This would make the 1.3 GB model an optional extra instead of a requirement, and the OCR download is about 21 MB. It changes two decisions in ADR 0031: that the model replaces the rules, and that nothing can be read without a model.
+
+## Not tested
+
+- iPhone, for everything.
+- Any bank but the user's, beyond a few published examples.
+- The answer key itself: the user has not checked it.
+- PaddleOCR-VL, GLM-OCR and Nuqta-Arabic-OCR-0.8B.
 
 ## Sources
 
