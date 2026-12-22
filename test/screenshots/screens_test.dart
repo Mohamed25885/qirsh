@@ -1235,6 +1235,8 @@ void main() {
           150,
           scrollable: find.byType(Scrollable).first,
         );
+        await tester.ensureVisible(find.byKey(const Key('payRest.2')));
+        await _drain(tester);
         await tester.tap(find.byKey(const Key('payRest.2')));
         await _drain(tester);
         await shoot(tester, '23_installment_pay');
@@ -1269,7 +1271,7 @@ void main() {
         await tester.enterText(find.byKey(const Key('installmentRate')), '0');
         await _drain(tester);
         await shoot(tester, '23_new_installment_zero');
-        await tester.enterText(find.byKey(const Key('installmentRate')), '180');
+        await tester.enterText(find.byKey(const Key('installmentRate')), '500');
         await _drain(tester);
         await tester.scrollUntilVisible(
           find.byKey(const Key('installmentRate')),
