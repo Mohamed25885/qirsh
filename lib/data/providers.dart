@@ -83,6 +83,7 @@ final mergeRepositoryProvider = Provider(
         ref.watch(databaseProvider),
         ref.watch(hlcClockProvider),
         ref.watch(installmentsRepositoryProvider),
+        ref.watch(recurringRepositoryProvider),
       ),
 );
 

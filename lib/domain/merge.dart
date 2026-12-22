@@ -22,6 +22,7 @@ class RecordVersion {
     required this.hlc,
     required this.content,
     this.deleted = false,
+    this.confirmed,
   });
 
   /// When it last changed, as stored.
@@ -30,6 +31,9 @@ class RecordVersion {
   /// Everything the user would see differ; equal text is the same version.
   final String content;
   final bool deleted;
+
+  /// Whether an Entry is Confirmed; null for any other record.
+  final bool? confirmed;
 
   bool _same(RecordVersion other) =>
       deleted ? other.deleted : !other.deleted && content == other.content;
@@ -71,6 +75,13 @@ MergeChoice mergeRecord({
   bool canAsk = true,
   bool waitsThere = false,
 }) {
+  // Confirming can't be taken back, so a Pending version is always an earlier
+  // state, however late something else about it changed (ADR 0044).
+  if (here.confirmed != there.confirmed &&
+      here.confirmed != null &&
+      there.confirmed != null) {
+    return here.confirmed! ? MergeChoice.keep : MergeChoice.take;
+  }
   final order = there.hlc.compareTo(here.hlc);
   if (order == 0) {
     if (here._same(there)) return MergeChoice.keep;

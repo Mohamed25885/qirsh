@@ -607,6 +607,8 @@ class EntriesRepository {
   /// (ADR 0023). Its Legs are
   /// written again. A Day's Rate it has stays only while the currency does;
   /// otherwise Confirm settles a new one.
+  /// [untouched] keeps the stamp: the app corrects what it made, and the user
+  /// changed nothing.
   Future<void> rewritePendingOccurrence(
     String id, {
     required EntryType type,
@@ -616,6 +618,7 @@ class EntriesRepository {
     required CalendarDay paidDate,
     String? categoryId,
     bool estimated = false,
+    bool untouched = false,
   }) => _db.transaction(() async {
     final entry = await requirePending(id);
     final legs = type == EntryType.income
@@ -627,7 +630,7 @@ class EntriesRepository {
     final sameCurrency = old.every((l) => l.currency == amount.currency);
     await (_db.update(_db.entries)..where((e) => e.id.equals(id))).write(
       EntriesCompanion(
-        hlc: Value(_hlc.stamp()),
+        hlc: untouched ? const Value.absent() : Value(_hlc.stamp()),
         type: Value(type),
         title: Value(_requireTitle(title)),
         categoryId: Value(categoryId),

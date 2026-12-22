@@ -223,6 +223,42 @@ class RecurringRepository {
         remindDaysBefore: Value(r.remindDaysBefore),
       );
 
+  /// Gives every Pending occurrence no one has touched its rule's values. Two
+  /// phones can have made it from an old and a new version of the rule, and a
+  /// Merge can't tell which was right (ADR 0044).
+  Future<void> syncPending() => _db.transaction(() async {
+    final rules = {
+      for (final r in await (_db.select(
+        _db.recurringRules,
+      )..where((r) => r.deleted.not())).get())
+        r.id: _rule(r),
+    };
+    final made =
+        await (_db.select(_db.entries)..where(
+              (e) =>
+                  e.recurringRuleId.isNotNull() &
+                  e.hlc.equals(Hlc.seed) &
+                  e.deleted.not() &
+                  e.status.equalsValue(EntryStatus.pending),
+            ))
+            .get();
+    for (final e in made) {
+      final rule = rules[e.recurringRuleId];
+      if (rule == null) continue;
+      await _entries.rewritePendingOccurrence(
+        e.id,
+        type: rule.kind,
+        title: rule.name,
+        accountId: rule.accountId,
+        amount: rule.amount,
+        categoryId: rule.categoryId,
+        estimated: rule.estimated,
+        paidDate: CalendarDay.parse(e.paidDate),
+        untouched: true,
+      );
+    }
+  });
+
   /// Stops a rule. What it already made stays, in the Inbox or confirmed.
   Future<void> delete(String id) =>
       (_db.update(_db.recurringRules)..where((r) => r.id.equals(id))).write(

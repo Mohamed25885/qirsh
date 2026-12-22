@@ -127,6 +127,34 @@ void main() {
     }
   });
 
+  test('Confirmed beats Pending, whatever the stamps and who saw what', () {
+    RecordVersion entry(int minute, String node, bool confirmed, bool gone) =>
+        RecordVersion(
+          hlc: at(minute, node),
+          content: '$confirmed',
+          deleted: gone,
+          confirmed: confirmed,
+        );
+    for (final gone in [false, true]) {
+      final paid = entry(1, 'a', true, gone);
+      for (final waiting in [
+        entry(2, 'b', false, false),
+        entry(2, 'b', false, true),
+      ]) {
+        for (final policy in ConflictPolicy.values) {
+          bothEndWith(paid, paid, waiting, policy: policy);
+          bothEndWith(
+            paid,
+            paid,
+            waiting,
+            policy: policy,
+            seenA: SeenStamps({'b': at(2, 'b')}),
+          );
+        }
+      }
+    }
+  });
+
   test('two contents under one stamp end as the same one on both phones', () {
     String? ends(RecordVersion here, RecordVersion there) => switch (mergeRecord(
       here: here,

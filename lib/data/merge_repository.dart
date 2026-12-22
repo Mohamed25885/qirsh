@@ -3,10 +3,12 @@ import 'dart:convert';
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart' show debugPrint;
 
+import '../domain/entry.dart';
 import '../domain/hlc.dart';
 import '../domain/merge.dart';
 import 'database.dart';
 import 'installments_repository.dart';
+import 'recurring_repository.dart';
 import 'tables.dart';
 
 /// One phone's whole version of a record: its row, and for an Entry the rows
@@ -56,6 +58,9 @@ class MergeRecord {
   RecordVersion get version => RecordVersion(
     hlc: hlc,
     deleted: deleted,
+    confirmed: table == 'entries' && row != null
+        ? row!['status'] == EntryStatus.confirmed.name
+        : null,
     content: jsonEncode([
       _comparable(row, silent),
       for (final MapEntry(:key, :value) in parts.entries)
@@ -88,11 +93,12 @@ typedef MergeResult = ({int changed, int conflicts});
 
 /// Runs the Merge (ADR 0007, 0044): for a Merge Import now, for sync later.
 class MergeRepository {
-  MergeRepository(this._db, this._hlc, this._installments);
+  MergeRepository(this._db, this._hlc, this._installments, this._recurring);
 
   final AppDatabase _db;
   final HlcClock _hlc;
   final InstallmentsRepository _installments;
+  final RecurringRepository _recurring;
 
   /// The rows that belong to an Entry, by table. A payment made from outside
   /// Qirsh has no Entry and is a record of its own.
@@ -175,9 +181,17 @@ class MergeRepository {
         if (waiting.containsKey(id) || seenHere.has(version.hlc)) continue;
         final mine = await _record(version);
         if (mine == null || _sameToUser(mine, version)) continue;
-        if (policy == ConflictPolicy.askMe) {
+        final choice = mergeRecord(
+          here: mine.version,
+          there: version.version,
+          seenHere: seenHere,
+          seenThere: seenThere,
+          policy: policy,
+          waitsThere: true,
+        );
+        if (choice == MergeChoice.ask) {
           await _wait(version);
-        } else if (version.hlc.compareTo(mine.hlc) > 0) {
+        } else if (choice == MergeChoice.take) {
           await _write(version);
           changed++;
         }
@@ -198,23 +212,27 @@ class MergeRepository {
       return (changed: changed, conflicts: conflicts);
     });
     await observeNewest();
-    await _syncInstallments();
+    await _syncPending();
     _db.notifyAll();
     return result;
   }
 
-  /// Brings Pending Installments and fees in step with the payments that came
-  /// in. The Merge or the pick is saved by then, so a failure doesn't undo it.
-  Future<void> _syncInstallments() async {
-    try {
-      await _installments.syncPending();
-    } on Object catch (e) {
-      debugPrint('Installments after a Merge failed: $e');
+  /// Brings what the app made by itself in step with what came in: Pending
+  /// Installments and fees with the payments, Pending occurrences with their
+  /// rules. The Merge or the pick is saved by then, so a failure doesn't undo
+  /// it.
+  Future<void> _syncPending() async {
+    for (final sync in [_installments.syncPending, _recurring.syncPending]) {
+      try {
+        await sync();
+      } on Object catch (e) {
+        debugPrint('Pending Entries after a Merge failed: $e');
+      }
     }
   }
 
-  /// Leaves [theirs] for the user to compare with this phone's version. Only
-  /// the last one that came in waits.
+  /// Leaves [theirs] for the user to compare with this phone's version. One
+  /// waits per record, the newest.
   Future<void> _wait(MergeRecord theirs) => _db
       .into(_db.mergeConflicts)
       .insertOnConflictUpdate(
@@ -298,7 +316,7 @@ class MergeRepository {
       await _forget(id);
       await _settle();
     });
-    await _syncInstallments();
+    await _syncPending();
     _db.notifyAll();
   }
 

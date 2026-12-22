@@ -314,6 +314,71 @@ void main() {
     expect(await b.amount(id), 450);
   });
 
+  /// Both ways, twice: nothing may flip back on a later import.
+  Future<void> rounds() async {
+    for (var i = 0; i < 2; i++) {
+      await a.import(b);
+      await b.import(a);
+    }
+    expect(await a.data(), await b.data());
+  }
+
+  Future<RecurringRule> gymAt(Phone p, int pounds) async => RecurringRule.draft(
+    kind: EntryType.expense,
+    name: 'Gym',
+    accountId: Phone.wallet,
+    amount: Money(pounds * 100, 'EGP'),
+    recurrence: Recurrence(RecurrenceUnit.months, 1),
+    start: due,
+    categoryId: await p.category('health'),
+  );
+
+  for (final (what, change) in <(String, Future<void> Function(String))>[
+    (
+      'edits the rule',
+      (rule) async => b.c
+          .read(recurringRepositoryProvider)
+          .update(rule, await gymAt(b, 350), due),
+    ),
+    (
+      'deletes its Category',
+      (_) async => b.c
+          .read(categoriesRepositoryProvider)
+          .delete(
+            await b.category('health'),
+            moveTo: await b.category('food'),
+          ),
+    ),
+  ]) {
+    test('a payment stays confirmed when the other phone later $what', () async {
+      final rule = await start(gym);
+      for (final p in [a, b]) {
+        p.at(60 * 24);
+        await p.c.read(recurringRepositoryProvider).generateDue(due);
+      }
+      final id = (await a.entries()).single.id;
+      await a.c.read(entriesRepositoryProvider).confirm(id);
+      b.at(60 * 25);
+      await change(rule);
+      await rounds();
+      expect((await b.entries()).single.status, EntryStatus.confirmed);
+      expect(await b.amount(id), 300);
+    });
+  }
+
+  test('an occurrence both phones made follows the newer rule', () async {
+    final rule = await start(gym);
+    await a.c
+        .read(recurringRepositoryProvider)
+        .update(rule, await gymAt(a, 250), CalendarDay(2026, 12, 12));
+    for (final p in [a, b]) {
+      p.at(60 * 24);
+      await p.c.read(recurringRepositoryProvider).generateDue(due);
+    }
+    await rounds();
+    expect(await a.amount((await a.entries()).single.id), 250);
+  });
+
   test('a discarded occurrence stays discarded, and one restored after that '
       'comes back', () async {
     final id = await bothMakeGym(
@@ -396,6 +461,31 @@ void main() {
     expect(await a.amount(pending), 50);
     await a.c.read(mergeRepositoryProvider).resolve(payment, useOther: true);
     expect(await a.amount(pending), 10);
+  });
+
+  test('a payment stays when the other phone deletes the plan, or pays the '
+      'same Installment from it', () async {
+    for (final pays in [false, true]) {
+      final plan = await start(laptop);
+      final id = (await a.entries()).single.id;
+      await a.c.read(entriesRepositoryProvider).confirm(id);
+      b.at(30);
+      final plans = b.c.read(installmentsRepositoryProvider);
+      if (pays) {
+        await plans.payInstallment(
+          planId: plan,
+          index: 0,
+          amount: Money(10000, 'EGP'),
+          accountId: Phone.wallet,
+          paidDate: due,
+          today: due,
+        );
+      } else {
+        await plans.deletePlan(plan);
+      }
+      await rounds();
+      expect(await b.amount(id), 100);
+    }
   });
 
   test('Ask me does not ask about a Pending Installment both phones '
