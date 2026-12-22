@@ -83,12 +83,14 @@ ADR 0031 already allows this: the Seeing Model may be a plain OCR engine. The ne
 
 ## Recommendation (for the user to decide)
 
-**Limit found on 2026-12-22, after the first version:** all 50 typed lines above were short spending notes. In a second test of 44 fuller texts (14 of them bank messages, all written by Claude), the v1 rules got 12 fully right and turned 22 that weren't spending into Expenses. So 49 of 50 holds for short notes only.
+**Limit found on 2026-12-22, after the first version:** all 50 typed lines above were short spending notes. In a second test of 44 fuller texts (11 of them bank messages, all written by Claude), the v1 rules got 12 fully right and turned 22 that weren't spending into Expenses. So 49 of 50 holds for short notes only.
+
+On the same 44 texts, LFM2.5-350M (run on a PC slowed to about phone speed, one prompt tried) got 5 fully right, 14 types and 11 of 37 amounts. The v1 rules got 12, 16 and 31. Jais 3 0.9B could not be run with the tools at hand. Qwen3.5-0.8B has not been tried on these texts.
 
 | What is read | First | When that isn't enough |
 |---|---|---|
 | Short typed notes ("coffee 85 cash") | Qirsh's v1 rules | Ask the user |
-| Full sentences, income, refunds, transfers | **Open** | The v1 rules can only make an Expense. Small models are being tested |
+| Full sentences, income, refunds, transfers | **Open** | The v1 rules can only make an Expense, and LFM2.5-350M did worse. Next: rules that also spot the type, and Qwen3.5-0.8B on the same texts |
 | Bank texts | One set of rules per bank | The optional model, for banks without rules |
 | Receipts: total, date, currency, card | PaddleOCR and rules | Leave the field empty and mark it |
 | Receipts: shop and category | OCR text, then what the user corrected before | Type it |
