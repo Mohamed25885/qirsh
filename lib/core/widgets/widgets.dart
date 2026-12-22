@@ -842,7 +842,7 @@ class ValueRow extends StatelessWidget {
         children: [
           Expanded(child: Text(label, style: style)),
           const SizedBox(width: 12),
-          Flexible(
+          Expanded(
             child: Text(value, textAlign: TextAlign.end, style: style),
           ),
         ],
