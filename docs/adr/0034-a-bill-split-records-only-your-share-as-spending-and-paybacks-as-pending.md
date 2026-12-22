@@ -1,6 +1,6 @@
 # A Bill Split records only your share as spending, and Paybacks wait as Pending
 
-**Status:** accepted (2026-12-19), for v2. The flow follows the e7sebly app the user showed (people, dishes, adjustments, share), but reads on the phone and keeps the user's own ledger right. Builds on ADRs 0016 (External), 0020 (whole minor units), 0022 (Pending), 0025 (foreign currency) and 0031 (Seeing Model).
+**Status:** accepted (2026-12-19, amended 2026-12-22), for v2. The flow follows the e7sebly app the user showed (people, dishes, adjustments, share), but reads on the phone and keeps the user's own ledger right. Builds on ADRs 0016 (External), 0020 (whole minor units), 0022 (Pending), 0025 (foreign currency) and 0031 (Seeing Model).
 
 ## Working out the shares
 
@@ -21,9 +21,13 @@ The user says whether they are in the bill, and who paid.
 - **Not in the bill:** nothing is saved. Qirsh only shows and shares each person's amount.
 - **In it, someone else paid:** the user picks the Account they used to give their share, and their share is saved as an Expense from it. Nothing else is tracked.
 - **In it, the user paid:** the user picks the Account they paid with, which is charged the whole bill. Only the user's own share is an **Expense**; the others' shares are a **Transfer to External**, each part tagged with its Person. So spending is never inflated by money that will come back.
-  - For each other person the user picks the Account their money will come into (Omar: the Cash Wallet, Ahmed: CIB). Each becomes a **Payback**: a Pending Transfer from External into that Account, tagged with the Person, waiting in the Inbox. The user confirms it when the money really arrives. A Payback is never Income; like any money from External, it is shown apart.
+  - For each other person the user picks the Account their money will come into (Omar: the Cash Wallet, Ahmed: CIB). Each becomes a **Payback**: a Pending Transfer from External into that Account, tagged with the Person, waiting in the Inbox. The user confirms it when the money really arrives; until then "Not yet" leaves it Pending. A Payback is never Income; like any money from External, it is shown apart.
   - Unconfirmed Paybacks follow the existing reminder for Pending Entries.
 - **Currencies.** The Expense and the Transfer are in the bill's currency. A Payback into an Account in another currency uses the Day's Rate, or a rate the user types (ADR 0025). During a Trip, the Expense is tagged to the Trip as usual.
+
+## Built before the Seeing Model
+
+Dishes can always be typed, so the shares (#83) and what is saved (#84) don't wait for a model. Only starting from a scanned receipt (#85) does.
 
 ## Where it starts, and People
 
