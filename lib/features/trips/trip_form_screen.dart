@@ -56,7 +56,9 @@ class _TripFormScreenState extends ConsumerState<TripFormScreen> {
     super.initState();
     final trip = widget.trip;
     if (trip?.budget case final budget?) _budget.text = ref.amountText(budget);
-    if (trip?.dailyBudget case final daily?) _daily.text = ref.amountText(daily);
+    if (trip?.dailyBudget case final daily?) {
+      _daily.text = ref.amountText(daily);
+    }
   }
 
   @override
@@ -204,9 +206,7 @@ class _TripFormScreenState extends ConsumerState<TripFormScreen> {
     final trips = ref.watch(tripsProvider).value;
     final clash = draft == null
         ? null
-        : (trips
-                  ?.where((t) => t.id != trip?.id && t.overlaps(draft))
-                  .toList()
+        : (trips?.where((t) => t.id != trip?.id && t.overlaps(draft)).toList()
                 ?..sort((a, b) => b.start.daysUntil(a.start)))
               ?.firstOrNull;
 
@@ -234,7 +234,9 @@ class _TripFormScreenState extends ConsumerState<TripFormScreen> {
         !wrong &&
         (daily != null || budget != null && end != null);
     final days = draft?.days;
-    final all = daily == null || days == null ? null : Money(daily.minorUnits * days, currency);
+    final all = daily == null || days == null
+        ? null
+        : Money(daily.minorUnits * days, currency);
     final tooMuch =
         all != null && budget != null && all.minorUnits > budget.minorUnits;
 
@@ -334,6 +336,8 @@ class _TripFormScreenState extends ConsumerState<TripFormScreen> {
                             MediaQuery.textScalerOf(context).scale(310);
                         return wide
                             ? Row(
+                                // Level, even when one date takes two lines.
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Expanded(child: starts),
                                   const SizedBox(width: 10),
@@ -351,9 +355,7 @@ class _TripFormScreenState extends ConsumerState<TripFormScreen> {
                         padding: const EdgeInsets.only(top: 8),
                         child: clash == null
                             ? Text(
-                                ref.digits(
-                                  context.plural('dayCount', days!),
-                                ),
+                                ref.digits(context.plural('dayCount', days!)),
                                 style: muted,
                               )
                             : Text(
@@ -602,10 +604,11 @@ class _PreTripRow extends ConsumerWidget {
                 subtitle: date,
                 amount: value ?? entry.paid,
                 original: entry.paid,
+                // The checkbox brings space of its own.
+                padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 0, 8),
               ),
             ),
             Checkbox(value: ticked, onChanged: (on) => onChanged(on ?? false)),
-            const SizedBox(width: 8),
           ],
         ),
       ),
