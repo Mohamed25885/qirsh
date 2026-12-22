@@ -1,0 +1,87 @@
+# 0003 OCR engines and small models, a second look (2026-12-22)
+
+Follows [0002](0002-on-device-receipt-reading.md). The question: is there something that reads our receipts better or faster than Qwen3.5-0.8B on a six-year-old Android 11 phone? This is evidence, not a decision. ADR 0031 stays as it is until the user decides.
+
+**Interim.** The phone test (#68) is still running. Numbers marked "measured" are ours. The rest are the owners' own claims.
+
+## Short answer
+
+Split the job. **A small OCR engine reads the text, then something small picks the fields.** Reading was the model's weak part, and a 13 to 21 MB OCR engine did it far better than the 1.3 GB model.
+
+## Measured on the user's 28 receipts
+
+Egyptian, Turkish, Vietnamese, Malaysian, French and Swiss, cropped by hand. The answer key was written before any run, by Claude reading each photo, with the item sums checked by arithmetic. The user has not checked it.
+
+| | Right total | Right date |
+|---|---|---|
+| Qwen3.5-0.8B reads the photo (512 x 512, forced JSON, phone CPU) | 14 of 28 (receipts with no visible total count as right when left empty) | 12 of 27 |
+| PP-OCRv5 Latin: the right answer is somewhere in its text | 25 of 26 | 26 of 27 |
+| PP-OCRv5 Arabic: same | 24 of 26 | 22 of 27 |
+| Both readers, then first-draft rules pick the field | 18 of 26 | 26 of 27 |
+
+- About 98% of the line prices were in the OCR text too, which matters for the Bill Split.
+- The rows are not the same test. "Somewhere in the text" is the ceiling for whatever picks the fields. Only the last row is a finished answer to set against the first.
+- Shop names are weaker: 13 of 21 with both readers. Many are logos.
+- One attempt to improve the total rule made it worse (12 of 26) and was dropped. Hand-written rules for totals are brittle.
+- Nine of the 28 model answers were only commas. Forcing the JSON shape may cause that, so the model may score better when it answers freely. Not tested yet.
+- OCR ran on a computer, about 4 s a receipt while it was busy with a build. **Its time on the phone is not measured.**
+- The photos were cropped by hand. The app needs to find the receipt's edges itself, or ask the user to crop.
+
+Model times measured on the phone: receipt about 37 s, typed line about 19 s, bank text about 31 s (two tries). The GPU was slower than the CPU for all three.
+
+## OCR engines
+
+| Engine | Arabic | Size | Verdict |
+|---|---|---|---|
+| **PaddleOCR PP-OCRv5 mobile** (Apache-2.0) | Yes, own reader | detector 4.7 MB, Arabic 8.0 MB, Latin 8.0 MB | **Best fit.** Official ONNX file for the Arabic reader since May 2026. |
+| PaddleOCR PP-OCRv6 | No, officially | small reader 21 MB | Latin and Chinese only for us. |
+| `medyas/arabic_PP-OCRv6_small_rec` (community) | Yes | 12.4 MB | Claims about 10% wrong characters on scans. Trained on printed synthetic lines, one author, no ONNX file. Worth a try, not a base. |
+| Google ML Kit | **No** | tiny | Still no Arabic on its language page. |
+| Apple Vision | Not confirmed | none | Check on a real iPhone. |
+| Tesseract | Yes | 1.4 MB | Not tried. Its guide wants clean 300 dpi scans. |
+
+KITAB-Bench gives off-the-shelf PaddleOCR very poor Arabic scores (0.77 to 0.81 wrong characters), but it predates PP-OCRv5 Arabic. On receipts what matters most is digits, and those came out well.
+
+## Small models
+
+| Model | What it does | Size | Verdict |
+|---|---|---|---|
+| **receipt-extractor-lfm2.5-350m** (Ajay0007) | OCR text to items, tax, service, discount and total, as JSON | 364 MB, LiteRT-LM file, so it fits our runtime | **Most promising for the Bill Split.** Claims 0.8 s on a server CPU. No shop, date or Arabic training. On real photos it got half the totals. LFM licence (free under US$10M a year). |
+| receipt-extractor-qwen3-0.6b (same author) | Same | 614 MB, LiteRT-LM | Better on real photos (57% of totals), Apache-2.0. |
+| **Nuqta-Arabic-OCR-0.8B** (Apache-2.0) | Photo to Arabic text | 560 + 205 MB, llama.cpp only | Same base as our model, trained for Arabic. Claims 0.117 wrong characters on KITAB-Bench, ahead of GPT-4o. It wants 2.4-megapixel photos, about nine times our input, so it is likely too slow here. |
+| LightOnOCR-2-1B | Photo to text | about 1.2 GB | Not Arabic-specific. Bigger with no clear gain. |
+
+Both receipt models come from one author with about 30 downloads each. Their scores are self-reported.
+
+## How it could run in Flutter
+
+- `flutter_onnxruntime` 1.10.0 (about 53,000 downloads a month) runs the PaddleOCR files on both platforms. We would write the steps around it: find lines, read them, join them into rows.
+- `paddle_ocr_native` 0.1.1 already does those steps, but for PP-OCRv6 without Arabic. Small, one maintainer.
+- `fast_paddle_ocr` is Android only.
+- Running both readers doubles the reading step. One reader may do: the Arabic one also reads digits and English, with weaker dates.
+
+## What it would change
+
+ADR 0031 already allows this: the Seeing Model may be a plain OCR engine. The new part is making it the **default**, and letting rules or a much smaller model pick the fields. The sum check (do the dishes add up to the total?) can tell the user when to look twice.
+
+## Still to test
+
+1. The OCR engine's time on the phone.
+2. OCR text into Qwen3.5-0.8B and into the 350M receipt model.
+3. The photo model answering without a forced shape.
+4. Receipts that are not cropped by hand.
+
+## Sources
+
+- https://huggingface.co/PaddlePaddle/arabic_PP-OCRv5_mobile_rec_onnx
+- https://github.com/PaddlePaddle/PaddleOCR/issues/18180
+- https://huggingface.co/medyas/arabic_PP-OCRv6_small_rec
+- https://developers.google.com/ml-kit/vision/text-recognition/v2/languages
+- https://arxiv.org/abs/2502.14949 (KITAB-Bench)
+- https://huggingface.co/Ajay0007/receipt-extractor-lfm2.5-350m
+- https://huggingface.co/Ajay0007/receipt-extractor-qwen3-0.6b
+- https://huggingface.co/SalahALHaismawi/Nuqta-Arabic-OCR-0.8B
+- https://huggingface.co/Mungert/LightOnOCR-2-1B-GGUF
+- https://pub.dev/packages/flutter_onnxruntime
+- https://pub.dev/packages/paddle_ocr_native
+- https://pub.dev/packages/fast_paddle_ocr
