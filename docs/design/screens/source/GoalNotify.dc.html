@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<title>Goal notifications</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600&amp;family=IBM+Plex+Sans+Arabic:wght@300;400;500;600&amp;family=IBM+Plex+Mono&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#010717}
+a{color:#86A0FA}a:hover{color:#ABB6D0}
+.cap{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#7B8085;font-weight:500;margin:0}
+.grp{background:#021239;border-radius:16px;overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;padding:14px 16px;min-height:24px}
+.row+.row{border-top:1px solid #031D5E}
+.mut{color:#7B8085}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 14px;border:1px solid #ABB6D0;border-radius:12px;font-size:14px;color:#F5F5F5;background:transparent;font-family:inherit;white-space:nowrap;box-sizing:border-box}
+.chip.on{background:#031D5E;border-color:#031D5E;color:#F5F5F5;font-weight:600}
+.pill{display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;border-radius:26px;background:#86A0FA;color:#010C26;font-weight:600;font-size:16px;border:0;font-family:inherit;width:100%;text-decoration:none;box-sizing:border-box}
+.ghost{background:transparent;color:#86A0FA;border:1px solid #ABB6D0}
+.ib{width:44px;height:44px;border-radius:22px;border:0;background:transparent;color:#F5F5F5;display:flex;align-items:center;justify-content:center;flex:none}
+.bar{height:6px;border-radius:3px;background:#031D5E;overflow:hidden;display:flex}
+.field{display:flex;align-items:center;gap:10px;min-height:52px;padding:0 16px;border:1px solid #ABB6D0;border-radius:12px;font-size:16px;box-sizing:border-box}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+button{cursor:pointer}
+</style>
+</helmet>
+<div dir="ltr" style="width:390px;height:844px;box-sizing:border-box;background:#010C26;color:#F5F5F5;font-family:'IBM Plex Sans',system-ui,sans-serif;font-size:15px;position:relative;overflow:hidden">
+<div style="text-align:center;padding:64px 0 40px"><div dir="ltr" style="font-size:64px;font-weight:300">11:00</div><div class="mut" style="font-size:15px;line-height:1.5;">Saturday 19 December</div></div>
+<div style="padding:0 16px;display:flex;flex-direction:column;gap:12px"><div style="padding:14px 16px;border-radius:20px;background:#02174B;border:1px solid #031D5E"><div style="display:flex;align-items:center;gap:8px;font-size:12px" class="mut"><span style="width:18px;height:18px;border-radius:5px;background:#032371;color:#86A0FA;display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#86A0FA" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"></path></svg></span>Qirsh · new week</div><div style="font-weight:600;margin-top:8px">Rainy day</div><div style="font-size:14px;margin-top:2px">Put <span style="white-space:nowrap">EGP 500</span> toward Rainy day</div></div><div style="padding:14px 16px;border-radius:20px;background:#02174B;border:1px solid #031D5E"><div style="display:flex;align-items:center;gap:8px;font-size:12px" class="mut"><span style="width:18px;height:18px;border-radius:5px;background:#032371;color:#86A0FA;display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#86A0FA" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"></path></svg></span>Qirsh · at most weekly</div><div style="font-weight:600;margin-top:8px">Vietnam</div><div style="font-size:14px;margin-top:2px"><span style="white-space:nowrap">EGP 14,000</span> of 20,000 saved</div></div></div>
+<div style="padding:18px 24px 0"><div class="mut" style="font-size:13px;line-height:1.5;text-align:center">Tapping one opens its Goal. Each Goal has its own switch.</div></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 390, "height": 844}}'>
+class Component extends DCLogic {
+renderVals() {
+{}
+}
+}
+</script>
+</body>
+</html>

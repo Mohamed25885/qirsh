@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>إشعارات الأهداف</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600&amp;family=IBM+Plex+Sans+Arabic:wght@300;400;500;600&amp;family=IBM+Plex+Mono&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F0F1F5}
+a{color:#032371}a:hover{color:#ABB6D0}
+.cap{font-size:11px;letter-spacing:0;text-transform:uppercase;color:#666666;font-weight:600;margin:0}
+.grp{background:#F5F5F5;border-radius:16px;overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;padding:14px 16px;min-height:24px}
+.row+.row{border-top:1px solid #CDD3E3}
+.mut{color:#666666}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 14px;border:1px solid #ABB6D0;border-radius:12px;font-size:14px;color:#0A0A0A;background:transparent;font-family:inherit;white-space:nowrap;box-sizing:border-box}
+.chip.on{background:#CDD3E3;border-color:#CDD3E3;color:#021239;font-weight:600}
+.pill{display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;border-radius:26px;background:#032371;color:#FFFFFF;font-weight:600;font-size:16px;border:0;font-family:inherit;width:100%;text-decoration:none;box-sizing:border-box}
+.ghost{background:transparent;color:#032371;border:1px solid #ABB6D0}
+.ib{width:44px;height:44px;border-radius:22px;border:0;background:transparent;color:#0A0A0A;display:flex;align-items:center;justify-content:center;flex:none}
+.bar{height:6px;border-radius:3px;background:#E9EBF2;overflow:hidden;display:flex}
+.field{display:flex;align-items:center;gap:10px;min-height:52px;padding:0 16px;border:1px solid #ABB6D0;border-radius:12px;font-size:16px;box-sizing:border-box}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+button{cursor:pointer}
+</style>
+</helmet>
+<div dir="rtl" style="width:390px;height:844px;box-sizing:border-box;background:#FDFDFD;color:#0A0A0A;font-family:'IBM Plex Sans Arabic','IBM Plex Sans',system-ui,sans-serif;font-size:15px;position:relative;overflow:hidden">
+<div style="text-align:center;padding:64px 0 40px"><div dir="ltr" style="font-size:64px;font-weight:300">11:00</div><div class="mut" style="font-size:15px;line-height:1.5;">السبت 19 ديسمبر</div></div>
+<div style="padding:0 16px;display:flex;flex-direction:column;gap:12px"><div style="padding:14px 16px;border-radius:20px;background:#F5F5F5;border:1px solid #CDD3E3"><div style="display:flex;align-items:center;gap:8px;font-size:12px" class="mut"><span style="width:18px;height:18px;border-radius:5px;background:#032371;color:#86A0FA;display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#86A0FA" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"></path></svg></span>قرش · أسبوع جديد</div><div style="font-weight:600;margin-top:8px">وقت الحاجة</div><div style="font-size:14px;margin-top:2px">ضع <span style="white-space:nowrap"><bdi dir="ltr">EGP 500</bdi></span> لوقت الحاجة</div></div><div style="padding:14px 16px;border-radius:20px;background:#F5F5F5;border:1px solid #CDD3E3"><div style="display:flex;align-items:center;gap:8px;font-size:12px" class="mut"><span style="width:18px;height:18px;border-radius:5px;background:#032371;color:#86A0FA;display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#86A0FA" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"></path></svg></span>قرش · أسبوعيًا على الأكثر</div><div style="font-weight:600;margin-top:8px">فيتنام</div><div style="font-size:14px;margin-top:2px">ادّخرت <span style="white-space:nowrap"><bdi dir="ltr">EGP 14,000</bdi></span> من <span style="white-space:nowrap"><bdi dir="ltr">20,000</bdi></span></div></div></div>
+<div style="padding:18px 24px 0"><div class="mut" style="font-size:13px;line-height:1.5;text-align:center">النقر يفتح الهدف. لكل هدف مفتاحه.</div></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 390, "height": 844}}'>
+class Component extends DCLogic {
+renderVals() {
+{}
+}
+}
+</script>
+</body>
+</html>

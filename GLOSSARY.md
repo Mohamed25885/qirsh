@@ -402,6 +402,7 @@ _Arabic_: حد الوسم
 
 **Goal**:
 Something the user saves toward: an amount by a date, or an amount every week or month. It has its own **Goal Account**, and its progress is that Account's balance, shown in the Goal's currency (with ≈ when converted).
+_Arabic_: هدف
 _Avoid_: Savings target, pot
 
 **Date Goal**:
@@ -412,6 +413,7 @@ A Goal with an amount per week or per month and no finish line, e.g. "EGP 500 a 
 
 **Goal Account**:
 A sub-account that belongs to a Goal, optionally under a real Account (its **parent**). Money reaches it or leaves it only by a **Transfer** (or an Exchange when another currency is really bought), so saving for a Goal is never spending or Income. It can't be picked on an Expense. A Goal can be deleted only when its Goal Account is at zero, as for any Account.
+_Arabic_: حساب الهدف
 
 **Affordable monthly amount**:
 The optional amount per month the user says they can put toward a Date Goal. Qirsh checks it against the **needed monthly amount**.
@@ -424,13 +426,28 @@ The calendar months until a Date Goal's target date, counting both this month an
 
 **On track / Behind**:
 A Date Goal is on track (green) when this month's Transfers in, less Transfers out, reach the needed monthly amount; a Weekly or Monthly Goal is on track once this period's amount has arrived. Otherwise it is behind (amber). After its target date, a Date Goal that isn't Reached is behind, shows what's left and offers a new date. A Date Goal that is behind, or a plan whose affordable amount is below the needed one, always offers two fixes: move the target date to when the plan really finishes, or raise the monthly amount. It never suggests spending less elsewhere unless asked.
+_Arabic_: على المسار / متأخر
 
 **Use**:
 Ending a Goal by Transferring its whole balance to an Account, a Cash Wallet or External the user picks. The Goal then moves to **Past Goals**. A linked Trip's start is a Use.
+_Arabic_: استخدام المبلغ
 _Avoid_: Withdraw, cash out
+
+**Reached**:
+A Date Goal whose Goal Account holds the target. The money stays there until the user picks Use or Keep saving.
+_Arabic_: اكتمل
+
+**Keep saving**:
+Carrying on with a Reached Goal by raising its target and picking a new date. The balance stays.
+_Arabic_: مواصلة الادخار
+
+**Past Goals**:
+The list of Goals that were used or stopped. Their Entries stay in the history.
+_Arabic_: أهداف سابقة
 
 **Put into Goals**:
 The Reports line for money moved into Goal Accounts in a period, shown apart from spending and Income.
+_Arabic_: محوّل إلى الأهداف
 
 ## Security
 

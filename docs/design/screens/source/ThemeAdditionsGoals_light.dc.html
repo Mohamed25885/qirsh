@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<title>Theme additions (Goals)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600&amp;family=IBM+Plex+Sans+Arabic:wght@300;400;500;600&amp;family=IBM+Plex+Mono&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F0F1F5}
+a{color:#032371}a:hover{color:#ABB6D0}
+.cap{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#666666;font-weight:500;margin:0}
+.grp{background:#F5F5F5;border-radius:16px;overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;padding:14px 16px;min-height:24px}
+.row+.row{border-top:1px solid #CDD3E3}
+.mut{color:#666666}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 14px;border:1px solid #ABB6D0;border-radius:12px;font-size:14px;color:#0A0A0A;background:transparent;font-family:inherit;white-space:nowrap;box-sizing:border-box}
+.chip.on{background:#CDD3E3;border-color:#CDD3E3;color:#021239;font-weight:600}
+.pill{display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;border-radius:26px;background:#032371;color:#FFFFFF;font-weight:600;font-size:16px;border:0;font-family:inherit;width:100%;text-decoration:none;box-sizing:border-box}
+.ghost{background:transparent;color:#032371;border:1px solid #ABB6D0}
+.ib{width:44px;height:44px;border-radius:22px;border:0;background:transparent;color:#0A0A0A;display:flex;align-items:center;justify-content:center;flex:none}
+.bar{height:6px;border-radius:3px;background:#E9EBF2;overflow:hidden;display:flex}
+.field{display:flex;align-items:center;gap:10px;min-height:52px;padding:0 16px;border:1px solid #ABB6D0;border-radius:12px;font-size:16px;box-sizing:border-box}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+button{cursor:pointer}
+</style>
+</helmet>
+<div dir="ltr" style="width:820px;height:800px;box-sizing:border-box;background:#FDFDFD;color:#0A0A0A;font-family:'IBM Plex Sans',system-ui,sans-serif;font-size:15px;position:relative;overflow:hidden">
+<div style="padding:32px 32px 0"><div style="font-size:28px;font-weight:300">Theme additions (Goals)</div><div class="mut" style="font-size:14px;line-height:1.5;margin-top:6px">Add each one to theme.md in the first PR that uses it.</div></div><div style="padding:20px 32px 32px"><table style="width:100%;border-collapse:collapse;font-size:14px;line-height:1.5"><thead><tr></tr></thead><tbody><tr style="border-top:1px solid #CDD3E3"><td style="padding:11px 10px;vertical-align:top;font-weight:600;width:24%">GoalCard</td><td style="padding:11px 10px;vertical-align:top;">40 icon tile, name (w600) with the status at the end, a muted line, a 6-high primary bar, one 13 line. Used on Home and in Goals.</td></tr><tr style="border-top:1px solid #CDD3E3"><td style="padding:11px 10px;vertical-align:top;font-weight:600;width:24%">GoalStatus</td><td style="padding:11px 10px;vertical-align:top;">13 w600 with an icon, so it never relies on colour: On track and Reached green with a check, Behind amber with a clock.</td></tr><tr style="border-top:1px solid #CDD3E3"><td style="padding:11px 10px;vertical-align:top;font-weight:600;width:24%">Goal icon</td><td style="padding:11px 10px;vertical-align:top;">A sprout, in primary, for every Goal and Goal Account. Goals have no colour or icon of their own.</td></tr><tr style="border-top:1px solid #CDD3E3"><td style="padding:11px 10px;vertical-align:top;font-weight:600;width:24%">PeriodCard</td><td style="padding:11px 10px;vertical-align:top;">A 28-radius card: the month, “EGP 500 of 2,000”, a bar, what's short or arrived, and how the amount was set.</td></tr><tr style="border-top:1px solid #CDD3E3"><td style="padding:11px 10px;vertical-align:top;font-weight:600;width:24%">PlanFixRow</td><td style="padding:11px 10px;vertical-align:top;">An outlined 16-radius button: icon, the fix (w600), a muted line. Always two: move the date, raise the amount.</td></tr><tr style="border-top:1px solid #CDD3E3"><td style="padding:11px 10px;vertical-align:top;font-weight:600;width:24%">UseSheet</td><td style="padding:11px 10px;vertical-align:top;">QirshSheet: the whole balance, “Move it to” with AccountSheet rows (External first, no Credit Cards), a primary pill. Another currency adds the Day's Rate card. Also used by Stop and a Trip's start.</td></tr><tr style="border-top:1px solid #CDD3E3"><td style="padding:11px 10px;vertical-align:top;font-weight:600;width:24%">AccountSheet</td><td style="padding:11px 10px;vertical-align:top;">A GOALS group, last, on Transfer and Exchange only.</td></tr><tr style="border-top:1px solid #CDD3E3"><td style="padding:11px 10px;vertical-align:top;font-weight:600;width:24%">Parent Account row</td><td style="padding:11px 10px;vertical-align:top;">Own balance, then two muted 12 lines: “+ EGP 14,000 in Goals” and “Total EGP 26,140”. Its Goals are indented under it.</td></tr><tr style="border-top:1px solid #CDD3E3"><td style="padding:11px 10px;vertical-align:top;font-weight:600;width:24%">Bars</td><td style="padding:11px 10px;vertical-align:top;">Always primary. Only the words turn green or amber.</td></tr><tr style="border-top:1px solid #CDD3E3"><td style="padding:11px 10px;vertical-align:top;font-weight:600;width:24%">Arabic drafts</td><td style="padding:11px 10px;vertical-align:top;">هدف · حساب الهدف · على المسار · متأخر · اكتمل · استخدام المبلغ · مواصلة الادخار · أهداف سابقة · محوّل إلى الأهداف</td></tr></tbody></table></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 820, "height": 800}}'>
+class Component extends DCLogic {
+renderVals() {
+{}
+}
+}
+</script>
+</body>
+</html>

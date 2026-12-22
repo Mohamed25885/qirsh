@@ -1,6 +1,6 @@
 # Qirsh screen designs
 
-Exported 2026-12-20 from the live design canvas: https://claude.ai/artifact/TZv1YkLoAu9WLwUqchtjKc
+Exported from the live design canvases. Rows 01–22 and the logo page (2026-12-20): https://claude.ai/artifact/TZv1YkLoAu9WLwUqchtjKc. Rows 23–29, Saving Goals (2026-12-22): https://claude.ai/artifact/TjTye1rQJdrJLgkQWUrLG7
 
 This folder is the source of truth for how every screen looks. Build UI to match these pictures and `docs/design/theme.md`. If a picture and theme.md disagree, theme.md wins; raise it in the PR.
 
@@ -16,9 +16,9 @@ This folder is the source of truth for how every screen looks. Build UI to match
 ## Where to start
 
 1. Row 19, **Ways in to the new features**: `NavMap` says how each new feature is reached. `HomeEntry`, `AddMenu`, `SettingsV2` and `AccountsPlans` show those entry points. The bottom nav keeps its 4 tabs.
-2. Rows 18 and 22, **Theme additions**: new tokens, components and rules that must land in theme.md first.
+2. Rows 18, 22 and 29, **Theme additions**: new tokens, components and rules that must land in theme.md first.
 3. Rows 08–09, **Components**: build these shared widgets before the screens that use them.
-4. Then the ticket rows (the issue numbers are in each row title). Newest: row 20 (#89 Account picker sheet) and row 21 (#90 Cash Wallets).
+4. Then the ticket rows (the issue numbers are in each row title). Newest: rows 23–28, **Saving Goals** (#72–#76, v2, built after v1). Read `GoalRules` (row 29) first: it has the sums behind every Goal number.
 
 ## Every screen
 
@@ -233,6 +233,75 @@ This folder is the source of truth for how every screen looks. Build UI to match
 | Screen | Dark EN | Light EN | Dark AR | Light AR |
 |---|---|---|---|---|
 | **ThemeAdditionsDec20**: Theme additions (Dec 20): #89 and #90 | [png](dark-en/22-theme-additions-dec-20/ThemeAdditionsDec20.png) | [png](light-en/22-theme-additions-dec-20/ThemeAdditionsDec20_light.png) | [png](dark-ar/22-theme-additions-dec-20/ThemeAdditionsDec20_ar.png) | [png](light-ar/22-theme-additions-dec-20/ThemeAdditionsDec20_ar_light.png) |
+
+### 23-saving-goals-date-goals-72 · Saving Goals: Date Goals (#72)
+
+| Screen | Dark EN | Light EN | Dark AR | Light AR |
+|---|---|---|---|---|
+| **GoalStates**: GoalCard: every state (#72) | [png](dark-en/23-saving-goals-date-goals-72/GoalStates.png) | [png](light-en/23-saving-goals-date-goals-72/GoalStates_light.png) | [png](dark-ar/23-saving-goals-date-goals-72/GoalStates_ar.png) | [png](light-ar/23-saving-goals-date-goals-72/GoalStates_ar_light.png) |
+| **GoalsEmpty**: Goals: nothing yet (#72) | [png](dark-en/23-saving-goals-date-goals-72/GoalsEmpty.png) | [png](light-en/23-saving-goals-date-goals-72/GoalsEmpty_light.png) | [png](dark-ar/23-saving-goals-date-goals-72/GoalsEmpty_ar.png) | [png](light-ar/23-saving-goals-date-goals-72/GoalsEmpty_ar_light.png) |
+| **GoalsList**: Goals: behind first, then on track, then Past Goals (#72) | [png](dark-en/23-saving-goals-date-goals-72/GoalsList.png) | [png](light-en/23-saving-goals-date-goals-72/GoalsList_light.png) | [png](dark-ar/23-saving-goals-date-goals-72/GoalsList_ar.png) | [png](light-ar/23-saving-goals-date-goals-72/GoalsList_ar_light.png) |
+| **GoalNewDate**: New Goal by a date: the needed amount shows as you type (#72) | [png](dark-en/23-saving-goals-date-goals-72/GoalNewDate.png) | [png](light-en/23-saving-goals-date-goals-72/GoalNewDate_light.png) | [png](dark-ar/23-saving-goals-date-goals-72/GoalNewDate_ar.png) | [png](light-ar/23-saving-goals-date-goals-72/GoalNewDate_ar_light.png) |
+| **GoalPlanWarning**: On Save: the affordable amount is too low, with two fixes (#72) | [png](dark-en/23-saving-goals-date-goals-72/GoalPlanWarning.png) | [png](light-en/23-saving-goals-date-goals-72/GoalPlanWarning_light.png) | [png](dark-ar/23-saving-goals-date-goals-72/GoalPlanWarning_ar.png) | [png](light-ar/23-saving-goals-date-goals-72/GoalPlanWarning_ar_light.png) |
+| **GoalDetail**: A Date Goal, on track (#72) | [png](dark-en/23-saving-goals-date-goals-72/GoalDetail.png) | [png](light-en/23-saving-goals-date-goals-72/GoalDetail_light.png) | [png](dark-ar/23-saving-goals-date-goals-72/GoalDetail_ar.png) | [png](light-ar/23-saving-goals-date-goals-72/GoalDetail_ar_light.png) |
+| **GoalBehind**: A Date Goal, behind: put it in, or one of the two fixes (#72) | [png](dark-en/23-saving-goals-date-goals-72/GoalBehind.png) | [png](light-en/23-saving-goals-date-goals-72/GoalBehind_light.png) | [png](dark-ar/23-saving-goals-date-goals-72/GoalBehind_ar.png) | [png](light-ar/23-saving-goals-date-goals-72/GoalBehind_ar_light.png) |
+| **GoalLate**: Past the target date: Behind, what's left, a new date (#72) | [png](dark-en/23-saving-goals-date-goals-72/GoalLate.png) | [png](light-en/23-saving-goals-date-goals-72/GoalLate_light.png) | [png](dark-ar/23-saving-goals-date-goals-72/GoalLate_ar.png) | [png](light-ar/23-saving-goals-date-goals-72/GoalLate_ar_light.png) |
+| **GoalForeign**: Target in USD, money kept in EGP (#72) | [png](dark-en/23-saving-goals-date-goals-72/GoalForeign.png) | [png](light-en/23-saving-goals-date-goals-72/GoalForeign_light.png) | [png](dark-ar/23-saving-goals-date-goals-72/GoalForeign_ar.png) | [png](light-ar/23-saving-goals-date-goals-72/GoalForeign_ar_light.png) |
+| **GoalEdit**: Edit Goal: currency fixed, Delete at the end (#72) | [png](dark-en/23-saving-goals-date-goals-72/GoalEdit.png) | [png](light-en/23-saving-goals-date-goals-72/GoalEdit_light.png) | [png](dark-ar/23-saving-goals-date-goals-72/GoalEdit_ar.png) | [png](light-ar/23-saving-goals-date-goals-72/GoalEdit_ar_light.png) |
+| **GoalBlocked**: Delete with money left: the Blocked dialog (#72) | [png](dark-en/23-saving-goals-date-goals-72/GoalBlocked.png) | [png](light-en/23-saving-goals-date-goals-72/GoalBlocked_light.png) | [png](dark-ar/23-saving-goals-date-goals-72/GoalBlocked_ar.png) | [png](light-ar/23-saving-goals-date-goals-72/GoalBlocked_ar_light.png) |
+| **GoalDelete**: Delete at zero: the Confirm dialog (#72) | [png](dark-en/23-saving-goals-date-goals-72/GoalDelete.png) | [png](light-en/23-saving-goals-date-goals-72/GoalDelete_light.png) | [png](dark-ar/23-saving-goals-date-goals-72/GoalDelete_ar.png) | [png](light-ar/23-saving-goals-date-goals-72/GoalDelete_ar_light.png) |
+
+### 24-goals-on-existing-screens-72 · Goals on existing screens (#72)
+
+| Screen | Dark EN | Light EN | Dark AR | Light AR |
+|---|---|---|---|---|
+| **GoalsNav**: Goals: ways in from each screen (#72) | [png](dark-en/24-goals-on-existing-screens-72/GoalsNav.png) | [png](light-en/24-goals-on-existing-screens-72/GoalsNav_light.png) | [png](dark-ar/24-goals-on-existing-screens-72/GoalsNav_ar.png) | [png](light-ar/24-goals-on-existing-screens-72/GoalsNav_ar_light.png) |
+| **HomeGoals**: Home: the GOALS section, hidden when there are none (#72) | [png](dark-en/24-goals-on-existing-screens-72/HomeGoals.png) | [png](light-en/24-goals-on-existing-screens-72/HomeGoals_light.png) | [png](dark-ar/24-goals-on-existing-screens-72/HomeGoals_ar.png) | [png](light-ar/24-goals-on-existing-screens-72/HomeGoals_ar_light.png) |
+| **AccountsGoals**: Accounts: Goals under their Account; the rest in their own section (#72) | [png](dark-en/24-goals-on-existing-screens-72/AccountsGoals.png) | [png](light-en/24-goals-on-existing-screens-72/AccountsGoals_light.png) | [png](dark-ar/24-goals-on-existing-screens-72/AccountsGoals_ar.png) | [png](light-ar/24-goals-on-existing-screens-72/AccountsGoals_ar_light.png) |
+| **AddMenuGoals**: The + menu: New Goal (#72) | [png](dark-en/24-goals-on-existing-screens-72/AddMenuGoals.png) | [png](light-en/24-goals-on-existing-screens-72/AddMenuGoals_light.png) | [png](dark-ar/24-goals-on-existing-screens-72/AddMenuGoals_ar.png) | [png](light-ar/24-goals-on-existing-screens-72/AddMenuGoals_ar_light.png) |
+| **AccountSheetGoals**: Account picker: a Goals group, last (#72) | [png](dark-en/24-goals-on-existing-screens-72/AccountSheetGoals.png) | [png](light-en/24-goals-on-existing-screens-72/AccountSheetGoals_light.png) | [png](dark-ar/24-goals-on-existing-screens-72/AccountSheetGoals_ar.png) | [png](light-ar/24-goals-on-existing-screens-72/AccountSheetGoals_ar_light.png) |
+| **TransferToGoal**: Put money in: a Transfer, filled in (#72) | [png](dark-en/24-goals-on-existing-screens-72/TransferToGoal.png) | [png](light-en/24-goals-on-existing-screens-72/TransferToGoal_light.png) | [png](dark-ar/24-goals-on-existing-screens-72/TransferToGoal_ar.png) | [png](light-ar/24-goals-on-existing-screens-72/TransferToGoal_ar_light.png) |
+| **TransferFromGoal**: Take money out: nothing blocks it (#72) | [png](dark-en/24-goals-on-existing-screens-72/TransferFromGoal.png) | [png](light-en/24-goals-on-existing-screens-72/TransferFromGoal_light.png) | [png](dark-ar/24-goals-on-existing-screens-72/TransferFromGoal_ar.png) | [png](light-ar/24-goals-on-existing-screens-72/TransferFromGoal_ar_light.png) |
+
+### 25-weekly-and-monthly-goals-73 · Weekly and Monthly Goals (#73)
+
+| Screen | Dark EN | Light EN | Dark AR | Light AR |
+|---|---|---|---|---|
+| **GoalNewWeekly**: New Weekly Goal; Monthly is the same form (#73) | [png](dark-en/25-weekly-and-monthly-goals-73/GoalNewWeekly.png) | [png](light-en/25-weekly-and-monthly-goals-73/GoalNewWeekly_light.png) | [png](dark-ar/25-weekly-and-monthly-goals-73/GoalNewWeekly_ar.png) | [png](light-ar/25-weekly-and-monthly-goals-73/GoalNewWeekly_ar_light.png) |
+| **GoalWeekly**: A Weekly Goal: this week, a missed week, no carry-over (#73) | [png](dark-en/25-weekly-and-monthly-goals-73/GoalWeekly.png) | [png](light-en/25-weekly-and-monthly-goals-73/GoalWeekly_light.png) | [png](dark-ar/25-weekly-and-monthly-goals-73/GoalWeekly_ar.png) | [png](light-ar/25-weekly-and-monthly-goals-73/GoalWeekly_ar_light.png) |
+| **GoalMonthly**: A Monthly Goal, on track (#73) | [png](dark-en/25-weekly-and-monthly-goals-73/GoalMonthly.png) | [png](light-en/25-weekly-and-monthly-goals-73/GoalMonthly_light.png) | [png](dark-ar/25-weekly-and-monthly-goals-73/GoalMonthly_ar.png) | [png](light-ar/25-weekly-and-monthly-goals-73/GoalMonthly_ar_light.png) |
+| **GoalStop**: Stopping a Weekly or Monthly Goal offers Use (#73, #74) | [png](dark-en/25-weekly-and-monthly-goals-73/GoalStop.png) | [png](light-en/25-weekly-and-monthly-goals-73/GoalStop_light.png) | [png](dark-ar/25-weekly-and-monthly-goals-73/GoalStop_ar.png) | [png](light-ar/25-weekly-and-monthly-goals-73/GoalStop_ar_light.png) |
+
+### 26-reached-use-past-goals-and-the-trip-link · Reached, Use, Past Goals and the Trip link (#74)
+
+| Screen | Dark EN | Light EN | Dark AR | Light AR |
+|---|---|---|---|---|
+| **GoalReached**: Reached: Use or Keep saving (#74) | [png](dark-en/26-reached-use-past-goals-and-the-trip-link/GoalReached.png) | [png](light-en/26-reached-use-past-goals-and-the-trip-link/GoalReached_light.png) | [png](dark-ar/26-reached-use-past-goals-and-the-trip-link/GoalReached_ar.png) | [png](light-ar/26-reached-use-past-goals-and-the-trip-link/GoalReached_ar_light.png) |
+| **GoalUse**: Use: the parent Account is picked already (#74) | [png](dark-en/26-reached-use-past-goals-and-the-trip-link/GoalUse.png) | [png](light-en/26-reached-use-past-goals-and-the-trip-link/GoalUse_light.png) | [png](dark-ar/26-reached-use-past-goals-and-the-trip-link/GoalUse_ar.png) | [png](light-ar/26-reached-use-past-goals-and-the-trip-link/GoalUse_ar_light.png) |
+| **GoalKeepSaving**: Keep saving: a higher target and a new date (#74) | [png](dark-en/26-reached-use-past-goals-and-the-trip-link/GoalKeepSaving.png) | [png](light-en/26-reached-use-past-goals-and-the-trip-link/GoalKeepSaving_light.png) | [png](dark-ar/26-reached-use-past-goals-and-the-trip-link/GoalKeepSaving_ar.png) | [png](light-ar/26-reached-use-past-goals-and-the-trip-link/GoalKeepSaving_ar_light.png) |
+| **GoalsPast**: Past Goals (#74) | [png](dark-en/26-reached-use-past-goals-and-the-trip-link/GoalsPast.png) | [png](light-en/26-reached-use-past-goals-and-the-trip-link/GoalsPast_light.png) | [png](dark-ar/26-reached-use-past-goals-and-the-trip-link/GoalsPast_ar.png) | [png](light-ar/26-reached-use-past-goals-and-the-trip-link/GoalsPast_ar_light.png) |
+| **NewTripGoal**: New Trip: the linked Goal's amount offered as the Trip Budget (#74) | [png](dark-en/26-reached-use-past-goals-and-the-trip-link/NewTripGoal.png) | [png](light-en/26-reached-use-past-goals-and-the-trip-link/NewTripGoal_light.png) | [png](dark-ar/26-reached-use-past-goals-and-the-trip-link/NewTripGoal_ar.png) | [png](light-ar/26-reached-use-past-goals-and-the-trip-link/NewTripGoal_ar_light.png) |
+| **GoalTripStart**: The linked Trip's first day opens Use (#74) | [png](dark-en/26-reached-use-past-goals-and-the-trip-link/GoalTripStart.png) | [png](light-en/26-reached-use-past-goals-and-the-trip-link/GoalTripStart_light.png) | [png](dark-ar/26-reached-use-past-goals-and-the-trip-link/GoalTripStart_ar.png) | [png](light-ar/26-reached-use-past-goals-and-the-trip-link/GoalTripStart_ar_light.png) |
+
+### 27-goal-notifications-75 · Goal notifications (#75)
+
+| Screen | Dark EN | Light EN | Dark AR | Light AR |
+|---|---|---|---|---|
+| **GoalNotify**: A period reminder and a progress note on the lock screen (#75) | [png](dark-en/27-goal-notifications-75/GoalNotify.png) | [png](light-en/27-goal-notifications-75/GoalNotify_light.png) | [png](dark-ar/27-goal-notifications-75/GoalNotify_ar.png) | [png](light-ar/27-goal-notifications-75/GoalNotify_ar_light.png) |
+| **GoalLines**: Notification lines in both languages, to approve (#75) | [png](dark-en/27-goal-notifications-75/GoalLines.png) | [png](light-en/27-goal-notifications-75/GoalLines_light.png) | [png](dark-ar/27-goal-notifications-75/GoalLines_ar.png) | [png](light-ar/27-goal-notifications-75/GoalLines_ar_light.png) |
+
+### 28-put-into-goals-in-reports-76 · Put into Goals in Reports (#76)
+
+| Screen | Dark EN | Light EN | Dark AR | Light AR |
+|---|---|---|---|---|
+| **ReportsGoals**: Reports: Put into Goals, apart from in and out (#76) | [png](dark-en/28-put-into-goals-in-reports-76/ReportsGoals.png) | [png](light-en/28-put-into-goals-in-reports-76/ReportsGoals_light.png) | [png](dark-ar/28-put-into-goals-in-reports-76/ReportsGoals_ar.png) | [png](light-ar/28-put-into-goals-in-reports-76/ReportsGoals_ar_light.png) |
+
+### 29-goal-rules-and-theme-additions-dec-22 · Goal rules and theme additions (Dec 22)
+
+| Screen | Dark EN | Light EN | Dark AR | Light AR |
+|---|---|---|---|---|
+| **GoalRules**: Rules behind the Goal numbers (#72, #73) | [png](dark-en/29-goal-rules-and-theme-additions-dec-22/GoalRules.png) | [png](light-en/29-goal-rules-and-theme-additions-dec-22/GoalRules_light.png) | [png](dark-ar/29-goal-rules-and-theme-additions-dec-22/GoalRules_ar.png) | [png](light-ar/29-goal-rules-and-theme-additions-dec-22/GoalRules_ar_light.png) |
+| **ThemeAdditionsGoals**: Theme additions for Goals | [png](dark-en/29-goal-rules-and-theme-additions-dec-22/ThemeAdditionsGoals.png) | [png](light-en/29-goal-rules-and-theme-additions-dec-22/ThemeAdditionsGoals_light.png) | [png](dark-ar/29-goal-rules-and-theme-additions-dec-22/ThemeAdditionsGoals_ar.png) | [png](light-ar/29-goal-rules-and-theme-additions-dec-22/ThemeAdditionsGoals_ar_light.png) |
 
 ## Logo and splash
 

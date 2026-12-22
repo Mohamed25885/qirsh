@@ -27,6 +27,8 @@ The user wants to save toward a target, such as "save and invest EGP 20,000 by 2
 - If the optional **affordable monthly amount** is below the needed one, Qirsh warns when the Goal is saved and offers two fixes:
   - move the target date to the same day of the month the plan really finishes in at the affordable amount (EGP 8,000 left at EGP 1,500 a month takes 6 months, so 22 March becomes 22 May);
   - raise the monthly amount to what is needed.
+- The warning never blocks: the plan can also be saved as it is.
+- **Another currency:** when the target's currency isn't the Goal Account's, the needed monthly amount is in the target's currency and uses the rate at the start of the month, so it stays fixed too. Progress keeps using the latest rate.
 - **Weekly and Monthly:** a Goal is on track for the period once that period's amount has arrived. A week starts on the first day of the week of the phone's region (Saturday in Egypt).
 - On Home, a running Goal shows **on track** (green) or **behind** (amber, with this period's shortfall and, for a date Goal, the same two fixes). It never suggests spending less elsewhere unless the user asks. This follows the never-encourage-spending rule.
 
@@ -40,7 +42,7 @@ A Goal follows the same rule as an Account (ADR 0015). While its Goal Account ho
   - **Use**: the whole balance is Transferred to an Account, a Cash Wallet or External that the user picks (the parent is preselected), and the Goal closes into **Past Goals**;
   - **Keep saving**: the target is raised.
 - Stopping a Weekly or Monthly Goal offers the same Use step.
-- A Goal may be linked to a **Trip**. Creating that Trip offers the Goal's amount as the Trip Budget, and the Trip's start triggers Use.
+- A Goal may be linked to a **Trip**, also before the Trip exists ("Not created yet"). Creating that Trip offers the Goal's target amount as the Trip Budget, and the Trip's start triggers Use.
 
 ### Reminders and Reports
 
