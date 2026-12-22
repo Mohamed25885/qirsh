@@ -376,11 +376,10 @@ class GoalScreen extends ConsumerWidget {
       ),
       InsetGroupedRows(
         children: [
-          NavRow(
+          ActionRow(
             key: const Key('stopGoal'),
             icon: Icons.stop_outlined,
-            title: context.tr('stopGoal'),
-            chevron: false,
+            label: context.tr('stopGoal'),
             onTap: () => _stop(context, ref, progress, own, accounts),
           ),
         ],

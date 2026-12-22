@@ -116,6 +116,51 @@ class NavRow extends StatelessWidget {
   }
 }
 
+/// A row of an [InsetGroupedRows] that does something, in primary: "+ New Goal",
+/// "Stop this Goal".
+class ActionRow extends StatelessWidget {
+  const ActionRow({
+    super.key,
+    this.icon = Icons.add,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final primary = theme.colorScheme.primary;
+    return Semantics(
+      button: true,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          child: Row(
+            children: [
+              Icon(icon, color: primary, size: 22),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  label,
+                  style: theme.textTheme.bodyLarge!.copyWith(
+                    color: primary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// A row of an [InsetGroupedRows] with a Switch on the trailing side; the
 /// whole row flips it.
 class ToggleRow extends StatelessWidget {
