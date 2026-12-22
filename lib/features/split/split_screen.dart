@@ -745,7 +745,7 @@ class _ShareStep extends ConsumerWidget {
                         ],
                       ),
                     ),
-                    Flexible(
+                    Expanded(
                       child: Text(
                         shares.toPay(id).minorUnits < 0
                             ? context.tr(
