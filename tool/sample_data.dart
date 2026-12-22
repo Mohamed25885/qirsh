@@ -410,7 +410,6 @@ Future<void> _addPlans(
     amount: _egp(2000),
     accountId: cib,
     paidDate: today,
-    today: today,
   );
   await plans.addPlan(
     name: 'Phone, no interest',

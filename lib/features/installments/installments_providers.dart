@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../data/entries_repository.dart';
 import '../../data/providers.dart';
 import '../../domain/installment.dart';
 import '../../domain/installment_fee.dart';
@@ -52,6 +53,22 @@ final installmentPlanProvider = Provider.family<InstallmentPlan?, String>(
       .where((p) => p.id == id)
       .firstOrNull,
 );
+
+/// The plan each waiting charge belongs to, by the id of its Pending Entry:
+/// an Installment's Entry names its plan, a fee's or commission's doesn't.
+final chargePlansProvider = Provider<Map<String, InstallmentPlan>>((ref) {
+  final fees = ref.watch(installmentFeesProvider).value ?? const [];
+  return {
+    for (final p in ref.watch(installmentPlansProvider).value ?? const [])
+      for (final charge in planCharges(
+        plan: p,
+        fees: fees,
+        cardDueDay: null,
+        payments: const [],
+      ))
+        EntriesRepository.chargeEntryId(p.id, charge): p,
+  };
+});
 
 /// The payments toward the plan [id].
 final planPaymentsProvider = Provider.family<List<InstallmentPayment>, String>(

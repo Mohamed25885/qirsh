@@ -449,7 +449,6 @@ void main() {
           amount: Money(4000, 'EGP'),
           accountId: Phone.wallet,
           paidDate: due,
-          today: due,
         );
     await b.import(a);
     expect(await b.amount(pending), 60);
@@ -478,7 +477,6 @@ void main() {
           amount: Money(10000, 'EGP'),
           accountId: Phone.wallet,
           paidDate: due,
-          today: due,
         );
       } else {
         await plans.deletePlan(plan);
@@ -505,7 +503,6 @@ void main() {
           amount: Money(4000, 'EGP'),
           accountId: Phone.wallet,
           paidDate: due,
-          today: due,
         );
     expect((await a.import(b, Phone.ask)).conflicts, 0);
     expect((await b.import(a, Phone.ask)).conflicts, 0);

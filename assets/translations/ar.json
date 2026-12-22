@@ -842,6 +842,8 @@
   "eachInstallment": "كل قسط",
   "installments": "الأقساط",
   "firstDue": "أول استحقاق",
+  "planStart": "تاريخ البدء",
+  "paidOn": "دُفع في",
   "chargedTo": "يُخصم من",
   "aYear": "سنويًا",
   "quotedAs": "معروضة بنسبة {}.",

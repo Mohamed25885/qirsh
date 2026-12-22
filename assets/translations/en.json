@@ -842,6 +842,8 @@
   "eachInstallment": "Each Installment",
   "installments": "Installments",
   "firstDue": "First due",
+  "planStart": "Start date",
+  "paidOn": "Paid on",
   "chargedTo": "Charged to",
   "aYear": "a year",
   "quotedAs": "Quoted as {}.",

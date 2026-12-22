@@ -4,6 +4,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:qirsh/domain/installment.dart';
+import 'package:qirsh/core/widgets/day_field.dart';
 import 'package:qirsh/core/widgets/widgets.dart';
 import 'package:qirsh/data/accounts_repository.dart';
 import 'package:qirsh/data/providers.dart';
@@ -319,5 +321,62 @@ void main() {
       find.descendant(of: row, matching: find.text('Food')),
       findsOneWidget,
     );
+  });
+
+  testWidgets('a waiting Installment suggests its due date as Paid on, and '
+      'can be another day (#132)', (tester) async {
+    final (c, incoming) = await start(
+      tester,
+      seed: (c) async {
+        final visa = await c
+            .read(accountsRepositoryProvider)
+            .createCreditCard(
+              name: 'Visa',
+              terms: CreditCardTerms(
+                limit: Money(5000000, 'EGP'),
+                statementDay: 5,
+                dueDay: 20,
+              ),
+            );
+        await c
+            .read(installmentsRepositoryProvider)
+            .addPlan(
+              name: 'Laptop',
+              principal: Money(90000, 'EGP'),
+              rateBp: 0,
+              method: FinancingMethod.flat,
+              months: 3,
+              firstDue: CalendarDay(2026, 12, 5),
+              accountId: visa,
+            );
+      },
+    );
+    incoming.text.add('85 coffee');
+    await drain(tester);
+    await tester.tap(find.byType(InboxBanner));
+    await settle(tester);
+    // Only the plan's charge asks.
+    final field = find.byKey(const Key('paidOn'));
+    expect(field, findsOneWidget);
+    expect(tester.widget<DayField>(field).day, CalendarDay(2026, 12, 5));
+    await tester.ensureVisible(field);
+    await settle(tester);
+    await tester.tap(field);
+    await settle(tester);
+    await tester.tap(find.text('8').last);
+    await tester.tap(find.text('OK'));
+    await settle(tester);
+    final confirm = find.descendant(
+      of: find.ancestor(of: field, matching: find.byType(Card)),
+      matching: find.byKey(const Key('confirmPending')),
+    );
+    await tester.ensureVisible(confirm);
+    await settle(tester);
+    await tester.tap(confirm);
+    await settle(tester);
+    final all = await tester.runAsync(
+      () => c.read(entriesRepositoryProvider).watchEntries().first,
+    );
+    expect(all!.single.paidDate, CalendarDay(2026, 12, 8));
   });
 }

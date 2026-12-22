@@ -1,7 +1,10 @@
 ﻿import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:qirsh/domain/entry_item.dart';
+import 'package:qirsh/domain/entry.dart';
 import 'package:qirsh/core/widgets/pill_button.dart';
+import 'package:qirsh/core/widgets/day_field.dart';
 import 'package:qirsh/core/widgets/qirsh_sheet.dart';
 import 'package:qirsh/core/widgets/true_cost_card.dart';
 import 'package:qirsh/data/accounts_repository.dart';
@@ -262,7 +265,6 @@ void main() {
           amount: egp(200000),
           accountId: cib,
           paidDate: d(2026, 12, 13),
-          today: d(2026, 12, 13),
         );
         // The Accounts tab shows CIB's balance after the payment.
         expect(accounts, isNotNull);
@@ -796,5 +798,111 @@ void main() {
     expect(inRow(0, 'Overdue'), findsOneWidget);
     expect(inRow(1, 'May 20'), findsOneWidget);
     expect(inRow(1, 'Posted'), findsOneWidget);
+  });
+
+  Future<void> pick(WidgetTester tester, Key field, String day) async {
+    // The row, not the caption above it.
+    await tap(
+      tester,
+      find.descendant(of: find.byKey(field), matching: find.byType(InkWell)),
+    );
+    await tester.tap(find.text(day).last);
+    await tester.tap(find.text('OK'));
+    await settle(tester);
+  }
+
+  Future<List<EntryItem>> entries(
+    WidgetTester tester,
+    ProviderContainer c,
+  ) async => (await tester.runAsync(
+    () => c.read(entriesRepositoryProvider).watchEntries().first,
+  ))!;
+
+  testWidgets('a plan can have started before today, and the first due date '
+      'follows until it is picked (#132)', (tester) async {
+    final c = await start(
+      tester,
+      now: DateTime(2026, 10, 20, 9),
+      seed: (c) async => addVisa(c),
+    );
+    await openForm(tester);
+    await tester.enterText(find.byKey(const Key('installmentName')), 'Laptop');
+    await tester.enterText(
+      find.byKey(const Key('installmentPrincipal')),
+      '900',
+    );
+    await tester.enterText(find.byKey(const Key('installmentRate')), '0');
+    await tester.pump();
+    CalendarDay day(String key) =>
+        tester.widget<DayField>(find.byKey(Key(key))).day;
+    await tester.ensureVisible(find.byKey(const Key('installmentStart')));
+    expect(day('installmentStart'), d(2026, 10, 20));
+    expect(day('installmentFirstDue'), d(2026, 11, 20));
+    // Never a day to come.
+    expect(
+      tester.widget<DayField>(find.byKey(const Key('installmentStart'))).last,
+      d(2026, 10, 20),
+    );
+    await pick(tester, const Key('installmentStart'), '5');
+    expect(day('installmentFirstDue'), d(2026, 11, 5));
+    await pick(tester, const Key('installmentFirstDue'), '15');
+    await pick(tester, const Key('installmentStart'), '7');
+    expect(day('installmentFirstDue'), d(2026, 11, 15));
+    await tester.tap(find.byKey(const Key('saveInstallmentPlan')));
+    await settle(tester);
+    final plan = (await tester.runAsync(
+      () => c.read(installmentsRepositoryProvider).watchPlans().first,
+    ))!.single;
+    expect(plan.start, d(2026, 10, 7));
+    expect(plan.firstDue, d(2026, 11, 15));
+  });
+
+  testWidgets('a commission is paid on the day the plan started, an '
+      'Installment today, and either can be another day (#132)', (
+    tester,
+  ) async {
+    late String planId;
+    final c = await start(
+      tester,
+      now: DateTime(2026, 3, 20, 9),
+      seed: (c) async {
+        planId = await c
+            .read(installmentsRepositoryProvider)
+            .addPlan(
+              name: 'Laptop',
+              principal: egp(90000),
+              rateBp: 845,
+              method: FinancingMethod.upfrontCommission,
+              rateBasis: RateBasis.oneTime,
+              months: 6,
+              firstDue: d(2026, 3, 1),
+              accountId: await addVisa(c),
+              policy: SchedulePolicy.nbe(requestDate: d(2026, 2, 5)),
+            );
+      },
+    );
+    await tester.tap(find.byTooltip('Accounts'));
+    await settle(tester);
+    await tap(tester, find.byKey(Key('planRow.$planId')));
+    DayField field() => tester.widget(find.byKey(const Key('paidOn')));
+
+    await tap(tester, find.byKey(const Key('feeObligation.0')));
+    expect(field().day, d(2026, 2, 5));
+    expect((field().first, field().last), (d(2026, 2, 5), d(2026, 3, 20)));
+    await tap(tester, find.byKey(const Key('payFee')));
+    var all = await entries(tester, c);
+    expect(all.single.paidDate, d(2026, 2, 5));
+
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, 2000));
+    await settle(tester);
+    await tap(tester, find.byKey(const Key('installment.1')));
+    expect(field().day, d(2026, 3, 20));
+    await pick(tester, const Key('paidOn'), '12');
+    await tap(tester, find.byKey(const Key('payInstallment')));
+    all = await entries(tester, c);
+    expect(
+      all.singleWhere((e) => e.type == EntryType.installment).paidDate,
+      d(2026, 3, 12),
+    );
   });
 }

@@ -412,6 +412,39 @@ void main() {
     expect(await plans().generateDue(d(2026, 10, 26)), 0);
   });
 
+  test('an Installment confirmed for another day is paid on that day, never '
+      'before the plan started (#132)', () async {
+    await plans().addPlan(
+      name: 'Laptop',
+      principal: egp(3600000),
+      rateBp: 0,
+      method: FinancingMethod.flat,
+      months: 12,
+      firstDue: d(2026, 10, 5),
+      accountId: visa,
+      policy: SchedulePolicy(
+        kind: SchedulePolicyKind.simple,
+        requestDate: d(2026, 9, 5),
+      ),
+    );
+    final p = (await pending()).single;
+    expect(p.paidDate, d(2026, 10, 5));
+    await expectLater(
+      entries().confirm(p.id, paidDate: d(2026, 9, 4)),
+      throwsArgumentError,
+    );
+    expect(await pending(), hasLength(1));
+    await entries().confirm(p.id, paidDate: d(2026, 10, 8));
+    final entry = (await entries().watchEntries().first).single;
+    expect(entry.paidDate, d(2026, 10, 8));
+    expect(
+      (await plans().watchPayments().first).single.paidDate,
+      d(2026, 10, 8),
+    );
+    // Its due date is still settled: it is never made again.
+    expect(await plans().generateDue(d(2026, 10, 20)), 0);
+  });
+
   test('a partial payment from another Account leaves the rest owed and '
       'Pending for its due date', () async {
     final id = await laptop();
@@ -425,7 +458,6 @@ void main() {
       amount: egp(200000),
       accountId: cib,
       paidDate: d(2026, 12, 25),
-      today: d(2026, 12, 25),
     );
     // Money left CIB, not the card.
     expect(await balance(cib), egp(10000000 - 200000));
@@ -452,7 +484,6 @@ void main() {
         amount: egp(154001),
         accountId: cib,
         paidDate: d(2026, 12, 26),
-        today: d(2026, 12, 26),
       ),
       throwsArgumentError,
     );
@@ -468,7 +499,6 @@ void main() {
       amount: egp(200000),
       accountId: cib,
       paidDate: d(2026, 10, 25),
-      today: d(2026, 10, 25),
     );
     final rest = (await pending()).single;
     expect(rest.amount, egp(154000));
@@ -478,7 +508,6 @@ void main() {
       amount: egp(154000),
       accountId: cib,
       paidDate: d(2026, 10, 26),
-      today: d(2026, 10, 26),
     );
     expect(await pending(), isEmpty);
     expect(await balance(cib), egp(10000000 - 354000));
@@ -508,7 +537,6 @@ void main() {
       amount: egp(354000),
       accountId: null,
       paidDate: d(2026, 10, 24),
-      today: d(2026, 10, 24),
     );
     expect(await balance(visa), egp(0));
     expect(await balance(cib), egp(10000000));
@@ -538,7 +566,6 @@ void main() {
       amount: egp(354000),
       accountId: cib,
       paidDate: d(2026, 10, 25),
-      today: d(2026, 10, 25),
     );
     final after = await plans().watchPayments().first;
     expect(installmentPlanOwed(plan, after), egp(4248000 - 354000));
@@ -582,7 +609,6 @@ void main() {
       amount: egp(354000),
       accountId: cib,
       paidDate: d(2026, 10, 25),
-      today: d(2026, 10, 25),
     );
     final e = (await live()).single;
     clock.now = DateTime(2026, 10, 26, 9);
@@ -636,7 +662,6 @@ void main() {
       amount: egp(54000),
       accountId: visa,
       paidDate: d(2026, 10, 26),
-      today: d(2026, 10, 26),
     );
     expect(await balance(visa), egp(-354000));
   });

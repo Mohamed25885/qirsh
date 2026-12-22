@@ -333,7 +333,6 @@ Future<void> _seed(ProviderContainer c, FakeClock clock) async {
     amount: egp(2000),
     accountId: cib,
     paidDate: CalendarDay(2026, 11, 25),
-    today: CalendarDay(2026, 12, 13),
   );
 }
 

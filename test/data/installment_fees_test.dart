@@ -507,7 +507,6 @@ void main() {
       amount: due,
       accountId: visa,
       paidDate: d(2026, 3, 1),
-      today: d(2026, 3, 1),
     );
     await pay();
     final id = (await plans().watchPayments().first).single.entryId!;
@@ -548,7 +547,6 @@ void main() {
       amount: egp(100),
       accountId: bank,
       paidDate: d(2026, 3, 2),
-      today: d(2026, 3, 2),
     );
     expect(await balance(bank), egp(-7663));
   });

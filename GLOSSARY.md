@@ -179,7 +179,7 @@ _Avoid_: Alert, push notification
 The one interface through which Qirsh asks the phone to show Reminders. Tests use a fake one (ADR 0024).
 
 **Installment Plan**:
-A purchase repaid in scheduled Installments. It has a name, a principal, a quoted rate (0 to 400%), a financing method and a rate basis, a period in months, a first due date and the Account it is charged to, whose currency is the plan's. Its schedule is worked out from those terms, never stored: a flat rate charges interest on the whole principal for the whole period, a reducing rate only on what is still owed; 0% is an ordinary plan. Due dates are monthly from the first, clamping to a short month's last day. Deleting a plan discards its Pending Installments and keeps the payments already made (ADR 0038).
+A purchase repaid in scheduled Installments. It has a name, a principal, a quoted rate (0 to 400%), a financing method and a rate basis, a period in months, a **Start date**, a first due date and the Account it is charged to, whose currency is the plan's. Its schedule is worked out from those terms, never stored: a flat rate charges interest on the whole principal for the whole period, a reducing rate only on what is still owed; 0% is an ordinary plan. Due dates are monthly from the first, clamping to a short month's last day. Deleting a plan discards its Pending Installments and keeps the payments already made (ADR 0038).
 _Avoid_: Loan, financing
 
 **Financing method**:
@@ -237,6 +237,13 @@ _Avoid_: Interest, charge (on its own)
 **Fee projection**:
 The Pending `expense` posting a fee occurrence (or the plan's own commission) makes on the charged Account (ADR 0022, 0041): it shows in the Inbox as projected and counts toward nothing, under the fixed id `installment-fee/<fee id>/<occurrence>` (`installment-fee/commission/<plan id>` for the plan's own commission). It carries a Leg so confirming it knows the Account, but a Pending Leg is never summed. Paying it from an Account discards it and records a Confirmed Fees `expense` titled `"<plan> · <fee label>"`; a partial payment rewrites it to the remainder. Confirming it in the Inbox is a payment too: the projection's own Entry becomes the Confirmed expense, and the fee payment follows that Entry through edit, delete and restore.
 _Avoid_: Schedule
+
+**Start date** (of an Installment Plan):
+The day the plan began: today, or an earlier day when the user adds an older plan. Its commission is charged on that day and a purchase in another currency takes that day's rate. No payment toward the plan is from before it (ADR 0050).
+_Avoid_: Creation date
+
+**Paid on**:
+What a plan's payment calls its Paid Date: the day the money really left. It is suggested, a commission's as the plan's Start date, a waiting charge's as its due date and any other as today, and the user can change it (ADR 0050).
 
 **Schedule policy**:
 A plan's stored rule for how it posts and when it falls due (ADR 0040): its kind (`simple` or the NBE preset), its request date and its grace days. It is **data**, so a provider's shape is a preset, never an engine branch. The **NBE preset**: an 8.45% commission posted in the request month and due the card's due day the following month; the first principal Installment posted on the 1st of the month following the request month, each due the card's due day the month after its posting.

@@ -347,7 +347,6 @@ void main() {
       amount: amount ?? egp(100000),
       accountId: account ?? usdBank,
       paidDate: today,
-      today: today,
       conversion: conversion,
       fee: fee,
       feeTitle: 'Foreign transaction fee',
@@ -407,7 +406,6 @@ void main() {
           amount: egp(100000),
           accountId: null,
           paidDate: today,
-          today: today,
           fee: egp(5),
         ),
         throwsArgumentError,
@@ -475,6 +473,47 @@ void main() {
       expect(after.amount, 10000);
       expect((await read(planId)).id, planId);
     });
+  });
+
+  test('a charge confirmed for another day takes that day\'s rate (#132)', () async {
+    await plans().addPlan(
+      name: 'Course',
+      principal: usd(60000),
+      rateBp: 500,
+      method: FinancingMethod.upfrontCommission,
+      rateBasis: RateBasis.oneTime,
+      months: 6,
+      firstDue: CalendarDay(2027, 1, 1),
+      accountId: usdBank,
+      policy: SchedulePolicy.nbe(requestDate: CalendarDay(2026, 12, 1)),
+    );
+    final waiting = (await entries().watchPending().first).single;
+    expect(waiting.paidDate, CalendarDay(2026, 12, 1));
+    rates.rates['USD>EGP'] = '50';
+    rates.calls.clear();
+    await entries().confirm(waiting.id, paidDate: CalendarDay(2026, 12, 7));
+    final paid = (await entries().watchEntries().first).single;
+    expect(paid.paidDate, CalendarDay(2026, 12, 7));
+    expect(paid.dayRate!.rate, Rate.tryParse('50'));
+    expect(rates.calls, contains('USD>EGP@2026-12-07'));
+    expect(
+      (await plans().watchFeePayments().first).single.paidDate,
+      CalendarDay(2026, 12, 7),
+    );
+  });
+
+  test('only a plan\'s charge is confirmed for another day (#132)', () async {
+    final id = await entries().logPendingExpense(
+      title: 'Lunch',
+      accountId: visa,
+      amount: egp(5000),
+      categoryId: food,
+      paidDate: today,
+    );
+    await expectLater(
+      entries().confirm(id, paidDate: today.plusDays(-1)),
+      throwsArgumentError,
+    );
   });
 
   test('the fee on a foreign purchase is an upfront fee of its plan, or no '

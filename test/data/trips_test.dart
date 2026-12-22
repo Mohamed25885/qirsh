@@ -288,7 +288,6 @@ void main() {
         amount: egp(1000),
         accountId: bank,
         paidDate: dec(12),
-        today: dec(12),
         conversion: DayRate(Rate.tryParse('0.02')!, 'USD', RateKind.manual),
         fee: usd(1),
       );

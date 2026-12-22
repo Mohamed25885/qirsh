@@ -205,7 +205,6 @@ void main() {
           amount: egp(100),
           accountId: cash,
           paidDate: d(12, 10),
-          today: d(12, 13),
         );
     await spend(300, d(12, 11));
     await load();

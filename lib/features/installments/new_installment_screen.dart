@@ -2,7 +2,6 @@ import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/motion/motion.dart';
 import '../../core/digits.dart';
 import '../../core/format_day.dart';
 import '../../core/format_money.dart';
@@ -13,6 +12,7 @@ import '../../core/widgets/account_field_row.dart';
 import '../../core/widgets/account_sheet.dart';
 import '../../core/widgets/captioned_field.dart';
 import '../../core/widgets/currency_sheet.dart';
+import '../../core/widgets/day_field.dart';
 import '../../core/widgets/hero_amount_field.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/rows.dart';
@@ -79,12 +79,14 @@ class _NewInstallmentScreenState extends ConsumerState<NewInstallmentScreen> {
     if (_initialised) return;
     _initialised = true;
     final now = ref.read(clockProvider)();
-    _requestDate = CalendarDay.of(now);
+    _startDate = _today = CalendarDay.of(now);
   }
 
-  /// When the plan was requested: today. It drives the NBE posting policy
-  /// (#110).
-  CalendarDay _requestDate = CalendarDay(2000, 1, 1);
+  /// The day the plan started: today, or an earlier day the user picks
+  /// (ADR 0050). It is the commission's day and the exchange rate's, and the
+  /// NBE posting policy counts from it (#110).
+  CalendarDay _startDate = CalendarDay(2000, 1, 1);
+  CalendarDay _today = CalendarDay(2000, 1, 1);
 
   @override
   void dispose() {
@@ -118,33 +120,37 @@ class _NewInstallmentScreenState extends ConsumerState<NewInstallmentScreen> {
   SchedulePolicy get _policy => switch (_method) {
     FinancingMethod.upfrontCommission ||
     FinancingMethod.financedCommission => SchedulePolicy.nbe(
-      requestDate: _requestDate,
+      requestDate: _startDate,
     ),
-    _ => SchedulePolicy.simple,
+    _ => SchedulePolicy(
+      kind: SchedulePolicyKind.simple,
+      requestDate: _startDate,
+    ),
   };
 
   /// When the first principal Installment is posted (#110): the 1st of the
   /// month after the request month under the NBE preset, else the picked day.
   CalendarDay get _firstPosting =>
       _policy.kind == SchedulePolicyKind.nbe
-      ? _requestDate.firstOfNextMonth
-      : CalendarDay.of(_firstDue);
+      ? _startDate.firstOfNextMonth
+      : _firstDue;
 
-  late DateTime _firstDue = DateTime(
-    _requestDate.year,
-    _requestDate.month + 1,
-    _requestDate.day,
-  );
+  /// The first due date the user picked; until then, a month after the start.
+  CalendarDay? _pickedFirstDue;
 
-  Future<void> _pickDate() async {
-    final picked = await showMotionDatePicker(
-      context: context,
-      initialDate: _firstDue,
-      firstDate: DateTime(2000),
-      lastDate: DateTime(2100),
-    );
-    if (picked != null) setState(() => _firstDue = picked);
-  }
+  CalendarDay get _firstDue =>
+      _pickedFirstDue ??
+      CalendarDay.clamped(
+        _startDate.firstOfNextMonth.year,
+        _startDate.firstOfNextMonth.month,
+        _startDate.day,
+      );
+
+  void _pickStart(CalendarDay day) => setState(() {
+    _startDate = day;
+    // Nothing is due before the plan starts.
+    if (_pickedFirstDue case final due? when due < day) _pickedFirstDue = null;
+  });
 
   /// The one Account picker (ADR 0035): the existing AccountFieldRow plus
   /// showAccountSheet. Every Account is offered, in any currency, so a plan
@@ -187,7 +193,7 @@ class _NewInstallmentScreenState extends ConsumerState<NewInstallmentScreen> {
     if (rate == null || !mounted) return;
     setState(() {
       _typedRate = rate;
-      _typedFor = '$from>$to@$_requestDate';
+      _typedFor = '$from>$to@$_startDate';
     });
   }
 
@@ -222,7 +228,7 @@ class _NewInstallmentScreenState extends ConsumerState<NewInstallmentScreen> {
               accountId: accountId,
               policy: _policy,
               purchase: purchase,
-              purchaseDate: purchase == null ? null : _requestDate,
+              purchaseDate: purchase == null ? null : _startDate,
               exchangeRate: snapshot,
               foreignFee: purchase == null
                   ? null
@@ -278,11 +284,11 @@ class _NewInstallmentScreenState extends ConsumerState<NewInstallmentScreen> {
             dayRateProvider((
               from: purchaseCurrency,
               to: repaymentCurrency,
-              day: _requestDate,
+              day: _startDate,
             )),
           )
         : null;
-    final typed = _typedFor == '$purchaseCurrency>$repaymentCurrency@$_requestDate'
+    final typed = _typedFor == '$purchaseCurrency>$repaymentCurrency@$_startDate'
         ? _typedRate
         : null;
     final snapshot = !crossCurrency
@@ -291,16 +297,16 @@ class _NewInstallmentScreenState extends ConsumerState<NewInstallmentScreen> {
         ? ExchangeRateSnapshot(
             rate: typed,
             kind: RateKind.manual,
-            effectiveDate: _requestDate,
-            recordedDate: _requestDate,
+            effectiveDate: _startDate,
+            recordedDate: _today,
           )
         : lookup?.value == null
         ? null
         : ExchangeRateSnapshot(
             rate: lookup!.value!.rate,
             kind: lookup.value!.kind,
-            effectiveDate: _requestDate,
-            recordedDate: _requestDate,
+            effectiveDate: _startDate,
+            recordedDate: _today,
           );
     // The repayment principal, always in the repayment currency (ADR 0039).
     final principal = !crossCurrency
@@ -468,41 +474,24 @@ class _NewInstallmentScreenState extends ConsumerState<NewInstallmentScreen> {
                       ],
                     ),
                     const SizedBox(height: 18),
+                    DayField(
+                      key: const Key('installmentStart'),
+                      caption: context.tr('planStart'),
+                      day: _startDate,
+                      last: _today,
+                      onPicked: _pickStart,
+                    ),
+                    const SizedBox(height: 18),
                     // A simple plan picks when the first principal is posted;
                     // the NBE preset computes it (1st of the next month).
                     if (_policy.kind == SchedulePolicyKind.simple) ...[
-                      CaptionedField(
+                      DayField(
+                        key: const Key('installmentFirstDue'),
                         caption: context.tr('firstPostingCaption'),
-                        child: Semantics(
-                          button: true,
-                          child: Material(
-                            color: Colors.transparent,
-                            child: InkWell(
-                              key: const Key('installmentFirstDue'),
-                              borderRadius: BorderRadius.circular(12),
-                              onTap: _pickDate,
-                              child: Container(
-                                constraints: const BoxConstraints(minHeight: 52),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 16,
-                                ),
-                                alignment: AlignmentDirectional.centerStart,
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(color: scheme.outline),
-                                ),
-                                child: Text(
-                                  formatDay(
-                                    _firstDue,
-                                    locale,
-                                    arabicIndicDigits: ref.arabicIndic,
-                                  ),
-                                  style: theme.textTheme.bodyLarge,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
+                        day: _firstDue,
+                        first: _startDate,
+                        onPicked: (day) =>
+                            setState(() => _pickedFirstDue = day),
                       ),
                       const SizedBox(height: 18),
                     ],
@@ -579,9 +568,9 @@ class _NewInstallmentScreenState extends ConsumerState<NewInstallmentScreen> {
                             label: context.tr('effectiveDate'),
                             value: formatDay(
                               DateTime(
-                                _requestDate.year,
-                                _requestDate.month,
-                                _requestDate.day,
+                                _startDate.year,
+                                _startDate.month,
+                                _startDate.day,
                               ),
                               locale,
                               arabicIndicDigits: ref.arabicIndic,

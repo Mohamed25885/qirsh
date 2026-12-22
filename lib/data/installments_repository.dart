@@ -251,6 +251,7 @@ class InstallmentsRepository {
     )..where((p) => p.id.equals(planId) & p.deleted.not())).getSingleOrNull();
     if (planRow == null) throw ArgumentError.value(planId, 'planId');
     final plan = planOfRow(planRow);
+    _entries.checkPaidOn(plan, paidDate);
     // What this pays: the plan's own commission, or a fee occurrence.
     final obligation = (await _entries.chargesOf(plan))
         .where((o) => o.feeId == feeId && o.index == index)
@@ -450,7 +451,6 @@ class InstallmentsRepository {
     required Money amount,
     required String? accountId,
     required CalendarDay paidDate,
-    required CalendarDay today,
     DayRate? dayRate,
     DayRate? conversion,
     Money? fee,
@@ -461,6 +461,7 @@ class InstallmentsRepository {
         )).getSingleOrNull();
     if (row == null) throw ArgumentError.value(planId, 'planId');
     final plan = planOfRow(row);
+    _entries.checkPaidOn(plan, paidDate);
     if (index < 0 || index >= plan.months) {
       throw ArgumentError.value(index, 'index');
     }

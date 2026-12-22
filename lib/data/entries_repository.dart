@@ -481,6 +481,21 @@ class EntriesRepository {
     );
   }
 
+  /// A payment is never from before its plan started (ADR 0050).
+  void checkPaidOn(InstallmentPlan plan, CalendarDay day) {
+    final start = plan.start;
+    if (start != null && day < start) {
+      throw ArgumentError.value(day, 'paidDate');
+    }
+  }
+
+  Future<InstallmentPlan?> _livePlan(String id) async {
+    final row = await (_db.select(
+      _db.installmentPlans,
+    )..where((p) => p.id.equals(id) & p.deleted.not())).getSingleOrNull();
+    return row == null ? null : planOfRow(row);
+  }
+
   /// The live plan and charge whose Pending projection is Entry [entryId], or
   /// null when it is no projection.
   Future<({InstallmentPlan plan, PaymentObligation charge})?> _projectedCharge(
@@ -790,9 +805,12 @@ class EntriesRepository {
   /// the real [amount], else this throws [AmountRequiredException]. Throws
   /// [ConfirmBlockedException] when one of its Accounts has been deleted.
   /// A converted one may have a foreign transaction [fee], saved with it as
-  /// its own Expense (ADR 0025).
+  /// its own Expense (ADR 0025). [paidDate] is the day a plan's charge was
+  /// really paid, when it isn't its due date; its Day's Rate is then that
+  /// day's (ADR 0050).
   Future<void> confirm(
     String id, {
+    CalendarDay? paidDate,
     DayRate? dayRate,
     Money? amount,
     Money? fee,
@@ -812,14 +830,26 @@ class EntriesRepository {
             amount.currency != legs.first.currency)) {
       throw ArgumentError.value(amount, 'amount');
     }
+    final due = CalendarDay.parse(entry.paidDate);
+    final paidOn = paidDate ?? due;
+    final moved = paidOn != due;
+    if (moved) {
+      final plan = entry.installmentPlanId == null
+          ? (await _projectedCharge(id))?.plan
+          : await _livePlan(entry.installmentPlanId!);
+      if (plan == null || _storedOriginal(entry) != null) {
+        throw ArgumentError.value(paidDate, 'paidDate', 'Only for a charge');
+      }
+      checkPaidOn(plan, paidOn);
+    }
     // The same rate rules as saving a Confirmed Entry.
-    final rate = entry.dayRate != null || legs.isEmpty
+    final rate = entry.dayRate != null && !moved || legs.isEmpty
         ? null
         : await _settleRate(
             entry.type,
             legs.first.currency,
             legs.length,
-            CalendarDay.parse(entry.paidDate),
+            paidOn,
             dayRate,
             EntryStatus.confirmed,
           );
@@ -833,7 +863,7 @@ class EntriesRepository {
               legs.single.accountId,
               Money(legs.single.amount, legs.single.currency),
             ),
-            CalendarDay.parse(entry.paidDate),
+            paidOn,
             fee,
             feeTitle,
             converted: _storedOriginal(entry) != null,
@@ -852,6 +882,7 @@ class EntriesRepository {
         EntriesCompanion(
           status: const Value(EntryStatus.confirmed),
           estimated: const Value(false),
+          paidDate: Value(paidOn.toString()),
           hlc: Value(_hlc.stamp()),
           dayRate: rate == null
               ? const Value.absent()
@@ -886,7 +917,7 @@ class EntriesRepository {
             installmentIndex: entry.installmentIndex!,
             amount: Money(paidAmount, leg!.currency),
             accountId: leg.accountId,
-            paidDate: CalendarDay.parse(entry.paidDate),
+            paidDate: paidOn,
           );
         }
         // Paid in part: what is left stays Pending for the Installment.
@@ -906,7 +937,7 @@ class EntriesRepository {
           charge: target.charge,
           amount: Money(amount?.minorUnits ?? leg.amount.abs(), leg.currency),
           accountId: leg.accountId,
-          paidDate: CalendarDay.parse(entry.paidDate),
+          paidDate: paidOn,
           entryId: id,
         );
       }

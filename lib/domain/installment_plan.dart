@@ -58,6 +58,9 @@ final class InstallmentPlan {
   /// [SchedulePolicy.simple] for a plan saved before policies existed.
   final SchedulePolicy policy;
 
+  /// The day the plan started (ADR 0050); null for one saved without it.
+  CalendarDay? get start => policy.requestDate ?? purchaseDate;
+
   String get currency => principal.currency;
 
   /// Whether the purchase was made in another currency than the plan is
