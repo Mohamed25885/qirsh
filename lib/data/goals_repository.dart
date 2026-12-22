@@ -192,10 +192,16 @@ class GoalsRepository {
 
   /// Deletes Goal [id] by deleting its Goal Account, once that is empty:
   /// otherwise [AccountNotSettledException] (ADR 0015).
-  Future<void> delete(String id) => _db.transaction(
-    () async =>
-        AccountsRepository(_db, _hlc).delete((await _goal(id)).accountId),
-  );
+  Future<void> delete(String id) => _db.transaction(() async {
+    final goal = await _goal(id);
+    await AccountsRepository(_db, _hlc).delete(goal.accountId);
+    // Closed once and brought back by a Merge: deleted now, not a Past Goal.
+    if (goal.closedOn != null) {
+      await (_db.update(_db.goals)..where((g) => g.id.equals(id))).write(
+        GoalsCompanion(closedOn: const Value(null), hlc: Value(_hlc.stamp())),
+      );
+    }
+  });
 
   /// Ends the Goal of the empty Goal Account [accountId] on day [on]: its
   /// Goal Account is deleted, and it is one of the Past Goals.
