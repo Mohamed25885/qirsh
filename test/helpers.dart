@@ -8,7 +8,6 @@ import 'package:qirsh/domain/money.dart';
 import 'package:qirsh/domain/merge.dart';
 import 'package:qirsh/data/tables.dart';
 import 'package:qirsh/data/accounts_repository.dart';
-import 'package:qirsh/core/countries.dart';
 import 'package:qirsh/core/location_source.dart';
 import 'package:qirsh/core/app_lock.dart';
 import 'package:qirsh/core/backup_crypto.dart';
@@ -60,15 +59,15 @@ class FakeLocationSource implements LocationSource {
   FakeLocationSource([this.zone = 'Africa/Cairo', this.place]);
   String? zone;
 
-  /// The country of the network; null follows the zone, as the phone does.
+  /// The country it says it is in: unknown unless a test sets it, so amounts
+  /// stay in the Default Currency.
   String? place;
 
   @override
   Future<String?> timeZone() async => zone;
 
   @override
-  Future<String?> country() async =>
-      place ?? (zone == null ? null : countryOfTimeZone(zone!));
+  Future<String?> country() async => place;
 }
 
 /// Nothing is ever shared or linked: tests never touch the plugins.

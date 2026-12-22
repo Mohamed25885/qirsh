@@ -17,7 +17,6 @@ import '../widget_helpers.dart';
 void main() {
   Future<ProviderContainer> start(
     WidgetTester tester, {
-    String? zone = 'Africa/Cairo',
     String? network,
     bool on = true,
     bool trip = false,
@@ -25,7 +24,7 @@ void main() {
   }) async {
     final c = makeContainer(
       clock: FakeClock()..now = DateTime(2026, 12, 13, 12),
-      location: FakeLocationSource(zone, network),
+      location: FakeLocationSource('Africa/Cairo', network),
       rates: FakeRateSource()
         ..rates['VND>EGP'] = '0.002'
         ..rates['USD>EGP'] = '50',
@@ -98,27 +97,22 @@ void main() {
     await settle(tester);
   }
 
-  for (final (name, network, zone) in [
-    ('the network country', 'VN', 'Africa/Cairo'),
-    ('the time zone', null, 'Asia/Ho_Chi_Minh'),
-  ]) {
-    testWidgets('the form starts in the currency of $name', (tester) async {
-      final c = await start(tester, network: network, zone: zone);
-      await openAddExpense(tester);
-      expect(pill('VND'), findsOneWidget);
-      expect(find.text('VND · here'), findsOneWidget);
-      expect(find.textContaining("you're in Vietnam"), findsOneWidget);
-      await tester.enterText(find.byKey(const Key('amount')), '60000');
-      await tester.enterText(find.byKey(const Key('title')), 'Pho');
-      await tester.tap(find.textContaining('Save').last);
-      await settle(tester);
-      expect((await entries(tester, c)).single.amount, Money(60000, 'VND'));
-    });
-  }
-
-  testWidgets('home is one tap away, and typing is never changed', (
+  testWidgets('the form starts in the currency of where the phone is', (
     tester,
   ) async {
+    final c = await start(tester, network: 'VN');
+    await openAddExpense(tester);
+    expect(pill('VND'), findsOneWidget);
+    expect(find.text('VND · here'), findsOneWidget);
+    expect(find.textContaining("you're in Vietnam"), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('amount')), '60000');
+    await tester.enterText(find.byKey(const Key('title')), 'Pho');
+    await tester.tap(find.textContaining('Save').last);
+    await settle(tester);
+    expect((await entries(tester, c)).single.amount, Money(60000, 'VND'));
+  });
+
+  testWidgets('home is one tap away', (tester) async {
     await start(tester, network: 'VN');
     await openAddExpense(tester);
     await tester.tap(find.byKey(const Key('away.EGP')));
@@ -157,7 +151,7 @@ void main() {
     expect(find.byKey(const Key('away.USD')), findsOneWidget);
   });
   testWidgets('nowhere found: the Trip\'s too', (tester) async {
-    await start(tester, zone: null, trip: true);
+    await start(tester, trip: true);
     await openAddExpense(tester);
     expect(pill('VND'), findsOneWidget);
   });

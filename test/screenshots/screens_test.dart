@@ -358,6 +358,7 @@ void main() {
         FakeAppLockStore? appLock,
         FakeBackupStore? backupStore,
         FakeBiometrics? biometrics,
+        FakeLocationSource? location,
         Future<void> Function(ProviderContainer)? prepare,
       }) async {
         tester.view.physicalSize = const Size(780, 1688);
@@ -381,11 +382,13 @@ void main() {
           clock: clock,
           rates: FakeRateSource()
             ..rates['EGP>USD'] = '0.0203'
-            ..rates['USD>EGP'] = '49.3',
+            ..rates['USD>EGP'] = '49.3'
+            ..rates['VND>EGP'] = '0.0019',
           splash: splash,
           appLockStore: appLock,
           backupStore: backupStore,
           biometrics: biometrics,
+          location: location,
           // The splash holds on its finished frame, for the shot.
           overrides: [if (splash) appReadyProvider.overrideWithValue(false)],
         );
@@ -618,6 +621,19 @@ void main() {
         await pickVisa('payAccount');
         await shoot(tester, '30_foreign_installment');
       });
+
+      // In Vietnam (#21): Add Expense starts in VND.
+      testWidgets('away $variant', (tester) async {
+        await start(
+          tester,
+          location: FakeLocationSource('Asia/Ho_Chi_Minh', 'VN'),
+        );
+        await tester.tap(find.byKey(const Key('quickEntryAdd')));
+        await _drain(tester);
+        await tester.tap(find.byKey(const Key('addMenu.expense')));
+        await _drain(tester);
+        await shoot(tester, '33_away');
+      }, timeout: const Timeout(Duration(seconds: 60)));
 
       // Trips (#12): today is Day 4 of one, or the next is planned.
       for (final active in [true, false]) {
