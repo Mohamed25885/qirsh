@@ -399,6 +399,75 @@ void main() {
     expect(says('From your Vietnam Goal'), findsNothing);
   });
 
+  testWidgets(
+    'a Goal whose target is no longer the Trip Budget is not linked',
+    (tester) async {
+      final c = await phone(tester);
+      final goal = (await saved(tester, c)).goal;
+      await tester.runAsync(
+        () => c.read(goalsRepositoryProvider).link(goal.id, (tripId: null)),
+      );
+      await open(tester, c);
+      await push(tester, const TripFormScreen());
+      await tester.enterText(find.byKey(const Key('tripName')), 'Hanoi');
+      FocusManager.instance.primaryFocus?.unfocus();
+      await settle(tester);
+      await tap(tester, find.byKey(Key('useAsBudget.${goal.id}')));
+      await type(tester, 'tripBudget', '9000');
+      FocusManager.instance.primaryFocus?.unfocus();
+      await settle(tester);
+      for (final key in ['tripStart', 'tripEnd']) {
+        await tap(tester, find.byKey(Key(key)));
+        await tap(tester, find.text('OK'));
+      }
+      await tap(tester, find.byKey(const Key('saveTrip')));
+      expect(c.read(tripsProvider).value!.single.budget, egp(9000));
+      expect((await read(tester, c, goal.id)).trip, (tripId: null));
+    },
+  );
+
+  testWidgets('Keep saving, a Trip from a Goal and the start of a Trip fit '
+      'Arabic at 1.3x', (tester) async {
+    final c = await phone(tester);
+    final goal = (await saved(tester, c)).goal;
+    await tester.runAsync(
+      () => c.read(goalsRepositoryProvider).link(goal.id, (tripId: null)),
+    );
+    await open(tester, c, language: 'ar');
+    void fits(String text) {
+      expect(says(text), findsOneWidget);
+      expect(Directionality.of(tester.element(says(text))), TextDirection.rtl);
+      expect(tester.takeException(), isNull);
+    }
+
+    await push(tester, GoalScreen(goalId: goal.id));
+    await tap(tester, find.byKey(const Key('keepSaving')));
+    await tester.enterText(find.byKey(const Key('newTarget')), '30000');
+    await tester.pumpAndSettle();
+    fits('مواصلة الادخار لـ');
+    Navigator.of(tester.element(find.byKey(const Key('newTarget')))).pop();
+    await tester.pumpAndSettle();
+    await push(tester, const TripFormScreen());
+    fits('من هدف');
+    Navigator.of(tester.element(find.byKey(const Key('tripName'))))
+        .popUntil((r) => r.isFirst);
+    await tester.pumpAndSettle();
+    await tester.runAsync(
+      () => c
+          .read(tripsRepositoryProvider)
+          .save(
+            name: 'هانوي',
+            start: day('2026-12-22'),
+            end: day('2026-12-30'),
+            budget: egp(20000),
+            currencies: const [],
+            goalId: goal.id,
+          ),
+    );
+    await settle(tester);
+    fits('تبدأ اليوم');
+  });
+
   for (final used in [true, false]) {
     testWidgets('the start of its Trip asks to use the Goal once: '
         '${used ? 'Use' : 'Not now'}', (tester) async {

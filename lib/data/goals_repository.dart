@@ -255,7 +255,7 @@ class GoalsRepository {
 
   /// Ends the Goal of the empty Goal Account [accountId] on day [on]: its
   /// Goal Account is deleted, and it is one of the Past Goals. [entryId] took
-  /// its money, and [reached] says whether that was all of it.
+  /// its money, and [reached] says whether its target was met.
   Future<void> close(
     String accountId,
     CalendarDay on, {

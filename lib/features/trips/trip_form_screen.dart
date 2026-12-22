@@ -247,7 +247,11 @@ class _TripFormScreenState extends ConsumerState<TripFormScreen> {
         if (g.goal.name.toLowerCase() == _name.text.trim().toLowerCase()) g,
     ];
     final offered = named.isEmpty ? waiting : named;
-    final goalId = _goalId ?? named.firstOrNull?.goal.id;
+    // The one whose target is still the Trip Budget, else the one named so.
+    final used = waiting.where(
+      (g) => g.goal.id == _goalId && g.goal.target == budget,
+    );
+    final goalId = used.followedBy(named).firstOrNull?.goal.id;
     final canSave =
         !_saving &&
         _name.text.trim().isNotEmpty &&

@@ -91,9 +91,15 @@ class TripStartListener extends ConsumerStatefulWidget {
 class _TripStartListenerState extends ConsumerState<TripStartListener> {
   bool _asking = false;
 
+  /// The Goals and Trips asked about since the start: closing the sheet comes
+  /// before the database says so.
+  final _asked = <(String, String)>{};
+
   Future<void> _ask() async {
     final due = ref.read(goalToUseOnTripProvider);
-    if (due == null || !(ModalRoute.of(context)?.isCurrent ?? true)) {
+    if (due == null ||
+        !(ModalRoute.of(context)?.isCurrent ?? true) ||
+        !_asked.add((due.goal.goal.id, due.trip.id))) {
       _asking = false;
       return;
     }
@@ -114,7 +120,11 @@ class _TripStartListenerState extends ConsumerState<TripStartListener> {
     final due = ref.watch(goalToUseOnTripProvider);
     final loaded = ref.watch(allBalancesProvider).hasValue;
     final front = ModalRoute.of(context)?.isCurrent ?? true;
-    if (due != null && loaded && front && !_asking) {
+    if (due != null &&
+        loaded &&
+        front &&
+        !_asking &&
+        !_asked.contains((due.goal.goal.id, due.trip.id))) {
       _asking = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _ask();
@@ -307,7 +317,12 @@ class _KeepSavingSheetState extends ConsumerState<KeepSavingSheet> {
           PillButton(
             key: const Key('saveKeepSaving'),
             label: context.tr('goalKeepSaving'),
-            onPressed: higher && date != null && !_saving
+            // Still Reached with what it holds: nothing more to save.
+            onPressed:
+                higher &&
+                    date != null &&
+                    check?.status != GoalStatus.reached &&
+                    !_saving
                 ? () => _save(target, date)
                 : null,
           ),
