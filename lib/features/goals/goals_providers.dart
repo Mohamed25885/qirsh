@@ -1,0 +1,68 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../data/goals_repository.dart';
+import '../../data/providers.dart';
+import '../../domain/calendar_day.dart';
+import '../../domain/money.dart';
+import '../../domain/rate.dart';
+import '../budgets/budgets_providers.dart';
+import '../entries/entries_providers.dart';
+
+/// Every live Goal and what its Goal Account holds, the soonest date first.
+final goalsProvider = StreamProvider<List<GoalFacts>>(
+  (ref) => ref
+      .watch(goalsRepositoryProvider)
+      .watchAll(ref.watch(currentMonthDayProvider)),
+);
+
+/// How every Goal stands: the ones behind first, then by date.
+final goalProgressProvider = Provider<List<GoalProgress>>((ref) {
+  final today = ref.watch(currentMonthDayProvider);
+  final all = [
+    for (final f in ref.watch(goalsProvider).value ?? const <GoalFacts>[])
+      goalProgress(
+        (key) => ref.watch(dayRateProvider(key)).value?.rate,
+        f,
+        today,
+      ),
+  ];
+  bool behind(GoalProgress p) => p.check?.status == GoalStatus.behind;
+  return [...all.where(behind), ...all.where((p) => !behind(p))];
+});
+
+/// How [facts] stand [today], with the rates [rateOf] knows: this month's
+/// first one for the needed amount, the latest for the rest (ADR 0026).
+GoalProgress goalProgress(
+  Rate? Function(DayRateKey key) rateOf,
+  GoalFacts facts,
+  CalendarDay today,
+) {
+  final from = facts.balance.currency, to = facts.goal.target.currency;
+  final rate = from == to ? null : rateOf((from: from, to: to, day: today));
+  return GoalProgress(
+    goal: facts.goal,
+    balance: facts.balance,
+    start: facts.start,
+    arrived: facts.arrived,
+    today: today,
+    startRate: from == to
+        ? null
+        : rateOf((from: from, to: to, day: today.firstOfMonth)) ?? rate,
+    rate: rate,
+  );
+}
+
+/// What the live Goals under each Account hold, by that Account's id. It is
+/// all in the Account's own currency.
+final goalsUnderProvider = Provider<Map<String, Money>>((ref) {
+  final totals = <String, Money>{};
+  for (final f in ref.watch(goalsProvider).value ?? const <GoalFacts>[]) {
+    if (f.goal.parentId case final id?) {
+      totals[id] = Money(
+        (totals[id]?.minorUnits ?? 0) + f.balance.minorUnits,
+        f.balance.currency,
+      );
+    }
+  }
+  return totals;
+});

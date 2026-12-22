@@ -544,7 +544,7 @@ class _TodayRow extends ConsumerWidget {
     final e = entry;
     final categories = ref.watch(categoriesProvider).value ?? [];
     final category = categoryById(categories, e.categoryId);
-    final account = (ref.watch(balancesProvider).value ?? <AccountBalance>[])
+    final account = (ref.watch(allBalancesProvider).value ?? <AccountBalance>[])
         .where((b) => b.account.id == e.legs.first.accountId)
         .firstOrNull
         ?.account;

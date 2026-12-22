@@ -4,12 +4,15 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/motion/page_route.dart';
 import '../../core/widgets/qirsh_sheet.dart';
 import '../../data/database.dart';
+import '../../core/widgets/account_sheet.dart';
+import '../../domain/account.dart';
 import '../entries/add_entry_screen.dart';
+import '../goals/goal_form_screen.dart';
 import '../installments/new_installment_screen.dart';
 import '../trips/trip_form_screen.dart';
 
 /// The "+" Add menu (canvas row 19 `AddMenu`): Add Expense, New Installment
-/// Plan and New Trip. Scan a receipt and Split a bill are v2 and not shown.
+/// Plan, New Goal and New Trip. Scan a receipt and Split a bill are v2 and not shown.
 Future<void> showAddMenuSheet(BuildContext context, {required Account account}) =>
     showQirshSheet<void>(
       context,
@@ -52,6 +55,13 @@ class AddMenuSheet extends StatelessWidget {
             title: context.tr('newInstallmentPlan'),
             subtitle: context.tr('newInstallmentPlanSub'),
             onTap: () => _go(context, const NewInstallmentScreen()),
+          ),
+          _MenuRow(
+            key: const Key('addMenu.goal'),
+            icon: accountIcon(AccountType.goalAccount),
+            title: context.tr('newGoal'),
+            subtitle: context.tr('newGoalSub'),
+            onTap: () => _go(context, const GoalFormScreen()),
           ),
           _MenuRow(
             key: const Key('addMenu.trip'),

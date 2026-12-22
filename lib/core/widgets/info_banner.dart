@@ -1,12 +1,19 @@
 import 'package:material_ui/material_ui.dart';
 
 /// A calm note on a rounded card: a primary icon and a line or two of text.
-/// For things worth knowing, never warnings (those are amber).
+/// For things worth knowing. [iconColour] is amber when the note says something
+/// will be behind.
 class InfoBanner extends StatelessWidget {
-  const InfoBanner({super.key, required this.icon, required this.text});
+  const InfoBanner({
+    super.key,
+    required this.icon,
+    required this.text,
+    this.iconColour,
+  });
 
   final IconData icon;
   final String text;
+  final Color? iconColour;
 
   @override
   Widget build(BuildContext context) {
@@ -20,7 +27,7 @@ class InfoBanner extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 20, color: theme.colorScheme.primary),
+          Icon(icon, size: 20, color: iconColour ?? theme.colorScheme.primary),
           const SizedBox(width: 12),
           Expanded(child: Text(text, style: theme.textTheme.bodyMedium)),
         ],

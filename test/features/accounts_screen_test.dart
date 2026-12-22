@@ -99,6 +99,8 @@ void main() {
     expect(find.text('CIB'), findsOneWidget);
     expect(find.textContaining('5,000', findRichText: true), findsOneWidget);
 
+    // The page is still at its end, where Add Account is.
+    await _reveal(tester, find.text('CIB'));
     await tester.tap(find.text('CIB'));
     await settle(tester);
     await tester.ensureVisible(find.text('Add Debit Card'));
@@ -199,6 +201,7 @@ void main() {
     expect(find.text('Platinum'), findsOneWidget);
     expect(find.textContaining('Statement Day 25'), findsOneWidget);
 
+    await _reveal(tester, find.text('Platinum'));
     await tester.tap(find.text('Platinum'));
     await settle(tester);
     await tester.ensureVisible(find.text('Delete Account'));

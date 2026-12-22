@@ -1,0 +1,477 @@
+import 'package:easy_localization/easy_localization.dart' hide TextDirection;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/digits.dart';
+import '../../core/format_day.dart';
+import '../../core/format_money.dart';
+import '../../core/motion/page_route.dart';
+import '../../core/number_marks.dart';
+import '../../core/theme.dart';
+import '../../core/widgets/account_sheet.dart';
+import '../../core/widgets/info_banner.dart';
+import '../../core/widgets/projected_bar.dart';
+import '../../domain/account.dart';
+import '../../domain/calendar_day.dart';
+import '../../domain/goal.dart';
+import '../../domain/money.dart';
+import 'goal_screen.dart';
+
+/// Says a Goal's amounts and days in the phone's language and digits.
+class GoalText {
+  GoalText(this.context, this.ref);
+
+  final BuildContext context;
+  final WidgetRef ref;
+
+  String get _locale => Localizations.localeOf(context).toLanguageTag();
+
+  /// "EGP 14,000"; "≈ USD 500" when [about]. An amount below zero says so.
+  String money(Money money, {bool about = false}) {
+    final line = moneyShortLine(
+      money,
+      _locale,
+      arabicIndic: ref.arabicIndic,
+      marks: ref.marks,
+    );
+    return '${about ? '≈ ' : ''}$line'
+        '${money.minorUnits < 0 ? ' ${context.tr('belowZero')}' : ''}';
+  }
+
+  /// "20,000", after an amount that has said the currency.
+  String number(Money money) =>
+      '$ltrIsolateStart'
+      '${moneyShortNumber(money, arabicIndic: ref.arabicIndic, marks: ref.marks)}'
+      '$ltrIsolateEnd';
+
+  /// "Mar 22, 2027", or without its year.
+  String day(CalendarDay day, {bool year = true}) => formatShortDay(
+    DateTime(day.year, day.month, day.day),
+    _locale,
+    year: year,
+    arabicIndicDigits: ref.arabicIndic,
+  );
+
+  /// "March", or "March 2028" when the months [of] a plan go past a year.
+  String month(CalendarDay day, {required int of}) => formatMonth(
+    day,
+    _locale,
+    now: of > 12 ? CalendarDay(day.year - 1, 1, 1) : day,
+    arabicIndicDigits: ref.arabicIndic,
+  );
+
+  /// "7 months, December and June included".
+  String months(GoalCheck check) => ref.digits(
+    context.plural(
+      'goalNeedsMonths',
+      check.months,
+      namedArgs: {
+        'first': month(check.today, of: check.months),
+        'last': month(check.date, of: check.months),
+      },
+    ),
+  );
+}
+
+/// How a Goal stands, in a word with an icon: green when on track or reached,
+/// amber when behind, muted without a rate.
+class GoalStatusLabel extends StatelessWidget {
+  const GoalStatusLabel(this.status, {super.key});
+
+  final GoalStatus? status;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final (colour, icon) = switch (status) {
+      GoalStatus.behind => (theme.colorScheme.error, Icons.schedule),
+      null => (theme.colorScheme.onSurfaceVariant, Icons.help_outline),
+      _ => (goodNewsText(theme.colorScheme), Icons.check),
+    };
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      spacing: 4,
+      children: [
+        Icon(icon, size: 16, color: colour),
+        Flexible(
+          child: Text(
+            context.tr('goalStatus.${status?.name ?? 'unknown'}'),
+            style: theme.textTheme.bodySmall!.copyWith(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: colour,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// How much of [target] is [saved], always in primary: only words turn green
+/// or amber.
+class GoalBar extends StatelessWidget {
+  const GoalBar(this.saved, this.target, {super.key, this.height = 6});
+
+  final Money saved;
+  final Money target;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) => ProjectedBar(
+    confirmed: target.minorUnits <= 0
+        ? (saved.minorUnits < 0 ? 0 : 1)
+        : saved.minorUnits / target.minorUnits,
+    projected: 0,
+    height: height,
+  );
+}
+
+/// A Goal on Home and in the Goals list: its name and status, how much of the
+/// target is saved, and one line about this month. Opens the Goal.
+class GoalCard extends ConsumerWidget {
+  const GoalCard(this.progress, {super.key});
+
+  final GoalProgress progress;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final say = GoalText(context, ref);
+    final goal = progress.goal;
+    final check = progress.check;
+    final about = progress.converted;
+    final muted = theme.textTheme.bodyMedium!.copyWith(
+      fontSize: 13,
+      color: scheme.onSurfaceVariant,
+    );
+    final line = theme.textTheme.bodyMedium!.copyWith(fontSize: 13);
+    final amber = line.copyWith(
+      fontWeight: FontWeight.w600,
+      color: scheme.error,
+    );
+    return InkWell(
+      key: Key('goal.${goal.id}'),
+      onTap: () => openGoal(context, goal.id),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 12,
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: scheme.primary.withValues(alpha: 0.13),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(
+                accountIcon(AccountType.goalAccount),
+                size: 20,
+                color: scheme.primary,
+              ),
+            ),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 8,
+                    children: [
+                      Text(
+                        goal.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodyLarge!.copyWith(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      GoalStatusLabel(check?.status),
+                    ],
+                  ),
+                  const SizedBox(height: 2),
+                  Text(switch (check) {
+                    // Only what it really holds, beside its target.
+                    null => context.tr(
+                      'goalOfBy',
+                      args: [
+                        say.money(progress.balance),
+                        say.money(goal.target),
+                        say.day(goal.date),
+                      ],
+                    ),
+                    GoalCheck(status: GoalStatus.reached) => context.tr(
+                      'goalOf',
+                      args: [
+                        say.money(check.saved, about: about),
+                        say.number(goal.target),
+                      ],
+                    ),
+                    _ => context.tr(
+                      check.isLate ? 'goalOfDue' : 'goalOfBy',
+                      args: [
+                        say.money(check.saved, about: about),
+                        say.number(goal.target),
+                        say.day(goal.date),
+                      ],
+                    ),
+                  }, style: muted),
+                  if (check == null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Text(context.tr('goalNoRate'), style: muted),
+                    )
+                  else ...[
+                    const SizedBox(height: 8),
+                    GoalBar(check.saved, check.target),
+                    if (check.status != GoalStatus.reached) ...[
+                      const SizedBox(height: 8),
+                      if (check.isLate)
+                        Text.rich(
+                          TextSpan(
+                            text: context.tr(
+                              'goalLeft',
+                              args: [say.money(check.left, about: about)],
+                            ),
+                            style: amber,
+                            children: [
+                              TextSpan(text: ' · ', style: muted),
+                              TextSpan(
+                                text: context.tr('goalPickDate'),
+                                style: amber.copyWith(color: scheme.primary),
+                              ),
+                            ],
+                          ),
+                        )
+                      else if (check.status == GoalStatus.behind)
+                        Text(
+                          context.tr(
+                            'goalShortMonth',
+                            args: [say.money(check.short, about: about)],
+                          ),
+                          style: amber,
+                        )
+                      else
+                        Text(
+                          context.tr(
+                            'goalThisMonth',
+                            args: [
+                              say.money(check.arrived, about: about),
+                              say.number(check.needed),
+                            ],
+                          ),
+                          style: line,
+                        ),
+                    ],
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// One way to make a plan add up: an outlined button with the fix and what it
+/// means.
+class PlanFixRow extends StatelessWidget {
+  const PlanFixRow({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Semantics(
+      button: true,
+      child: Material(
+        color: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: scheme.outline),
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            child: Row(
+              spacing: 12,
+              children: [
+                Icon(icon, size: 20, color: scheme.primary),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: theme.textTheme.bodyLarge!.copyWith(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        subtitle,
+                        style: theme.textTheme.bodySmall!.copyWith(
+                          fontSize: 12,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Icon(
+                  Icons.chevron_right,
+                  size: 18,
+                  color: scheme.onSurfaceVariant,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The plan a Goal is saved with.
+typedef GoalPlan = ({CalendarDay date, Money? affordable});
+
+/// The two fixes for [check]'s plan, given what the user can put in a month.
+class PlanFixes extends ConsumerWidget {
+  const PlanFixes({
+    super.key,
+    required this.check,
+    required this.affordable,
+    required this.onPicked,
+  });
+
+  final GoalCheck check;
+  final Money affordable;
+  final ValueChanged<GoalPlan> onPicked;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final fixes = check.fixes(affordable);
+    if (fixes == null) return const SizedBox.shrink();
+    final say = GoalText(context, ref);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 10,
+      children: [
+        if (fixes.date case final date?)
+          PlanFixRow(
+            key: const Key('fixDate'),
+            icon: Icons.calendar_today_outlined,
+            title: context.tr('goalMoveDate', args: [say.day(date)]),
+            subtitle: ref.digits(
+              context.plural(
+                'goalMoveDateSub',
+                fixes.months,
+                namedArgs: {'amount': say.money(affordable)},
+              ),
+            ),
+            onTap: () => onPicked((date: date, affordable: affordable)),
+          ),
+        PlanFixRow(
+          key: const Key('fixAmount'),
+          icon: Icons.vertical_align_bottom,
+          title: context.tr(
+            'goalPutMonthly',
+            args: [say.money(fixes.monthly)],
+          ),
+          subtitle: context.tr('goalKeepsDate', args: [say.day(check.date)]),
+          onTap: () =>
+              onPicked((date: check.date, affordable: fixes.monthly)),
+        ),
+      ],
+    );
+  }
+}
+
+/// On a Transfer or an Exchange: what it does to the Goal it moves [change]
+/// into (below zero: out of).
+class GoalMoveNote extends ConsumerWidget {
+  const GoalMoveNote({
+    super.key,
+    required this.progress,
+    required this.change,
+    required this.paid,
+  });
+
+  final GoalProgress progress;
+  final Money change;
+  final CalendarDay paid;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final after = progress.after(change, paid);
+    final check = after.check;
+    if (check == null) return const SizedBox.shrink();
+    final say = GoalText(context, ref);
+    final about = after.converted;
+    final name = isolate(progress.goal.name);
+    final saved = say.money(check.saved, about: about);
+    final short = say.money(check.short, about: about);
+    final behind = check.status == GoalStatus.behind;
+    final text = change.minorUnits < 0
+        ? !behind
+              ? context.tr('goalDown', args: [name, saved])
+              : context.tr(
+                  check.isLate ? 'goalDownLeft' : 'goalDownShort',
+                  args: [name, saved, short],
+                )
+        : switch (check.status) {
+            GoalStatus.reached => context.tr(
+              'goalWillReach',
+              args: [name, saved, say.number(check.target)],
+            ),
+            GoalStatus.onTrack => context.tr(
+              'goalWillTrack',
+              args: [
+                name,
+                say.money(check.arrived, about: about),
+                say.number(check.needed),
+              ],
+            ),
+            GoalStatus.behind => context.tr(
+              check.isLate ? 'goalStillLeft' : 'goalStillShort',
+              args: [name, short],
+            ),
+          };
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: InfoBanner(
+        icon: behind
+            ? Icons.schedule
+            : accountIcon(AccountType.goalAccount),
+        iconColour: behind ? Theme.of(context).colorScheme.error : null,
+        text: text,
+      ),
+    );
+  }
+}
+
+/// Opens Goal [id]'s screen.
+Future<void> openGoal(BuildContext context, String id) =>
+    Navigator.of(context).push(
+      MotionPageRoute<void>(builder: (_) => GoalScreen(goalId: id)),
+    );

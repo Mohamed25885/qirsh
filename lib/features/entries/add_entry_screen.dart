@@ -33,6 +33,8 @@ import '../../domain/coverage.dart';
 import '../../domain/money.dart';
 import '../../domain/rate.dart';
 import '../../domain/trip.dart';
+import '../goals/goal_widgets.dart';
+import '../goals/goals_providers.dart';
 import '../trips/trip_rows.dart';
 import '../trips/trips_providers.dart';
 import 'category_display.dart';
@@ -63,7 +65,18 @@ class AddEntryScreen extends ConsumerStatefulWidget {
     required this.account,
     this.payCard,
     this.startAsTransfer = false,
+    this.moveTo,
+    this.moveAmount,
+    this.moveTitle,
   });
+
+  /// With [startAsTransfer]: where the money goes, how much arrives and what
+  /// the Entry is called ("Put money in" on a Goal). It opens as an Exchange
+  /// when [moveTo] is in another currency than [account], and from External
+  /// when it is [account] itself.
+  final Account? moveTo;
+  final Money? moveAmount;
+  final String? moveTitle;
 
   /// Opens on Transfer, from [account] ("Move money" on an Account that
   /// can't be deleted yet).
@@ -144,7 +157,21 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
   @override
   void initState() {
     super.initState();
-    if (widget.startAsTransfer) _kind = _Kind.transfer;
+    if (widget.startAsTransfer) {
+      _kind = _Kind.transfer;
+      _title.text = widget.moveTitle ?? '';
+      final to = widget.moveTo;
+      _toAccount = to;
+      if (to?.id == _account.id) _external = _Side.from;
+      if (to != null && to.currency != _account.currency) {
+        _kind = _Kind.exchange;
+      }
+      if (widget.moveAmount case final amount?) {
+        (_kind == _Kind.exchange ? _received : _amount).text = ref.amountText(
+          amount,
+        );
+      }
+    }
     final card = widget.payCard;
     if (card == null) {
       if (_kind == _Kind.expense) _suggestCurrency();
@@ -198,7 +225,7 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
     if (_saving || !_form.currentState!.validate()) return;
     setState(() => _saving = true);
     final repo = ref.read(entriesRepositoryProvider);
-    final accounts = ref.read(balancesProvider).value ?? [];
+    final accounts = ref.read(allBalancesProvider).value ?? [];
     final to = _kind == _Kind.exchange ? _exchangeTo(accounts) : _to(accounts);
     final from = _fromExternal ? null : _account;
     final currency = _currency(to);
@@ -209,7 +236,10 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
     final home = ref.read(settingsProvider).value?.defaultCurrency;
     // The validator has accepted whatever is typed as the Fee, so a typed one
     // is never null here and is never dropped.
-    final fee = _kind == _Kind.exchange && _fee.text.trim().isNotEmpty
+    final fee =
+        _kind == _Kind.exchange &&
+            !_account.type.onlyMoves &&
+            _fee.text.trim().isNotEmpty
         ? _feeAmount(currency)!
         : null;
     // Only a rate the user typed is passed on; otherwise the repository uses
@@ -328,12 +358,12 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
   }
 
   /// A Transfer's destination: External (null), or the chosen Account, or
-  /// the first one it can go to.
+  /// the first one it can go to. A Goal is only ever chosen, never a default.
   Account? _to(List<AccountBalance> accounts) {
     if (_kind == _Kind.transfer && _external == _Side.to) return null;
     final options = _toOptions(accounts);
     return options.where((a) => a.id == _toAccount?.id).firstOrNull ??
-        options.firstOrNull;
+        options.where((a) => !a.type.onlyMoves).firstOrNull;
   }
 
   /// Accounts a Transfer can go to (not the source, and in its currency), or
@@ -363,7 +393,7 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
       return _toOptions(accounts).where((a) => a.id == chosen.id).firstOrNull ??
           chosen;
     }
-    return _toOptions(accounts).firstOrNull;
+    return _toOptions(accounts).where((a) => !a.type.onlyMoves).firstOrNull;
   }
 
   /// The Fee typed on an Exchange, in [currency]; null when none is typed or
@@ -404,6 +434,15 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
       _kind = kind;
       // An Exchange has no External side.
       if (kind == _Kind.exchange) _external = null;
+      // A Goal can't pay, earn or be refunded (ADR 0026).
+      if (kind != _Kind.transfer &&
+          kind != _Kind.exchange &&
+          _account.type.onlyMoves) {
+        _account =
+            ref.read(homeWalletProvider)?.account ??
+            ref.read(balancesProvider).value?.firstOrNull?.account ??
+            _account;
+      }
       // Only an Expense starts in the currency of where the user is.
       if (kind != _Kind.expense && _suggested) {
         _account = widget.account;
@@ -412,6 +451,49 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
       }
     });
     if (kind == _Kind.expense) _suggestCurrency();
+  }
+
+  /// Turns a Transfer or an Exchange round. An Exchange's amounts go with
+  /// their currencies; its Fee was in the one it left from.
+  void _swap(Account to) => setState(() {
+    final from = _account;
+    switch (_external) {
+      case _Side.from:
+        _account = to;
+        _external = _Side.to;
+      case _Side.to:
+        _toAccount = from;
+        _external = _Side.from;
+      case null:
+        _account = to;
+        _toAccount = from;
+    }
+    if (_kind == _Kind.exchange) {
+      final sent = _amount.text;
+      _amount.text = _received.text;
+      _received.text = sent;
+      _fee.clear();
+    }
+  });
+
+  /// "In CIB" under a Goal in the AccountSheet.
+  String? _goalNote(Account account) {
+    if (!account.type.onlyMoves) return null;
+    final parentId = (ref.read(goalsProvider).value ?? [])
+        .where((g) => g.goal.accountId == account.id)
+        .firstOrNull
+        ?.goal
+        .parentId;
+    final parent = (ref.read(balancesProvider).value ?? [])
+        .where((b) => b.account.id == parentId)
+        .firstOrNull
+        ?.account;
+    return parent == null
+        ? null
+        : context.tr(
+            'goalInAccount',
+            args: [isolate(accountPickerName(context, parent))],
+          );
   }
 
   static String _rateKey(String currency, CalendarDay day) => '$currency@$day';
@@ -558,7 +640,9 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
           account: b.account,
           balance: b.balance,
           enabled: b.account.id != disabledId,
-          note: b.account.id == disabledId ? context.tr('alreadyToSide') : null,
+          note: b.account.id == disabledId
+              ? context.tr('alreadyToSide')
+              : _goalNote(b.account),
         ),
       if (accounts.every((b) => b.account.id != _account.id))
         AccountSheetEntry(
@@ -601,7 +685,9 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
           account: b.account,
           balance: b.balance,
           enabled: allowed.contains(b.account.id),
-          note: b.account.id == fromId ? context.tr('alreadyFromSide') : null,
+          note: b.account.id == fromId
+              ? context.tr('alreadyFromSide')
+              : _goalNote(b.account),
         ),
       if (_toAccount != null &&
           accounts.every((b) => b.account.id != _toAccount!.id))
@@ -695,9 +781,13 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
     final categories = ref.watch(categoriesProvider).value ?? [];
     _categoryId ??= categories.firstOrNull?.id;
     final theme = Theme.of(context);
-    final accounts = ref.watch(balancesProvider).value ?? [];
     final transfer = _kind == _Kind.transfer;
     final exchange = _kind == _Kind.exchange;
+    // Only a Transfer or an Exchange sees the Goals. Both are kept loaded, so
+    // changing the kind has them at once.
+    final everyday = ref.watch(balancesProvider).value ?? [];
+    final all = ref.watch(allBalancesProvider).value ?? [];
+    final accounts = transfer || exchange ? all : everyday;
     final to = transfer
         ? _to(accounts)
         : exchange
@@ -710,7 +800,9 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
     final day = moment.day;
     // An Entry in a foreign currency is converted with its Day's Rate, and so
     // is an Exchange's Fee.
-    final fee = exchange ? _feeAmount(currency) : null;
+    final fee = exchange && !_account.type.onlyMoves
+        ? _feeAmount(currency)
+        : null;
     final foreign = _foreignKey(currency, day);
     // What the Account is charged in, and so what the Entry is stored in.
     final ledger = foreign?.to ?? currency;
@@ -740,6 +832,24 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
         : conversion.rate.convert(amountMoney, foreign.to);
     final showCategories =
         _kind == _Kind.expense || (_kind == _Kind.refund && _linked == null);
+
+    // What a move does to the Goals it touches.
+    final received = to == null
+        ? null
+        : exchange
+        ? ref.parseMoney(_received.text, to.currency)
+        : amountMoney;
+    final goalNotes = [
+      if (transfer || exchange)
+        for (final goal in ref.watch(goalProgressProvider)) ...[
+          if (amountMoney != null &&
+              !_fromExternal &&
+              goal.goal.accountId == _account.id)
+            GoalMoveNote(progress: goal, change: -amountMoney, paid: day),
+          if (received != null && goal.goal.accountId == to?.id)
+            GoalMoveNote(progress: goal, change: received, paid: day),
+        ],
+    ];
 
     final linked = _linked;
     final linkedCategory = linked == null
@@ -893,6 +1003,22 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
                               exchange: exchange,
                             ),
                           ),
+                        Padding(
+                          padding: const EdgeInsets.only(top: 10),
+                          child: Center(
+                            child: IconButton.outlined(
+                              key: const Key('swapAccounts'),
+                              tooltip: context.tr('swapAccounts'),
+                              color: theme.colorScheme.primary,
+                              icon: const Icon(Icons.swap_vert, size: 20),
+                              onPressed: _external == _Side.to
+                                  ? () => _swap(_account)
+                                  : to == null
+                                  ? null
+                                  : () => _swap(to),
+                            ),
+                          ),
+                        ),
                         if (_external == _Side.to)
                           _externalField(
                             key: const Key('toAccountField'),
@@ -980,36 +1106,54 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
                               ],
                             ),
                           ),
-                          CaptionedField(
-                            caption: context.tr('fee'),
-                            child: AmountRestyler(
-                              controller: _fee,
-                              currency: currency,
-                              onRestyled: () => setState(() {}),
-                              child: TextFormField(
-                                key: const Key('fee'),
+                          // A Fee is an Expense, which a Goal can't pay.
+                          if (!_account.type.onlyMoves)
+                            CaptionedField(
+                              caption: context.tr('fee'),
+                              child: AmountRestyler(
                                 controller: _fee,
-                                onChanged: (_) => setState(() {}),
-                                keyboardType:
-                                    const TextInputType.numberWithOptions(
-                                      decimal: true,
-                                    ),
-                                inputFormatters: [ref.moneyFormatter(currency)],
-                                textDirection: TextDirection.ltr,
-                                textAlign: numberAlign(context),
-                                decoration: InputDecoration(
-                                  prefixText: '$currency ',
-                                  hintText: ref.digits('0'),
+                                currency: currency,
+                                onRestyled: () => setState(() {}),
+                                child: TextFormField(
+                                  key: const Key('fee'),
+                                  controller: _fee,
+                                  onChanged: (_) => setState(() {}),
+                                  keyboardType:
+                                      const TextInputType.numberWithOptions(
+                                        decimal: true,
+                                      ),
+                                  inputFormatters: [ref.moneyFormatter(currency)],
+                                  textDirection: TextDirection.ltr,
+                                  textAlign: numberAlign(context),
+                                  decoration: InputDecoration(
+                                    prefixText: '$currency ',
+                                    hintText: ref.digits('0'),
+                                  ),
+                                  validator: (text) =>
+                                      (text ?? '').trim().isEmpty ||
+                                          ref.parseMoney(text!, currency) != null
+                                      ? null
+                                      : context.tr('amountInvalid'),
                                 ),
-                                validator: (text) =>
-                                    (text ?? '').trim().isEmpty ||
-                                        ref.parseMoney(text!, currency) != null
-                                    ? null
-                                    : context.tr('amountInvalid'),
                               ),
                             ),
-                          ),
                         ],
+                        ...goalNotes,
+                        // Nothing chosen is not the same as External.
+                        FormField<String>(
+                          validator: (_) =>
+                              to == null && _external != _Side.to
+                              ? context.tr('chooseAccount')
+                              : null,
+                          builder: (field) => field.hasError
+                              ? Text(
+                                  field.errorText!,
+                                  style: TextStyle(
+                                    color: theme.colorScheme.error,
+                                  ),
+                                )
+                              : const SizedBox.shrink(),
+                        ),
                       ],
                       // Blocks Save when a foreign Entry has no rate yet.
                       FormField<String>(

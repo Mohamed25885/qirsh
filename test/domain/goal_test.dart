@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:qirsh/domain/calendar_day.dart';
 import 'package:qirsh/domain/goal.dart';
 import 'package:qirsh/domain/money.dart';
+import 'package:qirsh/domain/rate.dart';
 
 Money egp(num amount) => Money((amount * 100).round(), 'EGP');
 CalendarDay day(String text) => CalendarDay.parse(text);
@@ -97,7 +98,7 @@ void main() {
       );
       expect(c.status, GoalStatus.behind);
       expect(c.short, egp(600));
-      expect(c.late, isFalse);
+      expect(c.isLate, isFalse);
     });
 
     test('after its date it is behind with what is left', () {
@@ -107,7 +108,7 @@ void main() {
         start: 3000,
         arrived: 1200,
       );
-      expect(c.late, isTrue);
+      expect(c.isLate, isTrue);
       expect(c.status, GoalStatus.behind);
       expect(c.left, egp(800));
       expect(c.short, egp(800));
@@ -138,6 +139,79 @@ void main() {
       );
       expect(c.needed, Money(12800, 'USD'));
       expect(c.status, GoalStatus.onTrack);
+    });
+  });
+
+  group('progress', () {
+    final today = day('2026-12-22');
+    GoalProgress japan({
+      int balance = 2465000,
+      int start = 1725500,
+      String? rate = '0.02028397',
+    }) => GoalProgress(
+      goal: Goal(
+        id: 'g',
+        name: 'Japan',
+        accountId: 'a',
+        target: Money(150000, 'USD'),
+        date: day('2027-08-31'),
+      ),
+      balance: Money(balance, 'EGP'),
+      start: Money(start, 'EGP'),
+      arrived: Money(balance - start, 'EGP'),
+      today: today,
+      startRate: rate == null ? null : Rate.tryParse(rate),
+      rate: rate == null ? null : Rate.tryParse(rate),
+    );
+
+    test('a target in another currency is checked in whole units', () {
+      final p = japan();
+      expect(p.converted, isTrue);
+      expect(p.check!.saved, Money(50000, 'USD'));
+      expect(p.check!.needed, Money(12800, 'USD'));
+      expect(p.check!.status, GoalStatus.onTrack);
+    });
+
+    test('nothing is said without a rate, unless there is nothing yet', () {
+      expect(japan(rate: null).check, isNull);
+      expect(
+        japan(rate: null, balance: 0, start: 0).check!.needed,
+        Money(16700, 'USD'),
+      );
+    });
+
+    test('putting in what is short, in its own currency, is enough', () {
+      final p = japan(balance: 1725500);
+      final short = p.shortKept!;
+      expect(short.currency, 'EGP');
+      expect(short.minorUnits % 100, 0);
+      expect(p.after(short, today).check!.status, GoalStatus.onTrack);
+    });
+
+    test('a move counts in the month it is dated', () {
+      final p = GoalProgress(
+        goal: Goal(
+          id: 'g',
+          name: 'Vietnam',
+          accountId: 'a',
+          target: egp(20000),
+          date: day('2027-03-22'),
+        ),
+        balance: egp(12500),
+        start: egp(12000),
+        arrived: egp(500),
+        today: today,
+      );
+      expect(p.converted, isFalse);
+      expect(p.shortKept, egp(1500));
+      final now = p.after(egp(1500), today);
+      expect(now.check!.status, GoalStatus.onTrack);
+      expect(now.shortKept, isNull);
+      final before = p.after(egp(1500), day('2026-11-30'));
+      expect(before.start, egp(13500));
+      expect(before.arrived, egp(500));
+      expect(before.balance, egp(14000));
+      expect(p.after(egp(1500), day('2027-01-01')).arrived, egp(500));
     });
   });
 

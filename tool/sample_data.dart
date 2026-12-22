@@ -137,7 +137,7 @@ Future<bool> addSampleData(ProviderContainer c) async {
   final cib = await accounts.createBankAccount(
     name: 'CIB',
     currency: 'EGP',
-    openingBalance: _egp(60000),
+    openingBalance: _egp(80000),
   );
   final debit = await accounts.addDebitCard(cib, name: 'Debit', last4: '7730');
   await accounts.addDebitCard(cib, name: 'Travel', last4: '2048');
@@ -349,6 +349,7 @@ Future<bool> addSampleData(ProviderContainer c) async {
 
   await _addPlans(c, visa: visa, cib: cib, today: today);
   await _addTrips(c, today: today, cib: cib, dollars: dollars);
+  await _addGoals(c, today: today, cib: cib);
   // Pending Entries of what came round, as opening the app does.
   await c.read(catchUpProvider)();
 
@@ -376,6 +377,50 @@ Future<bool> addSampleData(ProviderContainer c) async {
 
   await _addConflicts(c, visa: visa, today: today);
   return true;
+}
+
+/// Three Goals: one on track and one behind, both kept in CIB, and one with a
+/// target in USD.
+Future<void> _addGoals(
+  ProviderContainer c, {
+  required CalendarDay today,
+  required String cib,
+}) async {
+  CalendarDay month(int by, int day) {
+    final m = DateTime(today.year, today.month + by);
+    return CalendarDay.clamped(m.year, m.month, day);
+  }
+
+  final goals = c.read(goalsRepositoryProvider);
+  for (final (name, target, months, affordable, parent, moves) in [
+    ('Laptop', _egp(12000), 3, null, cib, [(-2, 3000), (-1, 3000), (0, 1500)]),
+    ('House', _egp(60000), 11, _egp(2000), cib, [(-1, 5000)]),
+    ('Japan', Money(150000, 'USD'), 8, null, null, [(-1, 4000)]),
+  ]) {
+    final id = await goals.create(
+      name: name,
+      target: target,
+      date: month(months, 20),
+      affordable: affordable,
+      keptIn: 'EGP',
+      parentId: parent,
+    );
+    final goal = (await goals.watchAll(today).first).firstWhere(
+      (g) => g.goal.id == id,
+    );
+    for (final (back, pounds) in moves) {
+      await c
+          .read(entriesRepositoryProvider)
+          .logTransfer(
+            title: name,
+            fromAccountId: cib,
+            toAccountId: goal.goal.accountId,
+            amount: _egp(pounds),
+            paidDate: back == 0 ? today : month(back, 5),
+            trip: const Value(null),
+          );
+    }
+  }
 }
 
 /// Three Installment Plans: one part paid, one with no interest, and one
