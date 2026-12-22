@@ -637,6 +637,25 @@ void main() {
     expect((await goalOf(b, id)).parentId, Phone.wallet);
   });
 
+  test('People arrive on the other phone, and a new name never asks', () async {
+    late String omar;
+    await start((p) async {
+      omar = (await p.c.read(peopleRepositoryProvider).named('Omar')).id;
+    });
+    await b.c.read(peopleRepositoryProvider).named('Sara');
+    await a.c.read(peopleRepositoryProvider).splitWith([omar]);
+    await exchange();
+    expect(await a.data(), await b.data());
+    expect(await a.conflicts(), isEmpty);
+    expect(
+      [
+        for (final p in await b.c.read(peopleRepositoryProvider).watchAll().first)
+          p.name,
+      ],
+      unorderedEquals(['Omar', 'Sara']),
+    );
+  });
+
   test('a Weekly Goal arrives as one, and stopping it does too', () async {
     await start((p) async {});
     final id = await a.c

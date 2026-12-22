@@ -43,6 +43,8 @@ part 'database.g.dart';
     CachedRates,
     MergeSeen,
     MergeConflicts,
+    People,
+    BillDrafts,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -92,7 +94,7 @@ class AppDatabase extends _$AppDatabase {
       notifyUpdates({for (final t in allTables) TableUpdate.onTable(t)});
 
   @override
-  int get schemaVersion => 33;
+  int get schemaVersion => 34;
 
   /// Gives each Entry saved before Titles existed its Category's name, else
   /// its type's. A built-in Category's or a type's name is fixed English text,
@@ -382,6 +384,11 @@ class AppDatabase extends _$AppDatabase {
         }
         // v33 (#75, ADR 0054).
         if (from < 33) await m.addColumn(goals, goals.notes);
+      }
+      // v34 (#83, ADR 0055).
+      if (from < 34) {
+        await m.createTable(people);
+        await m.createTable(billDrafts);
       }
     },
     onCreate: (m) async {

@@ -14,6 +14,7 @@ import 'database.dart';
 import 'entries_repository.dart';
 import 'goals_repository.dart';
 import 'installments_repository.dart';
+import 'people_repository.dart';
 import 'merge_repository.dart';
 import 'rate_source.dart';
 import 'rates_repository.dart';
@@ -108,6 +109,17 @@ final categoriesRepositoryProvider = Provider(
     ref.watch(databaseProvider),
     ref.watch(hlcClockProvider),
   ),
+);
+
+final peopleRepositoryProvider = Provider(
+  (ref) => PeopleRepository(
+    ref.watch(databaseProvider),
+    ref.watch(hlcClockProvider),
+  ),
+);
+
+final billDraftRepositoryProvider = Provider(
+  (ref) => BillDraftRepository(ref.watch(databaseProvider)),
 );
 
 final categoryRulesRepositoryProvider = Provider(
