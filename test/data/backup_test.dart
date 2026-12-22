@@ -188,6 +188,8 @@ void main() {
       'time_zone',
       'trip_id',
       'one_off',
+      'person_id',
+      'bill_id',
     ]) {
       await db.customStatement('ALTER TABLE entries DROP COLUMN $column');
     }
