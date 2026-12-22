@@ -664,6 +664,23 @@ void main() {
     expect((await db.select(db.goals).getSingle()).closedOn, '2026-12-12');
   });
 
+  test('a Goal used on one phone stays a Past Goal when the other said '
+      '"Not now" later', () async {
+    final id = await start(vietnam);
+    final account = (await goalOf(a, id)).accountId;
+    await a.c
+        .read(goalsRepositoryProvider)
+        .close(account, CalendarDay(2026, 12, 12), reached: true);
+    b.at(30);
+    await b.c.read(goalsRepositoryProvider).tripAsked(id, 'trip');
+    await exchange();
+    expect(await a.data(), await b.data());
+    for (final p in [a, b]) {
+      final past = await p.c.read(goalsRepositoryProvider).watchPast().first;
+      expect(past.single.reached, isTrue);
+    }
+  });
+
   test('a Goal stopped on one phone while the other put money in it runs on, '
       'and deleting it later is no Stop', () async {
     final id = await start(vietnam);

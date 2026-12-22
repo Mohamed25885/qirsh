@@ -11,14 +11,14 @@ ADR 0026 says what Use, Keep saving, Past Goals and the Trip link are. This one 
 
 ## Keep saving
 
-- It is an edit that only accepts a higher target, with a new date. The amount the user can put in a month stays, so a plan that no longer adds up shows the usual fixes.
+- It is an edit that only accepts a target higher than the old one and than what the Goal holds, with a new date. The amount the user can put in a month stays, so a plan that no longer adds up shows the usual fixes.
 - What it needs a month follows the rule of ADR 0026: it is fixed at the start of the month, so money that arrived this month counts toward this month.
 
 ## The Trip link
 
 - Only a Goal by a date can be for a Trip: the others have no finish.
 - The Goal keeps the link (`forTrip` and `tripId`), not the Trip. With `forTrip` and no `tripId` the Trip isn't created yet. When a linked Trip is deleted, the Goal reads as "Not created yet" again.
-- **New Trip** offers every Goal that waits for a Trip, or only the one with the Trip's name when there is one. The Goal is linked when its target was used as the Trip Budget, or when it has the Trip's name. A Trip that merely happens to be created next isn't linked: it can be picked on the Goal.
+- **New Trip** offers every Goal that waits for a Trip, or only the one with the Trip's name when there is one. The Goal is linked when its target was used as the Trip Budget and still is, or when it has the Trip's name. A Trip that merely happens to be created next isn't linked: it can be picked on the Goal.
 - The Trip Budget is a copy of the target, in the target's currency. Later changes to the Goal don't change it.
 
 ## The start of the Trip
@@ -29,4 +29,9 @@ ADR 0026 says what Use, Keep saving, Past Goals and the Trip link are. This one 
 
 ## Storage
 
-Schema 32 adds five columns to `goals`: `reached`, `usedByEntryId`, `forTrip`, `tripId` and `askedTripId`. A Backup carries them, and a Merge takes the newer row as a whole, as before.
+Schema 32 adds five columns to `goals`: `reached`, `usedByEntryId`, `forTrip`, `tripId` and `askedTripId`. A Backup carries them, and a Merge takes the newer row as a whole, with one exception: a Goal used or stopped on one phone stays a Past Goal when a later change on the other phone won, as long as its Goal Account is still deleted.
+
+## Limits
+
+- If both phones use the same Goal before they Merge, both Transfers stay. The Goal comes back with a balance below zero, and one of the Transfers has to be deleted by hand. Installments have the same limit (ADR 0044).
+- A Trip that is moved to later dates doesn't ask a second time.

@@ -201,6 +201,7 @@ class MergeRepository {
         'SELECT base, quote, day, rate FROM $other.cached_rates',
       );
       await _settle();
+      await _keepClosings([...here.values, ...there.values]);
       for (final MapEntry(:key, :value) in (own + seenThere).newest.entries) {
         await _db
             .into(_db.mergeSeen)
@@ -296,7 +297,8 @@ class MergeRepository {
       if (waiting == null) return;
       await _db.customStatement('PRAGMA defer_foreign_keys = ON');
       final there = MergeRecord.fromJson(waiting.version);
-      final picked = useOther ? there : (await _record(there))!;
+      final here = (await _record(there))!;
+      final picked = useOther ? there : here;
       final stamp = _hlc.stamp();
       await _write(
         MergeRecord(
@@ -315,9 +317,26 @@ class MergeRepository {
       );
       await _forget(id);
       await _settle();
+      await _keepClosings([here, there]);
     });
     await _syncPending();
     _db.notifyAll();
+  }
+
+  /// A Goal used or stopped on one phone stays a Past Goal when a later change
+  /// on the other (say, "Not now") won: how it ended is in only one of
+  /// [versions] (ADR 0053).
+  Future<void> _keepClosings(Iterable<MergeRecord> versions) async {
+    for (final v in versions) {
+      if (v.table != 'goals' || v.row?['closed_on'] == null) continue;
+      final row = v.row!;
+      await _db.customStatement(
+        'UPDATE goals SET closed_on = ?, reached = ?, used_by_entry_id = ? '
+        'WHERE id = ? AND closed_on IS NULL AND account_id IN '
+        '(SELECT id FROM accounts WHERE deleted = 1)',
+        [row['closed_on'], row['reached'], row['used_by_entry_id'], v.id],
+      );
+    }
   }
 
   Future<void> _forget(String id) =>
