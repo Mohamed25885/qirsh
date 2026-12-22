@@ -81,6 +81,12 @@ void main() {
         tester,
       ) async {
         await open(tester);
+        // Room for both rows on a small phone.
+        await tester.drag(
+          find.byType(CustomScrollView),
+          const Offset(0, -200),
+        );
+        await settle(tester);
         expect(glow(), findsNothing);
         await log(tester, 'Coffee');
         await letStreamsRun(tester);

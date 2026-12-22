@@ -107,48 +107,49 @@ class EntryRow extends StatelessWidget {
     );
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-      child: Row(
-        children: [
-          _CategoryIcon(category, style: style),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: text.bodyLarge,
-                ),
-                if (subtitle != null)
+      child: LayoutBuilder(
+        builder: (context, box) => Row(
+          children: [
+            _CategoryIcon(category, style: style),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
                   Text(
-                    subtitle!,
-                    maxLines: 1,
+                    title,
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: muted,
+                    style: text.bodyLarge,
                   ),
-              ],
+                  if (subtitle != null)
+                    Text(
+                      subtitle!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: muted,
+                    ),
+                ],
+              ),
             ),
-          ),
-          const SizedBox(width: 12),
-          // As wide as its amount, which never wraps; the Title has the rest.
-          ConstrainedBox(
-            constraints: BoxConstraints(
-              maxWidth: MediaQuery.sizeOf(context).width / 2,
+            const SizedBox(width: 12),
+            // As wide as its amount, up to half of what the icon leaves: past
+            // that it shrinks, never wraps. The Title has the rest.
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: box.maxWidth * 0.4),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  OneLineMoney(amount, income: income, style: text.bodyLarge),
+                  if (original != null && original.currency != amount.currency)
+                    OneLineMoney(original, style: muted),
+                  if (note != null)
+                    Text(note!, textAlign: TextAlign.end, style: muted),
+                ],
+              ),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                OneLineMoney(amount, income: income, style: text.bodyLarge),
-                if (original != null && original.currency != amount.currency)
-                  OneLineMoney(original, style: muted),
-                if (note != null)
-                  Text(note!, textAlign: TextAlign.end, style: muted),
-              ],
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -873,9 +874,7 @@ class DisplayCurrencyLine extends ConsumerWidget {
     final whole = rate.convert(amount, currency).rounded;
     final p = moneyParts(whole, marks: ref.marks, arabicIndic: ref.arabicIndic);
     // "below zero" only if a whole unit is left to be below zero.
-    final below = whole.minorUnits < 0
-        ? ' ${context.tr('belowZero')}'
-        : '';
+    final below = whole.minorUnits < 0 ? ' ${context.tr('belowZero')}' : '';
     final base = style ?? theme.textTheme.bodyMedium!.copyWith(fontSize: 13);
     return Text(
       '≈ $ltrIsolateStart${p.currency} ${p.whole}$ltrIsolateEnd$below',
