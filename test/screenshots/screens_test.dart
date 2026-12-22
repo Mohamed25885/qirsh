@@ -62,6 +62,9 @@ import 'package:qirsh/features/backup/passphrase_screen.dart';
 import 'package:qirsh/features/backup/recovery_code_screen.dart';
 import 'package:qirsh/features/settings/security_screen.dart';
 import 'package:qirsh/features/splash/splash_screen.dart';
+import 'package:qirsh/features/trips/trip_form_screen.dart';
+import 'package:qirsh/features/trips/trip_screen.dart';
+import 'package:qirsh/features/trips/trips_providers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 
@@ -615,6 +618,53 @@ void main() {
         await pickVisa('payAccount');
         await shoot(tester, '30_foreign_installment');
       });
+
+      // Trips (#12): today is Day 4 of one, or the next is planned.
+      for (final active in [true, false]) {
+        final shot = active ? 'trip' : 'trip_next';
+        testWidgets('$shot $variant', (tester) async {
+          final c = await start(
+            tester,
+            prepare: (c) async {
+              final repo = c.read(entriesRepositoryProvider);
+              final trips = c.read(tripsRepositoryProvider);
+              final all = await latest(c, entryItemsProvider.future);
+              final start = CalendarDay(2026, 12, active ? 10 : 16);
+              final id = await trips.save(
+                name: arabic ? 'فيتنام' : 'Vietnam',
+                start: start,
+                end: start.plusDays(24),
+                budget: Money(150000, 'USD'),
+                currencies: const ['VND', 'USD'],
+                preTrip: {
+                  ...all
+                      .where(
+                        (e) =>
+                            e.type == EntryType.expense && e.paidDate < start,
+                      )
+                      .take(2)
+                      .map((e) => e.id),
+                },
+              );
+              for (final e in all) {
+                if (e.paidDate >= start) {
+                  await repo.update(e.id, trip: Value(id));
+                }
+              }
+              final trip = (await trips.watchAll().first).single;
+              // Their rates are cached, so the screens show them at once.
+              await trips.watchTotals(trip, 'USD').first;
+            },
+          );
+          final trip = c.read(tripsProvider).value!.single;
+          await shoot(tester, '32_home_$shot');
+          await open(tester, TripFormScreen(trip: trip));
+          await shoot(tester, '32_form_$shot');
+          await back(tester);
+          await open(tester, TripScreen(tripId: trip.id));
+          await shoot(tester, '32_$shot');
+        }, timeout: const Timeout(Duration(seconds: 60)));
+      }
 
       testWidgets('app lock $variant', (tester) async {
         Future<void> type(String pin) async {

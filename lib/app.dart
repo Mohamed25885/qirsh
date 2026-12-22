@@ -1,4 +1,6 @@
 import 'package:easy_localization/easy_localization.dart';
+// ignore: implementation_imports
+import 'package:easy_localization/src/plural_rules.dart' show pluralRules;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -19,7 +21,11 @@ class QirshApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Arabic picks its own forms (3 أيام, 25 يومًا). English keeps the plain
+    // zero / one / other, as its own rule has no zero ("No Entries").
+    pluralRules.remove('en');
     return EasyLocalization(
+      ignorePluralRules: false,
       supportedLocales: [
         for (final code in supportedLanguages.keys) Locale(code),
       ],

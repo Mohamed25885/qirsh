@@ -119,53 +119,55 @@ void main() {
   });
 
   group('what joins an active Trip', () {
-    test('every kind of Entry added by hand on its days, and no other day',
-        () async {
-      final id = await vietnam();
-      final usdWallet = await c
-          .read(accountsRepositoryProvider)
-          .createCashWallet(currency: 'USD');
-      await spend(egp(10));
-      await entries().logIncome(
-        title: 'Gift',
-        accountId: wallet,
-        amount: egp(5),
-        paidDate: dec(10),
-      );
-      await entries().logRefund(
-        title: 'Back',
-        accountId: wallet,
-        amount: egp(1),
-        paidDate: dec(20),
-        categoryId: food,
-      );
-      await entries().logTransfer(
-        title: 'Out',
-        fromAccountId: wallet,
-        toAccountId: null,
-        amount: egp(1),
-        paidDate: dec(12),
-      );
-      await entries().logExchange(
-        title: 'Booth',
-        fromAccountId: wallet,
-        toAccountId: usdWallet,
-        sent: egp(100),
-        received: usd(2),
-        paidDate: dec(12),
-        fee: egp(3),
-      );
-      final all = await live();
-      expect(all, hasLength(6)); // the Fee too
-      expect({for (final e in all) e.tripId}, {id});
+    test(
+      'every kind of Entry added by hand on its days, and no other day',
+      () async {
+        final id = await vietnam();
+        final usdWallet = await c
+            .read(accountsRepositoryProvider)
+            .createCashWallet(currency: 'USD');
+        await spend(egp(10));
+        await entries().logIncome(
+          title: 'Gift',
+          accountId: wallet,
+          amount: egp(5),
+          paidDate: dec(10),
+        );
+        await entries().logRefund(
+          title: 'Back',
+          accountId: wallet,
+          amount: egp(1),
+          paidDate: dec(20),
+          categoryId: food,
+        );
+        await entries().logTransfer(
+          title: 'Out',
+          fromAccountId: wallet,
+          toAccountId: null,
+          amount: egp(1),
+          paidDate: dec(12),
+        );
+        await entries().logExchange(
+          title: 'Booth',
+          fromAccountId: wallet,
+          toAccountId: usdWallet,
+          sent: egp(100),
+          received: usd(2),
+          paidDate: dec(12),
+          fee: egp(3),
+        );
+        final all = await live();
+        expect(all, hasLength(6)); // the Fee too
+        expect({for (final e in all) e.tripId}, {id});
 
-      expect((await entry(await spend(egp(1), on: 9))).tripId, isNull);
-      expect((await entry(await spend(egp(1), on: 21))).tripId, isNull);
-      expect(
-        (await entry(await spend(egp(1), trip: const Value(null)))).tripId,
-        isNull,
-      );
-    });
+        expect((await entry(await spend(egp(1), on: 9))).tripId, isNull);
+        expect((await entry(await spend(egp(1), on: 21))).tripId, isNull);
+        expect(
+          (await entry(await spend(egp(1), trip: const Value(null)))).tripId,
+          isNull,
+        );
+      },
+    );
 
     test('an import does, and stays on it when confirmed', () async {
       final trip = await vietnam();
@@ -243,80 +245,87 @@ void main() {
     });
   });
 
-  test('an Entry moves onto a Trip and off it, and off it is no One-off',
-      () async {
-    final id = await vietnam();
-    final flight = await spend(egp(5000), on: 1);
-    await entries().update(flight, trip: Value(id), oneOff: true);
-    expect((await entry(flight)).oneOff, isTrue);
-    // Another edit leaves both alone.
-    await entries().update(flight, title: 'Flight');
-    expect((await entry(flight)).tripId, id);
-    expect((await entry(flight)).oneOff, isTrue);
-    await entries().update(flight, trip: const Value(null));
-    expect((await entry(flight)).tripId, isNull);
-    expect((await entry(flight)).oneOff, isFalse);
-    await expectLater(
-      entries().update(flight, oneOff: true),
-      throwsArgumentError,
-    );
-    await expectLater(
-      entries().update(flight, trip: const Value('nope')),
-      throwsArgumentError,
-    );
-  });
+  test(
+    'an Entry moves onto a Trip and off it, and off it is no One-off',
+    () async {
+      final id = await vietnam();
+      final flight = await spend(egp(5000), on: 1);
+      await entries().update(flight, trip: Value(id), oneOff: true);
+      expect((await entry(flight)).oneOff, isTrue);
+      // Another edit leaves both alone.
+      await entries().update(flight, title: 'Flight');
+      expect((await entry(flight)).tripId, id);
+      expect((await entry(flight)).oneOff, isTrue);
+      await entries().update(flight, trip: const Value(null));
+      expect((await entry(flight)).tripId, isNull);
+      expect((await entry(flight)).oneOff, isFalse);
+      await expectLater(
+        entries().update(flight, oneOff: true),
+        throwsArgumentError,
+      );
+      await expectLater(
+        entries().update(flight, trip: const Value('nope')),
+        throwsArgumentError,
+      );
+    },
+  );
 
-  test('the total has Pre-trip Expenses and One-offs, in both currencies',
-      () async {
-    final flight = await spend(egp(5000), on: 1);
-    final other = await spend(egp(700), on: 2);
-    expect(
-      (await trips().watchPreTripChoices(dec(10)).first).map((e) => e.id),
-      [other, flight],
-    );
-    final id = await vietnam(preTrip: {flight});
-    final vnd = await c
-        .read(accountsRepositoryProvider)
-        .createCashWallet(currency: 'VND');
-    final meal = await spend(Money(500000, 'VND'), account: vnd); // EGP 1,000
-    final cruise = await spend(egp(2000), oneOff: true, trip: Value(id));
-    await entries().logRefund(
-      title: 'Part back',
-      accountId: wallet,
-      amount: egp(500),
-      paidDate: dec(14),
-      refundOfEntryId: cruise,
-    );
-    final inEgp = await totals(id, 'EGP');
-    expect(inEgp.of(TripPart.preTrip), egp(5000));
-    expect(inEgp.of(TripPart.oneOff), egp(1500));
-    expect(inEgp.of(TripPart.daily), egp(1000));
-    expect(inEgp.total, egp(7500));
-    final inUsd = await totals(id, 'USD');
-    expect(inUsd.total, usd(150));
-    expect(inUsd.approximate, isFalse);
-    expect(inUsd.uncounted, 0);
+  test(
+    'the total has Pre-trip Expenses and One-offs, in both currencies',
+    () async {
+      final flight = await spend(egp(5000), on: 1);
+      final other = await spend(egp(700), on: 2);
+      expect(
+        (await trips().watchPreTripChoices(dec(10)).first).map((e) => e.id),
+        [other, flight],
+      );
+      final id = await vietnam(preTrip: {flight});
+      final vnd = await c
+          .read(accountsRepositoryProvider)
+          .createCashWallet(currency: 'VND');
+      final meal = await spend(Money(500000, 'VND'), account: vnd); // EGP 1,000
+      final cruise = await spend(egp(2000), oneOff: true, trip: Value(id));
+      await entries().logRefund(
+        title: 'Part back',
+        accountId: wallet,
+        amount: egp(500),
+        paidDate: dec(14),
+        refundOfEntryId: cruise,
+      );
+      final inEgp = await totals(id, 'EGP');
+      expect(inEgp.of(TripPart.preTrip), egp(5000));
+      expect(inEgp.of(TripPart.oneOff), egp(1500));
+      expect(inEgp.of(TripPart.daily), egp(1000));
+      expect(inEgp.total, egp(7500));
+      final inUsd = await totals(id, 'USD');
+      expect(inUsd.total, usd(150));
+      expect(inUsd.approximate, isFalse);
+      expect(inUsd.uncounted, 0);
 
-    // Unticking it on the form takes it off.
-    await vietnam(id: id);
-    expect((await entry(flight)).tripId, isNull);
-    expect((await entry(meal)).tripId, id);
-    expect((await totals(id, 'EGP')).total, egp(2500));
-  });
+      // Unticking it on the form takes it off.
+      await vietnam(id: id);
+      expect((await entry(flight)).tripId, isNull);
+      expect((await entry(meal)).tripId, id);
+      expect((await totals(id, 'EGP')).total, egp(2500));
+    },
+  );
 
-  test('an amount paid in the Trip Budget\'s currency counts exactly', () async {
-    final id = await vietnam();
-    await entries().logExpense(
-      title: 'Visa',
-      accountId: wallet,
-      amount: usd(25),
-      categoryId: food,
-      paidDate: dec(12),
-      conversion: DayRate(Rate.tryParse('49.37')!, 'EGP', RateKind.manual),
-    );
-    expect((await totals(id, 'USD')).total, usd(25));
-    expect((await totals(id, 'EGP')).total, Money(123425, 'EGP'));
-  });
+  test(
+    'an amount paid in the Trip Budget\'s currency counts exactly',
+    () async {
+      final id = await vietnam();
+      await entries().logExpense(
+        title: 'Visa',
+        accountId: wallet,
+        amount: usd(25),
+        categoryId: food,
+        paidDate: dec(12),
+        conversion: DayRate(Rate.tryParse('49.37')!, 'EGP', RateKind.manual),
+      );
+      expect((await totals(id, 'USD')).total, usd(25));
+      expect((await totals(id, 'EGP')).total, Money(123425, 'EGP'));
+    },
+  );
 
   test('with no rate to hand an Entry is said to be left out', () async {
     rates.offline = true;

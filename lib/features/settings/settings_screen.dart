@@ -28,6 +28,8 @@ import '../manage/manage_categories_screen.dart';
 import '../manage/manage_tags_screen.dart';
 import '../recurring/recurring_rules_screen.dart';
 import '../reminders/reminder_permission.dart';
+import '../trips/trips_providers.dart';
+import '../trips/trips_screen.dart';
 import 'security_screen.dart';
 
 /// The Number format's two forced styles, shown as a sample number.
@@ -249,6 +251,13 @@ class SettingsScreen extends ConsumerWidget {
                 title: context.tr('recurringRules'),
                 value: count(ref.watch(recurringRulesProvider).value?.length),
                 onTap: () => _open(context, const RecurringRulesScreen()),
+              ),
+              NavRow(
+                key: const Key('settingsTrips'),
+                icon: Icons.flight_outlined,
+                title: context.tr('trips'),
+                value: count(ref.watch(tripsProvider).value?.length),
+                onTap: () => _open(context, const TripsScreen()),
               ),
               // Installment Plans (#11).
               NavRow(

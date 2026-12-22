@@ -167,11 +167,17 @@ class DayGroupHeader extends StatelessWidget {
         .copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
     return Padding(
       padding: const EdgeInsetsDirectional.fromSTEB(20, 20, 20, 4),
-      child: Row(
-        children: [
-          Expanded(child: Text(label, style: style)),
-          MoneyText(total, style: style),
-        ],
+      child: LayoutBuilder(
+        builder: (context, box) => Row(
+          children: [
+            Expanded(child: Text(label, style: style)),
+            // Long enough for millions, but never pushing the day out.
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: box.maxWidth * 0.75),
+              child: MoneyText(total, style: style),
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -31,6 +32,9 @@ import '../../domain/calendar_day.dart';
 import '../../domain/coverage.dart';
 import '../../domain/money.dart';
 import '../../domain/rate.dart';
+import '../../domain/trip.dart';
+import '../trips/trip_rows.dart';
+import '../trips/trips_providers.dart';
 import 'category_display.dart';
 import 'coverage_tile.dart';
 import 'debit_card_chips.dart';
@@ -105,6 +109,10 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
   String? _spendCurrency;
   final _foreign = ForeignSpend();
   Set<String> _tagIds = {};
+
+  /// The Trip the user picked; until then it is the one of the Paid Date.
+  Value<String?> _trip = const Value.absent();
+  bool _oneOff = false;
   Coverage? _coverage;
 
   /// The Debit Card an Expense was paid with, if picked. Cleared when the
@@ -203,6 +211,7 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
     final title = _title.text.trim().isEmpty && _kind == _Kind.exchange
         ? defaultTitle(type: EntryType.exchange, tr: context.tr)
         : _title.text;
+    final trips = ref.read(tripsProvider).value ?? [];
     final feeTitle = defaultTitle(
       type: EntryType.expense,
       fee: true,
@@ -220,12 +229,15 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
           categoryId: _categoryId!,
           paidDate: day,
           localTime: time,
+          trip: _trip,
           dayRate: typed,
           conversion: foreign == null ? null : _foreign.typed(foreign),
           fee: foreign == null ? null : _foreign.feeAmount(ref, foreign.to),
           feeTitle: context.tr('foreignFee'),
           tagIds: _tagIds,
           coverage: _coverage,
+          oneOff:
+              _oneOff && canBeOneOff(trips, _tripOf(trips, day), day),
           // Only a card of the Account still picked.
           debitCardId: liveCardId(ref, _account.id, _debitCardId),
         ),
@@ -236,6 +248,7 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
           amount: amount,
           paidDate: day,
           localTime: time,
+          trip: _trip,
           dayRate: typed,
           tagIds: _tagIds,
         ),
@@ -246,6 +259,7 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
           amount: amount,
           paidDate: day,
           localTime: time,
+          trip: _trip,
           refundOfEntryId: _linked?.id,
           categoryId: _linked == null ? _categoryId : null,
           dayRate: typed,
@@ -261,6 +275,7 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
           received: ref.parseMoney(_received.text, to.currency)!,
           paidDate: day,
           localTime: time,
+          trip: _trip,
           fee: fee,
           // Typed for the Fee: the Exchange itself needs no rate.
           feeRate: typed,
@@ -276,6 +291,7 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
             amount: amount,
             paidDate: day,
             localTime: time,
+            trip: _trip,
             dayRate: typed,
             tagIds: _tagIds,
           ),
@@ -287,6 +303,7 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
           amount: amount,
           paidDate: day,
           localTime: time,
+          trip: _trip,
           dayRate: typed,
           tagIds: _tagIds,
         ),
@@ -606,8 +623,12 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
     );
   }
 
+  String? _tripOf(List<Trip> trips, CalendarDay day) =>
+      _trip.present ? _trip.value : tripOn(trips, day)?.id;
+
   @override
   Widget build(BuildContext context) {
+    final trips = ref.watch(tripsProvider).value ?? [];
     final categories = ref.watch(categoriesProvider).value ?? [];
     _categoryId ??= categories.firstOrNull?.id;
     final theme = Theme.of(context);
@@ -987,6 +1008,18 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
                             moment: moment,
                             now: now,
                             onChanged: (m) => setState(() => _edited = m),
+                          ),
+                          ...tripRows(
+                            context,
+                            trips: trips,
+                            tripId: _tripOf(trips, day),
+                            onTrip: (id) => setState(() => _trip = Value(id)),
+                            oneOff: _oneOff,
+                            onOneOff:
+                                _kind == _Kind.expense &&
+                                    canBeOneOff(trips, _tripOf(trips, day), day)
+                                ? (on) => setState(() => _oneOff = on)
+                                : null,
                           ),
                         ],
                       ),

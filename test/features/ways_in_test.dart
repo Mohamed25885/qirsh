@@ -15,7 +15,7 @@ import 'package:qirsh/features/home/home_screen.dart';
 import 'package:qirsh/features/installments/installment_plans_screen.dart';
 import 'package:qirsh/features/installments/new_installment_screen.dart';
 import 'package:qirsh/features/settings/settings_screen.dart';
-import 'package:qirsh/features/stubs/stub_screen.dart';
+import 'package:qirsh/features/trips/trip_form_screen.dart';
 
 import '../helpers.dart';
 import '../widget_helpers.dart';
@@ -98,7 +98,7 @@ void main() {
     expect(find.text('Scan a receipt'), findsNothing);
     expect(find.text('Split a bill'), findsNothing);
     await tap(tester, find.byKey(const Key('addMenu.trip')));
-    expect(find.byType(StubScreen), findsOneWidget);
+    expect(find.byType(TripFormScreen), findsOneWidget);
     expect(
       find.descendant(
         of: find.byType(AppBar),

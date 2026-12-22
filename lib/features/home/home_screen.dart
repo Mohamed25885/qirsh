@@ -31,6 +31,7 @@ import '../quick_entry/quick_entry.dart';
 import '../recurring/recurring_rules_screen.dart';
 import '../recurring/upcoming_section.dart';
 import '../settings/settings_screen.dart';
+import '../trips/trip_card.dart';
 import 'add_menu.dart';
 
 /// Home Mode: the Cash Wallet's balance as the hero figure, every Account
@@ -139,6 +140,7 @@ class HomeScreen extends ConsumerWidget {
               const SizedBox(height: 16),
               InboxBanner(pending: pending, onTap: openInbox),
             ],
+            const HomeTrip(),
             const UpcomingSection(),
             _HomeLimits(onEdit: () => openBudgets(context)),
             if (balances.isNotEmpty) ...[

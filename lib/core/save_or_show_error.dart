@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/entries_repository.dart';
 import '../data/rate_source.dart';
+import '../data/trips_repository.dart';
 import 'backup_crypto.dart';
 import 'widgets/snackbars.dart';
 
@@ -37,6 +38,10 @@ String saveErrorText(Object error) => switch (error) {
     RestoreBlock.alreadyPaid => 'restoreAlreadyPaid',
     RestoreBlock.periodTaken => 'restorePeriodTaken',
   }),
+  TripOverlapException(:final other) => tr(
+    'tripOverlapSaved',
+    args: [other.name],
+  ),
   ConfirmBlockedException() => tr('confirmBlocked'),
   BackupException(:final problem) => tr(switch (problem) {
     BackupProblem.notABackup => 'notABackup',

@@ -24,6 +24,8 @@ import '../../domain/coverage.dart';
 import '../../domain/entry.dart';
 import '../../domain/entry_item.dart';
 import '../../domain/rate.dart';
+import '../trips/trip_rows.dart';
+import '../trips/trips_providers.dart';
 import 'category_display.dart';
 import 'coverage_tile.dart';
 import 'debit_card_chips.dart';
@@ -64,6 +66,8 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
     widget.entry.localTime,
   );
   late Coverage? _coverage = widget.entry.coverage;
+  late String? _tripId = widget.entry.tripId;
+  late bool _oneOff = widget.entry.oneOff;
   Rate? _typedRate;
   final _foreign = ForeignSpend();
   bool _saving = false;
@@ -139,6 +143,11 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
             paidDate: _moment.day,
             localTime: _moment.time,
             tagIds: _tagIds,
+            // Only a change is sent, so an old Trip isn't checked again.
+            trip: _tripId == _entry.tripId
+                ? const Value.absent()
+                : Value(_tripId),
+            oneOff: _tripId != null && _oneOff,
             coverage: _coverage,
             clearCoverage:
                 _entry.type == EntryType.expense && _coverage == null,
@@ -224,6 +233,7 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final trips = ref.watch(tripsProvider).value ?? [];
     final theme = Theme.of(context);
     final muted = TextStyle(color: theme.colorScheme.onSurfaceVariant);
     final currency = _entry.amount.currency;
@@ -381,6 +391,16 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
                           LocalTimeRow(
                             moment: _moment,
                             onChanged: (m) => setState(() => _moment = m),
+                          ),
+                          ...tripRows(
+                            context,
+                            trips: trips,
+                            tripId: _tripId,
+                            onTrip: (id) => setState(() => _tripId = id),
+                            oneOff: _oneOff,
+                            onOneOff: _expense && canBeOneOff(trips, _tripId, _moment.day)
+                                ? (on) => setState(() => _oneOff = on)
+                                : null,
                           ),
                         ],
                       ),

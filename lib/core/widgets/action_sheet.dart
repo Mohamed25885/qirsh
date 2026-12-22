@@ -12,19 +12,27 @@ Future<EntryAction?> showEntryActionSheet(
   BuildContext context, {
   required String title,
   bool canDuplicate = true,
+  bool canMove = false,
 }) => showQirshSheet<EntryAction>(
   context,
   title: title,
-  builder: (_) => ActionSheet(canDuplicate: canDuplicate),
+  builder: (_) => ActionSheet(canDuplicate: canDuplicate, canMove: canMove),
 );
 
 /// The actions of an Entry, from a long-press on its row: Edit, Duplicate,
 /// Move to Trip, then a divider and Delete, last and amber.
 class ActionSheet extends StatelessWidget {
-  const ActionSheet({super.key, this.canDuplicate = true});
+  const ActionSheet({
+    super.key,
+    this.canDuplicate = true,
+    this.canMove = false,
+  });
 
   /// False for an Entry that is not duplicated (an Installment payment).
   final bool canDuplicate;
+
+  /// False while there is no Trip to move it to.
+  final bool canMove;
 
   @override
   Widget build(BuildContext context) {
@@ -81,7 +89,7 @@ class ActionSheet extends StatelessWidget {
           EntryAction.moveToTrip,
           Icons.flight_outlined,
           context.tr('moveToTrip'),
-          enabled: false,
+          enabled: canMove,
         ),
         Divider(height: 17, color: scheme.outlineVariant),
         row(

@@ -46,7 +46,9 @@ class TripsRepository {
 
   /// Every live Trip, the earliest first.
   Stream<List<Trip>> watchAll() =>
-      liveTrips(_db).watch().map((rows) => [for (final r in rows) tripOfRow(r)]);
+      liveTrips(_db)
+          .watch()
+          .map((rows) => [for (final r in rows) tripOfRow(r)]);
 
   /// Saves a new Trip, or the changes to Trip [id], and returns its id. Of the
   /// Expenses paid before it starts, exactly [preTrip] are on it afterwards.
@@ -98,6 +100,7 @@ class TripsRepository {
               (e) =>
                   e.tripId.equals(trip.id) &
                   e.deleted.not() &
+                  e.status.equalsValue(EntryStatus.confirmed) &
                   e.type.equalsValue(EntryType.expense) &
                   e.paidDate.isSmallerThanValue(start.toString()),
             ))
@@ -145,7 +148,7 @@ class TripsRepository {
               e,
         ];
         final values = await Future.wait([
-          for (final e in own) _valueOf(e, currency),
+          for (final e in own) valueOf(e, currency),
         ]);
         final spends = <TripSpend>[];
         var uncounted = 0;
@@ -191,7 +194,8 @@ class TripsRepository {
     ],
   );
 
-  Future<({Money money, bool stale})?> _valueOf(
+  /// What Entry [e] is worth in [currency], on the day it was paid.
+  Future<({Money money, bool stale})?> valueOf(
     EntryItem e,
     String currency,
   ) async {

@@ -14,6 +14,7 @@ import '../../domain/money.dart';
 import '../accounts/account_display.dart';
 import 'category_display.dart';
 import 'edit_entry_screen.dart';
+import '../trips/trips_providers.dart';
 import 'entries_feed.dart';
 import 'entries_providers.dart';
 import 'entry_actions.dart';
@@ -34,6 +35,7 @@ class EntriesScreen extends ConsumerWidget {
     if (home == null) return Scaffold(appBar: AppBar());
     final categories = ref.watch(categoriesProvider).value ?? [];
     final tags = ref.watch(tagsProvider).value ?? [];
+    final trips = ref.watch(tripsProvider).value ?? [];
     final accounts = ref.watch(balancesProvider).value ?? [];
     final text = query.text.trim().toLowerCase();
 
@@ -203,6 +205,19 @@ class EntriesScreen extends ConsumerWidget {
                       onChanged: (v) =>
                           notifier.setFilter(filter.copyWith(tagId: () => v)),
                     ),
+                    if (trips.isNotEmpty)
+                      _FilterChip<String>(
+                        id: 'trip',
+                        title: context.tr('trip'),
+                        all: context.tr('allTrips'),
+                        value: filter.tripId,
+                        options: [
+                          for (final t in trips.reversed) (t.id, t.name),
+                        ],
+                        onChanged: (v) => notifier.setFilter(
+                          filter.copyWith(tripId: () => v),
+                        ),
+                      ),
                   ],
                 ),
               ],
