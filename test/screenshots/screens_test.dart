@@ -50,6 +50,7 @@ import 'package:qirsh/features/entries/entries_providers.dart';
 import 'package:qirsh/features/entries/recently_deleted_screen.dart';
 import 'package:qirsh/features/goals/goal_form_screen.dart';
 import 'package:qirsh/features/goals/goal_screen.dart';
+import 'package:qirsh/features/goals/goals_providers.dart';
 import 'package:qirsh/features/goals/goals_screen.dart';
 import 'package:qirsh/features/goals/past_goals_screen.dart';
 import 'package:qirsh/features/inbox/inbox_screen.dart';
