@@ -22,24 +22,26 @@ List<({String? categoryId, Money amount})> tripByCategory(TripTotals totals) {
 /// Each day is in the country last paid in that day, else that of the day
 /// before (of the first one known, at the start). An Expense whose place
 /// isn't known counts in its day's country. Empty when none is known at all.
+/// [trip] is over, so it has a last day.
 List<({String country, int days, Money amount})> tripByCountry(
   Trip trip,
   TripTotals totals,
   String? Function(String timeZone) countryOf,
 ) {
+  final lastDay = trip.lastDay!;
+  final length = trip.start.daysUntil(lastDay) + 1;
   final spends = [
     for (final s in totals.spends)
       if (s.part != TripPart.preTrip) s,
   ];
-  int dayOf(TripSpend s) =>
-      trip.start.daysUntil(s.day).clamp(0, trip.length - 1);
+  int dayOf(TripSpend s) => trip.start.daysUntil(s.day).clamp(0, length - 1);
   // What was paid once it was over, back home, says nothing.
-  String? placeOf(TripSpend s) => s.localTime == null || trip.lastDay < s.day
+  String? placeOf(TripSpend s) => s.localTime == null || lastDay < s.day
       ? null
       : countryOf(s.localTime!.zone);
 
-  final known = List<String?>.filled(trip.length, null);
-  final latest = List.filled(trip.length, '');
+  final known = List<String?>.filled(length, null);
+  final latest = List.filled(length, '');
   for (final s in spends) {
     // A Refund only takes away: it says nothing new about where the day was.
     if (s.amount.minorUnits < 0) continue;

@@ -79,14 +79,16 @@ class TripsRepository {
           .map((rows) => [for (final r in rows) tripOfRow(r)]);
 
   /// Saves a new Trip, or the changes to Trip [id], and returns its id. The
-  /// Expenses [add] are put on it, and [remove] taken off it.
+  /// Expenses [add] are put on it, and [remove] taken off it. It needs a
+  /// [budget] or a [dailyBudget], and with no [end] the [dailyBudget].
   /// Throws [TripOverlapException] when its days run into another Trip's.
   Future<String> save({
     String? id,
     required String name,
     required CalendarDay start,
-    required CalendarDay end,
-    required Money budget,
+    CalendarDay? end,
+    Money? budget,
+    Money? dailyBudget,
     required List<String> currencies,
     Set<String> add = const {},
     Set<String> remove = const {},
@@ -98,11 +100,14 @@ class TripsRepository {
       start: start,
       end: end,
       budget: budget,
+      dailyBudget: dailyBudget,
       currencies: currencies,
       endedOn: others.where((t) => t.id == id).firstOrNull?.endedOn,
     );
     if (trip.name.isEmpty) throw ArgumentError.value(name, 'name');
-    if (budget.minorUnits <= 0) throw ArgumentError.value(budget, 'budget');
+    for (final amount in [?budget, ?dailyBudget]) {
+      if (amount.minorUnits <= 0) throw ArgumentError.value(amount, 'budget');
+    }
     if (id != null && !others.any((t) => t.id == id)) {
       throw ArgumentError.value(id, 'id');
     }
@@ -119,9 +124,10 @@ class TripsRepository {
             hlc: _hlc.stamp(),
             name: trip.name,
             startDate: start.toString(),
-            endDate: end.toString(),
-            amount: budget.minorUnits,
-            currency: budget.currency,
+            endDate: Value(end?.toString()),
+            amount: Value(budget?.minorUnits),
+            dailyAmount: Value(dailyBudget?.minorUnits),
+            currency: trip.currency,
             currencies: currencies.join(','),
             endedOn: Value(trip.endedOn?.toString()),
           ),
@@ -217,6 +223,7 @@ class TripsRepository {
       start: trip.start,
       end: trip.end,
       budget: trip.budget,
+      dailyBudget: trip.dailyBudget,
     );
     for (final other in trips) {
       if (other.id != id && other.overlaps(open)) {

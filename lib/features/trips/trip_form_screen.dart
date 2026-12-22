@@ -9,6 +9,7 @@ import '../../core/motion/motion.dart';
 import '../../core/number_marks.dart';
 import '../../core/save_or_show_error.dart';
 import '../../core/widgets/add_chip.dart';
+import '../../core/widgets/amount_restyler.dart';
 import '../../core/widgets/captioned_field.dart';
 import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/currency_sheet.dart';
@@ -38,9 +39,10 @@ class TripFormScreen extends ConsumerStatefulWidget {
 class _TripFormScreenState extends ConsumerState<TripFormScreen> {
   late final _name = TextEditingController(text: widget.trip?.name);
   final _budget = HeroAmountController();
+  final _daily = TextEditingController();
   late CalendarDay? _start = widget.trip?.start;
   late CalendarDay? _end = widget.trip?.end;
-  late String? _budgetCurrency = widget.trip?.budget.currency;
+  late String? _budgetCurrency = widget.trip?.currency;
   late final List<String> _currencies = [...?widget.trip?.currencies];
   late final List<String> _offered = [..._currencies];
 
@@ -53,13 +55,15 @@ class _TripFormScreenState extends ConsumerState<TripFormScreen> {
   void initState() {
     super.initState();
     final trip = widget.trip;
-    if (trip != null) _budget.text = ref.amountText(trip.budget);
+    if (trip?.budget case final budget?) _budget.text = ref.amountText(budget);
+    if (trip?.dailyBudget case final daily?) _daily.text = ref.amountText(daily);
   }
 
   @override
   void dispose() {
     _name.dispose();
     _budget.dispose();
+    _daily.dispose();
     super.dispose();
   }
 
@@ -91,6 +95,12 @@ class _TripFormScreenState extends ConsumerState<TripFormScreen> {
     });
   }
 
+  /// What [field] holds, or null when it is empty or no amount above zero.
+  Money? _typed(TextEditingController field, String currency) {
+    final money = ref.parseMoney(field.text, currency);
+    return money == null || money.minorUnits <= 0 ? null : money;
+  }
+
   static DateTime _date(CalendarDay d) => DateTime(d.year, d.month, d.day);
 
   Future<void> _addCurrency() async {
@@ -102,7 +112,7 @@ class _TripFormScreenState extends ConsumerState<TripFormScreen> {
     });
   }
 
-  Future<void> _save(Money budget) async {
+  Future<void> _save(Money? budget, Money? daily) async {
     setState(() => _saving = true);
     final saved = await saveOrShowError(
       context,
@@ -112,8 +122,9 @@ class _TripFormScreenState extends ConsumerState<TripFormScreen> {
             id: widget.trip?.id,
             name: _name.text,
             start: _start!,
-            end: _end!,
+            end: _end,
             budget: budget,
+            dailyBudget: daily,
             currencies: _currencies,
             // Whatever the start is now: moving it must not undo a tick.
             add: {
@@ -162,20 +173,32 @@ class _TripFormScreenState extends ConsumerState<TripFormScreen> {
     final today = ref.watch(currentMonthDayProvider);
     final home = ref.watch(settingsProvider).value?.defaultCurrency ?? 'EGP';
     final currency = _budgetCurrency ?? home;
-    final budget = ref.parseMoney(_budget.text, currency);
+    // Either may be left empty, but what is typed must be an amount.
+    final budget = _typed(_budget, currency);
+    final daily = _typed(_daily, currency);
+    final wrong =
+        budget == null && _budget.text.trim().isNotEmpty ||
+        daily == null && _daily.text.trim().isNotEmpty;
     final start = _start, end = _end;
     final locale = Localizations.localeOf(context).toLanguageTag();
     String day(CalendarDay d) =>
         formatDay(_date(d), locale, arabicIndicDigits: ref.arabicIndic);
+    String money(Money m) => moneyShortLine(
+      m,
+      locale,
+      arabicIndic: ref.arabicIndic,
+      marks: ref.marks,
+    );
 
-    final draft = start == null || end == null
+    // Only its days matter here.
+    final draft = start == null
         ? null
         : Trip(
             id: trip?.id ?? '',
             name: _name.text,
             start: start,
             end: end,
-            budget: Money(1, currency),
+            dailyBudget: Money(1, currency),
             endedOn: trip?.endedOn,
           );
     final trips = ref.watch(tripsProvider).value;
@@ -206,8 +229,12 @@ class _TripFormScreenState extends ConsumerState<TripFormScreen> {
         draft != null &&
         trips != null &&
         clash == null &&
-        budget != null &&
-        budget.minorUnits > 0;
+        !wrong &&
+        (daily != null || budget != null && end != null);
+    final days = draft?.days;
+    final all = daily == null || days == null ? null : Money(daily.minorUnits * days, currency);
+    final tooMuch =
+        all != null && budget != null && all.minorUnits > budget.minorUnits;
 
     Widget dayField(
       String key,
@@ -223,11 +250,21 @@ class _TripFormScreenState extends ConsumerState<TripFormScreen> {
           borderRadius: BorderRadius.circular(12),
           onTap: () => _pickDay(start: from),
           child: InputDecorator(
-            decoration: const InputDecoration(
-              prefixIcon: Icon(Icons.calendar_today_outlined, size: 18),
+            decoration: InputDecoration(
+              prefixIcon: const Icon(Icons.calendar_today_outlined, size: 18),
+              suffixIcon: from || value == null
+                  ? null
+                  : IconButton(
+                      key: const Key('clearTripEnd'),
+                      tooltip: context.tr('noEndDate'),
+                      icon: const Icon(Icons.close, size: 18),
+                      onPressed: () => setState(() => _end = null),
+                    ),
             ),
             child: Text(
-              value == null ? context.tr('pickADay') : day(value),
+              value == null
+                  ? context.tr(from ? 'pickADay' : 'noEndDate')
+                  : day(value),
               style: value == null ? muted : null,
             ),
           ),
@@ -304,29 +341,34 @@ class _TripFormScreenState extends ConsumerState<TripFormScreen> {
                               );
                       },
                     ),
-                    if (draft != null)
+                    if (clash != null || days != null)
                       Padding(
                         padding: const EdgeInsets.only(top: 8),
                         child: clash == null
                             ? Text(
                                 ref.digits(
-                                  context.plural('dayCount', draft.days),
+                                  context.plural('dayCount', days!),
                                 ),
                                 style: muted,
                               )
                             : Text(
-                                context.tr(
-                                  'tripOverlap',
-                                  args: [
-                                    isolate(clash.name),
-                                    '${day(clash.start)} – ${day(clash.lastCovered)}',
-                                  ],
-                                ),
+                                clash.lastCovered == null
+                                    ? context.tr(
+                                        'tripOverlapOpen',
+                                        args: [isolate(clash.name)],
+                                      )
+                                    : context.tr(
+                                        'tripOverlap',
+                                        args: [
+                                          isolate(clash.name),
+                                          '${day(clash.start)} – ${day(clash.lastCovered!)}',
+                                        ],
+                                      ),
                                 key: const Key('tripOverlap'),
                                 style: theme.inputDecorationTheme.errorStyle,
                               ),
                       ),
-                    SectionCaption(context.tr('tripBudget')),
+                    SectionCaption(context.tr('tripBudgetOptional')),
                     HeroAmountField(
                       key: const Key('tripBudget'),
                       controller: _budget,
@@ -347,6 +389,56 @@ class _TripFormScreenState extends ConsumerState<TripFormScreen> {
                     ),
                     if (budget != null && currency != home)
                       TodaysEquivalent(budget, home),
+                    CaptionedField(
+                      caption: context.tr(
+                        end == null ? 'dailyBudget' : 'dailyBudgetOptional',
+                      ),
+                      child: AmountRestyler(
+                        controller: _daily,
+                        currency: currency,
+                        onRestyled: () => setState(() {}),
+                        child: TextFormField(
+                          key: const Key('tripDaily'),
+                          controller: _daily,
+                          keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true,
+                          ),
+                          inputFormatters: [ref.moneyFormatter(currency)],
+                          textDirection: TextDirection.ltr,
+                          textAlign: numberAlign(context),
+                          onChanged: (_) => setState(() {}),
+                          decoration: InputDecoration(
+                            prefixIcon: CurrencyPrefix(currency),
+                            prefixIconConstraints: const BoxConstraints(),
+                            hintText: ref.digits('0'),
+                          ),
+                        ),
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: tooMuch
+                          ? Text(
+                              ref.digits(
+                                context.plural(
+                                  'dailyBudgetTooMuch',
+                                  days!,
+                                  args: [ref.digits('$days')],
+                                  namedArgs: {'total': money(all)},
+                                ),
+                              ),
+                              key: const Key('dailyTooMuch'),
+                              style: theme.inputDecorationTheme.errorStyle,
+                            )
+                          : Text(
+                              context.tr(
+                                end == null
+                                    ? 'dailyBudgetNeeded'
+                                    : 'dailyBudgetHint',
+                              ),
+                              style: muted,
+                            ),
+                    ),
                     SectionCaption(context.tr('tripCurrencies')),
                     ChipRow(
                       inset: 20,
@@ -407,7 +499,7 @@ class _TripFormScreenState extends ConsumerState<TripFormScreen> {
               child: PillButton(
                 key: const Key('saveTrip'),
                 label: context.tr(trip == null ? 'createTrip' : 'save'),
-                onPressed: canSave ? () => _save(budget) : null,
+                onPressed: canSave ? () => _save(budget, daily) : null,
               ),
             ),
           ),

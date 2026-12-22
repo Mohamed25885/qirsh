@@ -237,7 +237,119 @@ void main() {
       budget: usd(100),
       endedOn: dec(14),
     );
-    expect(late.length, 10);
+    expect(late.start.daysUntil(late.lastDay!) + 1, 10);
     expect(late.covers(dec(10)), isTrue);
+  });
+
+  group('a Daily Budget the user typed (#130)', () {
+    Trip typed({num? total, int? days = 25}) => Trip(
+      id: 't',
+      name: 'Vietnam',
+      start: dec(1),
+      end: days == null ? null : dec(1).plusDays(days - 1),
+      budget: total == null ? null : usd(total),
+      dailyBudget: usd(40),
+    );
+
+    test('takes the place of the one worked out, and moves for nothing', () {
+      final b = on(4, [...before, spend(100, 1)], of: typed(total: 1500));
+      expect(b.dailyBudget, usd(40));
+      expect(b.pool, usd(1025));
+      // 4 days at USD 40, less USD 100. One-offs and Pre-trip don't count.
+      expect(b.saved, usd(60));
+      expect(b.poolLeft, usd(925));
+    });
+
+    test('is still kept to when the Trip Budget is used up', () {
+      final b = on(4, before, of: typed(total: 300));
+      expect(b.pool, usd(-175));
+      expect(b.saved, usd(160));
+      expect(b.over, usd(0));
+    });
+
+    test('needs no Trip Budget, so there is no pool', () {
+      final b = on(4, [...before, spend(200, 1)], of: typed());
+      expect(b.pool, isNull);
+      expect(b.poolLeft, isNull);
+      expect(b.over, usd(40));
+      // 21 days left: USD 40 - 40 / 21, rounded down.
+      expect(b.catchUp(21), usd(38.09));
+    });
+
+    test('with no last day the Trip goes on, a Catch-up over 14 days at '
+        'most', () {
+      final b = on(90, [spend(3800, 2)], of: typed(days: null));
+      expect(b.dayNumber, 90);
+      expect(b.spentOn, hasLength(90));
+      expect(b.over, usd(200));
+      expect(b.daysAfterToday, 14);
+      expect(b.catchUp(14), usd(25.71));
+      expect(b.catchUp(3), isNull);
+      expect(b.minCatchUpDays, 6);
+      expect(b.catchUp(15), isNull);
+    });
+
+    test('with no last day, nights still to come are not counted today', () {
+      final b = on(2, [
+        spend(
+          100,
+          1,
+          coverage: Coverage(dec(1), dec(6), CoverageUnit.nights),
+        ),
+      ], of: typed(days: null));
+      expect(b.spentToday, usd(20));
+      expect(b.spentToDate, usd(40));
+      expect(b.spentOn, hasLength(5));
+      expect(b.dayNumber, 2);
+    });
+  });
+
+  test('a Trip needs a Trip Budget or a Daily Budget, the latter with no last '
+      'day, in one currency', () {
+    Trip make({CalendarDay? end, Money? budget, Money? daily}) => Trip(
+      id: 't',
+      name: 'T',
+      start: dec(1),
+      end: end,
+      budget: budget,
+      dailyBudget: daily,
+    );
+    expect(() => make(end: dec(5)), throwsArgumentError);
+    expect(() => make(budget: usd(100)), throwsArgumentError);
+    expect(
+      () => make(daily: usd(1), budget: Money(1, 'EGP')),
+      throwsArgumentError,
+    );
+    expect(make(daily: usd(1)).currency, 'USD');
+  });
+
+  test('a Trip with no last day takes up every day until it is ended', () {
+    Trip open([CalendarDay? ended]) => Trip(
+      id: 'o',
+      name: 'Open',
+      start: dec(10),
+      dailyBudget: usd(40),
+      endedOn: ended,
+    );
+    Trip fixed(int from, int to) => Trip(
+      id: 'f',
+      name: 'Fixed',
+      start: dec(from),
+      end: dec(to),
+      budget: usd(1),
+    );
+    expect(open().covers(dec(10).plusDays(4000)), isTrue);
+    expect(open().covers(dec(9)), isFalse);
+    expect(open().isPast(dec(10).plusDays(4000)), isFalse);
+    expect(open().overlaps(fixed(20, 25)), isTrue);
+    expect(fixed(20, 25).overlaps(open()), isTrue);
+    expect(fixed(1, 9).overlaps(open()), isFalse);
+    expect(open().lastDay, isNull);
+    final ended = open(dec(15));
+    expect(ended.isPast(dec(15)), isTrue);
+    expect(ended.lastDay, dec(15));
+    expect(ended.covers(dec(14)), isTrue);
+    expect(ended.covers(dec(15)), isFalse);
+    expect(ended.overlaps(fixed(15, 20)), isFalse);
   });
 }

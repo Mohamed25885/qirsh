@@ -201,6 +201,8 @@ class _EndTripScreenState extends ConsumerState<EndTripScreen> {
     final today = ref.watch(currentMonthDayProvider);
     final cash = ref.watch(tripLeftoversProvider(trip.id));
     final day = trip.start.daysUntil(today) + 1;
+    final end = trip.end;
+    final over = end != null && today > end;
     final ready =
         !_saving &&
         cash.every(
@@ -233,13 +235,11 @@ class _EndTripScreenState extends ConsumerState<EndTripScreen> {
               ),
             ),
             Text(
-              today > trip.end
+              over
                   ? tripDates(context, ref, trip)
                   : [
-                      ref.digits(
-                        context.tr('tripDayOf', args: ['$day', '${trip.days}']),
-                      ),
-                      if (today < trip.end) context.tr('endsEarly'),
+                      tripDayText(context, ref, trip, day),
+                      if (end != null && today < end) context.tr('endsEarly'),
                     ].join(' · '),
               key: const Key('endTripDay'),
               maxLines: 1,
@@ -269,7 +269,7 @@ class _EndTripScreenState extends ConsumerState<EndTripScreen> {
           Padding(
             padding: const EdgeInsets.fromLTRB(4, 16, 4, 0),
             child: Text(
-              context.tr(today > trip.end ? 'endTripPastNote' : 'endTripNote'),
+              context.tr(over ? 'endTripPastNote' : 'endTripNote'),
               style: muted,
             ),
           ),
@@ -300,7 +300,7 @@ class _EndTripScreenState extends ConsumerState<EndTripScreen> {
       marks: ref.marks,
     );
     // Worth what the Write-off will be: at its own Day's Rate first.
-    final own = trip.budget.currency;
+    final own = trip.currency;
     final looked = _rate(wallet, home);
     final rate = pick.rate ?? looked.value?.rate;
     final inHome = rate?.convert(b.balance, home);

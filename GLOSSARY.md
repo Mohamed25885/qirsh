@@ -362,7 +362,7 @@ A per-currency setting under which a bare number typed in quick entry means thou
 ## Trips
 
 **Trip**:
-A journey with a date range, a Trip Budget and the currencies used along the way. Only one Trip is active at a time: two never share a day. What the user adds by hand on its days joins it; what a Recurring Rule or an Installment Plan makes does not (ADR 0045).
+A journey with a first day, a **Trip Budget**, a typed **Daily Budget** or both, and the currencies used along the way. It may have no last day: then it goes on until the user ends it, and it needs a Daily Budget (ADR 0049). Only one Trip is active at a time: two never share a day. What the user adds by hand on its days joins it; what a Recurring Rule or an Installment Plan makes does not (ADR 0045).
 _Avoid_: Travel mode (that is the screen, not the thing)
 
 **Trip Mode**:
@@ -372,7 +372,7 @@ The home screen shown while a Trip is active. Home-life Entries don't appear on 
 The everyday view of all Accounts, budgets and Entries outside a Trip.
 
 **Trip Budget**:
-The total a Trip may cost, in any currency.
+The total a Trip may cost, in any currency. Optional when the user types a Daily Budget.
 
 **Pre-trip Expense**:
 An Expense tagged to a Trip but paid before the Trip starts, such as flights. It counts toward the Trip total but not toward the Daily Pool.
@@ -381,14 +381,14 @@ An Expense tagged to a Trip but paid before the Trip starts, such as flights. It
 A large Expense during a Trip that counts toward the Trip total but not toward the Daily Pool, such as a tour or a domestic flight.
 
 **Daily Pool**:
-The Trip Budget minus Pre-trip Expenses and One-offs. It is the part spread across the Trip's days.
+The Trip Budget minus Pre-trip Expenses and One-offs. It is the part spread across the Trip's days. Without a Trip Budget there is none.
 _Arabic_: رصيد الأيام
 
 **Daily Budget**:
-The Daily Pool divided evenly across the Trip's days, zero once the pool is used up before them. It is fixed for the whole Trip: day-to-day spending never moves it. Its ring fills clockwise in every language; it does not mirror in Arabic (decided 2026-12-13).
+What a day of the Trip may cost, day-to-day spending only. The user types it, or it is worked out: the Daily Pool divided evenly across the Trip's days, zero once the pool is used up before them (ADR 0049). It is fixed for the whole Trip: day-to-day spending never moves it. Its ring fills clockwise in every language; it does not mirror in Arabic (decided 2026-12-13).
 
 **Catch-up**:
-A suggested lower daily spend that brings an over-budget Trip back on track within the days left, or fewer that the user picks. When a Trip is under budget there is no Catch-up: the difference is shown as saved, never as permission to spend more.
+A suggested lower daily spend that brings an over-budget Trip back on track within the days left, or fewer that the user picks; on a Trip with no last day, within 3, 7 or 14 days. When a Trip is under budget there is no Catch-up: the difference is shown as saved, never as permission to spend more.
 
 **Write-off**:
 A One-off Expense that zeroes a Cash Wallet's leftover at the end of a Trip, so the Trip total reflects money that won't come back. It is offered with Convert (an Exchange back) and Keep.

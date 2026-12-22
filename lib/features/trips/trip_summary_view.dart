@@ -37,7 +37,7 @@ class TripSummary extends ConsumerWidget {
       color: theme.colorScheme.onSurfaceVariant,
     );
     final locale = Localizations.localeOf(context);
-    final budget = TripBudget(trip, totals, trip.lastDay);
+    final budget = TripBudget(trip, totals, trip.lastDay!);
     final categories = ref.watch(categoriesProvider).value ?? [];
     final byCategory = tripByCategory(totals);
     final byCountry = tripByCountry(trip, totals, countryOfTimeZone);
@@ -132,7 +132,7 @@ class TripSummary extends ConsumerWidget {
             ),
             Expanded(
               child: Text(
-                day(trip.lastDay),
+                day(trip.lastDay!),
                 textAlign: TextAlign.end,
                 style: muted,
               ),

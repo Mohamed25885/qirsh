@@ -5,28 +5,45 @@ import 'entry_item.dart';
 import 'local_time.dart';
 import 'money.dart';
 
-/// A journey with a date range, a Trip Budget and the currencies used along
-/// the way (ADR 0045).
+/// A journey with a first day, a budget and the currencies used along the way
+/// (ADR 0045). It may have no last day, and it has a Trip Budget, a Daily
+/// Budget the user typed, or both in one currency (ADR 0049).
 final class Trip {
   Trip({
     required this.id,
     required this.name,
     required this.start,
-    required this.end,
-    required this.budget,
+    this.end,
+    this.budget,
+    this.dailyBudget,
     this.currencies = const [],
     CalendarDay? endedOn,
   }) : endedOn = endedOn != null && endedOn < start ? null : endedOn {
-    if (end < start) throw ArgumentError('A Trip ends before it starts');
+    final end = this.end, daily = dailyBudget;
+    if (end != null && end < start) {
+      throw ArgumentError('A Trip ends before it starts');
+    }
+    if (daily == null && (budget == null || end == null)) {
+      throw ArgumentError('Nothing to work out a Daily Budget from');
+    }
+    if (daily != null && budget != null && daily.currency != budget!.currency) {
+      throw ArgumentError('Both budgets are in one currency');
+    }
   }
 
   final String id;
   final String name;
 
-  /// Its first and last day, both part of the Trip.
+  /// Its first and last day, both part of the Trip. With no last day it goes
+  /// on until the user ends it.
   final CalendarDay start;
-  final CalendarDay end;
-  final Money budget;
+  final CalendarDay? end;
+
+  /// The Trip Budget: what all of it may cost.
+  final Money? budget;
+
+  /// The Daily Budget the user typed. Null: it is worked out from [budget].
+  final Money? dailyBudget;
   final List<String> currencies;
 
   /// The day the user ended it, dealing with the cash left; null until then.
@@ -34,37 +51,38 @@ final class Trip {
   /// to later days is one to come again.
   final CalendarDay? endedOn;
 
-  /// The days it was planned for: the Daily Pool is shared over these.
-  int get days => start.daysUntil(end) + 1;
+  /// What the Trip is counted in: that of its budgets.
+  String get currency => (budget ?? dailyBudget)!.currency;
 
-  /// The last day that was travelled, once it is over.
-  CalendarDay get lastDay {
-    final ended = endedOn;
-    return ended == null || end < ended ? end : ended;
-  }
+  /// The days it was planned for: the Daily Pool is shared over these. Null
+  /// with no last day.
+  int? get days => end == null ? null : start.daysUntil(end!) + 1;
 
-  /// The days that were travelled, up to [lastDay].
-  int get length => start.daysUntil(lastDay) + 1;
+  /// The last day that was travelled, once it is over. Null while it has no
+  /// last day.
+  CalendarDay? get lastDay => _earlier(end, endedOn);
+
+  static CalendarDay? _earlier(CalendarDay? a, CalendarDay? b) =>
+      a == null || b != null && b < a ? b : a;
 
   /// Whether what is paid on [day] joins it. From the day it was ended on,
   /// the user is back to home life.
-  bool covers(CalendarDay day) => start <= day && day <= lastCovered;
+  bool covers(CalendarDay day) => start <= day && _upTo(day);
 
-  /// The last day it takes up: another Trip may start the day after.
-  CalendarDay get lastCovered {
-    final ended = endedOn;
-    return ended == null || end < ended ? end : ended.plusDays(-1);
-  }
+  /// The last day it takes up: another Trip may start the day after. Null
+  /// when it takes up every day from its first.
+  CalendarDay? get lastCovered => _earlier(end, endedOn?.plusDays(-1));
 
-  bool overlaps(Trip other) {
-    final last = lastCovered, otherLast = other.lastCovered;
-    return start <= last &&
-        other.start <= otherLast &&
-        start <= otherLast &&
-        other.start <= last;
-  }
+  bool _upTo(CalendarDay day) => lastCovered == null || day <= lastCovered!;
 
-  bool isPast(CalendarDay today) => endedOn != null || end < today;
+  bool overlaps(Trip other) =>
+      _upTo(start) &&
+      other._upTo(other.start) &&
+      other._upTo(start) &&
+      _upTo(other.start);
+
+  bool isPast(CalendarDay today) =>
+      endedOn != null || end != null && end! < today;
 }
 
 /// The Trip whose days include [day], if any.

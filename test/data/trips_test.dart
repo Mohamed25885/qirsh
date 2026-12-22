@@ -121,6 +121,55 @@ void main() {
     expect(await trips().watchAll().first, isEmpty);
   });
 
+  test('an open Trip is saved with its Daily Budget, and holds its days until '
+      'it is ended (#130)', () async {
+    final id = await trips().save(
+      name: 'Open',
+      start: dec(10),
+      dailyBudget: usd(40),
+      currencies: const [],
+    );
+    var saved = (await trips().watchAll().first).single;
+    expect((saved.end, saved.budget), (null, null));
+    expect(saved.dailyBudget, usd(40));
+    expect((await entry(await spend(usd(5), on: 25))).tripId, id);
+    await expectLater(
+      vietnam(from: 20, to: 25),
+      throwsA(isA<TripOverlapException>()),
+    );
+    await trips().end(id, day: dec(15));
+    await vietnam(from: 20, to: 25);
+    // It can't go on now that another Trip has some of its days.
+    await expectLater(
+      trips().resume(id),
+      throwsA(isA<TripOverlapException>()),
+    );
+    // Given an end, an edit keeps the rest.
+    await trips().save(
+      id: id,
+      name: 'Open',
+      start: dec(10),
+      end: dec(18),
+      budget: usd(300),
+      dailyBudget: usd(40),
+      currencies: const [],
+    );
+    await trips().resume(id);
+    saved = (await trips().watchAll().first).firstWhere((t) => t.id == id);
+    expect(saved.endedOn, isNull);
+    expect((saved.end, saved.budget), (dec(18), usd(300)));
+  });
+
+  test('a Daily Budget of nothing is refused (#130)', () => expectLater(
+    trips().save(
+      name: 'X',
+      start: dec(10),
+      dailyBudget: usd(0),
+      currencies: const [],
+    ),
+    throwsArgumentError,
+  ));
+
   group('what joins an active Trip', () {
     test(
       'every kind of Entry added by hand on its days, and no other day',

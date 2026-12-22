@@ -4,35 +4,44 @@ import 'calendar_day.dart';
 import 'money.dart';
 import 'trip.dart';
 
+/// How many days a Catch-up is over at most on a Trip with no last day.
+const openCatchUpDays = 14;
+
 /// Day-to-day spending on each day of [trip], in the currency of [totals]:
 /// multi-day Expenses are spread over their Coverage. A share outside the
 /// days travelled counts on the nearest one, so the days always add up to
-/// what was spent.
-List<Money> dailySpending(Trip trip, TripTotals totals) {
-  final days = List.filled(trip.length, 0);
-  void add(CalendarDay day, int minor) =>
-      days[trip.start.daysUntil(day).clamp(0, trip.length - 1)] += minor;
-  for (final s in totals.spends) {
-    if (s.part != TripPart.daily) continue;
-    final coverage = s.coverage;
-    if (coverage == null) {
-      add(s.day, s.amount.minorUnits);
-      continue;
-    }
-    for (final d in coverage.spreadSigned(s.amount)) {
-      add(d.day, d.share.minorUnits);
-    }
+/// what was spent. With no last day they go up to [today], or to the last
+/// one something is already paid for.
+List<Money> dailySpending(Trip trip, TripTotals totals, CalendarDay today) {
+  final shares = <(CalendarDay, int)>[
+    for (final s in totals.spends)
+      if (s.part == TripPart.daily)
+        if (s.coverage case final coverage?)
+          for (final d in coverage.spreadSigned(s.amount))
+            (d.day, d.share.minorUnits)
+        else
+          (s.day, s.amount.minorUnits),
+  ];
+  final last =
+      trip.lastDay ??
+      [trip.start, today, for (final (day, _) in shares) day].reduce(
+        (a, b) => a < b ? b : a,
+      );
+  final days = List.filled(trip.start.daysUntil(last) + 1, 0);
+  for (final (day, minor) in shares) {
+    days[trip.start.daysUntil(day).clamp(0, days.length - 1)] += minor;
   }
   return [for (final d in days) Money(d, totals.currency)];
 }
 
-/// Where a Trip stands on [today], in the currency of [totals] (the Trip
-/// Budget's): the Daily Pool, the Daily Budget, and how far over or under it
-/// is so far (ADR 0046).
+/// Where a Trip stands on [today], in the currency of [totals] (its own): the
+/// Daily Pool, the Daily Budget, and how far over or under it is so far
+/// (ADR 0046, 0049).
 final class TripBudget {
   TripBudget(this.trip, this.totals, CalendarDay today)
-    : dayNumber = (trip.start.daysUntil(today) + 1).clamp(1, trip.length) {
-    if (totals.currency != trip.budget.currency) {
+    : spentOn = dailySpending(trip, totals, today) {
+    dayNumber = (trip.start.daysUntil(today) + 1).clamp(1, spentOn.length);
+    if (totals.currency != trip.currency) {
       throw ArgumentError.value(totals.currency, 'totals');
     }
   }
@@ -41,7 +50,9 @@ final class TripBudget {
   final TripTotals totals;
 
   /// 1 on the first day.
-  final int dayNumber;
+  late final int dayNumber;
+
+  String get currency => totals.currency;
 
   Money _money(int minor) => Money(minor, totals.currency);
 
@@ -51,16 +62,19 @@ final class TripBudget {
         totals.of(TripPart.oneOff).minorUnits,
   );
 
-  /// The Daily Pool. Below zero when those alone went over the Trip Budget.
-  late final Money pool = _money(trip.budget.minorUnits - setAside.minorUnits);
+  /// The Daily Pool. Below zero when those alone went over the Trip Budget;
+  /// null without one.
+  late final Money? pool = trip.budget == null
+      ? null
+      : _money(trip.budget!.minorUnits - setAside.minorUnits);
 
-  /// The Daily Pool over the Trip's days, rounded down. The same every day.
-  late final Money dailyBudget = _money(
-    max(pool.minorUnits, 0) ~/ trip.days,
-  );
+  /// The one the user typed, else the Daily Pool over the Trip's days, rounded
+  /// down. The same every day.
+  late final Money dailyBudget =
+      trip.dailyBudget ?? _money(max(pool!.minorUnits, 0) ~/ trip.days!);
 
   /// Day-to-day spending on each day of the Trip.
-  late final List<Money> spentOn = dailySpending(trip, totals);
+  final List<Money> spentOn;
 
   Money get spentToday => spentOn[dayNumber - 1];
 
@@ -77,17 +91,20 @@ final class TripBudget {
   Money get dailyAverage => _money(spentToDate.minorUnits ~/ dayNumber);
 
   /// What the Daily Pool still holds: all that was paid is out of it, days to
-  /// come included.
-  late final Money poolLeft = _money(
-    pool.minorUnits - totals.of(TripPart.daily).minorUnits,
-  );
+  /// come included. Null without a Trip Budget.
+  late final Money? poolLeft = pool == null
+      ? null
+      : _money(pool!.minorUnits - totals.of(TripPart.daily).minorUnits);
 
-  // From the pool itself, so what the Daily Budget rounds off isn't lost.
-  // A pool already below zero is over in full from the first day.
+  // A typed Daily Budget is all there is to it. Else from the pool itself, so
+  // what the Daily Budget rounds off isn't lost, and a pool already below zero
+  // is over in full from the first day.
   late final int _balance =
-      (pool.minorUnits < 0
-          ? pool.minorUnits
-          : pool.minorUnits * dayNumber ~/ trip.days) -
+      switch ((trip.dailyBudget, pool)) {
+        (final daily?, _) => daily.minorUnits * dayNumber,
+        (_, final pool?) when pool.minorUnits < 0 => pool.minorUnits,
+        _ => pool!.minorUnits * dayNumber ~/ trip.days!,
+      } -
       spentToDate.minorUnits;
 
   /// How far under the Daily Budget the Trip is so far, today's included.
@@ -96,7 +113,9 @@ final class TripBudget {
   /// How far over it is so far.
   Money get over => _money(max(-_balance, 0));
 
-  int get daysAfterToday => trip.days - dayNumber;
+  /// The most days a Catch-up may be over: all those left.
+  int get daysAfterToday =>
+      trip.days == null ? openCatchUpDays : trip.days! - dayNumber;
 
   /// Catch-up: what to spend a day over the [days] after today to be back on
   /// track by then, rounded down. Null when the Trip isn't over, when it has

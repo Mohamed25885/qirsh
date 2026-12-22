@@ -161,3 +161,25 @@ class HeroAmountField extends ConsumerWidget {
     );
   }
 }
+
+/// The currency code at the start of a plain amount field, always in view: a
+/// prefixText only shows once the field is used.
+class CurrencyPrefix extends StatelessWidget {
+  const CurrencyPrefix(this.currency, {super.key});
+
+  final String currency;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsetsDirectional.only(start: 16, end: 6),
+    child: Center(
+      widthFactor: 1,
+      child: Text(
+        currency,
+        style: Theme.of(context).textTheme.bodyLarge!.copyWith(
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+        ),
+      ),
+    ),
+  );
+}

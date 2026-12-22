@@ -2451,8 +2451,11 @@ Trip tripOfRow(TripRow r) => Trip(
   id: r.id,
   name: r.name,
   start: CalendarDay.parse(r.startDate),
-  end: CalendarDay.parse(r.endDate),
-  budget: Money(r.amount, r.currency),
+  end: r.endDate == null ? null : CalendarDay.parse(r.endDate!),
+  budget: r.amount == null ? null : Money(r.amount!, r.currency),
+  dailyBudget: r.dailyAmount == null
+      ? null
+      : Money(r.dailyAmount!, r.currency),
   currencies: [
     for (final c in r.currencies.split(','))
       if (c.isNotEmpty) c,

@@ -565,7 +565,7 @@ class _MonthlyBudgetSheetState extends ConsumerState<_MonthlyBudgetSheet> {
               textAlign: numberAlign(context),
               onChanged: (_) => setState(() {}),
               decoration: InputDecoration(
-                prefixIcon: _currencyPrefix(context, currency),
+                prefixIcon: CurrencyPrefix(currency),
                 prefixIconConstraints: const BoxConstraints(
                   minWidth: 0,
                   minHeight: 0,
@@ -599,19 +599,6 @@ class _MonthlyBudgetSheetState extends ConsumerState<_MonthlyBudgetSheet> {
     );
   }
 }
-
-Widget _currencyPrefix(BuildContext context, String currency) => Padding(
-  padding: const EdgeInsetsDirectional.only(start: 16, end: 6),
-  child: Center(
-    widthFactor: 1,
-    child: Text(
-      currency,
-      style: Theme.of(context).textTheme.bodyLarge!.copyWith(
-        color: Theme.of(context).colorScheme.onSurfaceVariant,
-      ),
-    ),
-  ),
-);
 
 /// Opens the Limit sheet: edit a Category or Tag Limit, or add one.
 Future<void> showLimitEditSheet(
@@ -865,7 +852,7 @@ class _LimitEditSheetState extends ConsumerState<_LimitEditSheet> {
               textAlign: numberAlign(context),
               onChanged: (_) => setState(() {}),
               decoration: InputDecoration(
-                prefixIcon: _currencyPrefix(context, currency),
+                prefixIcon: CurrencyPrefix(currency),
                 prefixIconConstraints: const BoxConstraints(
                   minWidth: 0,
                   minHeight: 0,

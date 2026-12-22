@@ -18,6 +18,7 @@ import '../../data/providers.dart';
 import '../../domain/entry_item.dart';
 import '../../domain/money.dart';
 import '../../domain/trip.dart';
+import '../../domain/trip_budget.dart';
 import '../entries/edit_entry_screen.dart';
 import '../entries/entries_feed.dart';
 import '../entries/entries_providers.dart';
@@ -51,7 +52,7 @@ class TripScreen extends ConsumerWidget {
       color: theme.colorScheme.onSurfaceVariant,
     );
     final home = ref.watch(settingsProvider).value?.defaultCurrency;
-    final own = trip.budget.currency;
+    final own = trip.currency;
     final totals = ref
         .watch(tripTotalsProvider((tripId: tripId, currency: own)))
         .value;
@@ -72,11 +73,18 @@ class TripScreen extends ConsumerWidget {
     Money spent(TripTotals t) =>
         t.total.minorUnits < 0 ? Money(0, t.currency) : t.total;
     final uncounted = max(totals?.uncounted ?? 0, inHome?.uncounted ?? 0);
-    final left = totals == null
-        ? null
-        : Money(trip.budget.minorUnits - spent(totals).minorUnits, own);
     final today = ref.watch(currentMonthDayProvider);
     final past = trip.isPast(today);
+    final budget = trip.budget, daily = trip.dailyBudget;
+    // Without a Trip Budget, a Past Trip is held to its Daily Budget.
+    final standing = totals == null || budget != null || !past
+        ? null
+        : TripBudget(trip, totals, trip.lastDay!);
+    final left = totals != null && budget != null
+        ? Money(budget.minorUnits - spent(totals).minorUnits, own)
+        : standing == null
+        ? null
+        : Money(standing.saved.minorUnits - standing.over.minorUnits, own);
     final notes = [
       if (uncounted > 0)
         context.tr('entriesNotCounted', args: [ref.digits('$uncounted')]),
@@ -93,7 +101,10 @@ class TripScreen extends ConsumerWidget {
                   Text(trip.name, maxLines: 1, overflow: TextOverflow.ellipsis),
                   Text(
                     [
-                      ref.digits(context.plural('dayCount', trip.length)),
+                      ref.digits(context.plural(
+                          'dayCount',
+                          trip.start.daysUntil(trip.lastDay!) + 1,
+                        )),
                       context.tr('pastTrip'),
                     ].join(' · '),
                     maxLines: 1,
@@ -134,9 +145,14 @@ class TripScreen extends ConsumerWidget {
                     key: const Key('tripTotalHome'),
                     style: muted,
                   ),
-                if (past)
+                if (past && budget != null)
                   Text(
-                    context.tr('ofTripBudget', args: [money(trip.budget)]),
+                    context.tr('ofTripBudget', args: [money(budget)]),
+                    style: muted,
+                  ),
+                if (daily != null)
+                  Text(
+                    context.tr('dailyBudgetLine', args: [money(daily)]),
                     style: muted,
                   ),
                 // Spent to the last cent, there is nothing to say.
@@ -155,7 +171,7 @@ class TripScreen extends ConsumerWidget {
                               left.minorUnits < 0 ? 'tripOver' : 'tripLeft',
                               args: [
                                 money(left.minorUnits < 0 ? -left : left),
-                                money(trip.budget),
+                                money(budget!),
                               ],
                             ),
                       key: const Key('tripStanding'),
@@ -194,7 +210,8 @@ class TripScreen extends ConsumerWidget {
                         ],
                       ),
                     ),
-                  if (trip.endedOn != null && today <= trip.end)
+                  if (trip.endedOn != null &&
+                      (trip.end == null || today <= trip.end!))
                     Padding(
                       padding: const EdgeInsets.only(top: 16),
                       child: InsetGroupedRows(
@@ -203,7 +220,11 @@ class TripScreen extends ConsumerWidget {
                             key: const Key('resumeTrip'),
                             icon: Icons.flight_takeoff,
                             title: context.tr('resumeTrip'),
-                            subtitle: context.tr('resumeTripNote'),
+                            subtitle: context.tr(
+                              trip.end == null
+                                  ? 'resumeOpenTripNote'
+                                  : 'resumeTripNote',
+                            ),
                             onTap: () => saveOrShowError(
                               context,
                               () => ref

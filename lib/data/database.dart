@@ -90,7 +90,7 @@ class AppDatabase extends _$AppDatabase {
       notifyUpdates({for (final t in allTables) TableUpdate.onTable(t)});
 
   @override
-  int get schemaVersion => 28;
+  int get schemaVersion => 29;
 
   /// Gives each Entry saved before Titles existed its Category's name, else
   /// its type's. A built-in Category's or a type's name is fixed English text,
@@ -338,8 +338,15 @@ class AppDatabase extends _$AppDatabase {
         await m.createTable(trips);
         await m.addColumn(entries, entries.tripId);
         await m.addColumn(entries, entries.oneOff);
-      } else if (from < 28) {
-        await m.addColumn(trips, trips.endedOn);
+      } else if (from < 29) {
+        // v29 (ADR 0049): a Trip may have no last day or no Trip Budget, and
+        // SQLite can't make a column nullable in place.
+        await m.alterTable(
+          TableMigration(
+            trips,
+            newColumns: [if (from < 28) trips.endedOn, trips.dailyAmount],
+          ),
+        );
       }
     },
     onCreate: (m) async {

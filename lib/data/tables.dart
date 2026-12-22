@@ -85,13 +85,16 @@ class MonthlyBudgets extends Table with SyncRecord {
 }
 
 /// Trips (ADR 0045). Both days are part of the Trip, [amount] is the Trip
-/// Budget, and [currencies] are codes joined with commas.
+/// Budget, [dailyAmount] the Daily Budget the user typed, both in [currency],
+/// and [currencies] are codes joined with commas. The last day and either
+/// budget may be missing (ADR 0049).
 @DataClassName('TripRow')
 class Trips extends Table with SyncRecord {
   TextColumn get name => text()();
   TextColumn get startDate => text()();
-  TextColumn get endDate => text()();
-  IntColumn get amount => integer()();
+  TextColumn get endDate => text().nullable()();
+  IntColumn get amount => integer().nullable()();
+  IntColumn get dailyAmount => integer().nullable()();
   TextColumn get currency => text()();
   TextColumn get currencies => text()();
 

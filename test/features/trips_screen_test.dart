@@ -193,6 +193,94 @@ void main() {
     expect(canSave(tester), isTrue);
   });
 
+  Finder total() => find.descendant(
+    of: find.byKey(const Key('tripBudget')),
+    matching: find.byType(TextFormField),
+  );
+
+  testWidgets('a Trip with no end date needs a Daily Budget only (#130)', (
+    tester,
+  ) async {
+    final c = await start(tester);
+    await open(tester, const TripFormScreen());
+    await tester.enterText(find.byKey(const Key('tripName')), 'Cairo');
+    await pick(tester, 'tripStart', '13');
+    expect(find.text('No end date'), findsOneWidget);
+    await tester.enterText(total(), '1000');
+    await settle(tester);
+    expect(canSave(tester), isFalse);
+    await tester.enterText(find.byKey(const Key('tripDaily')), '40');
+    await tester.enterText(total(), '');
+    await settle(tester);
+    expect(canSave(tester), isTrue);
+    await tester.tap(find.byKey(const Key('saveTrip')));
+    await settle(tester);
+
+    final saved = (await trips(tester, c)).single;
+    expect((saved.end, saved.budget), (null, null));
+    expect(saved.dailyBudget, Money(4000, 'EGP'));
+
+    // The next Trip has nowhere to go until this one has an end.
+    await open(tester, const TripFormScreen());
+    await tester.enterText(find.byKey(const Key('tripName')), 'Aswan');
+    await tester.enterText(find.byKey(const Key('tripDaily')), '10');
+    await pick(tester, 'tripStart', '20');
+    expect(find.textContaining('has no end date'), findsOneWidget);
+    expect(canSave(tester), isFalse);
+  });
+
+  testWidgets('the form says when the Daily Budget adds up to more than the '
+      'Trip Budget, and an end date can be taken off (#130)', (tester) async {
+    final c = await start(tester, seed: (c) => trip(c, 16, 20));
+    final saved = (await trips(tester, c)).single;
+    await open(tester, TripFormScreen(trip: saved));
+    final daily = find.byKey(const Key('tripDaily'));
+    await tester.enterText(daily, '300');
+    await settle(tester);
+    expect(find.byKey(const Key('dailyTooMuch')), findsNothing);
+    await tester.enterText(daily, '301');
+    await settle(tester);
+    expect(
+      tester.widget<Text>(find.byKey(const Key('dailyTooMuch'))).data,
+      allOf(contains('Over 5 days'), contains('USD 1,505')),
+    );
+    // It is said, not refused.
+    expect(canSave(tester), isTrue);
+    await tap(tester, find.byKey(const Key('clearTripEnd')));
+    expect(find.byKey(const Key('dailyTooMuch')), findsNothing);
+    await tester.tap(find.byKey(const Key('saveTrip')));
+    await settle(tester);
+    final edited = (await trips(tester, c)).single;
+    expect(edited.end, isNull);
+    expect(edited.budget, Money(150000, 'USD'));
+    expect(edited.dailyBudget, Money(30100, 'USD'));
+  });
+
+  testWidgets('an ended Trip with only a Daily Budget is held to it (#130)', (
+    tester,
+  ) async {
+    late String id;
+    await start(
+      tester,
+      seed: (c) async {
+        final trips = c.read(tripsRepositoryProvider);
+        id = await trips.save(
+          name: 'Cairo',
+          start: dec(10),
+          dailyBudget: Money(10000, 'EGP'),
+          currencies: const [],
+        );
+        await spend(c, 'Museum', 150, 11);
+        await trips.end(id, day: dec(12));
+      },
+    );
+    await open(tester, TripScreen(tripId: id));
+    expect(find.text('3 days · Past Trip'), findsOneWidget);
+    expect(find.textContaining('150\u2069 saved · under budget'), findsOneWidget);
+    expect(find.textContaining('Trip Budget'), findsNothing);
+    expect(find.byKey(const Key('resumeTrip')), findsOneWidget);
+  });
+
   testWidgets('the days can be picked in any order, and a tick survives a '
       'new start', (tester) async {
     late String flight;
@@ -367,12 +455,22 @@ void main() {
             .read(entriesRepositoryProvider)
             .update(await spend(c, 'رحلة بحرية', 1000, 12), oneOff: true);
         await trip(c, 24, 28, name: 'رحلة عائلية طويلة إلى أسوان والأقصر');
+        await c
+            .read(tripsRepositoryProvider)
+            .save(
+              name: 'رحلة بلا نهاية محددة إلى الواحات',
+              start: dec(29),
+              dailyBudget: Money(123456789, 'EGP'),
+              currencies: const [],
+            );
       },
     );
     final all = await trips(tester, c);
     for (final screen in [
       TripScreen(tripId: id),
       TripFormScreen(trip: all.first),
+      TripScreen(tripId: all.last.id),
+      TripFormScreen(trip: all.last),
       const TripFormScreen(),
       const TripsScreen(),
     ]) {

@@ -52,8 +52,9 @@ void main() {
       final trips = await c.read(tripsRepositoryProvider).watchAll().first;
       expect(trips, hasLength(3));
       expect(trips[0].endedOn, isNotNull);
-      expect(trips[1].start <= today && today <= trips[1].end, isTrue);
+      expect(trips[1].start <= today && today <= trips[1].end!, isTrue);
       expect(trips[2].start > today, isTrue);
+      expect(trips[2].end, isNull);
 
       final repo = c.read(entriesRepositoryProvider);
       final pending = await repo.watchPending().first;

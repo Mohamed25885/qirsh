@@ -67,6 +67,7 @@ class ConflictText {
     'start_date': 'startDate',
     'end_date': 'tripEnds',
     'ended_on': 'tripEndedOn',
+    'daily_amount': 'dailyBudget',
     'first_due': 'conflictFirstDue',
     'months': 'conflictMonths',
     'rate_bp': 'conflictRate',
@@ -200,6 +201,7 @@ class ConflictText {
         'title' || 'name' || 'label' || 'description' => '$value',
         'default_currency' || 'display_currency' || 'currency' => '$value',
         'amount' ||
+        'daily_amount' ||
         'principal' ||
         'opening_balance' ||
         'credit_limit' when currency != null => _money(value as int, currency),

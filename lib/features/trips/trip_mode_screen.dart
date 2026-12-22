@@ -38,6 +38,7 @@ import '../quick_entry/quick_entry.dart';
 import 'trip_mode.dart';
 import 'end_trip_screen.dart';
 import 'trip_screen.dart';
+import 'trip_text.dart';
 import 'trips_providers.dart';
 
 /// Trip Mode: in place of Home while [trip] is on. Where the Trip stands
@@ -54,7 +55,7 @@ class TripModeScreen extends ConsumerWidget {
     ref.watch(quickEntryContextProvider);
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final own = trip.budget.currency;
+    final own = trip.currency;
     final home = ref.watch(settingsProvider).value?.defaultCurrency;
     final today = ref.watch(currentMonthDayProvider);
     final totals = ref
@@ -97,9 +98,7 @@ class TripModeScreen extends ConsumerWidget {
                     ),
                   ),
                   Text(
-                    ref.digits(
-                      context.tr('tripDayOf', args: ['$day', '${trip.days}']),
-                    ),
+                    tripDayText(context, ref, trip, day),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: _muted(theme, 13),
@@ -219,12 +218,22 @@ class _StandingState extends ConsumerState<_Standing> {
   /// The days a Catch-up is over; null for all the days left.
   int? _days;
 
-  Future<void> _pickDays(int fewest) async {
-    final all = widget.budget.daysAfterToday;
-    final options = {
-      for (final n in {fewest, 2, 3, 4, 5, 7, 10, 14, 21, 30})
-        if (n >= fewest && n < all) n,
+  /// The days a Catch-up can be picked over, besides the most it may be.
+  List<int> get _options {
+    final b = widget.budget;
+    final fewest = b.minCatchUpDays;
+    if (fewest == null) return const [];
+    return {
+      for (final n in b.trip.end == null
+          ? {3, 7}
+          : {fewest, 2, 3, 4, 5, 7, 10, 14, 21, 30})
+        if (n >= fewest && n < b.daysAfterToday) n,
     }.toList()..sort();
+  }
+
+  Future<void> _pickDays() async {
+    final all = widget.budget.daysAfterToday;
+    final options = _options;
     final picked = await showPickerSheet<int?>(
       context,
       title: context.tr('catchUpOver'),
@@ -242,8 +251,13 @@ class _StandingState extends ConsumerState<_Standing> {
     if (picked != null && mounted) setState(() => _days = picked.value);
   }
 
-  String _daysLeft(int all) =>
-      ref.digits(context.plural('catchUpDaysLeft', all));
+  /// With no last day there are no days left to speak of.
+  String _daysLeft(int all) => ref.digits(
+    context.plural(
+      widget.budget.trip.end == null ? 'catchUpDays' : 'catchUpDaysLeft',
+      all,
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -251,9 +265,8 @@ class _StandingState extends ConsumerState<_Standing> {
     final scheme = theme.colorScheme;
     final b = widget.budget;
     String money(Money m) => _line(context, ref, m);
-    final spent = Money(max(b.spentToday.minorUnits, 0), b.pool.currency);
+    final spent = Money(max(b.spentToday.minorUnits, 0), b.currency);
     final over = b.leftToday.minorUnits < 0;
-    final fewest = b.minCatchUpDays;
     final all = b.daysAfterToday;
     // A pick the Trip has since outgrown falls back to all the days left.
     final days = _days != null && b.catchUp(_days!) != null ? _days! : all;
@@ -263,7 +276,7 @@ class _StandingState extends ConsumerState<_Standing> {
       spent: b.dailyBudget.minorUnits == 0
           ? (spent.minorUnits > 0 ? 1 : 0)
           : spent.minorUnits / b.dailyBudget.minorUnits,
-      left: over ? Money(0, b.pool.currency) : b.leftToday,
+      left: over ? Money(0, b.currency) : b.leftToday,
       label: over
           ? context.tr('overToday', args: [money(-b.leftToday)])
           : context.tr('leftToday'),
@@ -309,7 +322,7 @@ class _StandingState extends ConsumerState<_Standing> {
             key: const Key('tripStanding'),
             style: amber,
           ),
-          if (catchUp != null && fewest != null && fewest < all)
+          if (catchUp != null && _options.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 8),
               child: ActionChip(
@@ -327,7 +340,7 @@ class _StandingState extends ConsumerState<_Standing> {
                     const Icon(Icons.arrow_drop_down, size: 18),
                   ],
                 ),
-                onPressed: () => _pickDays(fewest),
+                onPressed: _pickDays,
               ),
             ),
         ],
@@ -419,7 +432,12 @@ class _Days extends ConsumerWidget {
         children: [
           DayBars(
             key: const Key('dayBars'),
-            days: [for (final d in budget.spentOn) d.minorUnits],
+            days: [
+              for (final d in budget.spentOn) d.minorUnits,
+              // A Trip with no last day starts with a week, not one wide bar.
+              if (budget.trip.end == null)
+                for (var i = budget.spentOn.length; i < 7; i++) 0,
+            ],
             budget: budget.dailyBudget.minorUnits,
             today: budget.dayNumber - 1,
             semanticLabel: [
@@ -489,7 +507,7 @@ class _Today extends ConsumerWidget {
               MoneyText(
                 Money(
                   max(budget.spentToday.minorUnits, 0),
-                  budget.pool.currency,
+                  budget.currency,
                 ),
                 key: const Key('spentToday'),
                 style: muted,
@@ -506,7 +524,7 @@ class _Today extends ConsumerWidget {
           _TodayRow(
             key: ValueKey('entry:${e.id}'),
             entry: e,
-            currency: budget.pool.currency,
+            currency: budget.currency,
           ),
       ],
     );
@@ -567,8 +585,8 @@ class _TodayRow extends ConsumerWidget {
   }
 }
 
-/// The Daily Pool: where it comes from, what is left of it, and what the
-/// days so far cost.
+/// The Daily Pool, when there is a Trip Budget: where it comes from and what is
+/// left of it. Then what the days so far cost.
 class _Pool extends ConsumerWidget {
   const _Pool(this.budget, {required this.home});
 
@@ -582,7 +600,7 @@ class _Pool extends ConsumerWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final b = budget;
-    final currency = b.pool.currency;
+    final currency = b.currency;
     // What a day-to-day Expense was worth in the Default Currency, day for
     // day, so it agrees with the Trip's own total.
     final other = home == null || home == currency
@@ -596,6 +614,7 @@ class _Pool extends ConsumerWidget {
             dailySpending(
               b.trip,
               other,
+              b.trip.start.plusDays(b.dayNumber - 1),
             ).take(b.dayNumber).fold(0, (sum, m) => sum + m.minorUnits),
             other.currency,
           );
@@ -630,7 +649,7 @@ class _Pool extends ConsumerWidget {
             ),
           ],
         );
-    final left = b.poolLeft;
+    final pool = b.pool, left = b.poolLeft;
     return Container(
       key: const Key('dailyPool'),
       margin: const EdgeInsets.fromLTRB(16, 16, 16, 0),
@@ -643,35 +662,37 @@ class _Pool extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 9,
         children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 3,
-            children: [
-              row(context.tr('dailyPool'), b.pool, over: b.pool.minorUnits < 0),
-              Text(
-                context.tr(
-                  'dailyPoolOf',
-                  args: [
-                    _line(context, ref, b.trip.budget),
-                    _line(context, ref, floor(b.setAside)),
-                  ],
+          if (pool != null && left != null) ...[
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 3,
+              children: [
+                row(context.tr('dailyPool'), pool, over: pool.minorUnits < 0),
+                Text(
+                  context.tr(
+                    'dailyPoolOf',
+                    args: [
+                      _line(context, ref, b.trip.budget!),
+                      _line(context, ref, floor(b.setAside)),
+                    ],
+                  ),
+                  style: _muted(theme, 12),
                 ),
-                style: _muted(theme, 12),
-              ),
-            ],
-          ),
-          row(
-            context.tr('leftInPool'),
-            left,
-            key: const Key('leftInPool'),
-            over: left.minorUnits < 0,
-          ),
-          ProjectedBar(
-            confirmed: b.pool.minorUnits <= 0
-                ? 0
-                : left.minorUnits / b.pool.minorUnits,
-            projected: 0,
-          ),
+              ],
+            ),
+            row(
+              context.tr('leftInPool'),
+              left,
+              key: const Key('leftInPool'),
+              over: left.minorUnits < 0,
+            ),
+            ProjectedBar(
+              confirmed: pool.minorUnits <= 0
+                  ? 0
+                  : left.minorUnits / pool.minorUnits,
+              projected: 0,
+            ),
+          ],
           row(context.tr('totalToDate'), floor(b.spentToDate)),
           if (inHome != null)
             Text(

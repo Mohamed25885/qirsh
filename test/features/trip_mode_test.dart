@@ -31,6 +31,7 @@ void main() {
     bool small = false,
     String name = 'Vietnam',
     bool arabicIndic = false,
+    bool openEnded = false,
   }) async {
     final c = makeContainer(
       clock: FakeClock()..now = DateTime(2026, 12, 13, 12),
@@ -55,8 +56,9 @@ void main() {
           .save(
             name: name,
             start: dec(10),
-            end: dec(10).plusDays(24),
-            budget: Money(150000, 'USD'),
+            end: openEnded ? null : dec(10).plusDays(24),
+            budget: openEnded ? null : Money(150000, 'USD'),
+            dailyBudget: openEnded ? Money(4000, 'USD') : null,
             currencies: const ['VND', 'USD'],
             add: {flights},
           );
@@ -196,6 +198,38 @@ void main() {
     await settle(tester);
     expect(text(tester, 'tripStanding'), contains('about USD 32/day'));
     expect(find.text('Over 4 days'), findsOneWidget);
+  });
+
+  testWidgets('with no last day it counts up, and a Catch-up is over up to 14 '
+      'days (#130)', (tester) async {
+    await start(
+      tester,
+      openEnded: true,
+      seed: (c, dollars, dong) => _spend(c, dollars, 'Spa', 200, dec(11)),
+    );
+    expect(find.text('Day 4'), findsOneWidget);
+    expect(text(tester, 'ofDailyBudget'), 'USD 0 of USD 40 Daily Budget');
+    expect(
+      text(tester, 'tripStanding'),
+      'USD 40 over · spend about USD 37/day for the next 14 days to get back '
+      'on track',
+    );
+    await tester.tap(find.byKey(const Key('catchUpDays')));
+    await settle(tester);
+    expect(find.text('7 days'), findsOneWidget);
+    await tester.tap(find.text('3 days'));
+    await settle(tester);
+    expect(text(tester, 'tripStanding'), contains('about USD 26/day'));
+    await down(tester);
+    expect(find.byKey(const Key('leftInPool')), findsNothing);
+    expect(find.text('Daily Pool'), findsNothing);
+    expect(find.text('Total to date'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('tripMenu')));
+    await settle(tester);
+    await tester.tap(find.byKey(const Key('endTripNow')));
+    await settle(tester);
+    expect(text(tester, 'endTripDay'), 'Day 4');
   });
 
   testWidgets('home life stays off it: Entries, cash and the bottom bar', (

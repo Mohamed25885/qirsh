@@ -618,8 +618,8 @@ Future<void> _addTrips(
   await trips.save(
     name: 'Athens',
     start: today.plusDays(40),
-    end: today.plusDays(45),
-    budget: Money(60000, 'EUR'),
+    // Open: no end date, and a Daily Budget of its own.
+    dailyBudget: Money(9000, 'EUR'),
     currencies: const ['EUR'],
   );
 }

@@ -106,7 +106,7 @@ final tripToEndProvider = Provider<Trip?>((ref) {
         (t) =>
             t.isPast(today) &&
             t.endedOn == null &&
-            t.end.daysUntil(today) <= 30 &&
+            t.end!.daysUntil(today) <= 30 &&
             ref.watch(tripLeftoversProvider(t.id)).isNotEmpty,
       )
       .lastOrNull;

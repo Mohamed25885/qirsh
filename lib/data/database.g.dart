@@ -2107,18 +2107,29 @@ class $TripsTable extends Trips with TableInfo<$TripsTable, TripRow> {
   late final GeneratedColumn<String> endDate = GeneratedColumn<String>(
     'end_date',
     aliasedName,
-    false,
+    true,
     type: DriftSqlType.string,
-    requiredDuringInsert: true,
+    requiredDuringInsert: false,
   );
   static const VerificationMeta _amountMeta = const VerificationMeta('amount');
   @override
   late final GeneratedColumn<int> amount = GeneratedColumn<int>(
     'amount',
     aliasedName,
-    false,
+    true,
     type: DriftSqlType.int,
-    requiredDuringInsert: true,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _dailyAmountMeta = const VerificationMeta(
+    'dailyAmount',
+  );
+  @override
+  late final GeneratedColumn<int> dailyAmount = GeneratedColumn<int>(
+    'daily_amount',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
   );
   static const VerificationMeta _currencyMeta = const VerificationMeta(
     'currency',
@@ -2162,6 +2173,7 @@ class $TripsTable extends Trips with TableInfo<$TripsTable, TripRow> {
     startDate,
     endDate,
     amount,
+    dailyAmount,
     currency,
     currencies,
     endedOn,
@@ -2218,16 +2230,21 @@ class $TripsTable extends Trips with TableInfo<$TripsTable, TripRow> {
         _endDateMeta,
         endDate.isAcceptableOrUnknown(data['end_date']!, _endDateMeta),
       );
-    } else if (isInserting) {
-      context.missing(_endDateMeta);
     }
     if (data.containsKey('amount')) {
       context.handle(
         _amountMeta,
         amount.isAcceptableOrUnknown(data['amount']!, _amountMeta),
       );
-    } else if (isInserting) {
-      context.missing(_amountMeta);
+    }
+    if (data.containsKey('daily_amount')) {
+      context.handle(
+        _dailyAmountMeta,
+        dailyAmount.isAcceptableOrUnknown(
+          data['daily_amount']!,
+          _dailyAmountMeta,
+        ),
+      );
     }
     if (data.containsKey('currency')) {
       context.handle(
@@ -2283,11 +2300,15 @@ class $TripsTable extends Trips with TableInfo<$TripsTable, TripRow> {
       endDate: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}end_date'],
-      )!,
+      ),
       amount: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}amount'],
-      )!,
+      ),
+      dailyAmount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}daily_amount'],
+      ),
       currency: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}currency'],
@@ -2315,8 +2336,9 @@ class TripRow extends DataClass implements Insertable<TripRow> {
   final bool deleted;
   final String name;
   final String startDate;
-  final String endDate;
-  final int amount;
+  final String? endDate;
+  final int? amount;
+  final int? dailyAmount;
   final String currency;
   final String currencies;
 
@@ -2328,8 +2350,9 @@ class TripRow extends DataClass implements Insertable<TripRow> {
     required this.deleted,
     required this.name,
     required this.startDate,
-    required this.endDate,
-    required this.amount,
+    this.endDate,
+    this.amount,
+    this.dailyAmount,
     required this.currency,
     required this.currencies,
     this.endedOn,
@@ -2342,8 +2365,15 @@ class TripRow extends DataClass implements Insertable<TripRow> {
     map['deleted'] = Variable<bool>(deleted);
     map['name'] = Variable<String>(name);
     map['start_date'] = Variable<String>(startDate);
-    map['end_date'] = Variable<String>(endDate);
-    map['amount'] = Variable<int>(amount);
+    if (!nullToAbsent || endDate != null) {
+      map['end_date'] = Variable<String>(endDate);
+    }
+    if (!nullToAbsent || amount != null) {
+      map['amount'] = Variable<int>(amount);
+    }
+    if (!nullToAbsent || dailyAmount != null) {
+      map['daily_amount'] = Variable<int>(dailyAmount);
+    }
     map['currency'] = Variable<String>(currency);
     map['currencies'] = Variable<String>(currencies);
     if (!nullToAbsent || endedOn != null) {
@@ -2359,8 +2389,15 @@ class TripRow extends DataClass implements Insertable<TripRow> {
       deleted: Value(deleted),
       name: Value(name),
       startDate: Value(startDate),
-      endDate: Value(endDate),
-      amount: Value(amount),
+      endDate: endDate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(endDate),
+      amount: amount == null && nullToAbsent
+          ? const Value.absent()
+          : Value(amount),
+      dailyAmount: dailyAmount == null && nullToAbsent
+          ? const Value.absent()
+          : Value(dailyAmount),
       currency: Value(currency),
       currencies: Value(currencies),
       endedOn: endedOn == null && nullToAbsent
@@ -2380,8 +2417,9 @@ class TripRow extends DataClass implements Insertable<TripRow> {
       deleted: serializer.fromJson<bool>(json['deleted']),
       name: serializer.fromJson<String>(json['name']),
       startDate: serializer.fromJson<String>(json['startDate']),
-      endDate: serializer.fromJson<String>(json['endDate']),
-      amount: serializer.fromJson<int>(json['amount']),
+      endDate: serializer.fromJson<String?>(json['endDate']),
+      amount: serializer.fromJson<int?>(json['amount']),
+      dailyAmount: serializer.fromJson<int?>(json['dailyAmount']),
       currency: serializer.fromJson<String>(json['currency']),
       currencies: serializer.fromJson<String>(json['currencies']),
       endedOn: serializer.fromJson<String?>(json['endedOn']),
@@ -2396,8 +2434,9 @@ class TripRow extends DataClass implements Insertable<TripRow> {
       'deleted': serializer.toJson<bool>(deleted),
       'name': serializer.toJson<String>(name),
       'startDate': serializer.toJson<String>(startDate),
-      'endDate': serializer.toJson<String>(endDate),
-      'amount': serializer.toJson<int>(amount),
+      'endDate': serializer.toJson<String?>(endDate),
+      'amount': serializer.toJson<int?>(amount),
+      'dailyAmount': serializer.toJson<int?>(dailyAmount),
       'currency': serializer.toJson<String>(currency),
       'currencies': serializer.toJson<String>(currencies),
       'endedOn': serializer.toJson<String?>(endedOn),
@@ -2410,8 +2449,9 @@ class TripRow extends DataClass implements Insertable<TripRow> {
     bool? deleted,
     String? name,
     String? startDate,
-    String? endDate,
-    int? amount,
+    Value<String?> endDate = const Value.absent(),
+    Value<int?> amount = const Value.absent(),
+    Value<int?> dailyAmount = const Value.absent(),
     String? currency,
     String? currencies,
     Value<String?> endedOn = const Value.absent(),
@@ -2421,8 +2461,9 @@ class TripRow extends DataClass implements Insertable<TripRow> {
     deleted: deleted ?? this.deleted,
     name: name ?? this.name,
     startDate: startDate ?? this.startDate,
-    endDate: endDate ?? this.endDate,
-    amount: amount ?? this.amount,
+    endDate: endDate.present ? endDate.value : this.endDate,
+    amount: amount.present ? amount.value : this.amount,
+    dailyAmount: dailyAmount.present ? dailyAmount.value : this.dailyAmount,
     currency: currency ?? this.currency,
     currencies: currencies ?? this.currencies,
     endedOn: endedOn.present ? endedOn.value : this.endedOn,
@@ -2436,6 +2477,9 @@ class TripRow extends DataClass implements Insertable<TripRow> {
       startDate: data.startDate.present ? data.startDate.value : this.startDate,
       endDate: data.endDate.present ? data.endDate.value : this.endDate,
       amount: data.amount.present ? data.amount.value : this.amount,
+      dailyAmount: data.dailyAmount.present
+          ? data.dailyAmount.value
+          : this.dailyAmount,
       currency: data.currency.present ? data.currency.value : this.currency,
       currencies: data.currencies.present
           ? data.currencies.value
@@ -2454,6 +2498,7 @@ class TripRow extends DataClass implements Insertable<TripRow> {
           ..write('startDate: $startDate, ')
           ..write('endDate: $endDate, ')
           ..write('amount: $amount, ')
+          ..write('dailyAmount: $dailyAmount, ')
           ..write('currency: $currency, ')
           ..write('currencies: $currencies, ')
           ..write('endedOn: $endedOn')
@@ -2470,6 +2515,7 @@ class TripRow extends DataClass implements Insertable<TripRow> {
     startDate,
     endDate,
     amount,
+    dailyAmount,
     currency,
     currencies,
     endedOn,
@@ -2485,6 +2531,7 @@ class TripRow extends DataClass implements Insertable<TripRow> {
           other.startDate == this.startDate &&
           other.endDate == this.endDate &&
           other.amount == this.amount &&
+          other.dailyAmount == this.dailyAmount &&
           other.currency == this.currency &&
           other.currencies == this.currencies &&
           other.endedOn == this.endedOn);
@@ -2496,8 +2543,9 @@ class TripsCompanion extends UpdateCompanion<TripRow> {
   final Value<bool> deleted;
   final Value<String> name;
   final Value<String> startDate;
-  final Value<String> endDate;
-  final Value<int> amount;
+  final Value<String?> endDate;
+  final Value<int?> amount;
+  final Value<int?> dailyAmount;
   final Value<String> currency;
   final Value<String> currencies;
   final Value<String?> endedOn;
@@ -2510,6 +2558,7 @@ class TripsCompanion extends UpdateCompanion<TripRow> {
     this.startDate = const Value.absent(),
     this.endDate = const Value.absent(),
     this.amount = const Value.absent(),
+    this.dailyAmount = const Value.absent(),
     this.currency = const Value.absent(),
     this.currencies = const Value.absent(),
     this.endedOn = const Value.absent(),
@@ -2521,8 +2570,9 @@ class TripsCompanion extends UpdateCompanion<TripRow> {
     this.deleted = const Value.absent(),
     required String name,
     required String startDate,
-    required String endDate,
-    required int amount,
+    this.endDate = const Value.absent(),
+    this.amount = const Value.absent(),
+    this.dailyAmount = const Value.absent(),
     required String currency,
     required String currencies,
     this.endedOn = const Value.absent(),
@@ -2531,8 +2581,6 @@ class TripsCompanion extends UpdateCompanion<TripRow> {
        hlc = Value(hlc),
        name = Value(name),
        startDate = Value(startDate),
-       endDate = Value(endDate),
-       amount = Value(amount),
        currency = Value(currency),
        currencies = Value(currencies);
   static Insertable<TripRow> custom({
@@ -2543,6 +2591,7 @@ class TripsCompanion extends UpdateCompanion<TripRow> {
     Expression<String>? startDate,
     Expression<String>? endDate,
     Expression<int>? amount,
+    Expression<int>? dailyAmount,
     Expression<String>? currency,
     Expression<String>? currencies,
     Expression<String>? endedOn,
@@ -2556,6 +2605,7 @@ class TripsCompanion extends UpdateCompanion<TripRow> {
       if (startDate != null) 'start_date': startDate,
       if (endDate != null) 'end_date': endDate,
       if (amount != null) 'amount': amount,
+      if (dailyAmount != null) 'daily_amount': dailyAmount,
       if (currency != null) 'currency': currency,
       if (currencies != null) 'currencies': currencies,
       if (endedOn != null) 'ended_on': endedOn,
@@ -2569,8 +2619,9 @@ class TripsCompanion extends UpdateCompanion<TripRow> {
     Value<bool>? deleted,
     Value<String>? name,
     Value<String>? startDate,
-    Value<String>? endDate,
-    Value<int>? amount,
+    Value<String?>? endDate,
+    Value<int?>? amount,
+    Value<int?>? dailyAmount,
     Value<String>? currency,
     Value<String>? currencies,
     Value<String?>? endedOn,
@@ -2584,6 +2635,7 @@ class TripsCompanion extends UpdateCompanion<TripRow> {
       startDate: startDate ?? this.startDate,
       endDate: endDate ?? this.endDate,
       amount: amount ?? this.amount,
+      dailyAmount: dailyAmount ?? this.dailyAmount,
       currency: currency ?? this.currency,
       currencies: currencies ?? this.currencies,
       endedOn: endedOn ?? this.endedOn,
@@ -2615,6 +2667,9 @@ class TripsCompanion extends UpdateCompanion<TripRow> {
     if (amount.present) {
       map['amount'] = Variable<int>(amount.value);
     }
+    if (dailyAmount.present) {
+      map['daily_amount'] = Variable<int>(dailyAmount.value);
+    }
     if (currency.present) {
       map['currency'] = Variable<String>(currency.value);
     }
@@ -2640,6 +2695,7 @@ class TripsCompanion extends UpdateCompanion<TripRow> {
           ..write('startDate: $startDate, ')
           ..write('endDate: $endDate, ')
           ..write('amount: $amount, ')
+          ..write('dailyAmount: $dailyAmount, ')
           ..write('currency: $currency, ')
           ..write('currencies: $currencies, ')
           ..write('endedOn: $endedOn, ')
@@ -13397,8 +13453,9 @@ typedef $$TripsTableCreateCompanionBuilder = TripsCompanion Function({
   Value<bool> deleted,
   required String name,
   required String startDate,
-  required String endDate,
-  required int amount,
+  Value<String?> endDate,
+  Value<int?> amount,
+  Value<int?> dailyAmount,
   required String currency,
   required String currencies,
   Value<String?> endedOn,
@@ -13410,8 +13467,9 @@ typedef $$TripsTableUpdateCompanionBuilder = TripsCompanion Function({
   Value<bool> deleted,
   Value<String> name,
   Value<String> startDate,
-  Value<String> endDate,
-  Value<int> amount,
+  Value<String?> endDate,
+  Value<int?> amount,
+  Value<int?> dailyAmount,
   Value<String> currency,
   Value<String> currencies,
   Value<String?> endedOn,
@@ -13458,6 +13516,11 @@ class $$TripsTableFilterComposer extends Composer<_$AppDatabase, $TripsTable> {
 
   ColumnFilters<int> get amount => $composableBuilder(
     column: $table.amount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get dailyAmount => $composableBuilder(
+    column: $table.dailyAmount,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -13521,6 +13584,11 @@ class $$TripsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get dailyAmount => $composableBuilder(
+    column: $table.dailyAmount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get currency => $composableBuilder(
     column: $table.currency,
     builder: (column) => ColumnOrderings(column),
@@ -13567,6 +13635,11 @@ class $$TripsTableAnnotationComposer
   GeneratedColumn<int> get amount =>
       $composableBuilder(column: $table.amount, builder: (column) => column);
 
+  GeneratedColumn<int> get dailyAmount => $composableBuilder(
+    column: $table.dailyAmount,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<String> get currency =>
       $composableBuilder(column: $table.currency, builder: (column) => column);
 
@@ -13612,8 +13685,9 @@ class $$TripsTableTableManager
                 Value<bool> deleted = const Value.absent(),
                 Value<String> name = const Value.absent(),
                 Value<String> startDate = const Value.absent(),
-                Value<String> endDate = const Value.absent(),
-                Value<int> amount = const Value.absent(),
+                Value<String?> endDate = const Value.absent(),
+                Value<int?> amount = const Value.absent(),
+                Value<int?> dailyAmount = const Value.absent(),
                 Value<String> currency = const Value.absent(),
                 Value<String> currencies = const Value.absent(),
                 Value<String?> endedOn = const Value.absent(),
@@ -13626,6 +13700,7 @@ class $$TripsTableTableManager
                 startDate: startDate,
                 endDate: endDate,
                 amount: amount,
+                dailyAmount: dailyAmount,
                 currency: currency,
                 currencies: currencies,
                 endedOn: endedOn,
@@ -13638,8 +13713,9 @@ class $$TripsTableTableManager
                 Value<bool> deleted = const Value.absent(),
                 required String name,
                 required String startDate,
-                required String endDate,
-                required int amount,
+                Value<String?> endDate = const Value.absent(),
+                Value<int?> amount = const Value.absent(),
+                Value<int?> dailyAmount = const Value.absent(),
                 required String currency,
                 required String currencies,
                 Value<String?> endedOn = const Value.absent(),
@@ -13652,6 +13728,7 @@ class $$TripsTableTableManager
                 startDate: startDate,
                 endDate: endDate,
                 amount: amount,
+                dailyAmount: dailyAmount,
                 currency: currency,
                 currencies: currencies,
                 endedOn: endedOn,
