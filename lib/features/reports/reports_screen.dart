@@ -32,7 +32,8 @@ import '../installments/installments_providers.dart';
 import 'reports_providers.dart';
 
 /// The Reports tab (canvas Reports, ADR 0048): the month by Category, money in
-/// and out, an Account's balance over time and what is owed on Credit Cards.
+/// and out, what went into Goals, an Account's balance over time and what is
+/// owed on Credit Cards.
 class ReportsScreen extends ConsumerStatefulWidget {
   const ReportsScreen({super.key});
 
