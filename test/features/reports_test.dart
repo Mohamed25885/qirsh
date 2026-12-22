@@ -355,7 +355,8 @@ void main() {
           .createBankAccount(name: 'CIB', currency: 'USD');
       await move(usd, a, Money(1000, 'USD'));
       final r = await report();
-      expect((rows(r), r.approximate, r.uncounted), ({a: egp(500)}, true, 0));
+      expect(rows(r), {a: egp(500)});
+      expect((r.approximate, r.uncounted), (true, 0));
 
       rates.rates.clear();
       final db = c.read(databaseProvider);
@@ -363,7 +364,8 @@ void main() {
       c.invalidate(goalFlowsProvider);
       await move(a, b, Money(1000, 'USD'));
       final none = await report();
-      expect((none.rows, none.uncounted), (isEmpty, 2));
+      expect(none.rows, isEmpty);
+      expect(none.uncounted, 2);
     });
   });
 
