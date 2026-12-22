@@ -239,6 +239,7 @@ final class FlowReport {
 /// Money that a Transfer or Exchange moved into a Goal Account, below zero
 /// when it left, in the report's currency; null without a known rate.
 typedef GoalFlow = ({
+  String entryId,
   String accountId,
   CalendarDay day,
   Money? amount,
@@ -256,7 +257,7 @@ final class GoalsReport {
     required CalendarDay month,
   }) {
     final sums = <String, int>{};
-    var uncounted = 0;
+    final uncounted = <String>{};
     var approximate = false;
     for (final f in flows) {
       if (f.day.firstOfMonth != month.firstOfMonth) continue;
@@ -264,17 +265,17 @@ final class GoalsReport {
         sums[f.accountId] = (sums[f.accountId] ?? 0) + amount.minorUnits;
         approximate = approximate || f.approximate;
       } else {
-        uncounted++;
+        uncounted.add(f.entryId);
       }
     }
     final rows = [
       for (final MapEntry(:key, :value) in sums.entries)
-        if (value != 0) (accountId: key, amount: Money(value, currency)),
+        (accountId: key, amount: Money(value, currency)),
     ]..sort((a, b) => b.amount.minorUnits - a.amount.minorUnits);
     return GoalsReport._(
       Money(rows.fold(0, (sum, r) => sum + r.amount.minorUnits), currency),
       rows,
-      uncounted,
+      uncounted.length,
       approximate,
     );
   }
@@ -284,7 +285,7 @@ final class GoalsReport {
   /// By Goal Account, the largest first.
   final List<({String accountId, Money amount})> rows;
 
-  /// Moves left out because no rate into the currency is known.
+  /// Entries left out because no rate into the currency is known.
   final int uncounted;
   final bool approximate;
 }

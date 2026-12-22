@@ -61,63 +61,48 @@ final reportRangeProvider = Provider<({CalendarDay first, CalendarDay last})>((
   return (first: first, last: last);
 });
 
-typedef ReportEntries = ({
-  String currency,
-  List<ReportEntry> entries,
-  List<GoalFlow> goals,
-});
+typedef ReportEntries = ({String currency, List<ReportEntry> entries});
 
 /// The names of all Goal Accounts by id, those of Past Goals too.
 final goalAccountNamesProvider = StreamProvider<Map<String, String>>(
   (ref) => ref.watch(goalsRepositoryProvider).watchAccountNames(),
 );
 
-/// Every Confirmed Entry in the Default Currency, converted as Home's totals
-/// are: what was paid in it, else the Entry's own Day's Rate, else a second
-/// step at the latest rate (ADR 0017). The currency comes with them: while it
-/// changes, amounts in the old one are never shown as the new one.
-final reportEntriesProvider = FutureProvider<ReportEntries?>((ref) async {
-  final currency = ref.watch(settingsProvider).value?.defaultCurrency;
-  if (currency == null) return null;
-  final entries = await ref.watch(entryItemsProvider.future);
-  final rates = ref.watch(ratesRepositoryProvider);
-  final byId = {for (final e in entries) e.id: e};
-  final hops = <String, RateLookup?>{};
-  final result = <ReportEntry>[];
-  final goalAccounts = await ref.watch(goalAccountNamesProvider.future);
-  final goals = <GoalFlow>[];
+/// Amounts in one currency; those that needed the latest rate are approximate.
+typedef Converted = ({Money? net, bool approximate});
 
-  /// [money] at the latest rate.
-  Future<Money?> atLatest(Money money) async {
+class _Converter {
+  _Converter(this._rates, this.currency);
+
+  final RatesRepository _rates;
+  final String currency;
+  final _latest = <String, RateLookup?>{};
+
+  Future<Converted> atLatest(Money money) async {
     final from = money.currency;
-    if (!hops.containsKey(from)) {
-      hops[from] = await rates.latest(from, currency);
+    if (!_latest.containsKey(from)) {
+      _latest[from] = await _rates.latest(from, currency);
     }
-    return hops[from]?.rate.convert(money, currency);
+    final net = _latest[from]?.rate.convert(money, currency);
+    return (net: net, approximate: net != null);
   }
 
   /// [net] by its Entry's own [rate], then at the latest one if that led to
   /// another currency.
-  Future<({Money? net, bool approximate})> convert(
-    Money net,
-    DayRate? rate,
-  ) async {
+  Future<Converted> byRate(Money net, DayRate? rate) async {
     if (net.currency == currency || net.minorUnits == 0) {
       return (net: Money(net.minorUnits, currency), approximate: false);
     }
     if (rate == null) return (net: null, approximate: false);
     final there = rate.rate.convert(net, rate.to);
-    if (rate.to == currency) return (net: there, approximate: false);
-    final here = await atLatest(there);
-    return (net: here, approximate: here != null);
+    return rate.to == currency
+        ? (net: there, approximate: false)
+        : await atLatest(there);
   }
 
   /// What [leg] of [e] moved. The other side of an Exchange says it exactly
-  /// when that is in the report's currency.
-  Future<({Money? net, bool approximate})> moved(
-    EntryItem e,
-    LegDraft leg,
-  ) async {
+  /// when that is in [currency].
+  Future<Converted> ofLeg(EntryItem e, LegDraft leg) async {
     if (leg.amount.currency == currency) {
       return (net: leg.amount, approximate: false);
     }
@@ -129,27 +114,28 @@ final reportEntriesProvider = FutureProvider<ReportEntries?>((ref) async {
     // The Entry's rate is for its first Leg's currency.
     if (e.dayRate != null &&
         leg.amount.currency == e.legs.first.amount.currency) {
-      return convert(leg.amount, e.dayRate);
+      return byRate(leg.amount, e.dayRate);
     }
-    final here = await atLatest(leg.amount);
-    return (net: here, approximate: here != null);
+    return atLatest(leg.amount);
   }
+}
 
+/// Every Confirmed Entry in the Default Currency, converted as Home's totals
+/// are: what was paid in it, else the Entry's own Day's Rate, else a second
+/// step at the latest rate (ADR 0017). The currency comes with them: while it
+/// changes, amounts in the old one are never shown as the new one.
+final reportEntriesProvider = FutureProvider<ReportEntries?>((ref) async {
+  final currency = ref.watch(settingsProvider).value?.defaultCurrency;
+  if (currency == null) return null;
+  final entries = await ref.watch(entryItemsProvider.future);
+  final converter = _Converter(ref.watch(ratesRepositoryProvider), currency);
+  final byId = {for (final e in entries) e.id: e};
+  final result = <ReportEntry>[];
   for (final e in entries) {
-    final (:net, :approximate) = await convert(
+    final (:net, :approximate) = await converter.byRate(
       e.flowIn(currency).net,
       e.dayRate,
     );
-    for (final leg in e.legs) {
-      if (!goalAccounts.containsKey(leg.accountId)) continue;
-      final m = await moved(e, leg);
-      goals.add((
-        accountId: leg.accountId,
-        day: e.paidDate,
-        amount: m.net,
-        approximate: m.approximate,
-      ));
-    }
     final source = byId[e.refundOfEntryId];
     result.add(
       ReportEntry(
@@ -163,8 +149,37 @@ final reportEntriesProvider = FutureProvider<ReportEntries?>((ref) async {
       ),
     );
   }
-  return (currency: currency, entries: result, goals: goals);
+  return (currency: currency, entries: result);
 });
+
+/// Every move of a Goal Account in the Default Currency. On its own, so a rate
+/// only a Goal needs never holds up the other reports.
+final goalFlowsProvider =
+    FutureProvider<({String currency, List<GoalFlow> flows})?>((ref) async {
+      final currency = ref.watch(settingsProvider).value?.defaultCurrency;
+      if (currency == null) return null;
+      final entries = await ref.watch(entryItemsProvider.future);
+      final accounts = await ref.watch(goalAccountNamesProvider.future);
+      final converter = _Converter(
+        ref.watch(ratesRepositoryProvider),
+        currency,
+      );
+      final flows = <GoalFlow>[];
+      for (final e in entries) {
+        for (final leg in e.legs) {
+          if (!accounts.containsKey(leg.accountId)) continue;
+          final (:net, :approximate) = await converter.ofLeg(e, leg);
+          flows.add((
+            entryId: e.id,
+            accountId: leg.accountId,
+            day: e.paidDate,
+            amount: net,
+            approximate: approximate,
+          ));
+        }
+      }
+      return (currency: currency, flows: flows);
+    });
 
 /// The shown month's spending by Category.
 final categoryReportProvider = Provider<CategoryReport?>((ref) {
@@ -181,11 +196,11 @@ final categoryReportProvider = Provider<CategoryReport?>((ref) {
 
 /// What the shown month put into Goals.
 final goalsReportProvider = Provider<GoalsReport?>((ref) {
-  final all = ref.watch(reportEntriesProvider).value;
+  final all = ref.watch(goalFlowsProvider).value;
   return all == null
       ? null
       : GoalsReport.of(
-          all.goals,
+          all.flows,
           currency: all.currency,
           month: ref.watch(reportMonthProvider),
         );

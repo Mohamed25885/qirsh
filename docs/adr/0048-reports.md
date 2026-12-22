@@ -51,6 +51,8 @@ What each card owes today, with its next Due Day, and each Installment Plan char
 
 The first two and Put into Goals are in the Default Currency, converted as Home does (ADR 0017): the Entry's own Day's Rate, then today's if that led to another currency, which is said. An Entry with no usable rate is left out, and how many is said.
 
+A move between two Accounts has no Day's Rate of its own. Put into Goals so takes the exact amount from the other side of an Exchange when that is in the Default Currency, and otherwise today's rate, which is said. A month in another currency can therefore change a little from day to day.
+
 ## Charts
 
 `fl_chart` draws them. It knows nothing of right-to-left, so in Arabic the screen hands it the months, bars and slices in reverse. Each chart has a text of its figures for screen readers.

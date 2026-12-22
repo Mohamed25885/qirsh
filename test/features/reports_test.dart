@@ -12,6 +12,7 @@ import 'package:qirsh/domain/rate.dart';
 import 'package:qirsh/domain/report.dart';
 import 'package:qirsh/features/budgets/budgets_providers.dart';
 import 'package:qirsh/features/entries/entries_providers.dart';
+import 'package:qirsh/features/goals/goals_providers.dart';
 import 'package:qirsh/features/installments/installments_providers.dart';
 import 'package:qirsh/features/reports/reports_providers.dart';
 
@@ -68,6 +69,8 @@ void main() {
       installmentFeesProvider,
       installmentFeePaymentsProvider,
       reportEntriesProvider,
+      goalAccountNamesProvider,
+      goalFlowsProvider,
       thisMonthCashFlowProvider,
       monthSpendProvider,
     ]) {
@@ -77,6 +80,7 @@ void main() {
       categoryReportProvider,
       monthFlowsProvider,
       cardsOwedProvider,
+      goalsReportProvider,
     ]) {
       c.listen(p, (_, _) {});
     }
@@ -294,6 +298,76 @@ void main() {
       expect(c.read(monthFlowsProvider)!.uncounted, 1);
     },
   );
+
+  group('Put into Goals', () {
+    Future<String> goal(String name, String keptIn) async {
+      final id = await c
+          .read(goalsRepositoryProvider)
+          .create(
+            name: name,
+            target: Money(2000000, keptIn),
+            date: CalendarDay(2027, 3, 22),
+            keptIn: keptIn,
+          );
+      return (await latest(
+        c,
+        goalsProvider.future,
+      )).firstWhere((g) => g.goal.id == id).goal.accountId;
+    }
+
+    Future<void> move(String? from, String? to, Money amount) => c
+        .read(entriesRepositoryProvider)
+        .logTransfer(
+          title: 'Move',
+          fromAccountId: from,
+          toAccountId: to,
+          amount: amount,
+          paidDate: d(12, 5),
+        );
+
+    Future<GoalsReport> report() async {
+      await load();
+      final report = c.read(goalsReportProvider);
+      return report!;
+    }
+
+    Map<String, Money> rows(GoalsReport r) => {
+      for (final row in r.rows) row.accountId: row.amount,
+    };
+
+    test('a move between Goals changes the rows, not the total', () async {
+      final a = await goal('A', 'EGP'), b = await goal('B', 'EGP');
+      await move(null, a, egp(500));
+      await move(a, b, egp(500));
+      final r = await report();
+      // One that took in as much as it gave still moved.
+      expect(rows(r), {b: egp(500), a: egp(0)});
+      expect(r.total, egp(500));
+      by(ReportGrouping.coverage);
+      expect(rows(c.read(goalsReportProvider)!), {b: egp(500), a: egp(0)});
+    });
+
+    test('one kept in another currency is at the latest rate, and says so, '
+        'or is left out once', () async {
+      final a = await goal('A', 'USD'), b = await goal('B', 'USD');
+      final usd = await c
+          .read(accountsRepositoryProvider)
+          .createBankAccount(name: 'CIB', currency: 'USD');
+      await move(usd, a, Money(1000, 'USD'));
+      final r = await report();
+      expect(rows(r), {a: egp(500)});
+      expect((r.approximate, r.uncounted), (true, 0));
+
+      rates.rates.clear();
+      final db = c.read(databaseProvider);
+      await db.delete(db.cachedRates).go();
+      c.invalidate(goalFlowsProvider);
+      await move(a, b, Money(1000, 'USD'));
+      final none = await report();
+      expect(none.rows, isEmpty);
+      expect(none.uncounted, 2);
+    });
+  });
 
   test('an Account\'s balance at each month\'s end, and now', () async {
     final bank = await c
