@@ -74,16 +74,24 @@ void main() {
 
   String items(List<Map<String, Object?>> items) => jsonEncode(items);
 
-  Future<void> wait() =>
-      Future<void>.delayed(const Duration(milliseconds: 100));
+  /// Long enough for what must not arrive; for what must, until it is [done],
+  /// as reading a file can take longer on a busy computer.
+  Future<void> wait([bool Function()? done]) async {
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    for (var i = 0; i < 100 && done?.call() == false; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    }
+  }
 
-  Future<(List<String>, List<Uint8List?>, PluginIncomingSource)> start() async {
+  Future<(List<String>, List<Uint8List?>, PluginIncomingSource)> start({
+    int opened = 0,
+  }) async {
     final source = make();
     final texts = <String>[];
     final files = <Uint8List?>[];
     source.sharedText.listen(texts.add);
     source.openedFiles.listen(files.add);
-    await wait();
+    await wait(() => files.length >= opened);
     return (texts, files, source);
   }
 
@@ -160,7 +168,7 @@ void main() {
         'isViewAction': true,
       };
       initial = items([item]);
-      final (_, files, _) = await start();
+      final (_, files, _) = await start(opened: 1);
       // iOS can say it twice.
       shares.success(items([item]));
       await wait();
@@ -177,7 +185,7 @@ void main() {
     initial = items([
       {'value': file.path, 'type': _file, 'isViewAction': true},
     ]);
-    final (_, files, _) = await start();
+    final (_, files, _) = await start(opened: 1);
     expect(files, [null]);
     expect(file.parent.existsSync(), isFalse);
   });
@@ -198,7 +206,7 @@ void main() {
         ]),
       );
     }
-    await wait();
+    await wait(() => files.length >= 2);
     expect(files, [null, null]);
     expect(own.existsSync(), isTrue);
   });
@@ -212,7 +220,7 @@ void main() {
         {'value': file.path, 'thumbnail': thumb.path, 'type': _video},
       ]),
     );
-    await wait();
+    await wait(() => !thumb.parent.existsSync());
     expect(texts, isEmpty);
     expect(files, isEmpty);
     expect(file.parent.existsSync(), isFalse);
