@@ -322,11 +322,8 @@ class FloatingNavBar extends StatelessWidget {
     super.key,
     required this.selected,
     required this.onSelected,
-    this.tabs = NavTab.values,
   });
 
-  /// The places that exist so far; the rest arrive with their tickets.
-  final List<NavTab> tabs;
   final NavTab selected;
   final ValueChanged<NavTab> onSelected;
 
@@ -354,8 +351,8 @@ class FloatingNavBar extends StatelessWidget {
           children: [
             Positioned.fill(
               child: SlidingFill(
-                index: tabs.indexOf(selected),
-                count: tabs.length,
+                index: NavTab.values.indexOf(selected),
+                count: NavTab.values.length,
                 duration: Motion.medium,
                 decoration: ShapeDecoration(
                   color: scheme.secondaryContainer,
@@ -365,7 +362,7 @@ class FloatingNavBar extends StatelessWidget {
             ),
             Row(
               children: [
-                for (final tab in tabs)
+                for (final tab in NavTab.values)
                   Expanded(
                     child: _NavItem(
                       icon: _icons[tab]!,

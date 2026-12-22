@@ -159,9 +159,14 @@ Rules:
 - **Trip controls**: "✈ New Trip" or an Upcoming-trip card on Home. A "✈ Vietnam · Day 4" pill on Home while a Trip is active goes back to Trip Mode. Trip Mode has a Home button and a menu with "Pause Trip mode" and "End trip now". A Trip that is over with cash left takes the card's place on Home for 30 days: "Vietnam is over" over "Cash is left. Choose what happens to it."
 - **Entries**: In · Out · Net (semi-bold), then Daily / Calendar / Monthly.
   - Then a search field, filter chips (Type, Account, Category, Tag; each opens a list with "All" first), and the day-grouped feed: a DayGroupHeader with what was spent that day, then EntryRows. A Category the user added has the same round icon as every other user Category (a label, in blue). Income and Refunds show a green plus.
-  - *Not built yet:* Calendar and Monthly are shown but disabled until Reports; only Daily works.
+  - *Not built yet:* Calendar and Monthly are shown but disabled; only Daily works. They have no ticket yet (#16 didn't include them).
   - Tapping a row edits it; the edit screen's bin deletes it and offers Undo. Deleted Entries are under the history icon, "Recently deleted", for 30 days, each with Restore (ADR 0019) and a muted line on the leading side of Restore saying the days left ("Deleted for good in 23 days", "in 1 day", "today").
-- **Reports**: a category donut with the icons around the ring and the total in the centre, Category rows with limit bars and %, and money in vs out over 6 months.
+- **Reports** (`lib/features/reports/reports_screen.dart`, canvas `Reports`, ADR 0048): the month (15 semi-bold) between two chevrons, then By Paid Date / By Coverage. Every caption names its grouping ("December by Category · Paid Date").
+  - A donut (radius 80, 18 thick, 3 apart) in the Category colours, with 26 round icons outside the ring (none on a slice under 4%) and "Spent" (12 muted) over the total (22 light) in the centre. Then Category rows: the name and "· 28%" (muted), the amount, a 4-high bar and "of EGP 3,000 limit" (11 muted) or "EGP 105 over limit" (amber, bar too). With no Limit to show, the bar compares with the largest Category.
+  - Money in vs out: paired 12-wide bars for 6 months, green for Income and primary for money out, with a legend above and External inflows in words below.
+  - Account balances: a 2.5 primary line over the same months with a dot where it stands, and AccountChips to pick the Account. Owed on Credit Cards: a row per card and per Installment Plan on it.
+  - In Arabic every chart runs from the right, the donut included. Tapping a bar or a point shows its amount.
+  - *Left out:* the canvas's quick-entry bar, which belongs to Home and Trip only.
 
 ## Motion
 Calm and quick: things move to show where they came from, never to entertain. Layout of record: the canvas board CompMotion. The code is `lib/core/motion/`.

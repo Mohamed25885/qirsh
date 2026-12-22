@@ -847,6 +847,104 @@ void main() {
         await shoot(tester, '35_past_trip_end');
       }, timeout: const Timeout(Duration(seconds: 60)));
 
+      // The canvas's December (#16).
+      testWidgets('reports $variant', (tester) async {
+        await start(
+          tester,
+          seeded: false,
+          prepare: (c) async {
+            await c
+                .read(settingsRepositoryProvider)
+                .completeOnboarding(defaultCurrency: 'EGP');
+            final repo = c.read(entriesRepositoryProvider);
+            final accounts = c.read(accountsRepositoryProvider);
+            Money egp(int pounds) => Money(pounds * 100, 'EGP');
+            final bank = await accounts.createBankAccount(
+              name: 'CIB',
+              currency: 'EGP',
+              openingBalance: egp(4000),
+            );
+            final visa = await accounts.createCreditCard(
+              name: 'Visa',
+              terms: CreditCardTerms(
+                limit: egp(50000),
+                statementDay: 1,
+                dueDay: 25,
+                last4: '4521',
+              ),
+            );
+            for (final (key, spent, limit) in [
+              ('groceries', 2180, 3000),
+              ('bills_utilities', 1640, 2000),
+              ('food', 1240, 1500),
+              ('shopping', 1105, 1000),
+              ('transport', 920, 1200),
+              ('health', 450, 800),
+              ('entertainment', 315, 600),
+            ]) {
+              await repo.logExpense(
+                title: 'Thing',
+                accountId: spent > 2000 || spent < 1000 ? bank : visa,
+                amount: egp(spent),
+                categoryId: stableId('category/$key'),
+                paidDate: CalendarDay(2026, 12, 5),
+              );
+              await c
+                  .read(budgetsRepositoryProvider)
+                  .setLimit(
+                    kind: LimitKind.category,
+                    targetId: stableId('category/$key'),
+                    amount: egp(limit),
+                  );
+            }
+            for (final (i, out) in [9500, 11000, 10400, 12800, 10100].indexed) {
+              await repo.logExpense(
+                title: 'Thing',
+                accountId: bank,
+                amount: egp(out),
+                categoryId: stableId('category/bills_utilities'),
+                paidDate: CalendarDay(2026, 7 + i, 9),
+              );
+            }
+            for (var m = 7; m <= 12; m++) {
+              await repo.logIncome(
+                title: 'Salary',
+                accountId: bank,
+                amount: egp(m == 10 ? 13500 : 12500),
+                paidDate: CalendarDay(2026, m, 1),
+              );
+            }
+            await repo.logTransfer(
+              title: 'Savings',
+              fromAccountId: null,
+              toAccountId: bank,
+              amount: egp(4000),
+              paidDate: CalendarDay(2026, 10, 3),
+            );
+            await c
+                .read(installmentsRepositoryProvider)
+                .addPlan(
+                  name: arabic ? 'أقساط اللابتوب' : 'Laptop installments',
+                  principal: egp(36000),
+                  rateBp: 0,
+                  method: FinancingMethod.flat,
+                  months: 12,
+                  firstDue: CalendarDay(2026, 12, 25),
+                  accountId: visa,
+                );
+          },
+        );
+        await tester.tap(find.byIcon(Icons.bar_chart));
+        await _drain(tester);
+        await shoot(tester, '36_reports');
+        await tester.drag(find.byType(ListView).first, const Offset(0, -620));
+        await _drain(tester);
+        await shoot(tester, '36_reports_middle');
+        await tester.drag(find.byType(ListView).first, const Offset(0, -2000));
+        await _drain(tester);
+        await shoot(tester, '36_reports_end');
+      }, timeout: const Timeout(Duration(seconds: 60)));
+
       testWidgets('app lock $variant', (tester) async {
         Future<void> type(String pin) async {
           for (final d in pin.split('')) {

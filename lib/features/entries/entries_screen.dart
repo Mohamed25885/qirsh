@@ -105,8 +105,8 @@ class EntriesScreen extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(height: 16),
-                // Calendar and Monthly come with Reports.
-                // shortcut: only Daily is built, upgrade when Reports lands.
+                // shortcut: only Daily is built; Calendar and Monthly have no
+                // ticket yet.
                 SizedBox(
                   width: double.infinity,
                   child: SegmentedControl<_EntriesView>(

@@ -62,6 +62,14 @@ final class Coverage {
     ];
   }
 
+  /// [spread], for a [total] below zero too: a Refund takes away what the
+  /// same amount spent would have added.
+  List<DaySpread> spreadSigned(Money total) => total.minorUnits >= 0
+      ? spread(total)
+      : [
+          for (final d in spread(-total)) (day: d.day, share: -d.share),
+        ];
+
   @override
   bool operator ==(Object other) =>
       other is Coverage &&

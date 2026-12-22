@@ -113,8 +113,8 @@ final entriesQueryProvider =
 
 /// Home's money in, money out and External inflows for the current calendar
 /// month, in the Default Currency. Empty until onboarding is done.
-// shortcut: this calendar month only; Home's Today / Week / Month chips and
-// other currencies come with Reports.
+// shortcut: this calendar month only; Home's Today / Week / Month chips have
+// no ticket yet.
 final thisMonthCashFlowProvider = StreamProvider<CashFlow?>((ref) {
   final currency = ref.watch(settingsProvider).value?.defaultCurrency;
   if (currency == null) return Stream.value(null);

@@ -152,7 +152,7 @@ class BudgetsRepository {
         '(SELECT x.category_id FROM entries x '
         'WHERE x.id = e.refund_of_entry_id) AS refund_category '
         'FROM entries e JOIN legs l ON l.entry_id = e.id '
-        "WHERE e.deleted = 0 AND e.type IN ('expense', 'refund') "
+        "WHERE e.deleted = 0 AND e.type IN ('expense', 'installment', 'refund') "
         'AND e.paid_date >= ? AND e.paid_date < ? GROUP BY e.id',
         variables: [
           Variable.withString(from.toString()),

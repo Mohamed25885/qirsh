@@ -12,11 +12,11 @@ import '../entries/entries_screen.dart';
 import '../entries/suggested_currency.dart';
 import '../home/home_screen.dart';
 import '../budgets/budgets_providers.dart';
+import '../reports/reports_screen.dart';
 import '../trips/trip_mode.dart';
 import '../trips/trip_mode_screen.dart';
 
-/// The app's places and the floating navigation between them. Reports joins
-/// when it is built.
+/// The app's places and the floating navigation between them.
 class MainShell extends ConsumerStatefulWidget {
   const MainShell({super.key});
 
@@ -92,6 +92,7 @@ class _MainShellState extends ConsumerState<MainShell>
         child: switch (_tab) {
           NavTab.accounts => const AccountsScreen(),
           NavTab.entries => const EntriesScreen(),
+          NavTab.reports => const ReportsScreen(),
           _ when trip != null => TripModeScreen(trip: trip),
           _ => const HomeScreen(),
         },
@@ -101,7 +102,6 @@ class _MainShellState extends ConsumerState<MainShell>
           : SafeArea(
               top: false,
               child: FloatingNavBar(
-                tabs: const [NavTab.home, NavTab.entries, NavTab.accounts],
                 selected: _tab,
                 onSelected: (tab) => setState(() => _tab = tab),
               ),

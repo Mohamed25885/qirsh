@@ -10,8 +10,8 @@ import '../../core/digits.dart';
 import '../../core/format_day.dart';
 import '../../core/format_money.dart';
 import '../../core/number_marks.dart';
+import '../../core/widgets/category_amount_row.dart';
 import '../../core/widgets/day_bars.dart';
-import '../../core/widgets/projected_bar.dart';
 import '../../core/widgets/widgets.dart';
 import '../../domain/calendar_day.dart';
 import '../../domain/money.dart';
@@ -144,7 +144,7 @@ class TripSummary extends ConsumerWidget {
           InsetGroupedRows(
             children: [
               for (final row in byCategory)
-                _CategoryRow(
+                CategoryAmountRow(
                   key: Key('tripCategory.${row.categoryId}'),
                   look:
                       categoryById(categories, row.categoryId)?.look ??
@@ -206,65 +206,6 @@ class TripSummary extends ConsumerWidget {
           ),
         ],
       ],
-    );
-  }
-}
-
-class _CategoryRow extends StatelessWidget {
-  const _CategoryRow({
-    super.key,
-    required this.look,
-    required this.name,
-    required this.amount,
-    required this.part,
-  });
-
-  final CategoryStyle look;
-  final String name;
-  final String amount;
-
-  /// The bar, 0 to 1.
-  final double part;
-
-  @override
-  Widget build(BuildContext context) {
-    final style = Theme.of(context).textTheme.bodyMedium!
-        .copyWith(fontSize: 14);
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      child: Row(
-        spacing: 12,
-        children: [
-          CircleAvatar(
-            radius: 16,
-            backgroundColor: look.colour.withValues(alpha: 0.18),
-            foregroundColor: look.colour,
-            child: Icon(look.icon, size: 16),
-          ),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: 6,
-              children: [
-                Row(
-                  spacing: 12,
-                  children: [
-                    Expanded(child: Text(name, style: style)),
-                    Expanded(
-                      child: Text(
-                        amount,
-                        textAlign: TextAlign.end,
-                        style: style,
-                      ),
-                    ),
-                  ],
-                ),
-                ProjectedBar(confirmed: part, projected: 0, height: 4),
-              ],
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

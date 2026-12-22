@@ -19,10 +19,8 @@ List<Money> dailySpending(Trip trip, TripTotals totals) {
       add(s.day, s.amount.minorUnits);
       continue;
     }
-    // Coverage spreads what was spent; a Refund is that, taken away.
-    final back = s.amount.minorUnits < 0;
-    for (final d in coverage.spread(back ? -s.amount : s.amount)) {
-      add(d.day, back ? -d.share.minorUnits : d.share.minorUnits);
+    for (final d in coverage.spreadSigned(s.amount)) {
+      add(d.day, d.share.minorUnits);
     }
   }
   return [for (final d in days) Money(d, totals.currency)];
