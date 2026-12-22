@@ -83,9 +83,12 @@ ADR 0031 already allows this: the Seeing Model may be a plain OCR engine. The ne
 
 ## Recommendation (for the user to decide)
 
+**Limit found on 2026-12-22, after the first version:** all 50 typed lines above were short spending notes. In a second test of 44 fuller texts (30 typed or spoken, 14 bank messages, written by Claude), the v1 rules got 12 fully right and turned 22 that weren't spending into Expenses. So 49 of 50 holds for short notes only.
+
 | What is read | First | When that isn't enough |
 |---|---|---|
-| Typed lines | Qirsh's v1 rules | Ask the user. The model did worse |
+| Short typed notes ("coffee 85 cash") | Qirsh's v1 rules | Ask the user |
+| Full sentences, income, refunds, transfers | **Open** | The v1 rules can only make an Expense. Small models are being tested |
 | Bank texts | One set of rules per bank | The optional model, for banks without rules |
 | Receipts: total, date, currency, card | PaddleOCR and rules | Leave the field empty and mark it |
 | Receipts: shop and category | OCR text, then what the user corrected before | Type it |
