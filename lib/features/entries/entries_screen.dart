@@ -138,6 +138,7 @@ class _EntriesScreenState extends ConsumerState<EntriesScreen> {
                   padding: const EdgeInsets.fromLTRB(8, 4, 8, 4),
                   child: Row(
                     spacing: 16,
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       _Figure(
                         context.tr('summaryIn'),
