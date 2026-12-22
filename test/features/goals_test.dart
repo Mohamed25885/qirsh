@@ -244,6 +244,61 @@ void main() {
     });
   }
 
+  testWidgets('more taken out than put in says so, and Stop below zero says '
+      'what to do', (tester) async {
+    final c = await phone(tester);
+    final goal = await addGoal(
+      tester,
+      c,
+      'Rainy day',
+      target: egp(500),
+      every: GoalEvery.week,
+      started: '2026-12-12',
+      inCib: false,
+      moves: {'2026-12-14': 1000, '2026-12-20': -100},
+    );
+    final below = await addGoal(
+      tester,
+      c,
+      'Gym',
+      target: egp(100),
+      every: GoalEvery.month,
+      started: '2026-12-01',
+      moves: {'2026-12-14': -50},
+    );
+    await open(tester, c);
+    await push(tester, const GoalsScreen());
+    expect(says('EGP 100 taken out'), findsOneWidget);
+    await tap(tester, find.byKey(Key('goal.${goal.goal.id}')));
+    expect(says('taken out · EGP 900 saved in all'), findsOneWidget);
+    expect(says('EGP 600 short this week'), findsOneWidget);
+    expect(says('below zero'), findsNothing);
+
+    await push(tester, GoalScreen(goalId: below.goal.id));
+    await tap(tester, find.byKey(const Key('stopGoal')));
+    expect(says('Bring Gym back to zero first'), findsOneWidget);
+    await tap(tester, says('Put money in').last);
+    expect(find.byType(AddEntryScreen), findsOneWidget);
+  });
+
+  testWidgets('weeks follow the SIM card\'s country, not the language', (
+    tester,
+  ) async {
+    for (final (home, first) in [
+      ('EG', DateTime.saturday),
+      ('VN', DateTime.monday),
+      // The tests speak "en_US".
+      (null, DateTime.sunday),
+    ]) {
+      final c = makeContainer(location: FakeLocationSource()..home = home);
+      c.listen(firstWeekdayProvider, (_, _) {});
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      expect(c.read(firstWeekdayProvider), first, reason: home);
+    }
+  });
+
   testWidgets('a Monthly Goal is on track once its amount arrived', (
     tester,
   ) async {

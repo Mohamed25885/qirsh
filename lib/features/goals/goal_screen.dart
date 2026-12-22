@@ -335,13 +335,18 @@ class GoalScreen extends ConsumerWidget {
                     color: scheme.onSurfaceVariant,
                   ),
                 ),
-              BigMoney(key: const Key('goalSaved'), arrived),
+              BigMoney(
+                key: const Key('goalSaved'),
+                arrived.minorUnits < 0 ? -arrived : arrived,
+              ),
             ],
           ),
         ),
         const SizedBox(height: 4),
         Text(
-          context.tr('goalOfInAll', args: [say.money(target), saved]),
+          arrived.minorUnits < 0
+              ? context.tr('goalTakenOutInAll', args: [saved])
+              : context.tr('goalOfInAll', args: [say.money(target), saved]),
           style: muted,
         ),
         const SizedBox(height: 14),
@@ -413,9 +418,9 @@ class GoalScreen extends ConsumerWidget {
     } else if (progress.balance.minorUnits < 0) {
       final put = await showBlockedDialog(
         context,
-        title: context.tr('goalEmptyFirst', args: [name]),
+        title: context.tr('stopGoalBelowTitle', args: [name]),
         message: context.tr(
-          'settleBody',
+          'stopGoalBelow',
           args: [name, GoalText(context, ref).money(progress.balance)],
         ),
         actionLabel: context.tr('putMoneyIn'),
@@ -517,13 +522,7 @@ class _PeriodRow extends ConsumerWidget {
                 ),
                 if (arrived != null)
                   Text(
-                    context.tr(
-                      'goalOf',
-                      args: [
-                        say.money(arrived, about: progress.converted),
-                        say.number(period.amount),
-                      ],
-                    ),
+                    say.of(arrived, period.amount, about: progress.converted),
                     style: theme.textTheme.bodySmall!.copyWith(
                       fontSize: 12,
                       color: scheme.onSurfaceVariant,
@@ -641,19 +640,7 @@ class _MonthCard extends ConsumerWidget {
               ),
             ),
             Text(
-              // Below zero when more went out than came in.
-              check.arrived.minorUnits < 0
-                  ? context.tr(
-                      'goalTakenOut',
-                      args: [say.money(-check.arrived, about: about)],
-                    )
-                  : context.tr(
-                      'goalOf',
-                      args: [
-                        say.money(check.arrived, about: about),
-                        say.number(check.needed),
-                      ],
-                    ),
+              say.of(check.arrived, check.needed, about: about),
               style: theme.textTheme.bodyMedium!.copyWith(
                 fontWeight: FontWeight.w600,
               ),

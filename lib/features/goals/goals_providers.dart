@@ -11,10 +11,18 @@ import '../../domain/rate.dart';
 import '../budgets/budgets_providers.dart';
 import '../entries/entries_providers.dart';
 
-/// The day weeks start on in the phone's region (ADR 0026), whatever language
-/// Qirsh speaks.
+final _homeCountryProvider = FutureProvider<String?>(
+  (ref) => ref.watch(locationSourceProvider).homeCountry(),
+);
+
+/// The day weeks start on in the phone's region (ADR 0026, 0052): that of its
+/// SIM card, as "English (United States)" is a common language in Egypt too;
+/// without one, that of its language.
 final firstWeekdayProvider = Provider<int>(
-  (ref) => firstWeekdayOf(PlatformDispatcher.instance.locale.countryCode),
+  (ref) => firstWeekdayOf(
+    ref.watch(_homeCountryProvider).value ??
+        PlatformDispatcher.instance.locale.countryCode,
+  ),
 );
 
 /// Every live Goal and what its Goal Account holds, the soonest date first.

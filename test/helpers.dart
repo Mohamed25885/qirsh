@@ -59,6 +59,9 @@ class FakeLocationSource implements LocationSource {
   FakeLocationSource([this.zone = 'Africa/Cairo', this.place]);
   String? zone;
 
+  /// The country of its SIM card, if it has one.
+  String? home;
+
   /// The country it says it is in: unknown unless a test sets it, so amounts
   /// stay in the Default Currency.
   String? place;
@@ -68,6 +71,9 @@ class FakeLocationSource implements LocationSource {
 
   @override
   Future<String?> country() async => place;
+
+  @override
+  Future<String?> homeCountry() async => home;
 }
 
 /// Nothing is ever shared or linked: tests never touch the plugins.
