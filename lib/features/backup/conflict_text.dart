@@ -113,8 +113,9 @@ class ConflictText {
     final here = _fields(c.here), there = _fields(c.there);
     final changed = {
       for (final column in {...here.keys, ...there.keys})
-        if (here[column] != there[column] && _captions[column] != null)
-          context.tr(_captions[column]!),
+        if (here[column] != there[column])
+          if (_caption(c.here.table, column) case final caption?)
+            context.tr(caption),
     };
     // One is said; more would not fit, and both cards list them.
     return changed.length != 1
@@ -135,7 +136,7 @@ class ConflictText {
           if (_always.contains(column) ||
               here[column] != there[column] ||
               c.here.deleted != c.there.deleted)
-            own[column] ?? _captioned(column, context.tr('none')),
+            own[column] ?? _captioned(r.table, column, context.tr('none')),
       if (unsaid) context.tr('conflictOther'),
       _edited(r.hlc),
     ];
@@ -186,13 +187,21 @@ class ConflictText {
       for (final MapEntry(:key, :value) in row.entries)
         if (value != null && value != '')
           if (_text(key, value, currency) case final text?)
-            key: _captioned(key, text),
+            key: _captioned(r.table, key, text),
     };
   }
 
-  String _captioned(String column, String value) => _captions[column] == null
-      ? value
-      : '${context.tr(_captions[column]!)}: $value';
+  /// A Trip has two amounts, so its Trip Budget is named too.
+  String? _caption(String table, String column) =>
+      table == 'trips' && column == 'amount'
+      ? 'tripBudget'
+      : _captions[column];
+
+  String _captioned(String table, String column, String value) =>
+      switch (_caption(table, column)) {
+        final caption? => '${context.tr(caption)}: $value',
+        null => value,
+      };
 
   /// [value] of [column] for the user, or null for a column that is only the
   /// app's own.

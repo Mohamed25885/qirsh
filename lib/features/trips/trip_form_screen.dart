@@ -204,9 +204,11 @@ class _TripFormScreenState extends ConsumerState<TripFormScreen> {
     final trips = ref.watch(tripsProvider).value;
     final clash = draft == null
         ? null
-        : trips
-              ?.where((t) => t.id != trip?.id && t.overlaps(draft))
-              .firstOrNull;
+        : (trips
+                  ?.where((t) => t.id != trip?.id && t.overlaps(draft))
+                  .toList()
+                ?..sort((a, b) => b.start.daysUntil(a.start)))
+              ?.firstOrNull;
 
     final choices = ref
         .watch(
@@ -251,7 +253,10 @@ class _TripFormScreenState extends ConsumerState<TripFormScreen> {
           onTap: () => _pickDay(start: from),
           child: InputDecorator(
             decoration: InputDecoration(
-              prefixIcon: const Icon(Icons.calendar_today_outlined, size: 18),
+              // The × takes its place, so the date keeps to one line.
+              prefixIcon: from || value == null
+                  ? const Icon(Icons.calendar_today_outlined, size: 18)
+                  : null,
               suffixIcon: from || value == null
                   ? null
                   : IconButton(
@@ -352,7 +357,16 @@ class _TripFormScreenState extends ConsumerState<TripFormScreen> {
                                 style: muted,
                               )
                             : Text(
-                                clash.lastCovered == null
+                                // Open itself, it only has to end in time.
+                                end == null && clash.start > start!
+                                    ? context.tr(
+                                        'tripNeedsEnd',
+                                        args: [
+                                          isolate(clash.name),
+                                          day(clash.start),
+                                        ],
+                                      )
+                                    : clash.lastCovered == null
                                     ? context.tr(
                                         'tripOverlapOpen',
                                         args: [isolate(clash.name)],

@@ -229,6 +229,33 @@ void main() {
     expect(canSave(tester), isFalse);
   });
 
+  testWidgets('before an open Trip, it is the new one that needs an end '
+      '(#130)', (tester) async {
+    await start(
+      tester,
+      seed: (c) => c
+          .read(tripsRepositoryProvider)
+          .save(
+            name: 'Athens',
+            start: dec(24),
+            dailyBudget: Money(4000, 'EUR'),
+            currencies: const [],
+          ),
+    );
+    await open(tester, const TripFormScreen());
+    await tester.enterText(find.byKey(const Key('tripName')), 'Cairo');
+    await tester.enterText(find.byKey(const Key('tripDaily')), '40');
+    await pick(tester, 'tripStart', '13');
+    expect(
+      tester.widget<Text>(find.byKey(const Key('tripOverlap'))).data,
+      allOf(contains('Athens'), contains('Give this Trip an end date')),
+    );
+    expect(canSave(tester), isFalse);
+    await pick(tester, 'tripEnd', '15');
+    expect(find.byKey(const Key('tripOverlap')), findsNothing);
+    expect(canSave(tester), isTrue);
+  });
+
   testWidgets('the form says when the Daily Budget adds up to more than the '
       'Trip Budget, and an end date can be taken off (#130)', (tester) async {
     final c = await start(tester, seed: (c) => trip(c, 16, 20));

@@ -168,6 +168,7 @@
   "createTrip": "Create Trip",
   "tripOverlap": "These days overlap {} ({})",
   "tripOverlapOpen": "{} has no end date, so it takes these days. Give it an end date first.",
+  "tripNeedsEnd": "{} starts on {}. Give this Trip an end date before that.",
   "tripOverlapSaved": "These days overlap {}",
   "deleteTripBody": "Its Entries stay in your history, on no Trip. This can't be undone.",
   "tripTotal": "Trip total",
