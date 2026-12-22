@@ -642,6 +642,8 @@
   "suggestedHere": "{} is suggested because you're in {}.",
   "remindersRow": "Reminders",
   "remindersRowHint": "Recurring Rules and card due dates",
+  "upcomingTripRow": "Upcoming Trip on Home",
+  "upcomingTripRowHint": "Shows how many days are left until it starts",
   "settingsSecurity": "Security and backup",
   "appLock": "App Lock",
   "backup": "Backup",

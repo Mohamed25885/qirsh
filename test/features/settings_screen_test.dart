@@ -99,6 +99,7 @@ void main() {
       'Number format',
       'Theme',
       'Reminders',
+      'Upcoming Trip on Home',
       'SECURITY AND BACKUP',
       'App Lock',
       'Backup',

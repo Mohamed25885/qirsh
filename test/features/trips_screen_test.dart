@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:qirsh/core/device_preferences.dart';
 import 'package:qirsh/data/accounts_repository.dart';
 import 'package:qirsh/data/providers.dart';
 import 'package:qirsh/data/tables.dart';
@@ -452,6 +453,29 @@ void main() {
     await settle(tester);
     expect(find.text('Visa'), findsOneWidget);
     expect(find.text('Lunch'), findsNothing);
+  });
+
+  testWidgets('the upcoming Trip leaves Home when its switch in Settings is '
+      'off, and stays under Trips (#131)', (tester) async {
+    final c = await start(tester, seed: (c) => trip(c, 16, 20));
+    expect(find.byKey(const Key('homeTrip')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('openSettings')));
+    await settle(tester);
+    final row = find.byKey(const Key('settingsUpcomingTrip'));
+    await tester.scrollUntilVisible(row, 150);
+    await tester.ensureVisible(row);
+    await settle(tester);
+    await tester.tap(row);
+    await settle(tester);
+    await tester.pageBack();
+    await settle(tester);
+    expect(find.byKey(const Key('homeTrip')), findsNothing);
+    // A new start reads it back from the phone.
+    c.invalidate(upcomingTripCardProvider);
+    await settle(tester);
+    expect(find.byKey(const Key('homeTrip')), findsNothing);
+    await open(tester, const TripsScreen());
+    expect(find.text('Vietnam'), findsOneWidget);
   });
 
   testWidgets('Arabic counts days with its own forms', (tester) async {

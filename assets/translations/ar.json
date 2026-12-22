@@ -642,6 +642,8 @@
   "suggestedHere": "اقتُرحت عملة {} لأنك في {}.",
   "remindersRow": "التذكيرات",
   "remindersRowHint": "القواعد المتكررة ومواعيد استحقاق البطاقات",
+  "upcomingTripRow": "الرحلة القادمة في الرئيسية",
+  "upcomingTripRowHint": "تعرض كم يومًا بقي على بدايتها",
   "settingsSecurity": "الأمان والنسخ الاحتياطي",
   "appLock": "قفل التطبيق",
   "backup": "النسخ الاحتياطي",

@@ -19,3 +19,7 @@ The user decided that **Location-Based Currency** (suggesting the local currency
 ## Amended 2026-12-22: the conflict setting
 
 What a Merge does with a Conflict (Newer wins or Ask me) is a **Device preference**, saved under `conflictPolicy`. It says how this phone imports, so an import must not change it (ADR 0044).
+
+## Amended 2026-12-22: the upcoming Trip's card
+
+Whether Home shows the card for the next Trip ("Vietnam starts in 3 days") is a **Device preference**, saved under `upcomingTripCard` and on by default (#131). It says what one phone's Home looks like and changes nothing about the Trip. The active Trip's card and the one for a Trip that is over with cash left have no switch: they lead to something the user has to do.

@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/device_preferences.dart';
 import '../../core/digits.dart';
 import '../../core/format_money.dart';
 import '../../core/motion/page_route.dart';
@@ -16,7 +17,8 @@ import 'trips_providers.dart';
 
 /// On Home: "Vietnam · Day 4" while a Trip is active, the way back to Trip
 /// Mode; else the one that is over with cash left to deal with; else a card
-/// for the next one, "Vietnam starts in 3 days" (canvas `Main`).
+/// for the next one, "Vietnam starts in 3 days" (canvas `Main`), unless the
+/// user turned that card off in Settings.
 class HomeTrip extends ConsumerWidget {
   const HomeTrip({super.key});
 
@@ -24,7 +26,9 @@ class HomeTrip extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final active = ref.watch(activeTripProvider);
     final over = active == null ? ref.watch(tripToEndProvider) : null;
-    final trip = active ?? over ?? ref.watch(nextTripProvider);
+    final showNext = ref.watch(upcomingTripCardProvider).value ?? true;
+    final trip =
+        active ?? over ?? (showNext ? ref.watch(nextTripProvider) : null);
     if (trip == null) return const SizedBox.shrink();
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;

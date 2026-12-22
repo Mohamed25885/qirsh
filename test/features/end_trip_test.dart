@@ -2,6 +2,7 @@ import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:qirsh/core/device_preferences.dart';
 import 'package:qirsh/data/accounts_repository.dart';
 import 'package:qirsh/data/providers.dart';
 import 'package:qirsh/data/tables.dart';
@@ -159,6 +160,9 @@ void main() {
 
   testWidgets('Keep leaves the wallet, and Home stops asking', (tester) async {
     final (c, dong, _) = await start(tester, today: 22);
+    // The upcoming Trip's switch doesn't touch this card (#131).
+    await c.read(upcomingTripCardProvider.notifier).set(false);
+    await settle(tester);
     expect(
       find.text('Cash is left. Choose what happens to it.'),
       findsOneWidget,

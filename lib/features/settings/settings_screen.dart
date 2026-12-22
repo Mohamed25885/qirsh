@@ -348,6 +348,15 @@ class SettingsScreen extends ConsumerWidget {
                 value: reminders,
                 onChanged: (on) => _setReminders(context, ref, on),
               ),
+              ToggleRow(
+                key: const Key('settingsUpcomingTrip'),
+                icon: Icons.flight_takeoff,
+                title: context.tr('upcomingTripRow'),
+                subtitle: context.tr('upcomingTripRowHint'),
+                value: ref.watch(upcomingTripCardProvider).value ?? true,
+                onChanged: (on) =>
+                    ref.read(upcomingTripCardProvider.notifier).set(on),
+              ),
             ],
           ),
           _caption(context, context.tr('settingsSecurity')),

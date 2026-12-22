@@ -73,3 +73,7 @@ final themeModeProvider =
 /// Whether Reminders are on (the default). A Device preference (ADR 0011);
 /// while off, nothing is scheduled (ADR 0024).
 final remindersEnabledProvider = boolPreference(_remindersKey, true);
+
+/// Whether Home shows the card for the next Trip, "Vietnam starts in 3 days"
+/// (on by default). A Device preference (ADR 0011).
+final upcomingTripCardProvider = boolPreference('upcomingTripCard', true);

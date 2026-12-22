@@ -2,6 +2,7 @@ import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:qirsh/core/device_preferences.dart';
 import 'package:qirsh/core/widgets/daily_budget_ring.dart';
 import 'package:qirsh/data/accounts_repository.dart';
 import 'package:qirsh/data/providers.dart';
@@ -275,6 +276,8 @@ void main() {
   testWidgets('one tap goes Home and one tap comes back; Pause outlives the '
       'app', (tester) async {
     final c = await start(tester);
+    // The upcoming Trip's switch doesn't touch the active one's card (#131).
+    await c.read(upcomingTripCardProvider.notifier).set(false);
     await tester.tap(find.byKey(const Key('homeMode')));
     await settle(tester);
     expect(find.byType(HomeScreen), findsOneWidget);
