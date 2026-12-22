@@ -937,6 +937,30 @@ void main() {
                   firstDue: CalendarDay(2026, 12, 25),
                   accountId: visa,
                 );
+            final goals = c.read(goalsRepositoryProvider);
+            for (final (name, amount) in [
+              (arabic ? 'اليابان' : 'Japan', 7395),
+              (arabic ? 'البيت' : 'House', 3000),
+              (arabic ? 'فيتنام' : 'Vietnam', 2000),
+              (arabic ? 'وقت الحاجة' : 'Rainy day', 1300),
+            ]) {
+              final id = await goals.create(
+                name: name,
+                target: egp(20000),
+                date: CalendarDay(2027, 3, 22),
+                keptIn: 'EGP',
+              );
+              await repo.logTransfer(
+                title: name,
+                fromAccountId: bank,
+                toAccountId: (await latest(
+                  c,
+                  goalsProvider.future,
+                )).firstWhere((g) => g.goal.id == id).goal.accountId,
+                amount: egp(amount),
+                paidDate: CalendarDay(2026, 12, 5),
+              );
+            }
           },
         );
         await tester.tap(find.byIcon(Icons.bar_chart));
@@ -945,6 +969,13 @@ void main() {
         await tester.drag(find.byType(ListView).first, const Offset(0, -620));
         await _drain(tester);
         await shoot(tester, '36_reports_middle');
+        await tester.scrollUntilVisible(
+          find.textContaining(arabic ? 'ناقص ما أخرجته' : 'less what you took'),
+          150,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await _drain(tester);
+        await shoot(tester, '36_reports_goals');
         await tester.drag(find.byType(ListView).first, const Offset(0, -2000));
         await _drain(tester);
         await shoot(tester, '36_reports_end');

@@ -12,6 +12,8 @@ import 'package:qirsh/domain/coverage.dart';
 import 'package:qirsh/domain/installment.dart';
 import 'package:qirsh/domain/money.dart';
 import 'package:qirsh/features/budgets/budgets_providers.dart';
+import 'package:qirsh/features/goals/goals_providers.dart';
+import 'package:qirsh/features/reports/reports_providers.dart';
 
 import '../helpers.dart';
 import '../widget_helpers.dart';
@@ -27,6 +29,7 @@ void main() {
     WidgetTester tester, {
     bool arabic = false,
     bool seeded = true,
+    Future<void> Function(ProviderContainer c)? prepare,
   }) async {
     final c = makeContainer(
       clock: FakeClock()..now = DateTime(2026, 12, 13, 12),
@@ -35,6 +38,7 @@ void main() {
       await c
           .read(settingsRepositoryProvider)
           .completeOnboarding(defaultCurrency: 'EGP');
+      await prepare?.call(c);
       if (!seeded) return;
       final repo = c.read(entriesRepositoryProvider);
       final accounts = c.read(accountsRepositoryProvider);
@@ -231,6 +235,98 @@ void main() {
     );
     expect(find.text('12 of 12 left'), findsOneWidget);
   });
+
+  for (final arabic in [false, true]) {
+    testWidgets('Put into Goals is apart from spending and Income'
+        '${arabic ? ', in Arabic' : ''}', (tester) async {
+      late String japan, house, used;
+      final c = await start(
+        tester,
+        arabic: arabic,
+        seeded: false,
+        prepare: (c) async {
+          final goals = c.read(goalsRepositoryProvider);
+          final repo = c.read(entriesRepositoryProvider);
+          final cash = AccountsRepository.cashWalletId('EGP');
+          Future<String> goal(String name, String keptIn) async {
+            final id = await goals.create(
+              name: name,
+              target: Money(2000000, keptIn),
+              date: CalendarDay(2027, 3, 22),
+              keptIn: keptIn,
+            );
+            return (await latest(
+              c,
+              goalsProvider.future,
+            )).firstWhere((g) => g.goal.id == id).goal.accountId;
+          }
+
+          Future<void> move(
+            String from,
+            String to,
+            int pounds,
+            CalendarDay on,
+          ) => repo.logTransfer(
+            title: 'Move',
+            fromAccountId: from,
+            toAccountId: to,
+            amount: egp(pounds),
+            paidDate: on,
+          );
+          japan = await goal('Japan', 'USD');
+          house = await goal('House', 'EGP');
+          used = await goal('Gym', 'EGP');
+          await repo.logExchange(
+            title: 'Dollars',
+            fromAccountId: cash,
+            toAccountId: japan,
+            sent: egp(4930),
+            received: Money(10000, 'USD'),
+            paidDate: d(12, 5),
+          );
+          await move(cash, house, 3000, d(12, 4));
+          await move(house, cash, 500, d(12, 6));
+          await move(cash, used, 700, d(11, 4));
+          await move(used, cash, 700, d(12, 7));
+          await goals.close(used, d(12, 7));
+          await pumpEventQueue();
+        },
+      );
+      await show(tester, const Key('reportGoalsTotal'));
+      expect(
+        text(tester, find.byKey(const Key('reportGoalsTotal'))),
+        contains('6,730'),
+      );
+      await show(tester, Key('reportGoal.$used'));
+      String row(String id) => text(tester, find.byKey(Key('reportGoal.$id')));
+      expect(row(japan), contains('EGP 4,930'));
+      expect(row(house), contains('EGP 2,500'));
+      // A Past Goal still has its name, and what left it is taken off.
+      expect(row(used), contains('Gym'));
+      expect(
+        row(used),
+        contains(arabic ? 'أُخرج EGP 700' : 'EGP 700 taken out'),
+      );
+      final flow = c.read(monthFlowsProvider)!.months.last;
+      expect(
+        (flow.income, flow.out, flow.externalIn),
+        (egp(0), egp(0), egp(0)),
+      );
+      expect(c.read(categoryReportProvider)!.total, egp(0));
+      expect(tester.takeException(), isNull);
+
+      c.read(reportMonthProvider.notifier).set(d(11, 1));
+      await settle(tester);
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, 5000));
+      await settle(tester);
+      await show(tester, Key('reportGoal.$used'));
+      expect(row(used), contains('EGP 700'));
+      expect(find.byKey(Key('reportGoal.$japan')), findsNothing);
+      c.read(reportMonthProvider.notifier).set(d(10, 1));
+      await settle(tester);
+      expect(find.byKey(const Key('reportGoalsTotal')), findsNothing);
+    });
+  }
 
   testWidgets('a new user sees no empty chart', (tester) async {
     await start(tester, seeded: false);

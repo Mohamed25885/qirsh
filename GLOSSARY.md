@@ -478,7 +478,7 @@ The list of Goals that were used or stopped: Reached when the target was met, el
 _Arabic_: أهداف سابقة
 
 **Put into Goals**:
-The Reports line for money moved into Goal Accounts in a period, shown apart from spending and Income.
+The Reports section for money moved into Goal Accounts in a month, less what left them, shown apart from spending and Income (ADR 0048).
 _Arabic_: محوّل إلى الأهداف
 
 ## Security

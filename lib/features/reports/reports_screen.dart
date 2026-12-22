@@ -11,8 +11,10 @@ import '../../core/format_money.dart';
 import '../../core/motion/motion.dart';
 import '../../core/number_marks.dart';
 import '../../core/theme.dart';
+import '../../core/widgets/big_money.dart';
 import '../../core/widgets/category_amount_row.dart';
 import '../../core/widgets/month_switcher.dart';
+import '../../core/widgets/rows.dart';
 import '../../core/widgets/segmented_control.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/accounts_repository.dart';
@@ -83,6 +85,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
     final range = ref.watch(reportRangeProvider);
     final report = ref.watch(categoryReportProvider);
     final flows = ref.watch(monthFlowsProvider);
+    final goals = ref.watch(goalsReportProvider);
     final accounts = ref.watch(balancesProvider).value ?? <AccountBalance>[];
     final account =
         accounts.where((b) => b.account.id == _accountId).firstOrNull ??
@@ -126,6 +129,11 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
               ].join(' · '),
             ),
             ..._inAndOut(flows),
+          ],
+          if (goals != null &&
+              (goals.rows.isNotEmpty || goals.uncounted > 0)) ...[
+            SectionCaption(context.tr('putIntoGoals', args: [_month(month)])),
+            ..._goals(goals),
           ],
           if (account != null) ...[
             SectionCaption(
@@ -460,6 +468,45 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
             style: _muted,
           ),
         ),
+      ..._notes(report.uncounted, approximate: report.approximate),
+    ];
+  }
+
+  /// Put into Goals: never part of money in or out (ADR 0026).
+  List<Widget> _goals(GoalsReport report) {
+    final names = ref.watch(goalAccountNamesProvider).value ?? const {};
+    String moved(Money m) => m.minorUnits < 0
+        ? context.tr('goalTakenOut', args: [_line(-m)])
+        : _line(m);
+    return [
+      if (report.rows.isNotEmpty) ...[
+        Padding(
+          key: const Key('reportGoalsTotal'),
+          padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
+          child: report.total.minorUnits < 0
+              ? Text(
+                  moved(report.total),
+                  style: Theme.of(context).textTheme.titleLarge,
+                )
+              : BigMoney(report.total, size: 34),
+        ),
+        InsetGroupedRows(
+          children: [
+            for (final r in report.rows)
+              NavRow(
+                key: Key('reportGoal.${r.accountId}'),
+                icon: accountIcon(AccountType.goalAccount),
+                title: names[r.accountId] ?? '',
+                value: moved(r.amount),
+                chevron: false,
+              ),
+          ],
+        ),
+      ],
+      Padding(
+        padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
+        child: Text(context.tr('putIntoGoalsNote'), style: _muted),
+      ),
       ..._notes(report.uncounted, approximate: report.approximate),
     ];
   }

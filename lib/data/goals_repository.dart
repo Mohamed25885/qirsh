@@ -124,6 +124,13 @@ class GoalsRepository {
       })
       .watch();
 
+  /// The name of every Goal Account by its id, also of the Goals that are gone.
+  Stream<Map<String, String>> watchAccountNames() =>
+      (_db.select(_db.accounts)
+            ..where((a) => a.type.equalsValue(AccountType.goalAccount)))
+          .watch()
+          .map((all) => {for (final a in all) a.id: a.name ?? ''});
+
   static CalendarDay? _day(String? text) =>
       text == null ? null : CalendarDay.parse(text);
 
@@ -268,20 +275,19 @@ class GoalsRepository {
     CalendarDay on, {
     String? entryId,
     bool reached = false,
-  }) =>
-      _db.transaction(() async {
-        await (_db.update(
-          _db.goals,
-        )..where((g) => g.accountId.equals(accountId))).write(
-          GoalsCompanion(
-            closedOn: Value('$on'),
-            reached: Value(reached),
-            usedByEntryId: Value(entryId),
-            hlc: Value(_hlc.stamp()),
-          ),
-        );
-        await AccountsRepository(_db, _hlc).delete(accountId);
-      });
+  }) => _db.transaction(() async {
+    await (_db.update(
+      _db.goals,
+    )..where((g) => g.accountId.equals(accountId))).write(
+      GoalsCompanion(
+        closedOn: Value('$on'),
+        reached: Value(reached),
+        usedByEntryId: Value(entryId),
+        hlc: Value(_hlc.stamp()),
+      ),
+    );
+    await AccountsRepository(_db, _hlc).delete(accountId);
+  });
 
   Future<GoalRow> _goal(String id) async {
     final goal = await (_db.select(

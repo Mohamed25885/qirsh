@@ -236,6 +236,59 @@ final class FlowReport {
   final bool approximate;
 }
 
+/// Money that a Transfer or Exchange moved into a Goal Account, below zero
+/// when it left, in the report's currency; null without a known rate.
+typedef GoalFlow = ({
+  String accountId,
+  CalendarDay day,
+  Money? amount,
+  bool approximate,
+});
+
+/// What a month put into Goals, less what was taken out, by Paid Date. It is
+/// never spending or Income (ADR 0026). The rows add up to [total].
+final class GoalsReport {
+  GoalsReport._(this.total, this.rows, this.uncounted, this.approximate);
+
+  factory GoalsReport.of(
+    Iterable<GoalFlow> flows, {
+    required String currency,
+    required CalendarDay month,
+  }) {
+    final sums = <String, int>{};
+    var uncounted = 0;
+    var approximate = false;
+    for (final f in flows) {
+      if (f.day.firstOfMonth != month.firstOfMonth) continue;
+      if (f.amount case final amount?) {
+        sums[f.accountId] = (sums[f.accountId] ?? 0) + amount.minorUnits;
+        approximate = approximate || f.approximate;
+      } else {
+        uncounted++;
+      }
+    }
+    final rows = [
+      for (final MapEntry(:key, :value) in sums.entries)
+        if (value != 0) (accountId: key, amount: Money(value, currency)),
+    ]..sort((a, b) => b.amount.minorUnits - a.amount.minorUnits);
+    return GoalsReport._(
+      Money(rows.fold(0, (sum, r) => sum + r.amount.minorUnits), currency),
+      rows,
+      uncounted,
+      approximate,
+    );
+  }
+
+  final Money total;
+
+  /// By Goal Account, the largest first.
+  final List<({String accountId, Money amount})> rows;
+
+  /// Moves left out because no rate into the currency is known.
+  final int uncounted;
+  final bool approximate;
+}
+
 /// The balance at the end of each of [months], from what it is [now] less
 /// every change after. The month with [today] in it, or a later one, is
 /// [now] itself, so the line ends at the balance the Accounts tab shows.
