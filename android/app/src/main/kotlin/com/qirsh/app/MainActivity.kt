@@ -18,7 +18,7 @@ class MainActivity : FlutterFragmentActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        // The countries of the mobile network (ADR 0012) and of the SIM card (ADR 0052).
+        // The countries of the mobile network (ADR 0012) and of the SIM card (ADR 0057).
         // They need no permission.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "qirsh/location")
             .setMethodCallHandler { call, result ->

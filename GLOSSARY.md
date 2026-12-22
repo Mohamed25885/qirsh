@@ -431,7 +431,7 @@ A Goal with a target amount and a target date, e.g. "EGP 20,000 by 12 January". 
 _Arabic_: هدف بتاريخ
 
 **Weekly Goal** / **Monthly Goal**:
-A Goal with an amount per week or per month and no finish line, e.g. "EGP 500 a week". Each period is checked on its own; a missed period is not carried over. A week starts on the first day of the week of the phone's region (Saturday in Egypt). The user stops it when they like, which is a **Use** of all its money (ADR 0052).
+A Goal with an amount per week or per month and no finish line, e.g. "EGP 500 a week". Each period is checked on its own; a missed period is not carried over. A week starts on the first day of the week of the phone's region (Saturday in Egypt). The user stops it when they like, which is a **Use** of all its money (ADR 0057).
 _Arabic_: هدف أسبوعي / هدف شهري
 
 **In progress / Missed**:
