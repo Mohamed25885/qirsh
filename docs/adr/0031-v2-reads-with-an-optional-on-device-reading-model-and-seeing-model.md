@@ -24,7 +24,11 @@ Decided by the user on 2026-12-22. **The user never waits for a read.** They han
 - **The result is a Pending Expense in the Inbox.** This changes the receipt path: it used to open the confirm screen straight away.
 - **A notification says it is ready.** Tapping it opens that Pending Expense in the full Expense form, the same one as Add Expense, so anything read wrongly can be corrected before Confirm (ADR 0022 already gives Pending Entries the same edit screen).
 - **One at a time, in order.** Two models never load together.
-- **A read that fails says so** in the same notification, and offers to try again or type it.
+- **A read that finds nothing says so** in the same notification, and offers to try again or type it.
+- **It shows in the Inbox straight away** (user, 2026-12-22, with the next three), as "Reading…" with a Cancel button. Cancelling deletes the photo too, as discarding does.
+- **Partial results are kept.** If a later step fails, whatever was already read fills the form, and the rest is left empty and marked.
+- **One job makes one Pending Expense, always.** A read that starts again updates the same Inbox item and never adds a second one.
+- **Progress is shown as steps, not percentages** ("Finding the text", "Reading the total"). We do not know how long a read will take, so a percentage would be made up.
 - Bank Messages keep ADR 0033: no notification for each one, because the bank already sent one.
 
 An isolate keeps the screen smooth but ends when the system closes the app. So the queue is stored in the encrypted database, not only in memory, and an unfinished read starts again when Qirsh next runs.
