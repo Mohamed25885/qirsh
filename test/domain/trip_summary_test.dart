@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qirsh/domain/calendar_day.dart';
+import 'package:qirsh/domain/local_time.dart';
 import 'package:qirsh/domain/money.dart';
 import 'package:qirsh/domain/trip.dart';
 import 'package:qirsh/domain/trip_summary.dart';
@@ -18,6 +19,7 @@ void main() {
     int amount,
     int day, {
     String? zone,
+    String time = '12:00',
     String? category,
     TripPart part = TripPart.daily,
   }) => TripSpend(
@@ -26,7 +28,7 @@ void main() {
     amount: Money(amount, 'USD'),
     day: CalendarDay(2026, 12, day),
     categoryId: category,
-    timeZone: zone,
+    localTime: LocalTime.tryParse(time, zone),
   );
 
   String? countryOf(String zone) => {
@@ -59,8 +61,10 @@ void main() {
       TripTotals('USD', [
         spend(-4, 20, zone: 'Africa/Cairo'),
         spend(7, 15, zone: 'Asia/Phnom_Penh'),
-        spend(20, 14, zone: 'Asia/Phnom_Penh'),
-        spend(3, 14, zone: 'Asia/Ho_Chi_Minh'),
+        // A refund of the morning's Expense, and an order that isn't the day's.
+        spend(-1, 14, zone: 'Asia/Ho_Chi_Minh', time: '23:00'),
+        spend(4, 14, zone: 'Asia/Ho_Chi_Minh', time: '08:00'),
+        spend(20, 14, zone: 'Asia/Phnom_Penh', time: '19:30'),
         spend(5, 13),
         spend(30, 11, zone: 'Asia/Ho_Chi_Minh'),
         spend(2, 10),

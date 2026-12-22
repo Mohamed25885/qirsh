@@ -174,6 +174,9 @@ void main() {
   ) async {
     final (c, dong, _) = await start(tester, rates: false);
     await openFromMenu(tester);
+    await tap(tester, 'endTrip');
+    expect(find.byType(EndTripScreen), findsOneWidget);
+    expect(await entries(tester, c), isEmpty);
     await tester.ensureVisible(find.byKey(Key('writeOffRate.$dong')));
     await settle(tester);
     await tester.tap(find.text('Type a rate'));
@@ -183,6 +186,100 @@ void main() {
     await settle(tester);
     await tap(tester, 'endTrip');
     expect((await entries(tester, c)).single.oneOff, isTrue);
+  });
+
+  /// A second wallet, USD 40, on the same Trip.
+  Future<String> dollars(ProviderContainer c, String _) => c
+      .read(accountsRepositoryProvider)
+      .createCashWallet(currency: 'USD', openingBalance: Money(4000, 'USD'))
+      .then((usd) async {
+        final trip = (await c.read(tripsRepositoryProvider).watchAll().first)
+            .single;
+        await c
+            .read(tripsRepositoryProvider)
+            .save(
+              id: trip.id,
+              name: trip.name,
+              start: trip.start,
+              end: trip.end,
+              budget: trip.budget,
+              currencies: const ['VND', 'USD'],
+            );
+        return usd;
+      });
+
+  testWidgets('only a kept wallet can be converted into', (tester) async {
+    late String usd;
+    final (_, dong, _) = await start(
+      tester,
+      seed: (c, dong) async => usd = await dollars(c, dong),
+    );
+    // Tall enough for both wallets.
+    tester.view.physicalSize = const Size(800, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await openFromMenu(tester);
+    await tap(tester, 'convert.$dong');
+    await tap(tester, 'convertTo.$dong');
+    expect(find.byKey(Key('account.$usd')), findsNothing);
+    await tester.tapAt(const Offset(10, 10));
+    await settle(tester);
+    await tap(tester, 'keep.$usd');
+    await tap(tester, 'convertTo.$dong');
+    await tap(tester, 'account.$usd');
+    await tester.enterText(find.byKey(Key('got.$dong')), '25');
+    await settle(tester);
+    // Emptied after all: the amount was in dollars, so it is asked again.
+    await tap(tester, 'writeOff.$usd');
+    expect(
+      tester.widget<TextField>(find.byKey(Key('got.$dong'))).controller!.text,
+      isEmpty,
+    );
+  });
+
+  testWidgets('a deleted Other leaves the Write-off a Category that is there', (
+    tester,
+  ) async {
+    final (c, _, _) = await start(
+      tester,
+      seed: (c, _) => c
+          .read(categoriesRepositoryProvider)
+          .delete(
+            stableId('category/other'),
+            moveTo: stableId('category/food'),
+          ),
+    );
+    await openFromMenu(tester);
+    await tap(tester, 'endTrip');
+    final e = (await entries(tester, c)).single;
+    expect(e.categoryId, isNot(stableId('category/other')));
+  });
+
+  testWidgets('cash belongs to the last Trip using it, and Home asks for any '
+      'Trip still open', (tester) async {
+    final (c, _, first) = await start(tester, today: 25);
+    Future<String> save(String name, int from, int to, String currency) =>
+        tester
+            .runAsync(
+              () => c
+                  .read(tripsRepositoryProvider)
+                  .save(
+                    name: name,
+                    start: dec(from),
+                    end: dec(to),
+                    budget: Money(10000, 'USD'),
+                    currencies: [currency],
+                  ),
+            )
+            .then((id) => id!);
+    // No cash of its own.
+    await save('Bali', 21, 22, 'IDR');
+    await settle(tester);
+    expect(c.read(tripToEndProvider)?.id, first);
+    final again = await save('Hanoi', 23, 24, 'VND');
+    await settle(tester);
+    expect(c.read(tripToEndProvider)?.id, again);
+    expect(c.read(tripLeftoversProvider(first)), isEmpty);
   });
 
   group('a Past Trip', () {

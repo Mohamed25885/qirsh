@@ -71,7 +71,7 @@ final entryValueProvider = FutureProvider.autoDispose
 
 /// The Cash Wallets of Trip [tripId], in its currencies and those it was spent
 /// in, that hold money to come home with. Cash in the Default Currency isn't
-/// left over: it is home's.
+/// left over: it is home's. Nor is cash a later Trip has started to use.
 final tripLeftoversProvider = Provider.autoDispose
     .family<List<AccountBalance>, String>((ref, tripId) {
       final trip = (ref.watch(tripsProvider).value ?? <Trip>[])
@@ -80,30 +80,36 @@ final tripLeftoversProvider = Provider.autoDispose
       final home = ref.watch(settingsProvider).value?.defaultCurrency;
       if (trip == null || home == null) return const [];
       final entries = ref.watch(entryItemsProvider).value ?? <EntryItem>[];
+      final balances = ref.watch(balancesProvider).value ?? <AccountBalance>[];
+      final today = ref.watch(currentMonthDayProvider);
+      final later = {
+        for (final t in ref.watch(tripsProvider).value ?? <Trip>[])
+          if (t.start > trip.start && t.start <= today)
+            for (final b in tripCash(t, entries, balances)) b.account.id,
+      };
       return [
-        for (final b in tripCash(
-          trip,
-          entries,
-          ref.watch(balancesProvider).value ?? [],
-        ))
-          if (b.account.currency != home && b.balance.minorUnits > 0) b,
+        for (final b in tripCash(trip, entries, balances))
+          if (b.account.currency != home &&
+              b.balance.minorUnits > 0 &&
+              !later.contains(b.account.id))
+            b,
       ];
     });
 
-/// The last Trip, while it is over with cash left and the user hasn't said
-/// what happens to it. After a month Home stops asking: the Trip itself still
+/// The last Trip that is over with cash left and that the user hasn't said
+/// what happens to. After a month Home stops asking: the Trip itself still
 /// does.
 final tripToEndProvider = Provider<Trip?>((ref) {
   final today = ref.watch(currentMonthDayProvider);
-  final trip = (ref.watch(tripsProvider).value ?? <Trip>[])
-      .where((t) => t.isPast(today))
+  return (ref.watch(tripsProvider).value ?? <Trip>[])
+      .where(
+        (t) =>
+            t.isPast(today) &&
+            t.endedOn == null &&
+            t.end.daysUntil(today) <= 30 &&
+            ref.watch(tripLeftoversProvider(t.id)).isNotEmpty,
+      )
       .lastOrNull;
-  return trip == null ||
-          trip.endedOn != null ||
-          trip.end.daysUntil(today) > 30 ||
-          ref.watch(tripLeftoversProvider(trip.id)).isEmpty
-      ? null
-      : trip;
 });
 
 /// The Cash Wallets in [trip]'s currencies and in any it was spent in.

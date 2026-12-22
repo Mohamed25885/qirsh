@@ -73,13 +73,19 @@ class _EndTripScreenState extends ConsumerState<EndTripScreen> {
   _Pick _pick(Account wallet) => _picks[wallet.id] ??= _Pick();
 
   /// The Cash Wallets and Bank Accounts [wallet] can be exchanged into: those
-  /// in another currency, the Default Currency's first.
+  /// in another currency, the Default Currency's first. A wallet that is
+  /// itself being emptied can't take any.
   List<AccountBalance> _targets(Account wallet) {
+    final emptied = {
+      for (final b in ref.watch(tripLeftoversProvider(widget.tripId)))
+        if (_pick(b.account).choice != _Choice.keep) b.account.id,
+    };
     final home = ref.watch(settingsProvider).value?.defaultCurrency;
     final all = [
       for (final b in ref.watch(balancesProvider).value ?? <AccountBalance>[])
         if (b.account.type != AccountType.creditCard &&
-            b.account.currency != wallet.currency)
+            b.account.currency != wallet.currency &&
+            !emptied.contains(b.account.id))
           b,
     ];
     return [
@@ -96,6 +102,29 @@ class _EndTripScreenState extends ConsumerState<EndTripScreen> {
         targets.firstOrNull;
   }
 
+  /// Changes a pick. What can be converted into may change with it, and an
+  /// amount typed in one currency isn't one in another.
+  void _change(void Function() change) {
+    final wallets = [
+      for (final b in ref.read(tripLeftoversProvider(widget.tripId)))
+        b.account,
+    ];
+    final before = {for (final w in wallets) w: _target(w)?.account.currency};
+    setState(change);
+    for (final w in wallets) {
+      if (_target(w)?.account.currency != before[w]) _pick(w).got.clear();
+    }
+  }
+
+  /// The rate a Write-off of [wallet] is saved at; null when it needs one.
+  AsyncValue<DayRate?> _rate(Account wallet, String home) => ref.watch(
+    dayRateProvider((
+      from: wallet.currency,
+      to: home,
+      day: ref.watch(currentMonthDayProvider),
+    )),
+  );
+
   Money? _got(Account wallet) {
     final to = _target(wallet)?.account;
     final got = to == null
@@ -106,6 +135,12 @@ class _EndTripScreenState extends ConsumerState<EndTripScreen> {
 
   Future<void> _end(Trip trip, List<AccountBalance> cash) async {
     final home = ref.read(settingsProvider).value!.defaultCurrency;
+    // Even Other can be deleted (ADR 0018).
+    final categories = ref.read(categoriesProvider).value ?? <Category>[];
+    final other = stableId('category/other');
+    final category = categories.any((c) => c.id == other)
+        ? other
+        : categories.lastOrNull?.id ?? other;
     final leftovers = <Leftover>[
       for (final (:account, balance: _) in cash)
         ...switch (_pick(account).choice) {
@@ -113,7 +148,7 @@ class _EndTripScreenState extends ConsumerState<EndTripScreen> {
             WriteOff(
               account.id,
               context.tr('writeOff'),
-              categoryId: stableId('category/other'),
+              categoryId: category,
               dayRate: switch (_pick(account).rate) {
                 final rate? => DayRate(rate, home, RateKind.manual),
                 null => null,
@@ -168,9 +203,13 @@ class _EndTripScreenState extends ConsumerState<EndTripScreen> {
     final ready =
         !_saving &&
         cash.every(
-          (b) =>
-              _pick(b.account).choice != _Choice.convert ||
-              _got(b.account) != null,
+          (b) => switch (_pick(b.account).choice) {
+            _Choice.writeOff =>
+              _pick(b.account).rate != null ||
+                  _rate(b.account, settings.defaultCurrency).value != null,
+            _Choice.convert => _got(b.account) != null,
+            _Choice.keep => true,
+          },
         );
     return Scaffold(
       appBar: AppBar(
@@ -261,9 +300,7 @@ class _EndTripScreenState extends ConsumerState<EndTripScreen> {
     );
     // Worth what the Write-off will be: at its own Day's Rate first.
     final own = trip.budget.currency;
-    final looked = ref.watch(
-      dayRateProvider((from: wallet.currency, to: home, day: today)),
-    );
+    final looked = _rate(wallet, home);
     final rate = pick.rate ?? looked.value?.rate;
     final inHome = rate?.convert(b.balance, home);
     final Money? inOwn;
@@ -281,7 +318,7 @@ class _EndTripScreenState extends ConsumerState<EndTripScreen> {
     final about = wallet.currency == own ? inHome : inOwn;
     final targets = _targets(wallet);
     final to = _target(wallet);
-    void choose(_Choice choice) => setState(() => pick.choice = choice);
+    void choose(_Choice choice) => _change(() => pick.choice = choice);
 
     return Container(
       key: Key('leftover.${wallet.id}'),
@@ -385,15 +422,7 @@ class _EndTripScreenState extends ConsumerState<EndTripScreen> {
                         ],
                       );
                       if (picked != null && mounted) {
-                        pick.toId = picked;
-                        setState(() {
-                          // An amount typed in one currency isn't one in
-                          // another.
-                          if (_target(wallet)?.account.currency !=
-                              to.account.currency) {
-                            pick.got.clear();
-                          }
-                        });
+                        _change(() => pick.toId = picked);
                       }
                     },
                   ),

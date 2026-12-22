@@ -491,8 +491,8 @@ void main() {
           day: dec(18),
           leftovers: [
             WriteOff(dong, 'Write-off', categoryId: food),
-            // Now empty: nothing to convert.
-            ConvertBack(dong, 'X', toAccountId: wallet, received: egp(1)),
+            // Nothing received: no Exchange.
+            ConvertBack(dong, 'X', toAccountId: wallet, received: egp(0)),
           ],
         ),
         throwsA(anything),
@@ -527,5 +527,42 @@ void main() {
       await vietnam(id: id, from: 24, to: 28);
       expect((await trips().watchAll().first).single.endedOn, isNull);
     });
+  });
+
+  test('ending a Trip empties each wallet of what it held, whatever comes in '
+      'from another', () async {
+    final id = await vietnam();
+    final accounts = c.read(accountsRepositoryProvider);
+    final dong = await accounts.createCashWallet(
+      currency: 'VND',
+      openingBalance: Money(1000000, 'VND'),
+    );
+    final dollars = await accounts.createCashWallet(
+      currency: 'USD',
+      openingBalance: usd(40),
+    );
+    await trips().end(
+      id,
+      day: dec(18),
+      leftovers: [
+        ConvertBack(
+          dong,
+          'Exchange',
+          toAccountId: dollars,
+          received: usd(10),
+        ),
+        WriteOff(
+          dollars,
+          'Write-off',
+          categoryId: stableId('category/other'),
+        ),
+      ],
+    );
+    expect(await accounts.balanceOf(dong), Money(0, 'VND'));
+    expect(await accounts.balanceOf(dollars), usd(10));
+    expect(
+      (await live()).firstWhere((e) => e.oneOff).paid,
+      usd(40),
+    );
   });
 }

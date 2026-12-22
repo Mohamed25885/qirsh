@@ -319,7 +319,7 @@ class _TripFormScreenState extends ConsumerState<TripFormScreen> {
                                   'tripOverlap',
                                   args: [
                                     isolate(clash.name),
-                                    '${day(clash.start)} – ${day(clash.lastDay)}',
+                                    '${day(clash.start)} – ${day(clash.lastCovered)}',
                                   ],
                                 ),
                                 key: const Key('tripOverlap'),

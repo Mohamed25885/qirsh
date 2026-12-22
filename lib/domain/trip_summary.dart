@@ -34,14 +34,20 @@ List<({String country, int days, Money amount})> tripByCountry(
   int dayOf(TripSpend s) =>
       trip.start.daysUntil(s.day).clamp(0, trip.length - 1);
   // What was paid once it was over, back home, says nothing.
-  String? placeOf(TripSpend s) => s.timeZone == null || trip.lastDay < s.day
+  String? placeOf(TripSpend s) => s.localTime == null || trip.lastDay < s.day
       ? null
-      : countryOf(s.timeZone!);
+      : countryOf(s.localTime!.zone);
 
   final known = List<String?>.filled(trip.length, null);
-  // Newest first, so the first one found is the last of its day.
+  final latest = List.filled(trip.length, '');
   for (final s in spends) {
-    known[dayOf(s)] ??= placeOf(s);
+    // A Refund only takes away: it says nothing new about where the day was.
+    if (s.amount.minorUnits < 0) continue;
+    final place = placeOf(s), day = dayOf(s);
+    if (place != null && s.localTime!.clock.compareTo(latest[day]) > 0) {
+      known[day] = place;
+      latest[day] = s.localTime!.clock;
+    }
   }
   final first = known.nonNulls.firstOrNull;
   if (first == null) return const [];

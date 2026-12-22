@@ -2,6 +2,7 @@ import 'calendar_day.dart';
 import 'coverage.dart';
 import 'entry.dart';
 import 'entry_item.dart';
+import 'local_time.dart';
 import 'money.dart';
 
 /// A journey with a date range, a Trip Budget and the currencies used along
@@ -47,15 +48,16 @@ final class Trip {
 
   /// Whether what is paid on [day] joins it. From the day it was ended on,
   /// the user is back to home life.
-  bool covers(CalendarDay day) => start <= day && day <= _lastCovered;
+  bool covers(CalendarDay day) => start <= day && day <= lastCovered;
 
-  CalendarDay get _lastCovered {
+  /// The last day it takes up: another Trip may start the day after.
+  CalendarDay get lastCovered {
     final ended = endedOn;
     return ended == null || end < ended ? end : ended.plusDays(-1);
   }
 
   bool overlaps(Trip other) {
-    final last = _lastCovered, otherLast = other._lastCovered;
+    final last = lastCovered, otherLast = other.lastCovered;
     return start <= last &&
         other.start <= otherLast &&
         start <= otherLast &&
@@ -83,7 +85,7 @@ final class TripSpend {
     required this.day,
     this.coverage,
     this.categoryId,
-    this.timeZone,
+    this.localTime,
   });
 
   final String entryId;
@@ -96,8 +98,8 @@ final class TripSpend {
   final Coverage? coverage;
   final String? categoryId;
 
-  /// The IANA zone it was paid in, when known.
-  final String? timeZone;
+  /// When and where it was paid, when known.
+  final LocalTime? localTime;
 }
 
 /// The part of [trip] that [e] belongs to. A Refund goes where the Expense it

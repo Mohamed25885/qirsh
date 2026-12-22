@@ -11,6 +11,7 @@ import '../domain/trip.dart';
 import 'accounts_repository.dart';
 import 'database.dart';
 import 'entries_repository.dart';
+import 'rate_source.dart';
 import 'rates_repository.dart';
 
 const _uuid = Uuid();
@@ -140,19 +141,50 @@ class TripsRepository {
     String id, {
     required CalendarDay day,
     List<Leftover> leftovers = const [],
-  }) => _db.transaction(() async {
+  }) async {
+    // The network is never used inside a transaction, so rates come first.
+    final rates = {
+      for (final left in leftovers)
+        if (left is WriteOff)
+          left.walletId: left.dayRate ?? await _writeOffRate(left, day),
+    };
+    await _db.transaction(() => _end(id, day, leftovers, rates));
+  }
+
+  Future<DayRate?> _writeOffRate(WriteOff left, CalendarDay day) async {
+    final wallet = await (_db.select(
+      _db.accounts,
+    )..where((a) => a.id.equals(left.walletId))).getSingle();
+    final home = (await _db.select(_db.appSettings).getSingle())
+        .defaultCurrency;
+    if (wallet.currency == home) return null;
+    return await _rates.dayRate(wallet.currency, home, day) ??
+        (throw RateUnavailableException(from: wallet.currency, to: home));
+  }
+
+  Future<void> _end(
+    String id,
+    CalendarDay day,
+    List<Leftover> leftovers,
+    Map<String, DayRate?> rates,
+  ) async {
     final accounts = AccountsRepository(_db, _hlc);
+    // What the user saw, before any of it moves from one into another.
+    final balances = {
+      for (final left in leftovers)
+        left.walletId: await accounts.balanceOf(left.walletId),
+    };
     for (final left in leftovers) {
-      final balance = await accounts.balanceOf(left.walletId);
+      final balance = balances[left.walletId]!;
       switch (left) {
-        case WriteOff(:final title, :final categoryId, :final dayRate):
+        case WriteOff(:final title, :final categoryId):
           await _entries.logExpense(
             title: title,
             accountId: left.walletId,
             amount: balance,
             categoryId: categoryId,
             paidDate: day,
-            dayRate: dayRate,
+            dayRate: rates[left.walletId],
             trip: Value(id),
             oneOff: true,
           );
@@ -169,7 +201,7 @@ class TripsRepository {
       }
     }
     await _setEnded(id, day);
-  });
+  }
 
   /// Takes back [end] for a Trip whose days aren't over: it is active again.
   /// What was done with the cash stays. Throws [TripOverlapException] when
@@ -244,7 +276,7 @@ class TripsRepository {
               day: source.paidDate,
               coverage: source.coverage,
               categoryId: source.categoryId,
-              timeZone: source.localTime?.zone,
+              localTime: source.localTime,
             ),
           );
         }
