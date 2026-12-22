@@ -1,0 +1,178 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:qirsh/domain/calendar_day.dart';
+import 'package:qirsh/domain/goal.dart';
+import 'package:qirsh/domain/money.dart';
+
+Money egp(num amount) => Money((amount * 100).round(), 'EGP');
+CalendarDay day(String text) => CalendarDay.parse(text);
+
+GoalCheck check({
+  num target = 20000,
+  String date = '2027-03-22',
+  num start = 12000,
+  num arrived = 2000,
+  num? saved,
+  String today = '2026-12-22',
+}) => GoalCheck(
+  target: egp(target),
+  date: day(date),
+  start: egp(start),
+  arrived: egp(arrived),
+  saved: egp(saved ?? start + arrived),
+  today: day(today),
+);
+
+void main() {
+  group('months left', () {
+    for (final (today, date, months) in [
+      ('2026-12-22', '2027-03-22', 4),
+      ('2026-12-01', '2027-06-30', 7),
+      ('2026-12-31', '2027-01-01', 2),
+      ('2026-12-22', '2026-12-30', 1),
+      ('2026-12-22', '2026-12-22', 1),
+      // Over, even within the same month.
+      ('2026-12-22', '2026-12-21', 0),
+      ('2026-12-22', '2025-12-30', 0),
+    ]) {
+      test('$today to $date is $months', () {
+        expect(monthsLeft(day(today), day(date)), months);
+      });
+    }
+  });
+
+  group('needed monthly amount', () {
+    for (final (name, target, start, months, needed) in [
+      ('divides evenly', 20000, 12000, 4, 2000),
+      ('rounds up to a whole unit', 10000, 0, 3, 3334),
+      ('rounds up a small remainder', 24000, 0, 7, 3429),
+      ('the last month needs all that is left', 2400, 1800, 1, 600),
+      ('never more than what is left', 2400.5, 1800, 1, 600.5),
+      ('nothing when it is all there', 2400, 2400, 3, 0),
+      ('nothing when there is more', 2400, 3000, 3, 0),
+    ]) {
+      test(name, () {
+        expect(neededMonthly(egp(target), egp(start), months), egp(needed));
+      });
+    }
+
+    test('in a currency without decimals', () {
+      expect(
+        neededMonthly(Money(1000, 'VND'), Money(0, 'VND'), 3),
+        Money(334, 'VND'),
+      );
+    });
+  });
+
+  group('check', () {
+    test('on track once this month has brought the needed amount', () {
+      final c = check();
+      expect(c.status, GoalStatus.onTrack);
+      expect(c.needed, egp(2000));
+      expect(c.short, egp(0));
+      expect(c.leftAtStart, egp(8000));
+      expect(c.months, 4);
+    });
+
+    test('the needed amount does not shrink as money arrives', () {
+      expect(check(arrived: 500).needed, egp(2000));
+      expect(check(arrived: 1999).needed, egp(2000));
+    });
+
+    test('behind by what is still missing this month', () {
+      final c = check(arrived: 500);
+      expect(c.status, GoalStatus.behind);
+      expect(c.short, egp(1500));
+    });
+
+    test('money taken out can make it behind', () {
+      expect(check(arrived: 2000 - 3000).short, egp(3000));
+    });
+
+    test('in the last month everything left is needed', () {
+      final c = check(
+        target: 2400,
+        date: '2026-12-30',
+        start: 1800,
+        arrived: 0,
+      );
+      expect(c.status, GoalStatus.behind);
+      expect(c.short, egp(600));
+      expect(c.late, isFalse);
+    });
+
+    test('after its date it is behind with what is left', () {
+      final c = check(
+        target: 5000,
+        date: '2026-12-15',
+        start: 3000,
+        arrived: 1200,
+      );
+      expect(c.late, isTrue);
+      expect(c.status, GoalStatus.behind);
+      expect(c.left, egp(800));
+      expect(c.short, egp(800));
+    });
+
+    test('reached with all of it, also after its date', () {
+      expect(check(start: 18000).status, GoalStatus.reached);
+      expect(
+        check(date: '2026-12-01', start: 20000, arrived: 0).status,
+        GoalStatus.reached,
+      );
+    });
+
+    test('nothing needed, but money left it: behind until it is back', () {
+      final c = check(start: 20000, arrived: -500);
+      expect(c.status, GoalStatus.behind);
+      expect(c.short, egp(500));
+    });
+
+    test('works with amounts converted into the target currency', () {
+      final c = GoalCheck(
+        target: Money(150000, 'USD'),
+        date: day('2027-08-31'),
+        start: Money(35000, 'USD'),
+        arrived: Money(15000, 'USD'),
+        saved: Money(50000, 'USD'),
+        today: day('2026-12-22'),
+      );
+      expect(c.needed, Money(12800, 'USD'));
+      expect(c.status, GoalStatus.onTrack);
+    });
+  });
+
+  group('the two fixes', () {
+    test('nothing to fix when the affordable amount is enough', () {
+      expect(check().fixes(egp(2000)), isNull);
+      expect(check().fixes(null), isNull);
+    });
+
+    test('move the date to the month the plan really finishes in', () {
+      final fixes = check().fixes(egp(1500))!;
+      expect(fixes.date, day('2027-05-22'));
+      expect(fixes.months, 6);
+      expect(fixes.monthly, egp(2000));
+    });
+
+    test('the same day of a shorter month is its last day', () {
+      final fixes = check(
+        target: 600,
+        date: '2026-12-31',
+        start: 0,
+        arrived: 0,
+      ).fixes(egp(200))!;
+      expect(fixes.date, day('2027-02-28'));
+      expect(fixes.months, 3);
+    });
+
+    test('no date when it would take past 2100', () {
+      final fixes = check().fixes(egp(1))!;
+      expect(fixes.date, isNull);
+      expect(fixes.monthly, egp(2000));
+    });
+
+    test('none after its date: it needs a new one first', () {
+      expect(check(date: '2026-12-15').fixes(egp(1)), isNull);
+    });
+  });
+}

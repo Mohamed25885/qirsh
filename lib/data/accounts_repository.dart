@@ -591,14 +591,17 @@ class AccountsRepository {
   /// Every Account with its balance, updating live. A balance is the Account's
   /// opening balance plus the sum of the legs of Entries that are Confirmed
   /// and aren't deleted: a Pending Entry never counts (ADR 0005, ADR 0022).
-  Stream<List<AccountBalance>> watchBalances() => _db
+  /// Goal Accounts are left out unless [goals] is set.
+  Stream<List<AccountBalance>> watchBalances({bool goals = false}) => _db
       .customSelect(
         'SELECT a.*, a.opening_balance + COALESCE(SUM(l.amount), 0) AS balance '
         'FROM accounts a LEFT JOIN legs l ON l.account_id = a.id '
         'AND l.entry_id IN (SELECT id FROM entries '
         "WHERE deleted = 0 AND status = $confirmedStatusSql) "
         // A stable order, the same in every language and on every start.
-        'WHERE a.deleted = 0 GROUP BY a.id '
+        'WHERE a.deleted = 0 '
+        "${goals ? '' : "AND a.type <> '${AccountType.goalAccount.name}' "}"
+        'GROUP BY a.id '
         'ORDER BY a.currency, a.type, a.name, a.id',
         readsFrom: {_db.accounts, _db.legs, _db.entries},
       )

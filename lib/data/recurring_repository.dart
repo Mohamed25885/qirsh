@@ -202,7 +202,9 @@ class RecurringRepository {
         await (_db.select(_db.accounts)
               ..where((a) => a.id.equals(accountId) & a.deleted.not()))
             .getSingleOrNull();
-    if (account == null || account.currency != amount.currency) {
+    if (account == null ||
+        account.type.onlyMoves ||
+        account.currency != amount.currency) {
       throw ArgumentError.value(accountId, 'accountId');
     }
   }

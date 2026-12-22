@@ -108,6 +108,16 @@ void main() {
           firstDue: CalendarDay(2026, 12, 1),
           accountId: wallet,
         );
+    await c
+        .read(goalsRepositoryProvider)
+        .create(
+          name: 'Vietnam',
+          target: Money(2000000, 'EGP'),
+          date: CalendarDay(2027, 3, 22),
+          affordable: Money(150000, 'EGP'),
+          keptIn: 'EGP',
+          parentId: wallet,
+        );
     return c;
   }
 
@@ -122,6 +132,7 @@ void main() {
     final (:file, :summary) = await backups(a).export(keys);
     expect(await dump(a), before, reason: 'exporting changes nothing');
     expect(before['delete_markers'], isNotEmpty);
+    expect(before['goals'], isNotEmpty);
 
     for (final secret in [
       const PassphraseSecret(passphrase),

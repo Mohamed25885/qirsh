@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:qirsh/core/backup_crypto.dart';
 import 'package:qirsh/data/accounts_repository.dart';
 import 'package:qirsh/data/database.dart';
+import 'package:qirsh/data/goals_repository.dart';
 import 'package:qirsh/data/merge_repository.dart';
 import 'package:qirsh/data/providers.dart';
 import 'package:qirsh/domain/account.dart';
@@ -590,6 +591,98 @@ void main() {
       )..where((e) => e.id.equals(gift))).getSingle();
       expect(entry.categoryId, await p.category('other'));
     }
+  });
+
+  Future<Goal> goalOf(Phone p, String id) async =>
+      (await p.c
+              .read(goalsRepositoryProvider)
+              .watchAll(CalendarDay(2026, 12, 12))
+              .first)
+          .singleWhere((f) => f.goal.id == id)
+          .goal;
+
+  Future<String> vietnam(Phone p) => p.c
+      .read(goalsRepositoryProvider)
+      .create(
+        name: 'Vietnam',
+        target: Money(2000000, 'EGP'),
+        date: CalendarDay(2027, 3, 22),
+        keptIn: 'EGP',
+        parentId: Phone.wallet,
+      );
+
+  Future<void> retarget(Phone p, String id, int pounds) => p.c
+      .read(goalsRepositoryProvider)
+      .update(
+        id,
+        name: 'Vietnam',
+        target: Money(pounds * 100, 'EGP'),
+        date: CalendarDay(2027, 3, 22),
+      );
+
+  test('a Goal and what was put in it arrive on the other phone', () async {
+    await start((p) async {});
+    final id = await vietnam(a);
+    await a.c
+        .read(entriesRepositoryProvider)
+        .logTransfer(
+          title: 'Transfer',
+          fromAccountId: Phone.wallet,
+          toAccountId: (await goalOf(a, id)).accountId,
+          amount: Money(5000, 'EGP'),
+          paidDate: CalendarDay(2026, 12, 12),
+        );
+    await exchange();
+    expect(await a.data(), await b.data());
+    expect((await goalOf(b, id)).parentId, Phone.wallet);
+  });
+
+  test('a Goal deleted on one phone while the other put money in it comes '
+      'back', () async {
+    final id = await start(vietnam);
+    final account = (await goalOf(a, id)).accountId;
+    await b.c
+        .read(entriesRepositoryProvider)
+        .logTransfer(
+          title: 'Transfer',
+          fromAccountId: Phone.wallet,
+          toAccountId: account,
+          amount: Money(5000, 'EGP'),
+          paidDate: CalendarDay(2026, 12, 12),
+        );
+    b.at(30);
+    await a.c.read(goalsRepositoryProvider).delete(id);
+    await exchange();
+    expect(await a.data(), await b.data());
+    expect((await goalOf(a, id)).accountId, account);
+  });
+
+  test('a Goal edited after the other phone deleted it stays, and the user '
+      'is asked once', () async {
+    final id = await start(vietnam);
+    await a.c.read(goalsRepositoryProvider).delete(id);
+    await retarget(b, id, 30000);
+    expect((await a.import(b, Phone.ask)).conflicts, 1);
+    final account = (await a.conflicts()).single.here.id;
+    a.at(30);
+    await a.c.read(mergeRepositoryProvider).resolve(account, useOther: false);
+    await b.import(a, Phone.ask);
+    expect(await a.data(), await b.data());
+    await expectLater(goalOf(b, id), throwsStateError);
+    // Newer wins: the edit.
+    final other = await start(vietnam);
+    await a.c.read(goalsRepositoryProvider).delete(other);
+    await retarget(b, other, 30000);
+    await exchange();
+    expect((await goalOf(a, other)).target, Money(3000000, 'EGP'));
+  });
+
+  test('two edits of one Goal ask once', () async {
+    final id = await start(vietnam);
+    await retarget(a, id, 25000);
+    await retarget(b, id, 30000);
+    expect((await a.import(b, Phone.ask)).conflicts, 1);
+    expect((await a.conflicts()).single.here.table, 'goals');
   });
 
   test('a wrong secret or a failure half way changes nothing', () async {

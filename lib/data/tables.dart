@@ -102,6 +102,22 @@ class Trips extends Table with SyncRecord {
   TextColumn get endedOn => text().nullable()();
 }
 
+/// Goals to save toward by a date (ADR 0026, 0051). The name, the currency the
+/// money is kept in and whether the Goal was deleted are its Goal Account's:
+/// this row only says what the plan is. [target] and [affordable] are in
+/// [currency].
+@DataClassName('GoalRow')
+class Goals extends Table with SyncRecord {
+  TextColumn get accountId => text().references(Accounts, #id)();
+
+  /// The Account the Goal Account sits under.
+  TextColumn get parentId => text().nullable().references(Accounts, #id)();
+  IntColumn get target => integer()();
+  IntColumn get affordable => integer().nullable()();
+  TextColumn get currency => text()();
+  TextColumn get targetDate => text()();
+}
+
 /// An optional monthly Category Limit or Tag Limit (ADR 0037): one per
 /// target, with its amount in the Default Currency when it was set.
 class Limits extends Table with SyncRecord {

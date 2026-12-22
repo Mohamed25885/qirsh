@@ -12,6 +12,7 @@ IconData accountIcon(AccountType type) => switch (type) {
   AccountType.cashWallet => Icons.payments_outlined,
   AccountType.bankAccount => Icons.account_balance_outlined,
   AccountType.creditCard => Icons.credit_card_outlined,
+  AccountType.goalAccount => Icons.eco_outlined,
 };
 
 /// What the Account picker calls [account]: its name, or "Cash" for a Cash
@@ -66,7 +67,7 @@ Future<String?> showAccountSheet(
 
 /// The one Account picker (docs/design/theme.md, ADR 0035): a QirshSheet
 /// whose rows are grouped in the fixed order Cash Wallets, Bank Accounts,
-/// Credit Cards, with empty groups left out.
+/// Credit Cards, Goals, with empty groups left out.
 class AccountSheet extends StatelessWidget {
   const AccountSheet({
     super.key,
@@ -85,6 +86,7 @@ class AccountSheet extends StatelessWidget {
     (AccountType.cashWallet, 'cashWallets'),
     (AccountType.bankAccount, 'bankAccounts'),
     (AccountType.creditCard, 'creditCards'),
+    (AccountType.goalAccount, 'goals'),
   ];
 
   @override
