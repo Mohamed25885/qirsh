@@ -426,7 +426,7 @@
   "continue": "Continue",
   "countTitle": "How do you count your money?",
   "countHint": "Totals are shown in your Default Currency. You can change it later in Settings.",
-  "suggestedFromNetwork": "Suggested from your mobile network: {}",
+  "suggestedFromNetwork": "Suggested because you're in {}",
   "digitsWestern": "123  ·  Western",
   "digitsArabicIndic": "١٢٣  ·  Arabic-Indic",
   "preview": "Preview",

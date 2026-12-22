@@ -8,7 +8,7 @@ Quick entry turns one typed line (`150k pho cash`, `20 usd taxi 4521`, `٨٥ ق�
 
 **Reading rules.** The amount is the first number; `k` and `m` multiply by a thousand and a million; the number itself is read by `Money.tryParse`, so Arabic-Indic digits and the marks `٫` `٬` work. A currency is a code or symbol next to the amount (`20 usd`, `usd 20`, `$20`); a word that is also a code (`cup`, `try`) counts only in capitals. A currency is otherwise the Account's, otherwise the Default Currency. An Account is its name, or the last 4 digits of one of its Debit Cards, and `cash` means the Cash Wallet of the amount's currency. `yesterday`, `today` and their Arabic words set the Paid Date. The Category is chosen by the user's corrections first, then by built-in keywords in English and Arabic.
 
-**Thousands Shorthand** applies to a bare number only (`150` is 150,000, `150k` is still 150,000). It is on for VND and IDR. There is no screen to change it yet; the parser takes the set of currencies from its context.
+**Thousands Shorthand** applies to a bare number below 10,000 only (`150` is 150,000, `150k` is still 150,000, and `60000` is 60,000: since #21 it applies in Vietnam without typing "vnd", and nobody means 60 million by that). It is on for VND and IDR. There is no screen to change it yet; the parser takes the set of currencies from its context.
 
 **Where a parsed line goes.** It opens a quick confirm screen, and only Save writes a Confirmed Expense. It is not Pending: Pending is for Entries Qirsh creates or imports by itself (GLOSSARY), and this one is typed and confirmed by the user in the same moment. Cancelling saves nothing. Share-to-Qirsh and paste (#9) will feed the same parser but save as Pending, so that is where the Inbox seam is.
 

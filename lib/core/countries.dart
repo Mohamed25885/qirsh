@@ -323,7 +323,7 @@ const _countries = {
   'NU': ('NZD', 'Niue', 'نيوي', 'Pacific/Niue'),
   'NZ': ('NZD', 'New Zealand', 'نيوزيلندا', 'Pacific/Auckland Pacific/Chatham'),
   'OM': ('OMR', 'Oman', 'عُمان', 'Asia/Muscat'),
-  'PA': ('PAB', 'Panama', 'بنما', 'America/Panama'),
+  'PA': ('USD', 'Panama', 'بنما', 'America/Panama'),
   'PE': ('PEN', 'Peru', 'بيرو', 'America/Lima'),
   'PF': (
     'XPF',
@@ -395,7 +395,7 @@ const _countries = {
   'SR': ('SRD', 'Suriname', 'سورينام', 'America/Paramaribo'),
   'SS': ('SSP', 'South Sudan', 'جنوب السودان', 'Africa/Juba'),
   'ST': ('STN', 'São Tomé & Príncipe', 'ساو تومي وبرينسيبي', 'Africa/Sao_Tome'),
-  'SV': ('SVC', 'El Salvador', 'السلفادور', 'America/El_Salvador'),
+  'SV': ('USD', 'El Salvador', 'السلفادور', 'America/El_Salvador'),
   'SX': ('XCG', 'Sint Maarten', 'سانت مارتن', 'America/Lower_Princes'),
   'SY': ('SYP', 'Syria', 'سوريا', 'Asia/Damascus'),
   'SZ': ('SZL', 'Eswatini', 'إسواتيني', 'Africa/Mbabane'),

@@ -426,7 +426,7 @@
   "continue": "متابعة",
   "countTitle": "بأي عملة تحسب مالك؟",
   "countHint": "تُعرض المجاميع بعملتك الافتراضية. يمكنك تغييرها لاحقًا من الإعدادات.",
-  "suggestedFromNetwork": "مقترحة من شبكة هاتفك: {}",
+  "suggestedFromNetwork": "مقترحة لأنك في {}",
   "digitsWestern": "123  ·  غربية",
   "digitsArabicIndic": "١٢٣  ·  هندية",
   "preview": "معاينة",

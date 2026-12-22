@@ -12,7 +12,7 @@ Settings come in two kinds. **Money settings**, such as the Default Currency, de
 ## Amended 2026-12-13: where the Settings screen's rows belong
 
 The user decided that **Location-Based Currency** (suggesting the local currency from the phone's network country, ADR 0012) is a **Money setting**. It is synced, so turning it on or off on one phone applies to all of them. Language, digits, theme (System / Dark / Light) and reminders stay **Device preferences**.
-- The settings record has a `location_based_currency` column (schema v13), off by default. #21 acts on it.
+- The settings record has a `location_based_currency` column (schema v13). The column is off by default, for phones set up before #21; onboarding turns it on (ADR 0012).
 - The theme (System, Dark or Light) is saved in `shared_preferences` under `themeMode`, and whether Reminders are on under `remindersEnabled` (on by default), next to the language and digits.
 - Changing the Default Currency (Settings, #39) creates that currency's Cash Wallet if it is missing and leaves the old wallet and every Entry's stored rate alone (ADR 0004). The Display Currency must differ from the Default Currency, so one equal to the new Default Currency is cleared. The settings record (new Default Currency and cleared Display Currency) is written once, with one HLC stamp, in the same transaction as the Cash Wallet, so a Merge never sees one change without the other.
 

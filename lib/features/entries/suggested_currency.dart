@@ -6,6 +6,7 @@ import '../../core/countries.dart';
 import '../../core/format_money.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/providers.dart';
+import '../../data/tables.dart' show stableId;
 import '../../domain/entry.dart';
 import '../../domain/money.dart';
 import '../trips/trips_providers.dart';
@@ -40,6 +41,8 @@ Future<SuggestedCurrency?> suggestCurrency(WidgetRef ref) async {
         (e) =>
             e.tripId == trip.id &&
             e.type == EntryType.expense &&
+            // A card's foreign fee is in its own currency, not the place's.
+            e.categoryId != stableId('category/fees') &&
             e.paidDate >= trip.start,
       )
       .firstOrNull

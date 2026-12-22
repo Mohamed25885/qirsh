@@ -238,7 +238,7 @@ void main() {
     await _tap(tester, find.text('Continue'));
 
     expect(
-      find.text('Suggested from your mobile network: \u2068Saudi Arabia\u2069'),
+      find.text("Suggested because you're in \u2068Saudi Arabia\u2069"),
       findsOneWidget,
     );
     expect(_chipSelected(tester, 'SAR'), isTrue);

@@ -4,10 +4,12 @@ import 'package:easy_localization/src/plural_rules.dart' show pluralRules;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'core/countries.dart';
 import 'core/device_preferences.dart';
 import 'core/languages.dart';
 import 'core/theme.dart';
 import 'data/providers.dart';
+import 'domain/money.dart';
 import 'features/app_lock/app_lock_gate.dart';
 import 'features/inbox/import_listener.dart';
 import 'features/splash/splash_screen.dart';
@@ -40,6 +42,15 @@ class QirshApp extends StatelessWidget {
     );
   }
 }
+
+/// The country the phone is in and its currency, for onboarding's suggestion.
+final _homeProvider = FutureProvider((ref) async {
+  final country = await ref.watch(locationSourceProvider).country();
+  final currency = country == null ? null : currencyOfCountry(country);
+  return currency != null && Money.currencies.contains(currency)
+      ? (country: country!, currency: currency)
+      : null;
+});
 
 class _App extends ConsumerWidget {
   const _App();
@@ -75,7 +86,15 @@ class _App extends ConsumerWidget {
       darkTheme: qirshTheme(Brightness.dark),
       debugShowCheckedModeBanner: false,
       home: switch (settings) {
-        AsyncData(value: null) => const OnboardingScreen(),
+        AsyncData(value: null) => OnboardingScreen(
+          suggestion: switch (ref.watch(_homeProvider).value) {
+            (:final country, :final currency) => (
+              currency: currency,
+              country: countryName(country, context.locale.languageCode),
+            ),
+            null => null,
+          },
+        ),
         AsyncData() => const MainShell(),
         // Most likely the database couldn't be opened (for example its key
         // is gone). Details go to the log, not to the screen.

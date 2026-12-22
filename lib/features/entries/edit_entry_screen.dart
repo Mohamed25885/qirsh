@@ -147,7 +147,9 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
             trip: _tripId == _entry.tripId
                 ? const Value.absent()
                 : Value(_tripId),
-            oneOff: _tripId != null && _oneOff,
+            oneOff: _tripId == _entry.tripId && _oneOff == _entry.oneOff
+                ? null
+                : _tripId != null && _oneOff,
             coverage: _coverage,
             clearCoverage:
                 _entry.type == EntryType.expense && _coverage == null,

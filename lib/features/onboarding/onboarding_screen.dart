@@ -48,10 +48,8 @@ double _topGap(BuildContext context, double canvas, {double above = 0}) {
 /// last step ends. The app then switches to Home on its own.
 class OnboardingScreen extends ConsumerStatefulWidget {
   /// [suggestion] is the currency, and the name of the country it came from,
-  /// that the phone's network points to. It is chosen to begin with and
+  /// the phone is in (ADR 0012). It is chosen to begin with and
   /// named under the field.
-  // shortcut: nothing passes a suggestion yet; Location-Based Currency (#21)
-  // supplies it from app.dart.
   const OnboardingScreen({super.key, this.suggestion});
 
   final ({String currency, String country})? suggestion;

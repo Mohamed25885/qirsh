@@ -1,12 +1,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:qirsh/core/widgets/account_field_row.dart';
 import 'package:qirsh/data/accounts_repository.dart';
 import 'package:qirsh/data/providers.dart';
 import 'package:qirsh/data/tables.dart';
 import 'package:qirsh/domain/calendar_day.dart';
 import 'package:qirsh/domain/entry_item.dart';
 import 'package:qirsh/domain/money.dart';
+import 'package:qirsh/domain/rate.dart';
 import 'package:qirsh/features/entries/add_entry_screen.dart';
 import 'package:qirsh/features/entries/entries_providers.dart';
 
@@ -173,5 +175,68 @@ void main() {
     expect(find.text('VND · هنا'), findsOneWidget);
     expect(find.textContaining('فيتنام'), findsWidgets);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a quick entry of 60000 is 60,000, not 60 million', (
+    tester,
+  ) async {
+    await start(tester, network: 'VN');
+    await quick(tester, '60000 pho');
+    expect(find.textContaining('60.000.000', findRichText: true), findsNothing);
+    expect(find.textContaining('60.000', findRichText: true), findsWidgets);
+  });
+
+  testWidgets('a foreign fee is not the Trip\'s last currency', (tester) async {
+    final c = await start(tester, on: false, trip: true);
+    await tester.runAsync(() async {
+      final visa = (await latest(
+        c,
+        balancesProvider.future,
+      )).firstWhere((b) => b.account.name == 'Visa').account;
+      await c
+          .read(entriesRepositoryProvider)
+          .logExpense(
+            title: 'Grab',
+            accountId: visa.id,
+            amount: Money(60000, 'VND'),
+            conversion: DayRate(
+              Rate.tryParse('0.002')!,
+              'EGP',
+              RateKind.manual,
+            ),
+            fee: Money(500, 'EGP'),
+            categoryId: stableId('category/food'),
+            paidDate: CalendarDay(2026, 12, 13),
+          );
+    });
+    await settle(tester);
+    await openAddExpense(tester);
+    expect(pill('VND'), findsOneWidget);
+  });
+
+  testWidgets('picking a Cash Wallet pays in its own currency', (tester) async {
+    await start(tester, network: 'VN');
+    await openAddExpense(tester);
+    expect(pill('VND'), findsOneWidget);
+    await tester.ensureVisible(find.byType(AccountFieldRow).first);
+    await settle(tester);
+    await tester.tap(find.byType(AccountFieldRow).first);
+    await settle(tester);
+    await tester.tap(
+      find.byKey(Key('account.${AccountsRepository.cashWalletId('EGP')}')),
+    );
+    await settle(tester);
+    expect(pill('EGP'), findsOneWidget);
+  });
+
+  testWidgets('only an Expense starts in it', (tester) async {
+    await start(tester, network: 'VN');
+    await openAddExpense(tester);
+    await tester.tap(find.byKey(const Key('kind.income')));
+    await settle(tester);
+    expect(pill('EGP'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('kind.expense')));
+    await settle(tester);
+    expect(pill('VND'), findsOneWidget);
   });
 }

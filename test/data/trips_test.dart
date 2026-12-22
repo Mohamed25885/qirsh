@@ -2,6 +2,7 @@ import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qirsh/data/accounts_repository.dart';
+import 'package:qirsh/data/database.dart';
 import 'package:qirsh/data/entries_repository.dart';
 import 'package:qirsh/data/providers.dart';
 import 'package:qirsh/data/tables.dart';
@@ -359,6 +360,11 @@ void main() {
       // Moving the Expense takes its Refund along.
       await entries().update(hotel, trip: const Value(null));
       expect((await entry(after)).tripId, isNull);
+      // Also when it was deleted at the time.
+      await entries().delete(after);
+      await entries().update(hotel, trip: Value(id));
+      await entries().restore(after);
+      expect((await entry(after)).tripId, id);
     },
   );
 
@@ -388,5 +394,17 @@ void main() {
     expect((await entry(meal)).tripId, isNull);
     // Its days are free again.
     await vietnam();
+  });
+
+  test('a One-off edited while its Trip is deleted stays one', () async {
+    final id = await vietnam();
+    final tour = await spend(egp(10), oneOff: true);
+    await trips().delete(id);
+    await entries().update(tour, title: 'Tour');
+    final db = c.read(databaseProvider);
+    await (db.update(db.trips)..where((t) => t.id.equals(id))).write(
+      const TripsCompanion(deleted: Value(false)),
+    );
+    expect((await entry(tour)).oneOff, isTrue);
   });
 }

@@ -111,6 +111,9 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
 
   /// Where the user is, when that isn't home (ADR 0012).
   SuggestedCurrency? _away;
+
+  /// Whether the currency is still the suggested one, not one the user chose.
+  bool _suggested = false;
   final _foreign = ForeignSpend();
   Set<String> _tagIds = {};
 
@@ -387,12 +390,28 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
     final away = await suggestCurrency(ref);
     if (away == null || !mounted) return;
     setState(() => _away = away);
-    if (_kind == _Kind.expense &&
-        _spendCurrency == null &&
-        _account.id == widget.account.id &&
-        _amount.text.isEmpty) {
-      await _useCurrency(away.currency);
-    }
+    if (_canSuggest) await _useCurrency(away.currency, suggested: true);
+  }
+
+  bool get _canSuggest =>
+      _kind == _Kind.expense &&
+      _spendCurrency == null &&
+      _account.id == widget.account.id &&
+      _amount.text.isEmpty;
+
+  void _pickKind(_Kind kind) {
+    setState(() {
+      _kind = kind;
+      // An Exchange has no External side.
+      if (kind == _Kind.exchange) _external = null;
+      // Only an Expense starts in the currency of where the user is.
+      if (kind != _Kind.expense && _suggested) {
+        _account = widget.account;
+        _spendCurrency = null;
+        _suggested = false;
+      }
+    });
+    if (kind == _Kind.expense) _suggestCurrency();
   }
 
   static String _rateKey(String currency, CalendarDay day) => '$currency@$day';
@@ -417,24 +436,32 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
     await _useCurrency(code, received: received);
   }
 
-  Future<void> _useCurrency(String code, {bool received = false}) async {
-    if (!received) {
-      _spendCurrency = _kind == _Kind.expense ? code : null;
-      if (_kind == _Kind.expense &&
-          _account.type != AccountType.cashWallet) {
-        setState(() {});
-        return;
-      }
+  Future<void> _useCurrency(
+    String code, {
+    bool received = false,
+    bool suggested = false,
+  }) async {
+    if (!received &&
+        _kind == _Kind.expense &&
+        _account.type != AccountType.cashWallet) {
+      setState(() {
+        _spendCurrency = code;
+        _suggested = suggested;
+      });
+      return;
     }
     // Nothing is written here: the wallet is created when the Entry is saved.
     final wallet = await ref
         .read(accountsRepositoryProvider)
         .pendingCashWallet(code);
-    if (!mounted) return;
+    // The user may have started filling it in meanwhile.
+    if (!mounted || suggested && !_canSuggest) return;
     setState(() {
       if (received) {
         if (code != _account.currency) _toAccount = wallet;
       } else {
+        _spendCurrency = _kind == _Kind.expense ? code : null;
+        _suggested = suggested;
         _account = wallet;
         _debitCardId = null;
         _linked = null;
@@ -507,6 +534,9 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
     setState(() {
       _debitCardId = null;
       _account = account;
+      _suggested = false;
+      // Cash is paid in its own currency (ADR 0025).
+      if (account.type == AccountType.cashWallet) _spendCurrency = null;
       // A Refund's Expense is in one currency.
       if (_linked?.amount.currency != account.currency) _linked = null;
     });
@@ -778,11 +808,7 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
                               label: Text(context.tr('kind.${kind.name}')),
                               selected: _kind == kind,
                               showCheckmark: false,
-                              onSelected: (_) => setState(() {
-                                _kind = kind;
-                                // An Exchange has no External side.
-                                if (kind == _Kind.exchange) _external = null;
-                              }),
+                              onSelected: (_) => _pickKind(kind),
                             ),
                         ],
                       ),

@@ -1651,11 +1651,29 @@ class EntriesRepository {
             ) >
         0;
     if (restored) {
+      await _followExpense(id);
       await _setPaymentDeleted(id, false);
       await _syncInstallmentOf(id);
     }
     return restored;
   });
+
+  /// Puts a linked Refund on the Trip its Expense is on now: that may have
+  /// moved while the Refund was deleted (ADR 0045).
+  Future<void> _followExpense(String id) async {
+    final entry = await (_db.select(
+      _db.entries,
+    )..where((e) => e.id.equals(id))).getSingle();
+    final of = entry.refundOfEntryId;
+    if (of == null) return;
+    final expense = await (_db.select(
+      _db.entries,
+    )..where((e) => e.id.equals(of))).getSingleOrNull();
+    if (expense == null || expense.tripId == entry.tripId) return;
+    await (_db.update(_db.entries)..where((e) => e.id.equals(id))).write(
+      EntriesCompanion(tripId: Value(expense.tripId)),
+    );
+  }
 
   /// Marks the Installment or fee payment Entry [entryId] made as deleted or
   /// not.
@@ -2025,7 +2043,10 @@ class EntriesRepository {
             ? const Value.absent()
             : Value(localTime.zone),
         tripId: trip,
-        oneOff: Value(newOneOff),
+        // Untouched, so a Trip deleted and brought back finds it as it was.
+        oneOff: trip.present || oneOff != null
+            ? Value(newOneOff)
+            : const Value.absent(),
         originalAmount: converts
             ? Value(newOriginal!.minorUnits)
             : const Value.absent(),

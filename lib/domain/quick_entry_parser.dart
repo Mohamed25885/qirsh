@@ -389,7 +389,10 @@ final class RuleQuickEntryParser implements QuickEntryParser {
         'k' => 1000,
         'm' => 1000000,
         _ =>
-          !line.grouped && context.thousandsShorthand.contains(currency)
+          !line.grouped &&
+                  context.thousandsShorthand.contains(currency) &&
+                  // Nobody leaves the thousands off 60,000 (ADR 0021).
+                  (double.tryParse(line.number) ?? 0) < 10000
               ? 1000
               : 1,
       };
