@@ -8,6 +8,7 @@ import 'package:qirsh/domain/calendar_day.dart';
 import 'package:qirsh/domain/entry.dart';
 import 'package:qirsh/domain/installment.dart';
 import 'package:qirsh/domain/money.dart';
+import 'package:qirsh/domain/rate.dart';
 import 'package:qirsh/domain/recurrence.dart';
 import 'package:qirsh/domain/recurring_rule.dart';
 import 'package:qirsh/features/entries/entries_providers.dart';
@@ -413,6 +414,73 @@ void main() {
     final both = await goals().watchPast().first;
     expect([for (final p in both) p.name], ['Rainy day', 'Vietnam']);
     expect((both.first.amount, both.first.reached), (null, false));
+  });
+
+  for (final (what, left) in [('deleted', 20000), ('lowered', 5000)]) {
+    test('a used Goal comes back when the Transfer that emptied it is '
+        '$what', () async {
+      final entries = c.read(entriesRepositoryProvider);
+      final goal = await vietnam(parent: cib);
+      await move(cib, goal.accountId, 20000, '2026-12-01');
+      await entries.moveAllAndDelete(
+        title: 'Transfer',
+        fromId: goal.accountId,
+        toAccountId: cib,
+        paidDate: day('2026-12-22'),
+        reached: true,
+      );
+      final used = (await entries.watchEntries().first).firstWhere(
+        (e) => e.paidDate == day('2026-12-22'),
+      );
+      if (what == 'deleted') {
+        await entries.delete(used.id);
+      } else {
+        await entries.update(used.id, amount: egp(15000));
+      }
+      // Its money stays in the totals, and it is no Past Goal.
+      final back = (await all()).single;
+      expect((back.goal.id, back.balance), (goal.id, egp(left)));
+      expect(
+        (await accounts().balanceOf(cib)).minorUnits,
+        egp(50000 - left).minorUnits,
+      );
+      expect(await goals().watchPast().first, isEmpty);
+
+      // Put right again, it is there and empty, and can be deleted for good.
+      if (what == 'deleted') {
+        expect(await entries.restore(used.id), isTrue);
+      } else {
+        await entries.update(used.id, amount: egp(20000));
+      }
+      expect((await all()).single.balance, egp(0));
+      await goals().delete(goal.id);
+      expect(await all(), isEmpty);
+      expect(await goals().watchPast().first, isEmpty);
+    });
+  }
+
+  test('a Goal used through an Exchange comes back when that is '
+      'deleted', () async {
+    final entries = c.read(entriesRepositoryProvider);
+    final goal = await vietnam();
+    final dollars = await accounts().createBankAccount(
+      name: 'Dollars',
+      currency: 'USD',
+    );
+    await move(cib, goal.accountId, 5000, '2026-12-01');
+    await entries.moveAllAndDelete(
+      title: 'Exchange',
+      fromId: goal.accountId,
+      toAccountId: dollars,
+      paidDate: day('2026-12-22'),
+      rate: Rate.tryParse('50'),
+    );
+    final used = (await entries.watchEntries().first).firstWhere(
+      (e) => e.type == EntryType.exchange,
+    );
+    await entries.delete(used.id);
+    expect((await all()).single.balance, egp(5000));
+    expect((await accounts().balanceOf(dollars)).minorUnits, 0);
   });
 
   test('a Goal can be for a Trip, before it exists too', () async {

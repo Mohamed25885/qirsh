@@ -41,7 +41,7 @@ The "What are you adding?" screen the Accounts tab's Add Account opens: three la
 The navy card at the top of the Bank Account and Credit Card forms. It shows the name, the number line (the last 4 of a Credit Card, or the Opening Balance of a Bank Account), and the limit and Due Day or the Debit Card count, and it changes as the user types.
 
 **Cash Wallet**:
-An Account holding physical cash in exactly one currency. A currency may have several, each with an optional title (an untitled wallet reads "Cash"); one of them is its **Default Cash Wallet**. The first wallet of a currency is created automatically the first time it is used, and the user can add more. A wallet after the first in its currency needs a title. The currency can't change after creating. A wallet that holds money is deleted by moving its balance to another Cash Wallet or Bank Account first (ADR 0036).
+An Account holding physical cash in exactly one currency. A currency may have several, each with an optional title (an untitled wallet reads "Cash"); one of them is its **Default Cash Wallet**. The first wallet of a currency is created automatically the first time it is used, and the user can add more. A wallet after the first in its currency needs a title. The currency can't change after creating. A wallet that holds money is deleted by moving its balance to another Cash Wallet or Bank Account first (ADR 0036). Like any deleted Account, it comes back when a later change to an Entry leaves money in it (ADR 0015).
 _Avoid_: Wallet for anything that isn't cash
 
 **Default Cash Wallet**:
