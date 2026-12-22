@@ -26,7 +26,14 @@ Future<void> _smallPhone(
   // Asset futures cached by an earlier test belong to its (finished) fake
   // clock and would never complete here.
   rootBundle.clear();
-  await tester.runAsync(EasyLocalization.ensureInitialized);
+  await tester.runAsync(() async {
+    await EasyLocalization.ensureInitialized();
+    // Over 50 KB an asset is decoded on another isolate, which no fake clock
+    // waits for: cached here, both are ready when the app asks.
+    for (final language in ['en', 'ar']) {
+      await rootBundle.loadString('assets/translations/$language.json');
+    }
+  });
   // As main() does.
   DateFormat.useNativeDigitsByDefaultFor('ar', false);
 }
