@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:qirsh/features/installments/new_installment_screen.dart';
+import 'package:qirsh/core/widgets/day_field.dart';
 import 'package:qirsh/core/widgets/money_text.dart';
 import 'package:qirsh/core/widgets/qirsh_sheet.dart';
 import 'package:qirsh/data/accounts_repository.dart';
@@ -413,4 +415,47 @@ void main() {
       expect(saved, hasLength(4)); // each with its own fee
     });
   }
+
+  testWidgets('a new plan takes its rate and its fee on the day it started '
+      '(#132)', (tester) async {
+    rates.rates['EGP>USD'] = '0.02';
+    final c = await start(
+      tester,
+      seed: (c, _) => c
+          .read(accountsRepositoryProvider)
+          .createBankAccount(name: 'Dollars', currency: 'USD'),
+    );
+    Navigator.of(tester.element(find.byType(Scaffold).first)).push(
+      MaterialPageRoute<void>(builder: (_) => const NewInstallmentScreen()),
+    );
+    await settle(tester);
+    await tester.enterText(find.byKey(const Key('installmentName')), 'Phone');
+    await tester.enterText(
+      find.byKey(const Key('installmentPrincipal')),
+      '50000',
+    );
+    await tester.enterText(find.byKey(const Key('installmentRate')), '0');
+    await pickAccount(tester, 'chargedToField', 'Dollars');
+    tester
+        .widget<DayField>(find.byKey(const Key('installmentStart')))
+        .onPicked(CalendarDay(2026, 12, 5));
+    await settle(tester);
+    await tester.ensureVisible(find.byKey(const Key('foreignFee')));
+    await tester.enterText(find.byKey(const Key('foreignFee')), '5');
+    await settle(tester);
+    await tap(tester, find.byKey(const Key('saveInstallmentPlan')));
+
+    expect(rates.calls, contains('EGP>USD@2026-12-05'));
+    final plan = (await tester.runAsync(
+      () => c.read(installmentsRepositoryProvider).watchPlans().first,
+    ))!.single;
+    expect(plan.principal, usd(100000));
+    expect(plan.purchaseDate, CalendarDay(2026, 12, 5));
+    expect(plan.exchangeRate!.effectiveDate, CalendarDay(2026, 12, 5));
+    expect(plan.exchangeRate!.recordedDate, CalendarDay(2026, 12, 12));
+    final fee = (await tester.runAsync(
+      () => c.read(entriesRepositoryProvider).watchPending().first,
+    ))!.single;
+    expect((fee.amount, fee.paidDate), (usd(500), CalendarDay(2026, 12, 5)));
+  });
 }

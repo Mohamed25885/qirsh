@@ -197,7 +197,7 @@ One scheduled repayment of an Installment Plan, due a month apart. Each becomes 
 _Avoid_: Instalment, EMI, payment plan
 
 **True Cost**:
-The real annual cost of an Installment Plan, in two figures (ADR 0038). The **nominal** annual cost is twelve times the monthly rate at which the Installments' present value equals the principal, to one decimal of a percent; it is the headline. The **effective** annual cost is the same monthly rate compounded over twelve months, (1 + r)¹² − 1, shown alongside whenever the two differ. Both come from the plan's dated cash flows: the purchase at the purchase date, each repayment in the calendar month it is really due, counted from the request month when the plan has one. 18% flat over 12 months is 31.7% a year nominal and 36.8% effective; a reducing plan's nominal True Cost is its quoted rate; a 0% plan is 0%. It is never capped.
+The real annual cost of an Installment Plan, in two figures (ADR 0038). The **nominal** annual cost is twelve times the monthly rate at which the Installments' present value equals the principal, to one decimal of a percent; it is the headline. The **effective** annual cost is the same monthly rate compounded over twelve months, (1 + r)¹² − 1, shown alongside whenever the two differ. Both come from the plan's dated cash flows: the purchase at the purchase date, each repayment one month apart, or, under the NBE preset, in the calendar month it is really due, counted from the request month. 18% flat over 12 months is 31.7% a year nominal and 36.8% effective; a reducing plan's nominal True Cost is its quoted rate; a 0% plan is 0%. It is never capped.
 _Arabic_: التكلفة الحقيقية
 
 **Owed on an Installment Plan**:
@@ -243,7 +243,7 @@ The day the plan began: today, or an earlier day when the user adds an older pla
 _Avoid_: Creation date
 
 **Paid on**:
-What a plan's payment calls its Paid Date: the day the money really left. It is suggested, a commission's as the plan's Start date, a waiting charge's as its due date and any other as today, and the user can change it (ADR 0050).
+What a plan's payment calls its Paid Date: the day the money really left. It is suggested, a commission's as the plan's Start date, a waiting charge's as the day it was due (on a Credit Card, the day it went on the card) and any other as today, and the user can change it (ADR 0050).
 
 **Schedule policy**:
 A plan's stored rule for how it posts and when it falls due (ADR 0040): its kind (`simple` or the NBE preset), its request date and its grace days. It is **data**, so a provider's shape is a preset, never an engine branch. The **NBE preset**: an 8.45% commission posted in the request month and due the card's due day the following month; the first principal Installment posted on the 1st of the month following the request month, each due the card's due day the month after its posting.
