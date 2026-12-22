@@ -53,7 +53,7 @@ void main() {
     expect(() => LocalTime(24, 0, hanoi), throwsArgumentError);
   });
 
-  test('old names of a zone are known, but not offered', () {
+  test('zones are offered by place, and an older spelling is still known', () {
     expect(isTimeZone('Asia/Calcutta'), isTrue);
     expect(isTimeZone('GMT+02:00'), isFalse);
     expect(timeZones, containsAll([cairo, hanoi]));

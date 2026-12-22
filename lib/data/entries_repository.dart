@@ -165,6 +165,7 @@ class EntriesRepository {
       expenseLegs(from: leg.accountId, amount: fee),
       paidDate,
       localTime: localTime,
+      timeNow: false,
       categoryId: stableId('category/fees'),
       dayRate: dayRate,
       title: title ?? defaultTitle(type: EntryType.expense, fee: true),
@@ -1275,6 +1276,7 @@ class EntriesRepository {
     List<LegDraft> legs,
     CalendarDay paidDate, {
     LocalTime? localTime,
+    bool timeNow = true,
     required String title,
     String? description,
     String? categoryId,
@@ -1357,7 +1359,7 @@ class EntriesRepository {
       originalRate,
       // One the app makes ahead of time hasn't happened yet.
       localTime ??
-          (status == EntryStatus.pending && id != null
+          (!timeNow || status == EntryStatus.pending && id != null
               ? null
               : await _timeNow(paidDate)),
     );

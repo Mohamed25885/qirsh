@@ -138,7 +138,10 @@ void main() {
     expect(find.text('Not set'), findsOneWidget);
     await day('14');
     expect(find.text('Not set'), findsNothing);
+    // Told in another zone, it is still the time now.
+    await pickZone(tester, 'cairo', cairo);
     await day('10');
+    expect(find.text('Not set'), findsOneWidget);
     await tap(tester, find.text('Done'));
     await tester.tap(find.text('Save'));
     await settle(tester);

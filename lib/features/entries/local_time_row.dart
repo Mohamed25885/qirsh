@@ -119,17 +119,20 @@ class _LocalTimeSheetState extends ConsumerState<LocalTimeSheet> {
     if (picked == null || !mounted) return;
     final day = CalendarDay.of(picked);
     final now = widget.now;
-    // The time now says nothing about another day.
-    final follows = now != null && (_m.time == null || _m.time == now.time);
+    final time = _m.time;
+    // The time now says nothing about another day, in whatever zone it is
+    // told.
+    final follows =
+        now != null && (time == null || _m == now.inZone(time.zone));
     setState(
       () => _m = LocalMoment(
         day,
         !follows
-            ? _m.time
+            ? time
             : day == now.day
             ? now.time
             : null,
-      ),
+      )._real,
     );
   }
 
@@ -146,7 +149,7 @@ class _LocalTimeSheetState extends ConsumerState<LocalTimeSheet> {
       () => _m = LocalMoment(
         _m.day,
         LocalTime(picked.hour, picked.minute, time?.zone ?? zone),
-      ),
+      )._real,
     );
   }
 
@@ -174,7 +177,8 @@ class _LocalTimeSheetState extends ConsumerState<LocalTimeSheet> {
             NavRow(
               key: const Key('pickDay'),
               title: context.tr('paidDate'),
-              value: _date(context, ref, _m.day),
+              // Under the title, so a long date is never cut.
+              subtitle: _date(context, ref, _m.day),
               chevron: false,
               onTap: _pickDay,
             ),
@@ -183,7 +187,7 @@ class _LocalTimeSheetState extends ConsumerState<LocalTimeSheet> {
               NavRow(
                 key: const Key('pickTime'),
                 title: context.tr('time'),
-                value: time == null
+                subtitle: time == null
                     ? context.tr('timeNotSet')
                     : _clock(ref, time),
                 chevron: false,
@@ -206,6 +210,11 @@ class _LocalTimeSheetState extends ConsumerState<LocalTimeSheet> {
       ),
     );
   }
+}
+
+extension on LocalMoment {
+  /// A time the clocks skipped that night, moved on as they were.
+  LocalMoment get _real => time == null ? this : inZone(time!.zone);
 }
 
 class _ZoneList extends StatefulWidget {
@@ -254,13 +263,16 @@ class _ZoneListState extends State<_ZoneList> {
             child: ListView.builder(
               controller: widget.controller,
               itemCount: zones.length,
-              itemBuilder: (context, i) => ListTile(
-                key: Key('zone.${zones[i]}'),
-                title: Text(isolate(zones[i])),
-                trailing: zones[i] == widget.selected
-                    ? Icon(Icons.check, color: scheme.primary, size: 20)
-                    : null,
-                onTap: () => Navigator.of(context).pop(zones[i]),
+              itemBuilder: (context, i) => Semantics(
+                selected: zones[i] == widget.selected,
+                child: ListTile(
+                  key: Key('zone.${zones[i]}'),
+                  title: Text(isolate(zones[i])),
+                  trailing: zones[i] == widget.selected
+                      ? Icon(Icons.check, color: scheme.primary, size: 20)
+                      : null,
+                  onTap: () => Navigator.of(context).pop(zones[i]),
+                ),
               ),
             ),
           ),

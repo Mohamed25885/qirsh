@@ -105,6 +105,12 @@ void main() {
     }
   });
 
+  test('a copy gets the time now, not the original\'s', () async {
+    final id = await spend(on: today.plusDays(-1), at: LocalTime(2, 0, hanoi));
+    final copy = await c.read(entriesRepositoryProvider).duplicate(id);
+    expect((await entry(copy)).localTime, LocalTime(11, 0, cairo));
+  });
+
   test('an occurrence made ahead of its payment has no time', () async {
     await c
         .read(recurringRepositoryProvider)

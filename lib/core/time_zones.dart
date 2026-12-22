@@ -66,8 +66,8 @@ tz.Location _location(String zone) => _zones.get(zone);
 /// Whether [zone] is a time zone Qirsh knows.
 bool isTimeZone(String zone) => _zones.locations.containsKey(zone);
 
-/// The time zones to pick from: one per place, without the old names such as
-/// US/Pacific.
+/// The time zones to pick from, by place. Names by country or rule, such as
+/// US/Pacific, are left out; a place's older spelling is not.
 final List<String> timeZones = [
   for (final zone in _zones.locations.keys)
     if (_places.any(zone.startsWith)) zone,

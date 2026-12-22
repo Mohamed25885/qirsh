@@ -14,3 +14,4 @@ We chose the network and time-zone source over GPS for v1 because it needs no pe
 - Changing the time zone of an Entry keeps the moment, so its day and time move with it. Changing its day or time keeps the time zone.
 - When the phone can't say its time zone, the Entry is saved without a Local Time.
 - The app always shows 24-hour times.
+- No offset is stored. When the clocks go back, an hour happens twice and we can't tell which one was meant; the day is right either way.
