@@ -187,6 +187,25 @@ void main() {
       expect(planTrueCost(p, cardDueDay: 25).nominalPercent, 31.7);
       expect(planTrueCost(p, cardDueDay: 25).effectivePercent, 36.8);
     });
+
+    test('a simple plan keeps them when it is first due in the month it '
+        'started (#132)', () {
+      final p = InstallmentPlan(
+        id: 'p',
+        name: 'Laptop',
+        principal: egp(3600000),
+        rateBp: 1800,
+        method: FinancingMethod.flat,
+        months: 12,
+        firstDue: d(2026, 10, 31),
+        accountId: 'visa',
+        policy: SchedulePolicy(
+          kind: SchedulePolicyKind.simple,
+          requestDate: d(2026, 10, 1),
+        ),
+      );
+      expect(planTrueCost(p, cardDueDay: null).nominalPercent, 31.7);
+    });
   });
 
   group('a simple plan keeps the firstDue schedule', () {

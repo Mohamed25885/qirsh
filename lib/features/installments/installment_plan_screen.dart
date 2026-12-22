@@ -878,9 +878,13 @@ class _PayFeeSheetState extends ConsumerState<_PayFeeSheet> {
 
   /// The day the money left: its rate is that day's. A commission is charged
   /// as the plan starts (ADR 0050).
-  late var _paidOn = widget.obligation.kind == ObligationKind.commission
-      ? widget.plan.start ?? _today
-      : _today;
+  late var _paidOn = switch (widget.plan.start) {
+    final start?
+        when widget.obligation.kind == ObligationKind.commission &&
+            start < _today =>
+      start,
+    _ => _today,
+  };
 
   @override
   void dispose() {

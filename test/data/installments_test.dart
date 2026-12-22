@@ -441,6 +441,16 @@ void main() {
       (await plans().watchPayments().first).single.paidDate,
       d(2026, 10, 8),
     );
+    // An edit keeps to the same rule.
+    await expectLater(
+      entries().update(entry.id, paidDate: d(2026, 9, 4)),
+      throwsArgumentError,
+    );
+    await entries().update(entry.id, paidDate: d(2026, 10, 9));
+    expect(
+      (await plans().watchPayments().first).single.paidDate,
+      d(2026, 10, 9),
+    );
     // Its due date is still settled: it is never made again.
     expect(await plans().generateDue(d(2026, 10, 20)), 0);
   });

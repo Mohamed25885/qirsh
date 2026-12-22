@@ -489,10 +489,22 @@ class EntriesRepository {
     }
   }
 
-  Future<InstallmentPlan?> _livePlan(String id) async {
+  /// The live plan that [entry] pays an Installment, commission or fee of, or
+  /// would once confirmed; null for any other Entry.
+  Future<InstallmentPlan?> _planPaidBy(Entry entry) async {
+    var id = entry.installmentPlanId;
+    if (id == null && entry.type == EntryType.expense) {
+      if (entry.status == EntryStatus.pending) {
+        return (await _projectedCharge(entry.id))?.plan;
+      }
+      id = (await (_db.select(
+        _db.installmentFeePayments,
+      )..where((p) => p.entryId.equals(entry.id))).getSingleOrNull())?.planId;
+    }
+    if (id == null) return null;
     final row = await (_db.select(
       _db.installmentPlans,
-    )..where((p) => p.id.equals(id) & p.deleted.not())).getSingleOrNull();
+    )..where((p) => p.id.equals(id!) & p.deleted.not())).getSingleOrNull();
     return row == null ? null : planOfRow(row);
   }
 
@@ -834,9 +846,7 @@ class EntriesRepository {
     final paidOn = paidDate ?? due;
     final moved = paidOn != due;
     if (moved) {
-      final plan = entry.installmentPlanId == null
-          ? (await _projectedCharge(id))?.plan
-          : await _livePlan(entry.installmentPlanId!);
+      final plan = await _planPaidBy(entry);
       if (plan == null || _storedOriginal(entry) != null) {
         throw ArgumentError.value(paidDate, 'paidDate', 'Only for a charge');
       }
@@ -1927,6 +1937,10 @@ class EntriesRepository {
       _db.entries,
     )..where((e) => e.id.equals(id) & e.deleted.not())).getSingleOrNull();
     if (entry == null) throw ArgumentError.value(id, 'id');
+    if (paidDate != null && paidDate.toString() != entry.paidDate) {
+      final plan = await _planPaidBy(entry);
+      if (plan != null) checkPaidOn(plan, paidDate);
+    }
     final legs = await (_db.select(
       _db.legs,
     )..where((l) => l.entryId.equals(id))).get();

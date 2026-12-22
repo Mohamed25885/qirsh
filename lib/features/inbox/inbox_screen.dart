@@ -175,6 +175,16 @@ class _ActionsState extends ConsumerState<_Actions> {
     super.dispose();
   }
 
+  @override
+  void didUpdateWidget(_Actions old) {
+    super.didUpdateWidget(old);
+    // Its day was edited: what was picked here was for the old one.
+    if (old.entry.paidDate != _entry.paidDate) {
+      _picked = null;
+      _typedRate = null;
+    }
+  }
+
   EntryItem get _entry => widget.entry;
 
   /// The day a plan's charge was paid, when the user picked another than its
@@ -257,9 +267,12 @@ class _ActionsState extends ConsumerState<_Actions> {
     final shown = typed != null
         ? DayRate(typed, widget.home, RateKind.manual)
         : lookup?.value;
-    final plan = _entry.installmentPlanId == null
-        ? ref.watch(chargePlansProvider)[_entry.id]
-        : ref.watch(installmentPlanProvider(_entry.installmentPlanId!));
+    final plan = ref.watch(
+      planPaidByProvider((
+        entryId: _entry.id,
+        planId: _entry.installmentPlanId,
+      )),
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

@@ -254,11 +254,13 @@ List<PaymentObligation> planObligations({
 }
 
 /// The True Cost of [plan] over the months its charges are really due
-/// (ADR 0038): counted from the request month when the plan has one, else one
-/// month apart from the purchase, as the schedule alone gives it.
+/// (ADR 0038): counted from the request month under the NBE preset, else one
+/// month apart from the purchase, as the schedule alone gives it. A simple
+/// plan's first due date is the user's to pick, and a day in the start's own
+/// month would count as no month at all.
 TrueCost planTrueCost(InstallmentPlan plan, {required int? cardDueDay}) {
   final request = plan.policy.requestDate;
-  if (request == null) {
+  if (request == null || plan.policy.kind == SchedulePolicyKind.simple) {
     final schedule = plan.schedule;
     return TrueCost(
       nominalPercent: schedule.trueCostPercent,

@@ -59,7 +59,7 @@ final class InstallmentPlan {
   final SchedulePolicy policy;
 
   /// The day the plan started (ADR 0050); null for one saved without it.
-  CalendarDay? get start => policy.requestDate ?? purchaseDate;
+  CalendarDay? get start => policy.requestDate;
 
   String get currency => principal.currency;
 

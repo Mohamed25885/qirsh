@@ -7,6 +7,36 @@ import '../format_day.dart';
 import '../motion/motion.dart';
 import 'captioned_field.dart';
 
+DateTime _date(CalendarDay d) => DateTime(d.year, d.month, d.day);
+
+/// Opens the date picker on [day], for a day between [first] and [last].
+Future<CalendarDay?> pickDay(
+  BuildContext context,
+  CalendarDay day, {
+  CalendarDay? first,
+  CalendarDay? last,
+}) async {
+  final to = last ?? CalendarDay(2100, 1, 1);
+  // A phone that flew west can have a today before [first].
+  final from = switch (first) {
+    final first? => first > to ? to : first,
+    null => CalendarDay(2000, 1, 1),
+  };
+  // The picker refuses a day outside its range.
+  final shown = day > to
+      ? to
+      : day < from
+      ? from
+      : day;
+  final picked = await showMotionDatePicker(
+    context: context,
+    initialDate: _date(shown),
+    firstDate: _date(from),
+    lastDate: _date(to),
+  );
+  return picked == null ? null : CalendarDay.of(picked);
+}
+
 /// One day the user picks between [first] and [last]: a caption over a 52
 /// outlined row that opens the date picker (docs/design/theme.md).
 class DayField extends ConsumerWidget {
@@ -25,24 +55,9 @@ class DayField extends ConsumerWidget {
   final CalendarDay? first;
   final CalendarDay? last;
 
-  static DateTime _date(CalendarDay d) => DateTime(d.year, d.month, d.day);
-
   Future<void> _pick(BuildContext context) async {
-    final from = first ?? CalendarDay(2000, 1, 1);
-    final to = last ?? CalendarDay(2100, 1, 1);
-    // The picker refuses a day outside its range.
-    final shown = day > to
-        ? to
-        : day < from
-        ? from
-        : day;
-    final picked = await showMotionDatePicker(
-      context: context,
-      initialDate: _date(shown),
-      firstDate: _date(from),
-      lastDate: _date(to),
-    );
-    if (picked != null && context.mounted) onPicked(CalendarDay.of(picked));
+    final picked = await pickDay(context, day, first: first, last: last);
+    if (picked != null && context.mounted) onPicked(picked);
   }
 
   @override

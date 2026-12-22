@@ -500,6 +500,10 @@ void main() {
       (await plans().watchFeePayments().first).single.paidDate,
       CalendarDay(2026, 12, 7),
     );
+    await expectLater(
+      entries().update(paid.id, paidDate: CalendarDay(2026, 11, 30)),
+      throwsArgumentError,
+    );
   });
 
   test('only a plan\'s charge is confirmed for another day (#132)', () async {

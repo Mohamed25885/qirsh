@@ -7,6 +7,7 @@ import '../../core/format_day.dart';
 import '../../core/format_money.dart';
 import '../../core/motion/motion.dart';
 import '../../core/time_zones.dart';
+import '../../core/widgets/day_field.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/qirsh_sheet.dart';
 import '../../core/widgets/rows.dart';
@@ -34,8 +35,13 @@ class LocalTimeRow extends ConsumerWidget {
     required this.moment,
     required this.onChanged,
     this.now,
+    this.first,
+    this.last,
   });
 
+  /// The days it can be moved between; null for any.
+  final CalendarDay? first;
+  final CalendarDay? last;
   final LocalMoment moment;
   final LocalMoment? now;
   final ValueChanged<LocalMoment> onChanged;
@@ -76,7 +82,12 @@ class LocalTimeRow extends ConsumerWidget {
         final picked = await showQirshSheet<LocalMoment>(
           context,
           title: context.tr('paidDateAndTime'),
-          builder: (_) => LocalTimeSheet(initial: moment, now: now),
+          builder: (_) => LocalTimeSheet(
+            initial: moment,
+            now: now,
+            first: first,
+            last: last,
+          ),
         );
         if (picked != null) onChanged(picked);
       },
@@ -97,7 +108,16 @@ String _clock(WidgetRef ref, LocalTime time) => isolate(ref.digits(time.clock));
 /// The day, the time and the time zone of an Entry. It pops the new moment
 /// when Done is pressed; closing it any other way changes nothing.
 class LocalTimeSheet extends ConsumerStatefulWidget {
-  const LocalTimeSheet({super.key, required this.initial, this.now});
+  const LocalTimeSheet({
+    super.key,
+    required this.initial,
+    this.now,
+    this.first,
+    this.last,
+  });
+
+  final CalendarDay? first;
+  final CalendarDay? last;
 
   final LocalMoment initial;
   final LocalMoment? now;
@@ -110,14 +130,13 @@ class _LocalTimeSheetState extends ConsumerState<LocalTimeSheet> {
   late LocalMoment _m = widget.initial;
 
   Future<void> _pickDay() async {
-    final picked = await showMotionDatePicker(
-      context: context,
-      initialDate: _asDate(_m.day),
-      firstDate: DateTime(2000),
-      lastDate: DateTime(2100),
+    final day = await pickDay(
+      context,
+      _m.day,
+      first: widget.first,
+      last: widget.last,
     );
-    if (picked == null || !mounted) return;
-    final day = CalendarDay.of(picked);
+    if (day == null || !mounted) return;
     final now = widget.now;
     final time = _m.time;
     // The time now says nothing about another day, in whatever zone it is

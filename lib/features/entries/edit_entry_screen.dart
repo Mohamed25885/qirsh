@@ -20,10 +20,12 @@ import '../../core/widgets/widgets.dart';
 import '../../data/accounts_repository.dart';
 import '../../data/providers.dart';
 import '../../domain/account.dart';
+import '../../domain/calendar_day.dart';
 import '../../domain/coverage.dart';
 import '../../domain/entry.dart';
 import '../../domain/entry_item.dart';
 import '../../domain/rate.dart';
+import '../installments/installments_providers.dart';
 import '../trips/trip_rows.dart';
 import '../trips/trips_providers.dart';
 import 'category_display.dart';
@@ -236,6 +238,12 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
   @override
   Widget build(BuildContext context) {
     final trips = ref.watch(tripsProvider).value ?? [];
+    final plan = ref.watch(
+      planPaidByProvider((
+        entryId: _entry.id,
+        planId: _entry.installmentPlanId,
+      )),
+    );
     final theme = Theme.of(context);
     final muted = TextStyle(color: theme.colorScheme.onSurfaceVariant);
     final currency = _entry.amount.currency;
@@ -392,6 +400,12 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
                             ),
                           LocalTimeRow(
                             moment: _moment,
+                            // A plan's payment keeps the days Paid on has
+                            // (ADR 0050).
+                            first: plan?.start,
+                            last: plan == null
+                                ? null
+                                : CalendarDay.of(ref.read(clockProvider)()),
                             onChanged: (m) => setState(() => _moment = m),
                           ),
                           ...tripRows(

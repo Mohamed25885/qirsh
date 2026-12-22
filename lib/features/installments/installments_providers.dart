@@ -70,6 +70,24 @@ final chargePlansProvider = Provider<Map<String, InstallmentPlan>>((ref) {
   };
 });
 
+/// The plan that an Entry pays a charge of, or would once confirmed; null for
+/// any other Entry.
+final planPaidByProvider =
+    Provider.family<InstallmentPlan?, ({String entryId, String? planId})>((
+      ref,
+      e,
+    ) {
+      final planId =
+          e.planId ??
+          (ref.watch(installmentFeePaymentsProvider).value ?? const [])
+              .where((p) => p.entryId == e.entryId)
+              .firstOrNull
+              ?.planId;
+      return planId == null
+          ? ref.watch(chargePlansProvider)[e.entryId]
+          : ref.watch(installmentPlanProvider(planId));
+    });
+
 /// The payments toward the plan [id].
 final planPaymentsProvider = Provider.family<List<InstallmentPayment>, String>(
   (ref, id) => [

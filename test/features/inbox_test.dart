@@ -13,6 +13,7 @@ import 'package:qirsh/domain/calendar_day.dart';
 import 'package:qirsh/domain/money.dart';
 import 'package:qirsh/domain/rate.dart';
 import 'package:qirsh/features/entries/entries_providers.dart';
+import 'package:qirsh/features/entries/local_time_row.dart';
 import 'package:qirsh/features/inbox/incoming.dart';
 import 'package:qirsh/features/inbox/inbox_providers.dart';
 import 'package:qirsh/features/inbox/inbox_screen.dart';
@@ -323,34 +324,34 @@ void main() {
     );
   });
 
+  /// A plan whose first Installment waits in the Inbox since 5 December.
+  Future<void> seedPlan(ProviderContainer c) async {
+    final visa = await c
+        .read(accountsRepositoryProvider)
+        .createCreditCard(
+          name: 'Visa',
+          terms: CreditCardTerms(
+            limit: Money(5000000, 'EGP'),
+            statementDay: 5,
+            dueDay: 20,
+          ),
+        );
+    await c
+        .read(installmentsRepositoryProvider)
+        .addPlan(
+          name: 'Laptop',
+          principal: Money(90000, 'EGP'),
+          rateBp: 0,
+          method: FinancingMethod.flat,
+          months: 3,
+          firstDue: CalendarDay(2026, 12, 5),
+          accountId: visa,
+        );
+  }
+
   testWidgets('a waiting Installment suggests its due date as Paid on, and '
       'can be another day (#132)', (tester) async {
-    final (c, incoming) = await start(
-      tester,
-      seed: (c) async {
-        final visa = await c
-            .read(accountsRepositoryProvider)
-            .createCreditCard(
-              name: 'Visa',
-              terms: CreditCardTerms(
-                limit: Money(5000000, 'EGP'),
-                statementDay: 5,
-                dueDay: 20,
-              ),
-            );
-        await c
-            .read(installmentsRepositoryProvider)
-            .addPlan(
-              name: 'Laptop',
-              principal: Money(90000, 'EGP'),
-              rateBp: 0,
-              method: FinancingMethod.flat,
-              months: 3,
-              firstDue: CalendarDay(2026, 12, 5),
-              accountId: visa,
-            );
-      },
-    );
+    final (c, incoming) = await start(tester, seed: seedPlan);
     incoming.text.add('85 coffee');
     await drain(tester);
     await tester.tap(find.byType(InboxBanner));
@@ -378,5 +379,47 @@ void main() {
       () => c.read(entriesRepositoryProvider).watchEntries().first,
     );
     expect(all!.single.paidDate, CalendarDay(2026, 12, 8));
+  });
+
+  testWidgets('a day picked in the Inbox is dropped when the Entry\'s own day '
+      'is edited (#132)', (tester) async {
+    final (c, _) = await start(tester, seed: seedPlan);
+    await tester.tap(find.byType(InboxBanner));
+    await settle(tester);
+    final field = find.byKey(const Key('paidOn'));
+    tester.widget<DayField>(field).onPicked(CalendarDay(2026, 12, 8));
+    await settle(tester);
+    expect(tester.widget<DayField>(field).day, CalendarDay(2026, 12, 8));
+    await tester.runAsync(() async {
+      final repo = c.read(entriesRepositoryProvider);
+      final waiting = (await repo.watchPending().first).single;
+      await repo.update(waiting.id, paidDate: CalendarDay(2026, 12, 6));
+    });
+    await drain(tester);
+    expect(tester.widget<DayField>(field).day, CalendarDay(2026, 12, 6));
+  });
+
+  testWidgets('Paid on fits a small phone in Arabic at 1.3, and the edit '
+      'screen keeps to its days (#132)', (tester) async {
+    await start(tester, arabic: true, textScale: 1.3, seed: seedPlan);
+    await tester.tap(find.byType(InboxBanner));
+    await settle(tester);
+    expect(find.byKey(const Key('paidOn')), findsOneWidget);
+    await tester.tap(find.text('Laptop'));
+    await settle(tester);
+    final row = find.byKey(const Key('paidDate'));
+    await tester.scrollUntilVisible(
+      row,
+      120,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(
+      tester
+          .widget<LocalTimeRow>(
+            find.ancestor(of: row, matching: find.byType(LocalTimeRow)),
+          )
+          .last,
+      CalendarDay(2026, 12, 12),
+    );
   });
 }
