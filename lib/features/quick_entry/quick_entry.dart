@@ -11,6 +11,7 @@ import '../../domain/calendar_day.dart';
 import '../../domain/quick_entry_parser.dart';
 import '../accounts/accounts_providers.dart';
 import '../entries/entries_providers.dart';
+import '../entries/suggested_currency.dart';
 import 'quick_entry_confirm_screen.dart';
 
 /// The parser quick entry uses. The one place a rule parser is named, so a
@@ -83,14 +84,18 @@ Future<bool> runQuickEntry(
 ) async {
   if (text.trim().isEmpty) return false;
   final known = await ref.read(quickEntryContextProvider.future);
-  if (known == null) return false;
+  if (known == null || !context.mounted) return false;
+  final away = await suggestCurrency(ref);
+  if (!context.mounted) return false;
   final parsed = ref
       .read(quickEntryParserProvider)
       .parse(
         text,
-        known.copyWith(today: CalendarDay.of(ref.read(clockProvider)())),
+        known.copyWith(
+          today: CalendarDay.of(ref.read(clockProvider)()),
+          awayCurrency: away?.currency,
+        ),
       );
-  if (!context.mounted) return false;
   if (parsed == null) {
     showInfoSnackbar(
       ScaffoldMessenger.of(context),

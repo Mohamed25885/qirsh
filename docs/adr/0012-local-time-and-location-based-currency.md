@@ -15,3 +15,9 @@ We chose the network and time-zone source over GPS for v1 because it needs no pe
 - When the phone can't say its time zone, the Entry is saved without a Local Time.
 - The app always shows 24-hour times.
 - No offset is stored. When the clocks go back, an hour happens twice and we can't tell which one was meant; the day is right either way.
+- The setting is on for a new setup. A phone set up before this worked keeps what it had stored, which is off until the user turns it on.
+- iPhones no longer give apps the network's country, so there the time zone decides.
+- The suggestion only shows away from home: when it is the Default Currency, nothing changes. It never replaces an amount or an Account the user has already started on.
+- A suggested currency behaves as one the user picked: a Cash Wallet switches to that currency's wallet, which is made on save, and a Bank Account or Credit Card stays and converts (ADR 0025).
+- In a quick entry it comes before the currency of a card the line names, because a card pays abroad in the local currency. A currency the user types always wins.
+- The Trip's last-used currency is that of its newest Expense paid on its days. A Pre-trip Expense was paid at home, so it doesn't count.

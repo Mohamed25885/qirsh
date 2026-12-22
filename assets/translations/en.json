@@ -549,6 +549,8 @@
   "themeLight": "Light",
   "locationBasedCurrency": "Location-Based Currency",
   "locationBasedCurrencyHint": "Picks the currency of the country you're in, from the mobile network. No location permission.",
+  "currencyHere": "{} · here",
+  "suggestedHere": "{} is suggested because you're in {}.",
   "remindersRow": "Reminders",
   "remindersRowHint": "Recurring Rules and card due dates",
   "settingsSecurity": "Security and backup",

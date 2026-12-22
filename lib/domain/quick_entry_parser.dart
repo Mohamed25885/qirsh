@@ -39,6 +39,7 @@ final class ParserAccount {
 final class QuickEntryContext {
   const QuickEntryContext({
     required this.defaultCurrency,
+    this.awayCurrency,
     required this.today,
     required this.categoryIds,
     this.accounts = const [],
@@ -47,9 +48,12 @@ final class QuickEntryContext {
     this.marks = NumberMarks.standard,
   });
 
-  /// The currency of an amount that names none. In a Trip it will be the
-  /// Trip's last-used currency; the Trip arrives with its ticket (#12).
+  /// The currency of an amount that names none.
   final String defaultCurrency;
+
+  /// The currency of where the user is, away from home (ADR 0012). It comes
+  /// before a named Account's own: a card pays abroad in the local currency.
+  final String? awayCurrency;
   final CalendarDay today;
   final List<ParserAccount> accounts;
 
@@ -70,6 +74,7 @@ final class QuickEntryContext {
   /// The same, with the given fields replaced.
   QuickEntryContext copyWith({
     String? defaultCurrency,
+    String? awayCurrency,
     CalendarDay? today,
     List<ParserAccount>? accounts,
     Map<String, String>? categoryIds,
@@ -78,6 +83,7 @@ final class QuickEntryContext {
     NumberMarks? marks,
   }) => QuickEntryContext(
     defaultCurrency: defaultCurrency ?? this.defaultCurrency,
+    awayCurrency: awayCurrency ?? this.awayCurrency,
     today: today ?? this.today,
     categoryIds: categoryIds ?? this.categoryIds,
     accounts: accounts ?? this.accounts,
@@ -358,6 +364,7 @@ final class RuleQuickEntryParser implements QuickEntryParser {
     QuickEntryContext context,
   ) =>
       line.currencies.firstOrNull ??
+      context.awayCurrency ??
       account?.currency ??
       context.defaultCurrency;
 

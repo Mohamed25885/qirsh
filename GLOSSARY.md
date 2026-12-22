@@ -312,7 +312,7 @@ The currency the user thinks in. Totals are reported in it. The user can change 
 A cached rate whose day is not today. The CurrencySheet shows each currency's newest cached rate against the Default Currency, never fetches, and marks an older one with a clock and "from 15 Dec". "Today" is the phone's calendar day; the 6-hour freshness window of ADR 0017 belongs to fetching and doesn't apply to a list that never fetches. A currency with no cached rate shows no rate line and is still pickable.
 
 **Location-Based Currency**:
-A Money setting, synced, that turns on suggesting the currency of the country the phone's network is in (ADR 0012). Stored now; #21 makes it work.
+A Money setting, synced, that turns on suggesting the currency of the country the phone's network is in (ADR 0012).
 
 **Money setting**:
 A setting that describes the user's data, such as the Default Currency, the Display Currency and Location-Based Currency. It lives in the synced settings record and travels with a Backup and a Merge (ADR 0011).

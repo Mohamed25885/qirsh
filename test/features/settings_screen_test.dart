@@ -183,7 +183,7 @@ void main() {
   ) async {
     await start(tester);
     await tap(tester, find.byKey(const Key('settingsLocation')));
-    expect((await saved(tester))!.locationBasedCurrency, isTrue);
+    expect((await saved(tester))!.locationBasedCurrency, isFalse);
   });
 
   testWidgets('Manage rows open the existing screens', (tester) async {

@@ -40,6 +40,7 @@ import 'coverage_tile.dart';
 import 'debit_card_chips.dart';
 import 'entries_providers.dart';
 import 'foreign_spend.dart';
+import 'suggested_currency.dart';
 import 'local_time_row.dart';
 import 'rate_dialog.dart';
 import 'tags_section.dart';
@@ -107,6 +108,9 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
   /// The currency the user picked for an Expense, kept when they then pick an
   /// Account in another one (ADR 0025). Null follows the Account.
   String? _spendCurrency;
+
+  /// Where the user is, when that isn't home (ADR 0012).
+  SuggestedCurrency? _away;
   final _foreign = ForeignSpend();
   Set<String> _tagIds = {};
 
@@ -139,7 +143,10 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
     super.initState();
     if (widget.startAsTransfer) _kind = _Kind.transfer;
     final card = widget.payCard;
-    if (card == null) return;
+    if (card == null) {
+      if (_kind == _Kind.expense) _suggestCurrency();
+      return;
+    }
     _kind = _Kind.transfer;
     _toAccount = card.account;
     _amount.text = ref.amountText(-card.balance);
@@ -374,6 +381,20 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
     };
   }
 
+  /// Starts a new Expense in the currency of where the user is, unless they
+  /// have begun filling it in.
+  Future<void> _suggestCurrency() async {
+    final away = await suggestCurrency(ref);
+    if (away == null || !mounted) return;
+    setState(() => _away = away);
+    if (_kind == _Kind.expense &&
+        _spendCurrency == null &&
+        _account.id == widget.account.id &&
+        _amount.text.isEmpty) {
+      await _useCurrency(away.currency);
+    }
+  }
+
   static String _rateKey(String currency, CalendarDay day) => '$currency@$day';
 
   /// The conversion an Expense in [currency] needs to be paid from the chosen
@@ -393,6 +414,10 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
       selected: received ? _toAccount?.currency : _currency(null),
     );
     if (code == null || !mounted) return;
+    await _useCurrency(code, received: received);
+  }
+
+  Future<void> _useCurrency(String code, {bool received = false}) async {
     if (!received) {
       _spendCurrency = _kind == _Kind.expense ? code : null;
       if (_kind == _Kind.expense &&
@@ -726,6 +751,13 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
                         hintText: ref.digits('0'),
                         onChanged: (_) => setState(() {}),
                       ),
+                      if (_kind == _Kind.expense && _away != null)
+                        AwayCurrencies(
+                          _away!,
+                          home: home,
+                          selected: currency,
+                          onPicked: _useCurrency,
+                        ),
                       if (foreign != null)
                         ForeignSpendCard(
                           spend: _foreign,
