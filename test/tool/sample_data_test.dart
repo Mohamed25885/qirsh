@@ -1,9 +1,11 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qirsh/data/providers.dart';
 import 'package:qirsh/domain/account.dart';
 import 'package:qirsh/domain/calendar_day.dart';
 import 'package:qirsh/domain/entry.dart';
 import 'package:qirsh/domain/money.dart';
+import 'package:qirsh/features/budgets/budgets_providers.dart';
 import 'package:qirsh/features/entries/entries_providers.dart';
 
 import '../../tool/sample_data.dart';
@@ -70,19 +72,35 @@ void main() {
     });
   }
 
-  test('it leaves an app that already holds something alone', () async {
+  Future<ProviderContainer> setUpIn(String currency) async {
     final c = makeContainer();
     await c
         .read(settingsRepositoryProvider)
-        .completeOnboarding(defaultCurrency: 'EGP');
-    await c
-        .read(accountsRepositoryProvider)
-        .createBankAccount(
-          name: 'Mine',
-          currency: 'EGP',
-          openingBalance: Money(100, 'EGP'),
-        );
-    expect(await addSampleData(c), isFalse);
-    expect(await latest(c, balancesProvider.future), hasLength(2));
+        .completeOnboarding(defaultCurrency: currency);
+    return c;
+  }
+
+  test('an app that was only set up gets it', () async {
+    expect(await addSampleData(await setUpIn('EGP')), isTrue);
+  });
+
+  test('it leaves an app that already holds something alone', () async {
+    expect(await addSampleData(await setUpIn('USD')), isFalse);
+
+    for (final make in <Future<void> Function(ProviderContainer)>[
+      (c) => c.read(tagsRepositoryProvider).add('mine'),
+      (c) => c.read(categoriesRepositoryProvider).add('Mine'),
+      (c) => c
+          .read(budgetsRepositoryProvider)
+          .setMonthlyBudget(month: '2026-12', amount: Money(100, 'EGP')),
+      (c) => c
+          .read(accountsRepositoryProvider)
+          .createBankAccount(name: 'Mine', currency: 'EGP'),
+    ]) {
+      final c = await setUpIn('EGP');
+      await make(c);
+      expect(await addSampleData(c), isFalse);
+      expect(await latest(c, entryItemsProvider.future), isEmpty);
+    }
   });
 }

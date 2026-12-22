@@ -4,20 +4,23 @@
 //   fvm flutter run -t tool/sample_data.dart
 //
 // Nothing in lib/ knows about it, so it is never in a released app. An app
-// that already holds something is opened as it is. A normal build installed
+// that already holds something is opened as it is; if a run fails halfway,
+// uninstall and run it again. A normal build installed
 // over it keeps the data.
 import 'dart:io';
 
-import 'package:drift/drift.dart' show Value;
-import 'package:flutter/widgets.dart';
+import 'package:drift/drift.dart' show Table, TableInfo, Value;
+import 'package:flutter/widgets.dart' hide Table;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:qirsh/core/app_lock.dart';
 import 'package:qirsh/core/backup_crypto.dart';
 import 'package:qirsh/core/device_secrets.dart';
 import 'package:qirsh/data/accounts_repository.dart';
+import 'package:qirsh/data/backup_repository.dart';
 import 'package:qirsh/data/database.dart';
 import 'package:qirsh/data/providers.dart';
-import 'package:qirsh/data/tables.dart' show stableId;
+import 'package:qirsh/data/tables.dart' show builtInCategories, stableId;
 import 'package:qirsh/data/trips_repository.dart';
 import 'package:qirsh/domain/budget.dart';
 import 'package:qirsh/domain/calendar_day.dart';
@@ -39,9 +42,16 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final secrets = await loadDeviceSecrets();
   final dir = await getApplicationSupportDirectory();
+  final file = File('${dir.path}/qirsh.db');
+  if (!await file.exists()) {
+    // What the app does on a new install. It won't see this one as new: an
+    // iPhone's Keychain may still hold a deleted app's PIN and Passphrase.
+    await const SecureBackupStore().clear();
+    await loadAppLock(const SecureAppLockStore(), hasData: false);
+  }
   final db = AppDatabase.encrypted(
     key: secrets.databaseKey,
-    file: File('${dir.path}/qirsh.db'),
+    file: file,
     hlcNode: secrets.hlcNode,
   );
   final c = ProviderContainer(
@@ -74,20 +84,44 @@ final _usd = _egpRate('49.30'),
 String _category(String key) => stableId('category/$key');
 
 /// Adds the sample data, with days counted from today. False, adding nothing,
-/// when the app already holds an Entry or an Account beyond its first wallet.
+/// when the user has made anything beyond the setup steps: those create one
+/// wallet and the settings, which are kept. It is written in EGP, so another
+/// Default Currency is refused too.
 Future<bool> addSampleData(ProviderContainer c) async {
   final db = c.read(databaseProvider);
-  if ((await db.select(db.entries).get()).isNotEmpty ||
-      (await db.select(db.accounts).get()).length > 1) {
+  Future<int> count(TableInfo<Table, Object?> table) async =>
+      (await db
+              .customSelect(
+                'SELECT COUNT(*) AS n FROM ${table.actualTableName}',
+              )
+              .getSingle())
+          .read<int>('n');
+  final saved = await db.select(db.appSettings).getSingleOrNull();
+  if (saved != null && saved.defaultCurrency != 'EGP' ||
+      await count(db.accounts) > 1 ||
+      await count(db.categories) > builtInCategories.length) {
     return false;
+  }
+  for (final table in <TableInfo<Table, Object?>>[
+    db.entries,
+    db.tags,
+    db.trips,
+    db.monthlyBudgets,
+    db.limits,
+    db.recurringRules,
+    db.installmentPlans,
+    db.debitCards,
+    db.categoryRules,
+  ]) {
+    if (await count(table) > 0) return false;
   }
   final today = CalendarDay.of(c.read(clockProvider)());
   CalendarDay ago(int days) => today.plusDays(-days);
   final accounts = c.read(accountsRepositoryProvider);
   final entries = c.read(entriesRepositoryProvider);
   final settings = c.read(settingsRepositoryProvider);
-  await settings.completeOnboarding(defaultCurrency: 'EGP');
-  await settings.setDisplayCurrency('USD');
+  if (saved == null) await settings.completeOnboarding(defaultCurrency: 'EGP');
+  if (saved?.displayCurrency == null) await settings.setDisplayCurrency('USD');
 
   // Accounts of every kind.
   final cash = AccountsRepository.cashWalletId('EGP');
