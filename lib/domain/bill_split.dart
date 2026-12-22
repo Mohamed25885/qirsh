@@ -7,7 +7,7 @@ import 'money.dart';
 const splitMe = 'me';
 
 /// The steps of a Bill Split, in order.
-enum SplitStep { people, dishes, extras, share }
+enum SplitStep { people, dishes, extras, whoPaid, share }
 
 /// A Person in a bill.
 final class SplitPerson {
@@ -141,6 +141,9 @@ final class BillSplit {
     this.deliveredTo,
     this.deposit = 0,
     this.depositBy,
+    this.payer = splitMe,
+    this.account,
+    this.into = const {},
   });
 
   /// An empty bill, with the usual tax and service of [currency].
@@ -181,6 +184,28 @@ final class BillSplit {
   final int deposit;
   final String? depositBy;
 
+  /// Who paid the restaurant; the user, or a Person.
+  final String payer;
+
+  /// The Account the user paid with: the whole bill, or only their share when
+  /// someone else paid.
+  final String? account;
+
+  /// The Account each other Person's Payback comes into, when the user paid.
+  final Map<String, String> into;
+
+  bool get iPaid => payer == splitMe;
+
+  /// Whether finishing it saves anything (ADR 0034).
+  bool get saves => includeMe;
+
+  /// Who has to pay the user back.
+  List<String> get owing => [
+    if (includeMe && iPaid)
+      for (final p in people)
+        if (shares.toPay(p.id).minorUnits > 0) p.id,
+  ];
+
   /// Whether there is nothing in it worth keeping.
   bool get isEmpty => people.isEmpty && dishes.isEmpty && title.isEmpty;
 
@@ -199,6 +224,8 @@ final class BillSplit {
           (delivery == 0 || _delivered.isNotEmpty) &&
           (deposit == 0 ||
               depositBy != null && deposit <= shares.total.minorUnits),
+    SplitStep.whoPaid =>
+      !saves || account != null && owing.every(into.containsKey),
     SplitStep.share => true,
   };
 
@@ -291,6 +318,8 @@ final class BillSplit {
     ],
     deliveredTo: () => deliveredTo?.difference({id}),
     depositBy: () => depositBy == id ? null : depositBy,
+    payer: payer == id ? splitMe : null,
+    into: {...into}..remove(id),
   );
 
   /// The same numbers in [other]: 95.00 EGP becomes 95.00 USD. The usual tax
@@ -329,6 +358,9 @@ final class BillSplit {
     Set<String>? Function()? deliveredTo,
     int? deposit,
     String? Function()? depositBy,
+    String? payer,
+    String? Function()? account,
+    Map<String, String>? into,
   }) => BillSplit(
     currency: currency ?? this.currency,
     day: day ?? this.day,
@@ -346,6 +378,9 @@ final class BillSplit {
     deliveredTo: deliveredTo == null ? this.deliveredTo : deliveredTo(),
     deposit: deposit ?? this.deposit,
     depositBy: depositBy == null ? this.depositBy : depositBy(),
+    payer: payer ?? this.payer,
+    account: account == null ? this.account : account(),
+    into: into ?? this.into,
   );
 
   String toJson() => jsonEncode({
@@ -376,6 +411,9 @@ final class BillSplit {
     'deliveredTo': deliveredTo?.toList(),
     'deposit': deposit,
     'depositBy': depositBy,
+    'payer': payer,
+    'account': account,
+    'into': into,
   });
 
   factory BillSplit.fromJson(String text) {
@@ -417,6 +455,9 @@ final class BillSplit {
       },
       deposit: j['deposit']! as int,
       depositBy: j['depositBy'] as String?,
+      payer: j['payer'] as String? ?? splitMe,
+      account: j['account'] as String?,
+      into: Map.from(j['into'] as Map? ?? const {}),
     );
   }
 }

@@ -6,6 +6,7 @@ import 'package:uuid/uuid.dart';
 import '../core/location_source.dart';
 import '../core/time_zones.dart';
 import '../domain/account.dart';
+import '../domain/bill_split.dart';
 import '../domain/calendar_day.dart';
 import '../domain/coverage.dart';
 import '../domain/default_title.dart';
@@ -27,6 +28,7 @@ import 'accounts_repository.dart';
 import 'goals_repository.dart';
 import 'database.dart';
 import 'installment_rows.dart';
+import 'people_repository.dart';
 import 'rate_source.dart';
 import 'rates_repository.dart';
 import 'tables.dart';
@@ -76,6 +78,9 @@ class AmountRequiredException implements Exception {
   @override
   String toString() => 'AmountRequiredException';
 }
+
+/// The two currencies of a rate: from the first into the second.
+typedef RatePair = (String, String);
 
 class EntriesRepository {
   EntriesRepository(this._db, this._hlc, this._rates, this._location);
@@ -186,6 +191,84 @@ class EntriesRepository {
       dayRate: dayRate,
       title: title ?? defaultTitle(type: EntryType.expense, fee: true),
     );
+  }
+
+  /// Saves the finished [split] of a bill the user is in, called [title], and
+  /// ends it as the unfinished one (ADR 0034, ADR 0056). All of it, or none.
+  ///
+  /// The user's share is an Expense from the Account they paid with. When the
+  /// user paid the whole bill, each other share leaves that Account as a
+  /// Transfer to External, and comes back as a Payback: a Pending Transfer
+  /// from External. A deposit the user paid was logged then, so it is taken
+  /// off their share, and what is over comes back as a Refund. [rates] are
+  /// those the user typed; the others are looked up for the bill's day.
+  Future<void> logBill(
+    BillSplit split, {
+    required String title,
+    Map<RatePair, DayRate> rates = const {},
+  }) async {
+    if (!split.saves || !SplitStep.values.every(split.isDone)) {
+      throw ArgumentError.value(split.step, 'split', 'Not finished');
+    }
+    final home = (await _db.select(_db.appSettings).getSingleOrNull())
+        ?.defaultCurrency;
+    final bill = _uuid.v4();
+    final shares = split.shares;
+    Future<_Draft> draft(
+      EntryType type,
+      String accountId,
+      Money amount, {
+      String? person,
+      bool pending = false,
+    }) async {
+      final to = (await _live(accountId)).currency;
+      return _draft(
+        type,
+        [LegDraft(accountId, amount)],
+        split.day,
+        title: title,
+        categoryId: person == null ? stableId('category/food') : null,
+        conversion: to == split.currency ? null : rates[(split.currency, to)],
+        dayRate: to == home ? null : rates[(to, home ?? to)],
+        converts: true,
+        status: pending ? EntryStatus.pending : EntryStatus.confirmed,
+        // A Payback comes at another time.
+        timeNow: !pending,
+        personId: person,
+        billId: bill,
+      );
+    }
+
+    final paidWith = split.account!;
+    final mine = shares.toPay(splitMe);
+    final drafts = [
+      if (mine.minorUnits > 0) await draft(EntryType.expense, paidWith, -mine),
+      if (mine.minorUnits < 0) await draft(EntryType.refund, paidWith, -mine),
+      for (final id in split.owing) ...[
+        await draft(
+          EntryType.transfer,
+          paidWith,
+          -shares.toPay(id),
+          person: id,
+        ),
+        await draft(
+          EntryType.transfer,
+          split.into[id]!,
+          shares.toPay(id),
+          person: id,
+          pending: true,
+        ),
+      ],
+    ];
+    await _db.transaction(() async {
+      for (final d in drafts) {
+        await _insert(d);
+      }
+      await PeopleRepository(_db, _hlc).splitWith([
+        for (final p in split.people) p.id,
+      ]);
+      await BillDraftRepository(_db).discard();
+    });
   }
 
   /// Records a Pending Expense, which an import made: it waits in the Inbox
@@ -846,7 +929,9 @@ class EntriesRepository {
     final due = CalendarDay.parse(entry.paidDate);
     final paidOn = paidDate ?? due;
     final moved = paidOn != due;
-    if (moved) {
+    // A Payback counts from the day the money came, at the rate of its bill.
+    final payback = entry.personId != null;
+    if (moved && !payback) {
       final plan = await _planPaidBy(entry);
       if (plan == null || _storedOriginal(entry) != null) {
         throw ArgumentError.value(paidDate, 'paidDate', 'Only for a charge');
@@ -854,7 +939,7 @@ class EntriesRepository {
       checkPaidOn(plan, paidOn);
     }
     // The same rate rules as saving a Confirmed Entry.
-    final rate = entry.dayRate != null && !moved || legs.isEmpty
+    final rate = entry.dayRate != null && (!moved || payback) || legs.isEmpty
         ? null
         : await _settleRate(
             entry.type,
@@ -1296,6 +1381,7 @@ class EntriesRepository {
     Coverage? coverage,
     EntryStatus status = EntryStatus.confirmed,
     String? debitCardId,
+    bool? converts,
   }) async {
     final draft = await _draft(
       type,
@@ -1312,6 +1398,7 @@ class EntriesRepository {
       coverage: coverage,
       status: status,
       debitCardId: debitCardId,
+      converts: converts,
     );
     await _db.transaction(() => _insert(draft));
     return draft.id;
@@ -1388,6 +1475,9 @@ class EntriesRepository {
     String? debitCardId,
     String? installmentPlanId,
     int? installmentIndex,
+    bool? converts,
+    String? personId,
+    String? billId,
   }) async {
     final cleanTitle = _requireTitle(title);
     if (debitCardId != null) {
@@ -1402,14 +1492,15 @@ class EntriesRepository {
       final account = await _liveOrNewWallet(leg);
       _checkMoves(account, type);
       if (account.currency == leg.amount.currency) continue;
-      if (type != EntryType.expense && type != EntryType.installment) {
+      if (!(converts ??
+          type == EntryType.expense || type == EntryType.installment)) {
         throw ArgumentError.value(
           leg.amount,
           'amount',
           'Must be in the Account currency, ${account.currency}',
         );
       }
-      original = -leg.amount;
+      original = leg.amount.minorUnits < 0 ? -leg.amount : leg.amount;
       originalRate = await _conversion(
         original.currency,
         account.currency,
@@ -1418,7 +1509,9 @@ class EntriesRepository {
       );
     }
     if (original != null) {
-      legs = [_convertedLeg(legs.single.accountId, original, originalRate!)];
+      final LegDraft(:accountId, :amount) = legs.single;
+      final charged = _converted(original, originalRate!);
+      legs = [LegDraft(accountId, amount.minorUnits < 0 ? -charged : charged)];
       dayRate =
           await _homeRateOf(original.currency, originalRate) ?? dayRate;
     } else if (conversion != null) {
@@ -1467,6 +1560,8 @@ class EntriesRepository {
       tripId,
       oneOff,
       // One the app makes ahead of time hasn't happened yet.
+      personId,
+      billId,
       localTime ??
           (!timeNow || status == EntryStatus.pending && id != null
               ? null
@@ -1535,17 +1630,13 @@ class EntriesRepository {
     return rate;
   }
 
-  /// What leaves [accountId] for [original] at [rate].
-  static LegDraft _convertedLeg(
-    String accountId,
-    Money original,
-    DayRate rate,
-  ) {
+  /// What [original] is in the Account's currency at [rate].
+  static Money _converted(Money original, DayRate rate) {
     final charged = rate.rate.convert(original, rate.to);
     if (charged.minorUnits <= 0) {
       throw ArgumentError.value(rate.rate, 'conversion', 'Too small');
     }
-    return LegDraft(accountId, -charged);
+    return charged;
   }
 
   /// The Day's Rate of an Entry whose original is in the Default Currency: the
@@ -1633,6 +1724,8 @@ class EntriesRepository {
             timeZone: Value(d.localTime?.zone),
             tripId: Value(d.tripId),
             oneOff: Value(d.oneOff),
+            personId: Value(d.personId),
+            billId: Value(d.billId),
           ),
         );
     for (final tag in d.tagIds) {
@@ -1978,12 +2071,13 @@ class EntriesRepository {
     final paidCurrency = original?.currency ?? currency;
     final single =
         legs.length == 1 &&
-        const [
+        // Whose money went into another Account than planned.
+        (entry.personId != null || const [
           EntryType.expense,
           EntryType.income,
           EntryType.refund,
           EntryType.installment,
-        ].contains(entry.type);
+        ].contains(entry.type));
     if (amount != null) {
       if (entry.type == EntryType.exchange) {
         throw ArgumentError('An Exchange keeps its amounts');
@@ -2063,11 +2157,7 @@ class EntriesRepository {
         original != null && (amount != null || conversion != null);
     final newOriginal = amount ?? original;
     final charged = converts
-        ? -_convertedLeg(
-            newAccount,
-            newOriginal!,
-            conversion ?? oldRate!,
-          ).amount
+        ? _converted(newOriginal!, conversion ?? oldRate!)
         : amount;
     final homeRate =
         (conversion == null
@@ -2245,7 +2335,13 @@ class EntriesRepository {
     return _record(
       e.type,
       // Spent again, so converted again.
-      original == null ? legs : [LegDraft(legs.single.accountId, -original)],
+      original == null ? legs : [
+              LegDraft(
+                legs.single.accountId,
+                legs.single.amount.minorUnits < 0 ? -original : original,
+              ),
+            ],
+      converts: original != null,
       CalendarDay.of(_hlc.now),
       debitCardId: keepCard ? card : null,
       title: e.title,
@@ -2276,7 +2372,13 @@ class EntriesRepository {
   }) => _db
       .customSelect(
         'SELECT 1',
-        readsFrom: {_db.entries, _db.legs, _db.entryTags, _db.trips},
+        readsFrom: {
+          _db.entries,
+          _db.legs,
+          _db.entryTags,
+          _db.trips,
+          _db.people,
+        },
       )
       .watch()
       .asyncMap((_) async {
@@ -2305,6 +2407,10 @@ class EntriesRepository {
         }
         // A deleted Trip keeps its Entries, on none (ADR 0045).
         final trips = {for (final t in await liveTrips(_db).get()) t.id};
+        final people = {
+          for (final p in await _db.select(_db.people).get())
+            p.id: SplitPerson(p.id, p.name),
+        };
         final tags = <String, Set<String>>{};
         for (final t in await (_db.select(
           _db.entryTags,
@@ -2335,6 +2441,8 @@ class EntriesRepository {
               debitCardId: e.debitCardId,
               installmentPlanId: e.installmentPlanId,
               installmentIndex: e.installmentIndex,
+              person: people[e.personId],
+              billId: e.billId,
               deletedAt: e.deleted ? Hlc.timeOf(e.hlc) : null,
               title: e.title,
               description: e.description,
@@ -2438,7 +2546,8 @@ class EntriesRepository {
           final to = row.readNullable<String>('day_rate_to');
           if (row.readNullable<String>('original_currency') == currency) {
             // Paid in this very currency: no rate comes into it.
-            net = Money(-row.read<int>('original_amount'), currency);
+            final paid = row.read<int>('original_amount');
+            net = Money(net.minorUnits < 0 ? -paid : paid, currency);
           } else if (own != currency && rate != null && to != null) {
             net = rate.convert(net, to);
             if (to != currency) {
@@ -2482,6 +2591,8 @@ class _Draft {
     this.originalRate,
     this.tripId,
     this.oneOff,
+    this.personId,
+    this.billId,
     this.localTime,
   );
 
@@ -2506,6 +2617,8 @@ class _Draft {
   final DayRate? originalRate;
   final String? tripId;
   final bool oneOff;
+  final String? personId;
+  final String? billId;
   final LocalTime? localTime;
 }
 

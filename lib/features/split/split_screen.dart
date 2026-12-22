@@ -397,7 +397,7 @@ class _SplitScreenState extends ConsumerState<SplitScreen> {
                             : _invalid.remove(field),
                       ),
                     ),
-                    SplitStep.share => _ShareStep(_split),
+                    SplitStep.whoPaid || SplitStep.share => _ShareStep(_split),
                   },
                 ),
               ),
