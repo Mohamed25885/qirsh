@@ -77,7 +77,10 @@ class EntryRow extends StatelessWidget {
     this.note,
     this.subtitle,
     this.style,
+    this.padding = const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
   });
+
+  final EdgeInsetsGeometry padding;
 
   /// The built-in Category's key, or null for a Category the user added.
   final String? category;
@@ -106,7 +109,7 @@ class EntryRow extends StatelessWidget {
       color: Theme.of(context).colorScheme.onSurfaceVariant,
     );
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+      padding: padding,
       child: LayoutBuilder(
         builder: (context, box) => Row(
           children: [
