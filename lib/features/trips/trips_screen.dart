@@ -36,14 +36,14 @@ class TripsScreen extends ConsumerWidget {
         'upcoming',
         [
           for (final t in trips)
-            if (t.start > today) t,
+            if (t.start > today && !t.isPast(today)) t,
         ],
       ),
       (
         'pastTrips',
         [
           for (final t in trips.reversed)
-            if (t.end < today) t,
+            if (t.isPast(today)) t,
         ],
       ),
     ];

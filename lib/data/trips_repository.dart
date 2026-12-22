@@ -6,7 +6,9 @@ import '../domain/entry.dart';
 import '../domain/entry_item.dart';
 import '../domain/hlc.dart';
 import '../domain/money.dart';
+import '../domain/rate.dart';
 import '../domain/trip.dart';
+import 'accounts_repository.dart';
 import 'database.dart';
 import 'entries_repository.dart';
 import 'rates_repository.dart';
@@ -21,6 +23,43 @@ class TripOverlapException implements Exception {
 
   @override
   String toString() => 'Overlaps the Trip ${other.name}';
+}
+
+/// What to do with a Cash Wallet's money when its Trip ends.
+sealed class Leftover {
+  const Leftover(this.walletId, this.title);
+
+  final String walletId;
+
+  /// The new Entry's Title.
+  final String title;
+}
+
+/// A One-off Expense of all that is left: money that won't come back.
+/// [dayRate] is a rate the user typed.
+final class WriteOff extends Leftover {
+  const WriteOff(
+    super.walletId,
+    super.title, {
+    required this.categoryId,
+    this.dayRate,
+  });
+
+  final String categoryId;
+  final DayRate? dayRate;
+}
+
+/// An Exchange of all that is left into [toAccountId], for [received].
+final class ConvertBack extends Leftover {
+  const ConvertBack(
+    super.walletId,
+    super.title, {
+    required this.toAccountId,
+    required this.received,
+  });
+
+  final String toAccountId;
+  final Money received;
 }
 
 /// Trips, and what they cost (ADR 0045).
@@ -51,6 +90,7 @@ class TripsRepository {
     Set<String> add = const {},
     Set<String> remove = const {},
   }) => _db.transaction(() async {
+    final others = [for (final r in await liveTrips(_db).get()) tripOfRow(r)];
     final trip = Trip(
       id: id ?? _uuid.v4(),
       name: name.trim(),
@@ -58,10 +98,10 @@ class TripsRepository {
       end: end,
       budget: budget,
       currencies: currencies,
+      endedOn: others.where((t) => t.id == id).firstOrNull?.endedOn,
     );
     if (trip.name.isEmpty) throw ArgumentError.value(name, 'name');
     if (budget.minorUnits <= 0) throw ArgumentError.value(budget, 'budget');
-    final others = [for (final r in await liveTrips(_db).get()) tripOfRow(r)];
     if (id != null && !others.any((t) => t.id == id)) {
       throw ArgumentError.value(id, 'id');
     }
@@ -82,6 +122,7 @@ class TripsRepository {
             amount: budget.minorUnits,
             currency: budget.currency,
             currencies: currencies.join(','),
+            endedOn: Value(trip.endedOn?.toString()),
           ),
         );
     for (final (ids, on) in [(add, trip.id), (remove, null)]) {
@@ -91,6 +132,73 @@ class TripsRepository {
     }
     return trip.id;
   });
+
+  /// Ends Trip [id] on [day], doing with the cash left what [leftovers] says;
+  /// a wallet not in it is kept as it is. All of it is saved, or nothing
+  /// (ADR 0047).
+  Future<void> end(
+    String id, {
+    required CalendarDay day,
+    List<Leftover> leftovers = const [],
+  }) => _db.transaction(() async {
+    final accounts = AccountsRepository(_db, _hlc);
+    for (final left in leftovers) {
+      final balance = await accounts.balanceOf(left.walletId);
+      switch (left) {
+        case WriteOff(:final title, :final categoryId, :final dayRate):
+          await _entries.logExpense(
+            title: title,
+            accountId: left.walletId,
+            amount: balance,
+            categoryId: categoryId,
+            paidDate: day,
+            dayRate: dayRate,
+            trip: Value(id),
+            oneOff: true,
+          );
+        case ConvertBack(:final title, :final toAccountId, :final received):
+          await _entries.logExchange(
+            title: title,
+            fromAccountId: left.walletId,
+            toAccountId: toAccountId,
+            sent: balance,
+            received: received,
+            paidDate: day,
+            trip: Value(id),
+          );
+      }
+    }
+    await _setEnded(id, day);
+  });
+
+  /// Takes back [end] for a Trip whose days aren't over: it is active again.
+  /// What was done with the cash stays. Throws [TripOverlapException] when
+  /// another Trip has taken its days since.
+  Future<void> resume(String id) => _db.transaction(() async {
+    final trips = [for (final r in await liveTrips(_db).get()) tripOfRow(r)];
+    final trip = trips.firstWhere((t) => t.id == id);
+    final open = Trip(
+      id: trip.id,
+      name: trip.name,
+      start: trip.start,
+      end: trip.end,
+      budget: trip.budget,
+    );
+    for (final other in trips) {
+      if (other.id != id && other.overlaps(open)) {
+        throw TripOverlapException(other);
+      }
+    }
+    await _setEnded(id, null);
+  });
+
+  Future<void> _setEnded(String id, CalendarDay? day) =>
+      (_db.update(_db.trips)..where((t) => t.id.equals(id))).write(
+        TripsCompanion(
+          endedOn: Value(day?.toString()),
+          hlc: Value(_hlc.stamp()),
+        ),
+      );
 
   /// Deletes a Trip. Its Entries stay, on no Trip: they keep its id, so they
   /// are back on it if a Merge brings the Trip back.
@@ -135,6 +243,8 @@ class TripsRepository {
               amount: e.type == EntryType.refund ? -value.money : value.money,
               day: source.paidDate,
               coverage: source.coverage,
+              categoryId: source.categoryId,
+              timeZone: source.localTime?.zone,
             ),
           );
         }

@@ -892,7 +892,35 @@ void main() {
     expect(db.installmentPlans.policyKind.name, 'policy_kind');
   });
 
-  test('a version 24 database upgrades to 27: an Entry has no original '
+  test('a version 27 database upgrades to 28: a Trip has not been '
+      'ended', () async {
+    final db = AppDatabase(
+      NativeDatabase.memory(
+        setup: (raw) {
+          raw.execute(
+            'CREATE TABLE trips (id TEXT NOT NULL PRIMARY KEY, '
+            'hlc TEXT NOT NULL, deleted INTEGER NOT NULL DEFAULT 0 '
+            'CHECK ("deleted" IN (0, 1)), name TEXT NOT NULL, '
+            'start_date TEXT NOT NULL, end_date TEXT NOT NULL, '
+            'amount INTEGER NOT NULL, currency TEXT NOT NULL, '
+            'currencies TEXT NOT NULL)',
+          );
+          raw.execute(
+            "INSERT INTO trips VALUES ('t', "
+            "'2026-12-01T09:00:00.000Z-0000-a', 0, 'Vietnam', '2026-12-10', "
+            "'2026-12-20', 150000, 'USD', 'VND')",
+          );
+          raw.userVersion = 27;
+        },
+      ),
+    );
+    addTearDown(db.close);
+    final trip = await db.select(db.trips).getSingle();
+    expect(trip.name, 'Vietnam');
+    expect(trip.endedOn, isNull);
+  });
+
+  test('a version 24 database upgrades to 28: an Entry has no original '
       'amount, Local Time or Trip', () async {
     final db = AppDatabase(
       NativeDatabase.memory(

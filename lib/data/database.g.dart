@@ -2142,6 +2142,17 @@ class $TripsTable extends Trips with TableInfo<$TripsTable, TripRow> {
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _endedOnMeta = const VerificationMeta(
+    'endedOn',
+  );
+  @override
+  late final GeneratedColumn<String> endedOn = GeneratedColumn<String>(
+    'ended_on',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -2153,6 +2164,7 @@ class $TripsTable extends Trips with TableInfo<$TripsTable, TripRow> {
     amount,
     currency,
     currencies,
+    endedOn,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -2233,6 +2245,12 @@ class $TripsTable extends Trips with TableInfo<$TripsTable, TripRow> {
     } else if (isInserting) {
       context.missing(_currenciesMeta);
     }
+    if (data.containsKey('ended_on')) {
+      context.handle(
+        _endedOnMeta,
+        endedOn.isAcceptableOrUnknown(data['ended_on']!, _endedOnMeta),
+      );
+    }
     return context;
   }
 
@@ -2278,6 +2296,10 @@ class $TripsTable extends Trips with TableInfo<$TripsTable, TripRow> {
         DriftSqlType.string,
         data['${effectivePrefix}currencies'],
       )!,
+      endedOn: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}ended_on'],
+      ),
     );
   }
 
@@ -2297,6 +2319,9 @@ class TripRow extends DataClass implements Insertable<TripRow> {
   final int amount;
   final String currency;
   final String currencies;
+
+  /// The day the user ended it, null until then (ADR 0047).
+  final String? endedOn;
   const TripRow({
     required this.id,
     required this.hlc,
@@ -2307,6 +2332,7 @@ class TripRow extends DataClass implements Insertable<TripRow> {
     required this.amount,
     required this.currency,
     required this.currencies,
+    this.endedOn,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -2320,6 +2346,9 @@ class TripRow extends DataClass implements Insertable<TripRow> {
     map['amount'] = Variable<int>(amount);
     map['currency'] = Variable<String>(currency);
     map['currencies'] = Variable<String>(currencies);
+    if (!nullToAbsent || endedOn != null) {
+      map['ended_on'] = Variable<String>(endedOn);
+    }
     return map;
   }
 
@@ -2334,6 +2363,9 @@ class TripRow extends DataClass implements Insertable<TripRow> {
       amount: Value(amount),
       currency: Value(currency),
       currencies: Value(currencies),
+      endedOn: endedOn == null && nullToAbsent
+          ? const Value.absent()
+          : Value(endedOn),
     );
   }
 
@@ -2352,6 +2384,7 @@ class TripRow extends DataClass implements Insertable<TripRow> {
       amount: serializer.fromJson<int>(json['amount']),
       currency: serializer.fromJson<String>(json['currency']),
       currencies: serializer.fromJson<String>(json['currencies']),
+      endedOn: serializer.fromJson<String?>(json['endedOn']),
     );
   }
   @override
@@ -2367,6 +2400,7 @@ class TripRow extends DataClass implements Insertable<TripRow> {
       'amount': serializer.toJson<int>(amount),
       'currency': serializer.toJson<String>(currency),
       'currencies': serializer.toJson<String>(currencies),
+      'endedOn': serializer.toJson<String?>(endedOn),
     };
   }
 
@@ -2380,6 +2414,7 @@ class TripRow extends DataClass implements Insertable<TripRow> {
     int? amount,
     String? currency,
     String? currencies,
+    Value<String?> endedOn = const Value.absent(),
   }) => TripRow(
     id: id ?? this.id,
     hlc: hlc ?? this.hlc,
@@ -2390,6 +2425,7 @@ class TripRow extends DataClass implements Insertable<TripRow> {
     amount: amount ?? this.amount,
     currency: currency ?? this.currency,
     currencies: currencies ?? this.currencies,
+    endedOn: endedOn.present ? endedOn.value : this.endedOn,
   );
   TripRow copyWithCompanion(TripsCompanion data) {
     return TripRow(
@@ -2404,6 +2440,7 @@ class TripRow extends DataClass implements Insertable<TripRow> {
       currencies: data.currencies.present
           ? data.currencies.value
           : this.currencies,
+      endedOn: data.endedOn.present ? data.endedOn.value : this.endedOn,
     );
   }
 
@@ -2418,7 +2455,8 @@ class TripRow extends DataClass implements Insertable<TripRow> {
           ..write('endDate: $endDate, ')
           ..write('amount: $amount, ')
           ..write('currency: $currency, ')
-          ..write('currencies: $currencies')
+          ..write('currencies: $currencies, ')
+          ..write('endedOn: $endedOn')
           ..write(')'))
         .toString();
   }
@@ -2434,6 +2472,7 @@ class TripRow extends DataClass implements Insertable<TripRow> {
     amount,
     currency,
     currencies,
+    endedOn,
   );
   @override
   bool operator ==(Object other) =>
@@ -2447,7 +2486,8 @@ class TripRow extends DataClass implements Insertable<TripRow> {
           other.endDate == this.endDate &&
           other.amount == this.amount &&
           other.currency == this.currency &&
-          other.currencies == this.currencies);
+          other.currencies == this.currencies &&
+          other.endedOn == this.endedOn);
 }
 
 class TripsCompanion extends UpdateCompanion<TripRow> {
@@ -2460,6 +2500,7 @@ class TripsCompanion extends UpdateCompanion<TripRow> {
   final Value<int> amount;
   final Value<String> currency;
   final Value<String> currencies;
+  final Value<String?> endedOn;
   final Value<int> rowid;
   const TripsCompanion({
     this.id = const Value.absent(),
@@ -2471,6 +2512,7 @@ class TripsCompanion extends UpdateCompanion<TripRow> {
     this.amount = const Value.absent(),
     this.currency = const Value.absent(),
     this.currencies = const Value.absent(),
+    this.endedOn = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   TripsCompanion.insert({
@@ -2483,6 +2525,7 @@ class TripsCompanion extends UpdateCompanion<TripRow> {
     required int amount,
     required String currency,
     required String currencies,
+    this.endedOn = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        hlc = Value(hlc),
@@ -2502,6 +2545,7 @@ class TripsCompanion extends UpdateCompanion<TripRow> {
     Expression<int>? amount,
     Expression<String>? currency,
     Expression<String>? currencies,
+    Expression<String>? endedOn,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -2514,6 +2558,7 @@ class TripsCompanion extends UpdateCompanion<TripRow> {
       if (amount != null) 'amount': amount,
       if (currency != null) 'currency': currency,
       if (currencies != null) 'currencies': currencies,
+      if (endedOn != null) 'ended_on': endedOn,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -2528,6 +2573,7 @@ class TripsCompanion extends UpdateCompanion<TripRow> {
     Value<int>? amount,
     Value<String>? currency,
     Value<String>? currencies,
+    Value<String?>? endedOn,
     Value<int>? rowid,
   }) {
     return TripsCompanion(
@@ -2540,6 +2586,7 @@ class TripsCompanion extends UpdateCompanion<TripRow> {
       amount: amount ?? this.amount,
       currency: currency ?? this.currency,
       currencies: currencies ?? this.currencies,
+      endedOn: endedOn ?? this.endedOn,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -2574,6 +2621,9 @@ class TripsCompanion extends UpdateCompanion<TripRow> {
     if (currencies.present) {
       map['currencies'] = Variable<String>(currencies.value);
     }
+    if (endedOn.present) {
+      map['ended_on'] = Variable<String>(endedOn.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -2592,6 +2642,7 @@ class TripsCompanion extends UpdateCompanion<TripRow> {
           ..write('amount: $amount, ')
           ..write('currency: $currency, ')
           ..write('currencies: $currencies, ')
+          ..write('endedOn: $endedOn, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -13350,6 +13401,7 @@ typedef $$TripsTableCreateCompanionBuilder = TripsCompanion Function({
   required int amount,
   required String currency,
   required String currencies,
+  Value<String?> endedOn,
   Value<int> rowid,
 });
 typedef $$TripsTableUpdateCompanionBuilder = TripsCompanion Function({
@@ -13362,6 +13414,7 @@ typedef $$TripsTableUpdateCompanionBuilder = TripsCompanion Function({
   Value<int> amount,
   Value<String> currency,
   Value<String> currencies,
+  Value<String?> endedOn,
   Value<int> rowid,
 });
 
@@ -13415,6 +13468,11 @@ class $$TripsTableFilterComposer extends Composer<_$AppDatabase, $TripsTable> {
 
   ColumnFilters<String> get currencies => $composableBuilder(
     column: $table.currencies,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get endedOn => $composableBuilder(
+    column: $table.endedOn,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -13472,6 +13530,11 @@ class $$TripsTableOrderingComposer
     column: $table.currencies,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get endedOn => $composableBuilder(
+    column: $table.endedOn,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$TripsTableAnnotationComposer
@@ -13511,6 +13574,9 @@ class $$TripsTableAnnotationComposer
     column: $table.currencies,
     builder: (column) => column,
   );
+
+  GeneratedColumn<String> get endedOn =>
+      $composableBuilder(column: $table.endedOn, builder: (column) => column);
 }
 
 class $$TripsTableTableManager
@@ -13550,6 +13616,7 @@ class $$TripsTableTableManager
                 Value<int> amount = const Value.absent(),
                 Value<String> currency = const Value.absent(),
                 Value<String> currencies = const Value.absent(),
+                Value<String?> endedOn = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => TripsCompanion(
                 id: id,
@@ -13561,6 +13628,7 @@ class $$TripsTableTableManager
                 amount: amount,
                 currency: currency,
                 currencies: currencies,
+                endedOn: endedOn,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -13574,6 +13642,7 @@ class $$TripsTableTableManager
                 required int amount,
                 required String currency,
                 required String currencies,
+                Value<String?> endedOn = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => TripsCompanion.insert(
                 id: id,
@@ -13585,6 +13654,7 @@ class $$TripsTableTableManager
                 amount: amount,
                 currency: currency,
                 currencies: currencies,
+                endedOn: endedOn,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

@@ -10,7 +10,7 @@ import '../../core/widgets/picker_sheet.dart';
 import '../../domain/calendar_day.dart';
 import '../../domain/trip.dart';
 
-/// "Wed, Dec 16 – Sat, Jan 9".
+/// "Wed, Dec 16 – Sat, Jan 9", to the day it was ended if that was earlier.
 String tripDates(BuildContext context, WidgetRef ref, Trip trip) {
   final locale = Localizations.localeOf(context).toLanguageTag();
   String day(CalendarDay d) => formatDay(
@@ -18,7 +18,7 @@ String tripDates(BuildContext context, WidgetRef ref, Trip trip) {
     locale,
     arabicIndicDigits: ref.arabicIndic,
   );
-  return '${day(trip.start)} – ${day(trip.end)}';
+  return '${day(trip.start)} – ${day(trip.lastDay)}';
 }
 
 /// "Wed, Dec 16 – Sat, Jan 9 · USD 1,500".

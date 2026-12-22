@@ -391,7 +391,7 @@ The Daily Pool divided evenly across the Trip's days, zero once the pool is used
 A suggested lower daily spend that brings an over-budget Trip back on track within the days left, or fewer that the user picks. When a Trip is under budget there is no Catch-up: the difference is shown as saved, never as permission to spend more.
 
 **Write-off**:
-A One-off Expense that zeroes a Cash Wallet's leftover at the end of a Trip, so the Trip total reflects money that won't come back.
+A One-off Expense that zeroes a Cash Wallet's leftover at the end of a Trip, so the Trip total reflects money that won't come back. It is offered with Convert (an Exchange back) and Keep.
 _Arabic_: شطب
 
 ## Budgets

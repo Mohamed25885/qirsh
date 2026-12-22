@@ -20,7 +20,8 @@ class DayBars extends StatelessWidget {
   final List<int> days;
   final int budget;
 
-  /// The index of today, drawn in full primary; the others are fainter.
+  /// The index of today, drawn in full primary; the others are fainter. Null
+  /// once the Trip is over: every bar is full, amber over the line.
   final int? today;
   final String semanticLabel;
 
@@ -45,6 +46,7 @@ class DayBars extends StatelessWidget {
             bar: scheme.primary,
             stub: scheme.surfaceContainerHigh,
             line: scheme.onSurfaceVariant,
+            over: scheme.error,
           ),
         ),
       ),
@@ -62,6 +64,7 @@ class _BarsPainter extends CustomPainter {
     required this.bar,
     required this.stub,
     required this.line,
+    required this.over,
   });
 
   final List<int> days;
@@ -72,6 +75,7 @@ class _BarsPainter extends CustomPainter {
   final Color bar;
   final Color stub;
   final Color line;
+  final Color over;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -93,7 +97,9 @@ class _BarsPainter extends CustomPainter {
         Paint()
           ..color = spent <= 0
               ? stub
-              : i == today
+              : today == null && spent > budget
+              ? over
+              : today == null || i == today
               ? bar
               : bar.withValues(alpha: 0.45),
       );
@@ -117,5 +123,6 @@ class _BarsPainter extends CustomPainter {
       old.rtl != rtl ||
       old.bar != bar ||
       old.stub != stub ||
-      old.line != line;
+      old.line != line ||
+      old.over != over;
 }

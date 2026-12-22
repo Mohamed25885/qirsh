@@ -1,0 +1,64 @@
+import 'money.dart';
+import 'trip.dart';
+
+/// A Trip's cost by Category (null for none), the largest first. Refunds are
+/// taken from their Expense's Category.
+List<({String? categoryId, Money amount})> tripByCategory(TripTotals totals) {
+  final sums = <String?, int>{};
+  for (final s in totals.spends) {
+    sums[s.categoryId] = (sums[s.categoryId] ?? 0) + s.amount.minorUnits;
+  }
+  final rows = [
+    for (final MapEntry(:key, :value) in sums.entries)
+      if (value != 0) (categoryId: key, amount: Money(value, totals.currency)),
+  ];
+  return rows..sort((a, b) => b.amount.minorUnits - a.amount.minorUnits);
+}
+
+/// What was spent in each country on the Trip's own days, and how many of the
+/// days were in it, the most expensive first. Pre-trip Expenses are left out:
+/// they were paid at home. [countryOf] gives the country of a time zone.
+///
+/// Each day is in the country last paid in that day, else that of the day
+/// before (of the first one known, at the start). An Expense whose place
+/// isn't known counts in its day's country. Empty when none is known at all.
+List<({String country, int days, Money amount})> tripByCountry(
+  Trip trip,
+  TripTotals totals,
+  String? Function(String timeZone) countryOf,
+) {
+  final spends = [
+    for (final s in totals.spends)
+      if (s.part != TripPart.preTrip) s,
+  ];
+  int dayOf(TripSpend s) =>
+      trip.start.daysUntil(s.day).clamp(0, trip.length - 1);
+  // What was paid once it was over, back home, says nothing.
+  String? placeOf(TripSpend s) => s.timeZone == null || trip.lastDay < s.day
+      ? null
+      : countryOf(s.timeZone!);
+
+  final known = List<String?>.filled(trip.length, null);
+  // Newest first, so the first one found is the last of its day.
+  for (final s in spends) {
+    known[dayOf(s)] ??= placeOf(s);
+  }
+  final first = known.nonNulls.firstOrNull;
+  if (first == null) return const [];
+  var last = first;
+  final days = [for (final k in known) last = k ?? last];
+
+  final sums = <String, int>{};
+  for (final s in spends) {
+    final country = placeOf(s) ?? days[dayOf(s)];
+    sums[country] = (sums[country] ?? 0) + s.amount.minorUnits;
+  }
+  return [
+    for (final country in {...days, ...sums.keys})
+      (
+        country: country,
+        days: days.where((d) => d == country).length,
+        amount: Money(sums[country] ?? 0, totals.currency),
+      ),
+  ]..sort((a, b) => b.amount.minorUnits - a.amount.minorUnits);
+}

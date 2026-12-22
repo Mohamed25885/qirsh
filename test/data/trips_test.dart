@@ -421,4 +421,111 @@ void main() {
     );
     expect((await entry(tour)).oneOff, isTrue);
   });
+
+  group('ending a Trip', () {
+    late String dong;
+    late String id;
+
+    setUp(() async {
+      dong = await c
+          .read(accountsRepositoryProvider)
+          .createCashWallet(
+            currency: 'VND',
+            openingBalance: Money(1000000, 'VND'),
+          );
+      id = await vietnam();
+    });
+
+    Future<Money> balance(String account) =>
+        c.read(accountsRepositoryProvider).balanceOf(account);
+
+    test('Write-off empties the wallet and counts in the total at the '
+        'Day\'s Rate', () async {
+      await spend(egp(100));
+      await trips().end(
+        id,
+        day: dec(18),
+        leftovers: [WriteOff(dong, 'Write-off', categoryId: food)],
+      );
+      expect((await balance(dong)).minorUnits, 0);
+      // 1,000,000 at 0.002 is EGP 2,000.
+      final total = await totals(id, 'EGP');
+      expect(total.total, egp(2100));
+      expect(total.of(TripPart.oneOff), egp(2000));
+      final trip = (await trips().watchAll().first).single;
+      expect(trip.endedOn, dec(18));
+      expect(trip.isPast(dec(18)), isTrue);
+    });
+
+    test('Convert records an Exchange, which is no spending', () async {
+      await trips().end(
+        id,
+        day: dec(18),
+        leftovers: [
+          ConvertBack(
+            dong,
+            'Exchange',
+            toAccountId: wallet,
+            received: egp(1900),
+          ),
+        ],
+      );
+      expect((await balance(dong)).minorUnits, 0);
+      expect(await balance(wallet), egp(1900));
+      expect((await totals(id, 'EGP')).total, egp(0));
+      final e = (await live()).single;
+      expect(e.type, EntryType.exchange);
+      expect(e.tripId, id);
+    });
+
+    test('keep leaves the wallet as it is', () async {
+      await trips().end(id, day: dec(18));
+      expect(await balance(dong), Money(1000000, 'VND'));
+      expect(await live(), isEmpty);
+    });
+
+    test('is all or nothing', () async {
+      await expectLater(
+        trips().end(
+          id,
+          day: dec(18),
+          leftovers: [
+            WriteOff(dong, 'Write-off', categoryId: food),
+            // Now empty: nothing to convert.
+            ConvertBack(dong, 'X', toAccountId: wallet, received: egp(1)),
+          ],
+        ),
+        throwsA(anything),
+      );
+      expect(await live(), isEmpty);
+      expect(await balance(dong), Money(1000000, 'VND'));
+      expect((await trips().watchAll().first).single.endedOn, isNull);
+    });
+
+    test('from that day on nothing joins it, until it is resumed', () async {
+      await trips().end(id, day: dec(18));
+      expect((await entry(await spend(egp(1), on: 18))).tripId, isNull);
+      expect((await entry(await spend(egp(1), on: 17))).tripId, id);
+      await trips().resume(id);
+      expect((await entry(await spend(egp(1), on: 18))).tripId, id);
+    });
+
+    test('its last days are free for another Trip, and then it can\'t be '
+        'resumed', () async {
+      await trips().end(id, day: dec(18));
+      await vietnam(from: 18, to: 30);
+      await expectLater(
+        trips().resume(id),
+        throwsA(isA<TripOverlapException>()),
+      );
+    });
+
+    test('an edit keeps it ended, unless it moves to later days', () async {
+      await trips().end(id, day: dec(18));
+      await vietnam(id: id, to: 19);
+      expect((await trips().watchAll().first).single.endedOn, dec(18));
+      await vietnam(id: id, from: 24, to: 28);
+      expect((await trips().watchAll().first).single.endedOn, isNull);
+    });
+  });
 }

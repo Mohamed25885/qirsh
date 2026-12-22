@@ -1,7 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/providers.dart';
+import '../../data/accounts_repository.dart';
 import '../../data/tables.dart' show stableId;
+import '../../domain/account.dart';
 import '../../domain/calendar_day.dart';
 import '../../domain/entry.dart';
 import '../../domain/entry_item.dart';
@@ -66,6 +68,62 @@ final entryValueProvider = FutureProvider.autoDispose
           .valueOf(entry, key.currency);
       return value?.money;
     });
+
+/// The Cash Wallets of Trip [tripId], in its currencies and those it was spent
+/// in, that hold money to come home with. Cash in the Default Currency isn't
+/// left over: it is home's.
+final tripLeftoversProvider = Provider.autoDispose
+    .family<List<AccountBalance>, String>((ref, tripId) {
+      final trip = (ref.watch(tripsProvider).value ?? <Trip>[])
+          .where((t) => t.id == tripId)
+          .firstOrNull;
+      final home = ref.watch(settingsProvider).value?.defaultCurrency;
+      if (trip == null || home == null) return const [];
+      final entries = ref.watch(entryItemsProvider).value ?? <EntryItem>[];
+      return [
+        for (final b in tripCash(
+          trip,
+          entries,
+          ref.watch(balancesProvider).value ?? [],
+        ))
+          if (b.account.currency != home && b.balance.minorUnits > 0) b,
+      ];
+    });
+
+/// The last Trip, while it is over with cash left and the user hasn't said
+/// what happens to it. After a month Home stops asking: the Trip itself still
+/// does.
+final tripToEndProvider = Provider<Trip?>((ref) {
+  final today = ref.watch(currentMonthDayProvider);
+  final trip = (ref.watch(tripsProvider).value ?? <Trip>[])
+      .where((t) => t.isPast(today))
+      .lastOrNull;
+  return trip == null ||
+          trip.endedOn != null ||
+          trip.end.daysUntil(today) > 30 ||
+          ref.watch(tripLeftoversProvider(trip.id)).isEmpty
+      ? null
+      : trip;
+});
+
+/// The Cash Wallets in [trip]'s currencies and in any it was spent in.
+List<AccountBalance> tripCash(
+  Trip trip,
+  List<EntryItem> entries,
+  List<AccountBalance> balances,
+) {
+  final currencies = {
+    ...trip.currencies,
+    for (final e in entries)
+      if (spentThere(trip, e)) e.paid.currency,
+  };
+  return [
+    for (final b in balances)
+      if (b.account.type == AccountType.cashWallet &&
+          currencies.contains(b.account.currency))
+        b,
+  ];
+}
 
 /// Whether [e] was spent on [trip] itself, so its currency says where it was.
 /// A Pre-trip Expense was paid at home, and a card's foreign fee is in the

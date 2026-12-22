@@ -90,7 +90,7 @@ class AppDatabase extends _$AppDatabase {
       notifyUpdates({for (final t in allTables) TableUpdate.onTable(t)});
 
   @override
-  int get schemaVersion => 27;
+  int get schemaVersion => 28;
 
   /// Gives each Entry saved before Titles existed its Category's name, else
   /// its type's. A built-in Category's or a type's name is fixed English text,
@@ -338,6 +338,8 @@ class AppDatabase extends _$AppDatabase {
         await m.createTable(trips);
         await m.addColumn(entries, entries.tripId);
         await m.addColumn(entries, entries.oneOff);
+      } else if (from < 28) {
+        await m.addColumn(trips, trips.endedOn);
       }
     },
     onCreate: (m) async {

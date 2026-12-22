@@ -189,4 +189,55 @@ void main() {
     expect(on(-3, const []).dayNumber, 1);
     expect(on(40, const []).dayNumber, 25);
   });
+
+  group('a Trip ended early', () {
+    final early = Trip(
+      id: 't',
+      name: 'Vietnam',
+      start: dec(1),
+      end: dec(25),
+      budget: usd(1500),
+      endedOn: dec(24),
+    );
+
+    test('keeps its Daily Budget, over the days travelled', () {
+      final b = TripBudget(
+        early,
+        TripTotals('USD', [...before, spend(937, 1)]),
+        dec(31),
+      );
+      expect(b.dailyBudget, usd(41));
+      expect(b.spentOn, hasLength(24));
+      expect(b.dayNumber, 24);
+      expect(b.dailyAverage, usd(39.04));
+    });
+
+    test('takes no more Entries from that day on', () {
+      expect(early.covers(dec(23)), isTrue);
+      expect(early.covers(dec(24)), isFalse);
+      expect(early.isPast(dec(24)), isTrue);
+      final next = Trip(
+        id: 'n',
+        name: 'Laos',
+        start: dec(24),
+        end: dec(30),
+        budget: usd(100),
+      );
+      expect(early.overlaps(next), isFalse);
+      expect(next.overlaps(early), isFalse);
+    });
+  });
+
+  test('ended after its last day, a Trip is all its days', () {
+    final late = Trip(
+      id: 't',
+      name: 'Vietnam',
+      start: dec(1),
+      end: dec(10),
+      budget: usd(100),
+      endedOn: dec(14),
+    );
+    expect(late.length, 10);
+    expect(late.covers(dec(10)), isTrue);
+  });
 }

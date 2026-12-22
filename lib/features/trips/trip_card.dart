@@ -8,21 +8,23 @@ import '../../core/motion/page_route.dart';
 import '../../domain/entry_item.dart';
 import '../budgets/budgets_providers.dart';
 import '../entries/entries_providers.dart';
+import 'end_trip_screen.dart';
 import 'trip_mode.dart';
 import 'trip_screen.dart';
 import 'trip_text.dart';
 import 'trips_providers.dart';
 
 /// On Home: "Vietnam · Day 4" while a Trip is active, the way back to Trip
-/// Mode; else a card for the
-/// next one, "Vietnam starts in 3 days" (canvas `Main`).
+/// Mode; else the one that is over with cash left to deal with; else a card
+/// for the next one, "Vietnam starts in 3 days" (canvas `Main`).
 class HomeTrip extends ConsumerWidget {
   const HomeTrip({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final active = ref.watch(activeTripProvider);
-    final trip = active ?? ref.watch(nextTripProvider);
+    final over = active == null ? ref.watch(tripToEndProvider) : null;
+    final trip = active ?? over ?? ref.watch(nextTripProvider);
     if (trip == null) return const SizedBox.shrink();
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
@@ -37,6 +39,8 @@ class HomeTrip extends ConsumerWidget {
             'tripDay',
             args: [name, ref.digits('${trip.start.daysUntil(today) + 1}')],
           )
+        : over != null
+        ? context.tr('tripIsOver', args: [name])
         : ref.digits(
             context.plural(
               'tripStartsIn',
@@ -54,6 +58,8 @@ class HomeTrip extends ConsumerWidget {
           borderRadius: BorderRadius.circular(active != null ? 28 : 16),
           onTap: active != null
               ? () => showTripMode(ref)
+              : over != null
+              ? () => openEndTrip(context, over)
               : () => Navigator.of(context).push(
                   MotionPageRoute<void>(
                     builder: (_) => TripScreen(tripId: trip.id),
@@ -77,13 +83,15 @@ class HomeTrip extends ConsumerWidget {
                       ),
                       if (active == null)
                         Text(
-                          [
-                            tripLine(context, ref, trip),
-                            if (tagged > 0)
-                              ref.digits(
-                                context.plural('preTripCount', tagged),
-                              ),
-                          ].join(' · '),
+                          over != null
+                              ? context.tr('tripCashLeft')
+                              : [
+                                  tripLine(context, ref, trip),
+                                  if (tagged > 0)
+                                    ref.digits(
+                                      context.plural('preTripCount', tagged),
+                                    ),
+                                ].join(' · '),
                           style: theme.textTheme.bodySmall!.copyWith(
                             color: scheme.onSurfaceVariant,
                           ),

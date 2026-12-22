@@ -176,6 +176,7 @@ class _TripFormScreenState extends ConsumerState<TripFormScreen> {
             start: start,
             end: end,
             budget: Money(1, currency),
+            endedOn: trip?.endedOn,
           );
     final trips = ref.watch(tripsProvider).value;
     final clash = draft == null
@@ -318,7 +319,7 @@ class _TripFormScreenState extends ConsumerState<TripFormScreen> {
                                   'tripOverlap',
                                   args: [
                                     isolate(clash.name),
-                                    '${day(clash.start)} – ${day(clash.end)}',
+                                    '${day(clash.start)} – ${day(clash.lastDay)}',
                                   ],
                                 ),
                                 key: const Key('tripOverlap'),

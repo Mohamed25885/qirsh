@@ -65,6 +65,7 @@ import 'package:qirsh/features/backup/passphrase_screen.dart';
 import 'package:qirsh/features/backup/recovery_code_screen.dart';
 import 'package:qirsh/features/settings/security_screen.dart';
 import 'package:qirsh/features/splash/splash_screen.dart';
+import 'package:qirsh/features/trips/end_trip_screen.dart';
 import 'package:qirsh/features/trips/trip_form_screen.dart';
 import 'package:qirsh/features/trips/trip_screen.dart';
 import 'package:qirsh/features/trips/trips_providers.dart';
@@ -778,6 +779,73 @@ void main() {
           await shoot(tester, '34_${shot}_end');
         }, timeout: const Timeout(Duration(seconds: 60)));
       }
+
+      // Ending a Trip on Day 24 of 25, and its summary after (#14).
+      testWidgets('end_trip $variant', (tester) async {
+        late String id;
+        final c = await start(
+          tester,
+          prepare: (c) async {
+            final repo = c.read(entriesRepositoryProvider);
+            final trips = c.read(tripsRepositoryProvider);
+            final dong = await c
+                .read(accountsRepositoryProvider)
+                .createCashWallet(
+                  currency: 'VND',
+                  openingBalance: Money(26000000, 'VND'),
+                );
+            final start = CalendarDay(2026, 11, 20);
+            id = await trips.save(
+              name: arabic ? 'فيتنام' : 'Vietnam',
+              start: start,
+              end: start.plusDays(24),
+              budget: Money(102500, 'USD'),
+              currencies: const ['VND'],
+            );
+            const kinds = [
+              'food',
+              'transport',
+              'lodging',
+              'travel_activities',
+              'shopping',
+            ];
+            for (var i = 0; i < 24; i++) {
+              await repo.logExpense(
+                title: 'Thing',
+                accountId: dong,
+                amount: Money(500000 + (i * 7 % 11) * 110000, 'VND'),
+                categoryId: stableId('category/${kinds[i * i % 5]}'),
+                paidDate: start.plusDays(i),
+                localTime: LocalTime.tryParse(
+                  '12:00',
+                  i < 20 ? 'Asia/Ho_Chi_Minh' : 'Asia/Phnom_Penh',
+                ),
+                trip: Value(id),
+              );
+            }
+            final trip = (await trips.watchAll().first).single;
+            await trips.watchTotals(trip, 'USD').first;
+            await trips.watchTotals(trip, 'EGP').first;
+          },
+        );
+        await open(tester, EndTripScreen(tripId: id));
+        await shoot(tester, '35_end_trip');
+        await back(tester);
+        await tester.runAsync(
+          () => c
+              .read(tripsRepositoryProvider)
+              .end(id, day: CalendarDay(2026, 12, 13)),
+        );
+        await _drain(tester);
+        await open(tester, TripScreen(tripId: id));
+        await shoot(tester, '35_past_trip');
+        await tester.drag(
+          find.byType(CustomScrollView).last,
+          const Offset(0, -640),
+        );
+        await _drain(tester);
+        await shoot(tester, '35_past_trip_end');
+      }, timeout: const Timeout(Duration(seconds: 60)));
 
       testWidgets('app lock $variant', (tester) async {
         Future<void> type(String pin) async {

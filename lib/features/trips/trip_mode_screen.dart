@@ -36,6 +36,7 @@ import '../entries/suggested_currency.dart';
 import '../home/add_menu.dart';
 import '../quick_entry/quick_entry.dart';
 import 'trip_mode.dart';
+import 'end_trip_screen.dart';
 import 'trip_screen.dart';
 import 'trips_providers.dart';
 
@@ -66,18 +67,7 @@ class TripModeScreen extends ConsumerWidget {
     ];
     final balances = ref.watch(balancesProvider).value ?? [];
     final wallet = ref.watch(homeWalletProvider);
-    // Cash of the Trip: in its currencies and any it was spent in.
-    final currencies = {
-      ...trip.currencies,
-      for (final e in entries)
-        if (spentThere(trip, e)) e.paid.currency,
-    };
-    final cash = [
-      for (final b in balances)
-        if (b.account.type == AccountType.cashWallet &&
-            currencies.contains(b.account.currency))
-          b,
-    ];
+    final cash = tripCash(trip, entries, balances);
     final day = trip.start.daysUntil(today) + 1;
 
     return Scaffold(
@@ -138,6 +128,11 @@ class TripModeScreen extends ConsumerWidget {
                 key: const Key('pauseTrip'),
                 value: () => pauseTripMode(ref, trip),
                 child: Text(context.tr('pauseTripMode')),
+              ),
+              PopupMenuItem(
+                key: const Key('endTripNow'),
+                value: () => openEndTrip(context, trip),
+                child: Text(context.tr('endTripNow')),
               ),
             ],
           ),

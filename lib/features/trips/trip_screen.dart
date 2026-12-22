@@ -8,8 +8,11 @@ import '../../core/digits.dart';
 import '../../core/format_money.dart';
 import '../../core/motion/page_route.dart';
 import '../../core/number_marks.dart';
+import '../../core/save_or_show_error.dart';
+import '../../core/theme.dart';
 import '../../core/widgets/big_money.dart';
 import '../../core/widgets/money_text.dart';
+import '../../core/widgets/rows.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/providers.dart';
 import '../../domain/entry_item.dart';
@@ -20,12 +23,17 @@ import '../entries/entries_feed.dart';
 import '../entries/entries_providers.dart';
 import '../entries/entry_actions.dart';
 import '../entries/entry_undo.dart';
+import '../budgets/budgets_providers.dart';
+import 'end_trip_screen.dart';
 import 'trip_form_screen.dart';
+import 'trip_summary_view.dart';
 import 'trip_text.dart';
 import 'trips_providers.dart';
 
 /// One Trip: what it cost against its Trip Budget, what of it was spent
-/// before leaving and on One-offs, and its Entries.
+/// before leaving and on One-offs, and its Entries. A Past Trip shows its
+/// summary (canvas PastTrip): what was saved, each day, by Category and by
+/// country.
 class TripScreen extends ConsumerWidget {
   const TripScreen({super.key, required this.tripId});
 
@@ -67,6 +75,8 @@ class TripScreen extends ConsumerWidget {
     final left = totals == null
         ? null
         : Money(trip.budget.minorUnits - spent(totals).minorUnits, own);
+    final today = ref.watch(currentMonthDayProvider);
+    final past = trip.isPast(today);
     final notes = [
       if (uncounted > 0)
         context.tr('entriesNotCounted', args: [ref.digits('$uncounted')]),
@@ -76,7 +86,23 @@ class TripScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(trip.name),
+        title: past
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(trip.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  Text(
+                    [
+                      ref.digits(context.plural('dayCount', trip.length)),
+                      context.tr('pastTrip'),
+                    ].join(' · '),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: muted,
+                  ),
+                ],
+              )
+            : Text(trip.name),
         actions: [
           IconButton(
             key: const Key('editTrip'),
@@ -108,21 +134,40 @@ class TripScreen extends ConsumerWidget {
                     key: const Key('tripTotalHome'),
                     style: muted,
                   ),
-                if (left != null)
+                if (past)
+                  Text(
+                    context.tr('ofTripBudget', args: [money(trip.budget)]),
+                    style: muted,
+                  ),
+                // Spent to the last cent, there is nothing to say.
+                if (left != null && !(past && left.minorUnits == 0))
                   Padding(
                     padding: const EdgeInsets.only(top: 6),
                     child: Text(
-                      context.tr(
-                        left.minorUnits < 0 ? 'tripOver' : 'tripLeft',
-                        args: [
-                          money(left.minorUnits < 0 ? -left : left),
-                          money(trip.budget),
-                        ],
-                      ),
+                      past
+                          ? context.tr(
+                              left.minorUnits < 0
+                                  ? 'tripOverBudget'
+                                  : 'tripUnderBudget',
+                              args: [money(left.minorUnits < 0 ? -left : left)],
+                            )
+                          : context.tr(
+                              left.minorUnits < 0 ? 'tripOver' : 'tripLeft',
+                              args: [
+                                money(left.minorUnits < 0 ? -left : left),
+                                money(trip.budget),
+                              ],
+                            ),
+                      key: const Key('tripStanding'),
                       style: left.minorUnits < 0
                           ? theme.textTheme.bodyMedium!.copyWith(
                               fontWeight: FontWeight.w600,
                               color: theme.colorScheme.error,
+                            )
+                          : past && left.minorUnits > 0
+                          ? theme.textTheme.bodyMedium!.copyWith(
+                              fontWeight: FontWeight.w600,
+                              color: goodNewsText(theme.colorScheme),
                             )
                           : theme.textTheme.bodyMedium,
                     ),
@@ -132,6 +177,45 @@ class TripScreen extends ConsumerWidget {
                     padding: const EdgeInsets.only(top: 6),
                     child: Text(note, style: muted),
                   ),
+                if (past) ...[
+                  if (trip.endedOn == null &&
+                      ref.watch(tripLeftoversProvider(tripId)).isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 16),
+                      child: InsetGroupedRows(
+                        children: [
+                          NavRow(
+                            key: const Key('endTripRow'),
+                            icon: Icons.payments_outlined,
+                            title: context.tr('endTrip'),
+                            subtitle: context.tr('tripCashLeft'),
+                            onTap: () => openEndTrip(context, trip),
+                          ),
+                        ],
+                      ),
+                    ),
+                  if (trip.endedOn != null && today <= trip.end)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 16),
+                      child: InsetGroupedRows(
+                        children: [
+                          NavRow(
+                            key: const Key('resumeTrip'),
+                            icon: Icons.flight_takeoff,
+                            title: context.tr('resumeTrip'),
+                            subtitle: context.tr('resumeTripNote'),
+                            onTap: () => saveOrShowError(
+                              context,
+                              () => ref
+                                  .read(tripsRepositoryProvider)
+                                  .resume(tripId),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  if (totals != null) TripSummary(trip: trip, totals: totals),
+                ],
                 const SizedBox(height: 16),
                 if (totals != null)
                   InsetGroupedRows(

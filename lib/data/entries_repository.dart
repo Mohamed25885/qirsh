@@ -2455,4 +2455,5 @@ Trip tripOfRow(TripRow r) => Trip(
     for (final c in r.currencies.split(','))
       if (c.isNotEmpty) c,
   ],
+  endedOn: r.endedOn == null ? null : CalendarDay.parse(r.endedOn!),
 );

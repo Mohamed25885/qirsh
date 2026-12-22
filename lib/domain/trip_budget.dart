@@ -6,12 +6,12 @@ import 'trip.dart';
 
 /// Day-to-day spending on each day of [trip], in the currency of [totals]:
 /// multi-day Expenses are spread over their Coverage. A share outside the
-/// Trip counts on its nearest day, so the days always add up to what was
-/// spent.
+/// days travelled counts on the nearest one, so the days always add up to
+/// what was spent.
 List<Money> dailySpending(Trip trip, TripTotals totals) {
-  final days = List.filled(trip.days, 0);
+  final days = List.filled(trip.length, 0);
   void add(CalendarDay day, int minor) =>
-      days[trip.start.daysUntil(day).clamp(0, trip.days - 1)] += minor;
+      days[trip.start.daysUntil(day).clamp(0, trip.length - 1)] += minor;
   for (final s in totals.spends) {
     if (s.part != TripPart.daily) continue;
     final coverage = s.coverage;
@@ -33,7 +33,7 @@ List<Money> dailySpending(Trip trip, TripTotals totals) {
 /// is so far (ADR 0046).
 final class TripBudget {
   TripBudget(this.trip, this.totals, CalendarDay today)
-    : dayNumber = (trip.start.daysUntil(today) + 1).clamp(1, trip.days) {
+    : dayNumber = (trip.start.daysUntil(today) + 1).clamp(1, trip.length) {
     if (totals.currency != trip.budget.currency) {
       throw ArgumentError.value(totals.currency, 'totals');
     }

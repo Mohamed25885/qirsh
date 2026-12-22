@@ -66,6 +66,7 @@ class ConflictText {
     'time_zone': 'timeZone',
     'start_date': 'startDate',
     'end_date': 'tripEnds',
+    'ended_on': 'tripEndedOn',
     'first_due': 'conflictFirstDue',
     'months': 'conflictMonths',
     'rate_bp': 'conflictRate',
@@ -207,7 +208,7 @@ class ConflictText {
           final c? => categoryLabel(context, c),
           null => null,
         },
-        'paid_date' || 'start_date' || 'end_date' || 'first_due' => _day(value as String),
+        'paid_date' || 'start_date' || 'end_date' || 'ended_on' || 'first_due' => _day(value as String),
         'time_zone' => isolate(value as String),
         'local_time' ||
         'statement_day' ||

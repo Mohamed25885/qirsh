@@ -14,7 +14,8 @@ final class Trip {
     required this.end,
     required this.budget,
     this.currencies = const [],
-  }) {
+    CalendarDay? endedOn,
+  }) : endedOn = endedOn != null && endedOn < start ? null : endedOn {
     if (end < start) throw ArgumentError('A Trip ends before it starts');
   }
 
@@ -27,11 +28,41 @@ final class Trip {
   final Money budget;
   final List<String> currencies;
 
+  /// The day the user ended it, dealing with the cash left; null until then.
+  /// It may be before [end], or after it. Never before [start]: a Trip moved
+  /// to later days is one to come again.
+  final CalendarDay? endedOn;
+
+  /// The days it was planned for: the Daily Pool is shared over these.
   int get days => start.daysUntil(end) + 1;
 
-  bool covers(CalendarDay day) => start <= day && day <= end;
+  /// The last day that was travelled, once it is over.
+  CalendarDay get lastDay {
+    final ended = endedOn;
+    return ended == null || end < ended ? end : ended;
+  }
 
-  bool overlaps(Trip other) => start <= other.end && other.start <= end;
+  /// The days that were travelled, up to [lastDay].
+  int get length => start.daysUntil(lastDay) + 1;
+
+  /// Whether what is paid on [day] joins it. From the day it was ended on,
+  /// the user is back to home life.
+  bool covers(CalendarDay day) => start <= day && day <= _lastCovered;
+
+  CalendarDay get _lastCovered {
+    final ended = endedOn;
+    return ended == null || end < ended ? end : ended.plusDays(-1);
+  }
+
+  bool overlaps(Trip other) {
+    final last = _lastCovered, otherLast = other._lastCovered;
+    return start <= last &&
+        other.start <= otherLast &&
+        start <= otherLast &&
+        other.start <= last;
+  }
+
+  bool isPast(CalendarDay today) => endedOn != null || end < today;
 }
 
 /// The Trip whose days include [day], if any.
@@ -51,6 +82,8 @@ final class TripSpend {
     required this.amount,
     required this.day,
     this.coverage,
+    this.categoryId,
+    this.timeZone,
   });
 
   final String entryId;
@@ -58,8 +91,13 @@ final class TripSpend {
   final Money amount;
   final CalendarDay day;
 
-  /// The days it is for. A linked Refund has its Expense's.
+  /// The days it is for. A linked Refund has its Expense's, and so its
+  /// Category.
   final Coverage? coverage;
+  final String? categoryId;
+
+  /// The IANA zone it was paid in, when known.
+  final String? timeZone;
 }
 
 /// The part of [trip] that [e] belongs to. A Refund goes where the Expense it

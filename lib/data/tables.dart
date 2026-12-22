@@ -94,6 +94,9 @@ class Trips extends Table with SyncRecord {
   IntColumn get amount => integer()();
   TextColumn get currency => text()();
   TextColumn get currencies => text()();
+
+  /// The day the user ended it, null until then (ADR 0047).
+  TextColumn get endedOn => text().nullable()();
 }
 
 /// An optional monthly Category Limit or Tag Limit (ADR 0037): one per
