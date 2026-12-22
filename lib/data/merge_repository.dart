@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart' show debugPrint;
 import '../domain/entry.dart';
 import '../domain/hlc.dart';
 import '../domain/merge.dart';
+import 'accounts_repository.dart';
 import 'database.dart';
 import 'installments_repository.dart';
 import 'recurring_repository.dart';
@@ -469,10 +470,8 @@ class MergeRepository {
     // An Account deleted on one phone while the other moved money in it holds
     // money again: it comes back, so the money stays in the totals (ADR 0015).
     await _db.customStatement(
-      'UPDATE accounts SET deleted = 0 WHERE deleted = 1 AND '
-      'opening_balance + (SELECT COALESCE(SUM(l.amount), 0) FROM legs l '
-      'JOIN entries e ON e.id = l.entry_id WHERE l.account_id = accounts.id '
-      'AND e.deleted = 0 AND e.status = $confirmedStatusSql) <> 0',
+      'UPDATE accounts SET deleted = 0 '
+      'WHERE ${AccountsRepository.deletedWithMoneySql}',
     );
     await _db.customStatement(
       'UPDATE debit_cards SET deleted = 1 WHERE bank_account_id IN '

@@ -9,5 +9,5 @@ An Entry deleted more than **30 days** ago is **purged**: its Legs, Tag links an
 ## Consequences
 
 - Delete Markers are tiny and are kept for good. Dropping old ones is a later decision, and needs every phone to have merged first.
-- Restore is refused when any Account of the Entry (either side of a Transfer too) was deleted in the meantime, and the app says why. The user can't restore it into an Account that is gone.
+- Restore is refused when any Account of the Entry (either side of a Transfer too) was deleted in the meantime, and the app says why. The user can't restore it into an Account that is gone. An Account that came back because the delete left money in it (ADR 0015) isn't gone, so Undo works.
 - The Trip filter on the Entries tab arrives with Trips (#12).

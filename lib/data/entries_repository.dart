@@ -1654,13 +1654,15 @@ class EntriesRepository {
   /// Deletes an Entry by marking it, so Merge can pass the delete on and it
   /// can be undone (ADR 0003). Its legs stop counting toward balances. It
   /// can be restored for 30 days (ADR 0019). A payment toward an Installment
-  /// stops counting too (ADR 0038).
+  /// stops counting too (ADR 0038). A deleted Account that holds money again
+  /// comes back (ADR 0015).
   Future<void> delete(String id) => _db.transaction(() async {
     await (_db.update(_db.entries)..where((e) => e.id.equals(id))).write(
       EntriesCompanion(deleted: const Value(true), hlc: Value(_hlc.stamp())),
     );
     await _setPaymentDeleted(id, true);
     await _syncInstallmentOf(id);
+    await _bringBackAccounts();
   });
 
   /// Brings back an Entry deleted less than 30 days ago. False when it
@@ -1670,6 +1672,9 @@ class EntriesRepository {
   /// Installment or fee it paid was paid again meanwhile (ADR 0041), or when
   /// it was discarded and its Period has another by now (ADR 0023).
   Future<bool> restore(String id) => _db.transaction(() async {
+    // First, so an Account an older version left deleted with money in it
+    // doesn't refuse the Undo that would put it right.
+    await _bringBackAccounts();
     if (await _usesDeletedAccount(id)) {
       throw const RestoreBlockedException(RestoreBlock.accountDeleted);
     }
@@ -1700,6 +1705,9 @@ class EntriesRepository {
     }
     return restored;
   });
+
+  Future<void> _bringBackAccounts() =>
+      AccountsRepository(_db, _hlc).bringBackWithMoney();
 
   /// Puts a linked Refund on the Trip its Expense is on now: that may have
   /// moved while the Refund was deleted (ADR 0045).
@@ -2184,6 +2192,7 @@ class EntriesRepository {
           );
       if (followed > 0) await _syncInstallmentOf(id);
     }
+    await _bringBackAccounts();
   });
 
   /// Copies the live Entry [id] as a new Confirmed one paid today: a fresh id

@@ -279,6 +279,38 @@ class AccountsRepository {
     });
   }
 
+  /// Picks the deleted Accounts that hold money: an Entry changed after the
+  /// delete, here or on another phone (ADR 0015).
+  static final deletedWithMoneySql =
+      'deleted = 1 AND '
+      'opening_balance + (SELECT COALESCE(SUM(l.amount), 0) FROM legs l '
+      'JOIN entries e ON e.id = l.entry_id WHERE l.account_id = accounts.id '
+      'AND e.deleted = 0 AND e.status = $confirmedStatusSql) <> 0';
+
+  /// Brings back every deleted Account that holds money again, so the money
+  /// stays in the totals (ADR 0015). A Cash Wallet comes back as the default
+  /// only when its currency has no other (ADR 0036).
+  Future<void> bringBackWithMoney() async {
+    final found = await _db
+        .customSelect(
+          'SELECT id, type, currency FROM accounts '
+          'WHERE $deletedWithMoneySql ORDER BY hlc, id',
+        )
+        .get();
+    for (final row in found) {
+      final isDefault =
+          row.read<String>('type') == AccountType.cashWallet.name &&
+          (await _liveWallets(row.read('currency'))).isEmpty;
+      await _write(
+        row.read('id'),
+        AccountsCompanion(
+          deleted: const Value(false),
+          isDefault: Value(isDefault),
+        ),
+      );
+    }
+  }
+
   /// The balance of a live Account: its opening balance plus the legs of
   /// Confirmed Entries that aren't deleted (ADR 0005, ADR 0022).
   Future<Money> balanceOf(String accountId) async {

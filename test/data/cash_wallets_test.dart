@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qirsh/data/accounts_repository.dart';
 import 'package:qirsh/data/database.dart';
+import 'package:qirsh/data/entries_repository.dart';
 import 'package:qirsh/data/providers.dart';
 import 'package:qirsh/data/tables.dart';
 import 'package:qirsh/domain/account.dart';
@@ -204,6 +205,109 @@ void main() {
       ),
       hasLength(1),
     );
+  });
+
+  group('changing an Entry of a deleted wallet keeps the totals right', () {
+    late EntriesRepository entries;
+    late String travel, cib, income, carry;
+
+    setUp(() async {
+      entries = c.read(entriesRepositoryProvider);
+      travel = await accounts.createCashWallet(
+        currency: 'EGP',
+        title: 'Travel cash',
+      );
+      cib = await accounts.createBankAccount(name: 'CIB', currency: 'EGP');
+      income = await entries.logIncome(
+        title: 'Cash',
+        accountId: travel,
+        amount: egp(120000),
+        paidDate: today,
+      );
+      await entries.moveWalletAndDelete(
+        title: 'Transfer',
+        walletId: travel,
+        toAccountId: cib,
+        paidDate: today,
+      );
+      carry = (await latest(
+        c,
+        entryItemsProvider.future,
+      )).singleWhere((e) => e.type == EntryType.transfer).id;
+    });
+
+    Future<Map<String, int>> balances() async => {
+      for (final b in await latest(c, balancesProvider.future))
+        b.account.id: b.balance.minorUnits,
+    };
+    final stable = AccountsRepository.cashWalletId('EGP');
+
+    test('deleting its closing Transfer', () async {
+      await entries.delete(carry);
+      expect(await balances(), {stable: 0, travel: 120000, cib: 0});
+    });
+
+    test('lowering its closing Transfer', () async {
+      await entries.update(carry, amount: egp(50000));
+      expect(await balances(), {stable: 0, travel: 70000, cib: 50000});
+    });
+
+    test('restoring its closing Transfer', () async {
+      await entries.delete(carry);
+      expect(await entries.restore(carry), isTrue);
+      final after = await balances();
+      expect(after, {stable: 0, travel: 0, cib: 120000});
+    });
+
+    test('restoring it when an older version left the wallet deleted', () async {
+      await entries.delete(carry);
+      await c
+          .read(databaseProvider)
+          .customStatement('UPDATE accounts SET deleted = 1 WHERE id = ?', [
+            travel,
+          ]);
+      expect(await entries.restore(carry), isTrue);
+      expect(await balances(), {stable: 0, travel: 0, cib: 120000});
+    });
+
+    test('an edit that moves no money leaves the wallet deleted', () async {
+      await entries.update(carry, title: 'Moved to CIB');
+      expect(await balances(), {stable: 0, cib: 120000});
+    });
+
+    test('a Bank Account comes back too', () async {
+      final nbe = await accounts.createBankAccount(name: 'NBE', currency: 'EGP');
+      final moved = await entries.logTransfer(
+        title: 'Transfer',
+        fromAccountId: cib,
+        toAccountId: nbe,
+        amount: egp(120000),
+        paidDate: today,
+      );
+      await accounts.delete(cib);
+      await entries.delete(moved);
+      expect(await balances(), {stable: 0, cib: 120000, nbe: 0});
+    });
+
+    test('the wallet is the default again only when no other is left', () async {
+      await entries.delete(carry);
+      expect(
+        (await wallets('EGP')).where((w) => w.isDefault).single.id,
+        stable,
+      );
+      await entries.restore(carry);
+      await accounts.deleteCashWallet(travel);
+      await accounts.deleteCashWallet(stable);
+      await entries.delete(carry);
+      final only = (await wallets('EGP')).single;
+      expect(only.id, travel);
+      expect(only.isDefault, isTrue);
+    });
+
+    test('deleting an old Entry of its own', () async {
+      await entries.delete(income);
+      expect(await balances(), {stable: 0, travel: -120000, cib: 120000});
+    });
   });
 
   test('Rate.inverse converts the other way', () {
