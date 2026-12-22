@@ -206,7 +206,8 @@ void main() {
         .account
         .id;
     await show(tester, Key('reportAccount.$visa'));
-    expect(find.text('Dec'), findsNWidgets(2));
+    // Each month once, the edges of the chart included.
+    expect(find.text('Dec'), findsOneWidget);
     await tester.tap(find.byKey(Key('reportAccount.$visa')));
     await settle(tester);
     // It owes what was spent on it in December, and nothing before.
