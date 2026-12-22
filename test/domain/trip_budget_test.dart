@@ -1,0 +1,182 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:qirsh/domain/calendar_day.dart';
+import 'package:qirsh/domain/coverage.dart';
+import 'package:qirsh/domain/money.dart';
+import 'package:qirsh/domain/trip.dart';
+import 'package:qirsh/domain/trip_budget.dart';
+
+Money usd(num dollars) => Money((dollars * 100).round(), 'USD');
+CalendarDay dec(int day) => CalendarDay(2026, 12, day);
+
+/// The Daily Pool, the Daily Budget, over or under so far, and Catch-up (#13).
+void main() {
+  Trip trip({int days = 25, num budget = 1500}) => Trip(
+    id: 't',
+    name: 'Vietnam',
+    start: dec(1),
+    end: dec(1).plusDays(days - 1),
+    budget: usd(budget),
+  );
+
+  TripSpend spend(
+    num amount,
+    int day, {
+    TripPart part = TripPart.daily,
+    Coverage? coverage,
+  }) => TripSpend(
+    entryId: '$part$day$amount',
+    part: part,
+    amount: usd(amount),
+    day: dec(1).plusDays(day - 1),
+    coverage: coverage,
+  );
+
+  TripBudget on(int day, List<TripSpend> spends, {Trip? of}) => TripBudget(
+    of ?? trip(),
+    TripTotals('USD', spends),
+    dec(1).plusDays(day - 1),
+  );
+
+  final before = [
+    spend(400, -20, part: TripPart.preTrip),
+    spend(75, 2, part: TripPart.oneOff),
+  ];
+
+  test('the Daily Budget leaves out Pre-trip Expenses and One-offs', () {
+    final b = on(4, [...before, spend(23.40, 4)]);
+    expect(b.pool, usd(1025));
+    expect(b.setAside, usd(475));
+    expect(b.dailyBudget, usd(41));
+    expect(b.dayNumber, 4);
+    expect(b.spentToday, usd(23.40));
+    expect(b.leftToday, usd(17.60));
+  });
+
+  test('it is fixed: spending does not move it', () {
+    expect(on(4, [...before, spend(900, 1)]).dailyBudget, usd(41));
+  });
+
+  test('under so far is saved, over so far is over', () {
+    // 4 days at USD 41 is USD 164.
+    expect(on(4, [...before, spend(146, 1)]).saved, usd(18));
+    expect(on(4, [...before, spend(146, 1)]).over, usd(0));
+    expect(on(4, [...before, spend(200, 1)]).over, usd(36));
+    expect(on(4, [...before, spend(200, 1)]).saved, usd(0));
+  });
+
+  test('what does not divide evenly is not lost by the last day', () {
+    final b = on(3, [], of: trip(days: 3, budget: 100));
+    expect(b.dailyBudget, usd(33.33));
+    expect(b.saved, usd(100));
+  });
+
+  test('a multi-day Expense counts a share on each day it covers', () {
+    final hostel = spend(
+      40,
+      2,
+      coverage: Coverage(dec(2), dec(6), CoverageUnit.nights),
+    );
+    final b = on(3, [...before, hostel]);
+    expect(b.spentOn, [
+      usd(0),
+      for (var i = 0; i < 4; i++) usd(10),
+      for (var i = 0; i < 20; i++) usd(0),
+    ]);
+    expect(b.spentToday, usd(10));
+    expect(b.spentToDate, usd(20));
+    expect(b.saved, usd(123 - 20));
+    // It is paid, so it is all out of the pool.
+    expect(b.poolLeft, usd(985));
+    expect(b.dailyAverage, usd(6.66));
+  });
+
+  test('shares outside the Trip count on its first or last day', () {
+    final early = spend(
+      30,
+      1,
+      coverage: Coverage(dec(1).plusDays(-2), dec(1), CoverageUnit.days),
+    );
+    final late = spend(
+      20,
+      25,
+      coverage: Coverage(dec(25), dec(27), CoverageUnit.nights),
+    );
+    final b = on(25, [early, late]);
+    expect(b.spentOn.first, usd(30));
+    expect(b.spentOn.last, usd(20));
+  });
+
+  test('a Refund takes away, over the days its Coverage had', () {
+    final nights = Coverage(dec(2), dec(6), CoverageUnit.nights);
+    final b = on(3, [
+      spend(40, 2, coverage: nights),
+      spend(-40, 3, coverage: nights),
+    ]);
+    expect(b.spentToDate, usd(0));
+    expect(b.spentOn.every((m) => m.minorUnits == 0), isTrue);
+  });
+
+  test('a Refund above today\'s spending leaves no more than the whole '
+      'Daily Budget', () {
+    final b = on(4, [...before, spend(-10, 4)]);
+    expect(b.leftToday, usd(41));
+    expect(b.spentToday, usd(-10));
+  });
+
+  group('Catch-up', () {
+    // USD 36 over on day 4 of 25, at USD 41 a day.
+    final b = on(4, [...before, spend(200, 1)]);
+
+    test('spreads what is over across the days left', () {
+      expect(b.daysAfterToday, 21);
+      // 41 - 36 / 21 = 39.28
+      expect(b.catchUp(21), usd(39.28));
+    });
+
+    test('or across the days picked', () {
+      expect(b.catchUp(4), usd(32));
+      expect(b.catchUp(1), usd(5));
+    });
+
+    test('says so when the days are too few', () {
+      final far = on(4, [...before, spend(364, 1)]);
+      expect(far.over, usd(200));
+      expect(far.catchUp(4), isNull);
+      expect(far.catchUp(5), usd(1));
+      expect(far.minCatchUpDays, 5);
+    });
+
+    test('never past the end, nor on the last day', () {
+      expect(b.catchUp(22), isNull);
+      expect(on(25, [...before, spend(1100, 1)]).daysAfterToday, 0);
+      expect(on(25, [...before, spend(1100, 1)]).minCatchUpDays, isNull);
+    });
+
+    test('is not offered under budget', () {
+      expect(on(4, [...before, spend(10, 1)]).catchUp(4), isNull);
+    });
+
+    test('rounds down, so following it always gets back on track', () {
+      for (final n in [1, 2, 3, 7, 11, 21]) {
+        final daily = b.catchUp(n)!;
+        expect(
+          b.over.minorUnits + daily.minorUnits * n,
+          lessThanOrEqualTo(b.dailyBudget.minorUnits * n),
+        );
+      }
+    });
+  });
+
+  test('with the pool used up before the Trip, all spending is over', () {
+    final b = on(2, [spend(1600, -5, part: TripPart.preTrip), spend(20, 1)]);
+    expect(b.pool, usd(-100));
+    expect(b.dailyBudget, usd(0));
+    expect(b.over, usd(20));
+    expect(b.minCatchUpDays, isNull);
+  });
+
+  test('before and after the Trip, the day is its first or last', () {
+    expect(on(-3, const []).dayNumber, 1);
+    expect(on(40, const []).dayNumber, 25);
+  });
+}

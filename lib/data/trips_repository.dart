@@ -132,7 +132,8 @@ class TripsRepository {
               part: tripPartOf(trip, e, byId),
               amount: e.type == EntryType.refund ? -value.money : value.money,
               day: e.paidDate,
-              coverage: e.coverage,
+              // A Refund takes away from the days its Expense covered.
+              coverage: e.coverage ?? byId[e.refundOfEntryId]?.coverage,
             ),
           );
         }

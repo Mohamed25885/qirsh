@@ -8,11 +8,13 @@ import '../../core/motion/page_route.dart';
 import '../../domain/entry_item.dart';
 import '../budgets/budgets_providers.dart';
 import '../entries/entries_providers.dart';
+import 'trip_mode.dart';
 import 'trip_screen.dart';
 import 'trip_text.dart';
 import 'trips_providers.dart';
 
-/// On Home: "Vietnam · Day 4" while a Trip is active, else a card for the
+/// On Home: "Vietnam · Day 4" while a Trip is active, the way back to Trip
+/// Mode; else a card for the
 /// next one, "Vietnam starts in 3 days" (canvas `Main`).
 class HomeTrip extends ConsumerWidget {
   const HomeTrip({super.key});
@@ -50,9 +52,13 @@ class HomeTrip extends ConsumerWidget {
         child: InkWell(
           key: const Key('homeTrip'),
           borderRadius: BorderRadius.circular(active != null ? 28 : 16),
-          onTap: () => Navigator.of(context).push(
-            MotionPageRoute<void>(builder: (_) => TripScreen(tripId: trip.id)),
-          ),
+          onTap: active != null
+              ? () => showTripMode(ref)
+              : () => Navigator.of(context).push(
+                  MotionPageRoute<void>(
+                    builder: (_) => TripScreen(tripId: trip.id),
+                  ),
+                ),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             child: Row(

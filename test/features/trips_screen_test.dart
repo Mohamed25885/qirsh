@@ -261,7 +261,9 @@ void main() {
       },
     );
     expect(find.textContaining('Day 4'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('homeTrip')));
+    await tester.tap(find.byKey(const Key('tripMenu')));
+    await settle(tester);
+    await tester.tap(find.byKey(const Key('tripOverview')));
     await settle(tester);
     expect(find.byType(TripScreen), findsOneWidget);
     Finder part(String name, String amount) => find.descendant(

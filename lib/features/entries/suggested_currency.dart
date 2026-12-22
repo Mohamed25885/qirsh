@@ -4,11 +4,15 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/countries.dart';
 import '../../core/format_money.dart';
+import '../../core/location_source.dart';
 import '../../core/widgets/widgets.dart';
+import '../../data/database.dart' show AppSetting;
 import '../../data/providers.dart';
 import '../../data/tables.dart' show stableId;
 import '../../domain/entry.dart';
+import '../../domain/entry_item.dart';
 import '../../domain/money.dart';
+import '../../domain/trip.dart';
 import '../trips/trips_providers.dart';
 import 'entries_providers.dart';
 
@@ -23,10 +27,31 @@ Future<SuggestedCurrency?> suggestCurrency(WidgetRef ref) async {
   final settings = await ref.read(settingsProvider.future);
   if (settings == null) return null;
   // Read before waiting on the phone: the screen may be gone by then.
-  final trip = ref.read(activeTripProvider);
-  final entries = ref.read(entryItemsProvider).value ?? [];
+  return _suggest(
+    settings,
+    ref.read(activeTripProvider),
+    ref.read(entryItemsProvider).value ?? [],
+    ref.read(locationSourceProvider),
+  );
+}
+
+/// The same, live, for the currency pill of Trip Mode's quick entry.
+final suggestedCurrencyProvider = FutureProvider.autoDispose((ref) async {
+  final trip = ref.watch(activeTripProvider);
+  final entries = ref.watch(entryItemsProvider).value ?? [];
+  final location = ref.watch(locationSourceProvider);
+  final settings = await ref.watch(settingsProvider.future);
+  return settings == null ? null : _suggest(settings, trip, entries, location);
+});
+
+Future<SuggestedCurrency?> _suggest(
+  AppSetting settings,
+  Trip? trip,
+  List<EntryItem> entries,
+  LocationSource location,
+) async {
   if (settings.locationBasedCurrency) {
-    final country = await ref.read(locationSourceProvider).country();
+    final country = await location.country();
     final currency = country == null ? null : currencyOfCountry(country);
     if (currency != null && Money.currencies.contains(currency)) {
       return currency == settings.defaultCurrency

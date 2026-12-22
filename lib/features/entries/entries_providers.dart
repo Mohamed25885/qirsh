@@ -1,10 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/motion/motion.dart';
+import '../../data/accounts_repository.dart';
 import '../../data/database.dart';
 import '../../data/entries_repository.dart';
 import '../../data/providers.dart';
 import '../../data/rates_repository.dart';
+import '../../domain/account.dart';
 import '../../domain/calendar_day.dart';
 import '../../domain/entry_item.dart';
 import '../../domain/ledger.dart';
@@ -151,3 +153,17 @@ final dayRateProvider = FutureProvider.autoDispose.family<DayRate?, DayRateKey>(
   (ref, key) =>
       ref.watch(ratesRepositoryProvider).dayRate(key.from, key.to, key.day),
 );
+
+/// The default Cash Wallet of the Default Currency: Expenses are logged from
+/// it (ADR 0036).
+final homeWalletProvider = Provider<AccountBalance?>((ref) {
+  final currency = ref.watch(settingsProvider).value?.defaultCurrency;
+  final wallets = [
+    for (final b in ref.watch(balancesProvider).value ?? <AccountBalance>[])
+      if (b.account.type == AccountType.cashWallet &&
+          b.account.currency == currency)
+        b,
+  ];
+  return wallets.where((b) => b.account.isDefault).firstOrNull ??
+      wallets.firstOrNull;
+});

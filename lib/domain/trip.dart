@@ -57,6 +57,8 @@ final class TripSpend {
   final TripPart part;
   final Money amount;
   final CalendarDay day;
+
+  /// The days it is for. A linked Refund has its Expense's.
   final Coverage? coverage;
 }
 

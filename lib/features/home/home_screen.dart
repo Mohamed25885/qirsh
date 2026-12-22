@@ -11,7 +11,6 @@ import '../../core/widgets/money_text.dart';
 import '../../core/widgets/projected_bar.dart';
 import '../../core/widgets/qirsh_mark.dart';
 import '../../core/widgets/widgets.dart';
-import '../../data/accounts_repository.dart';
 import '../../data/database.dart';
 import '../../data/rates_repository.dart';
 import '../../data/providers.dart';
@@ -47,20 +46,7 @@ class HomeScreen extends ConsumerWidget {
     final settings = ref.watch(settingsProvider).value;
     final currency = settings?.defaultCurrency;
     final display = settings?.displayCurrency;
-    // Expenses are logged from the default Cash Wallet of the Default
-    // Currency (ADR 0036).
-    final wallets = currency == null
-        ? const <AccountBalance>[]
-        : balances
-              .where(
-                (b) =>
-                    b.account.type == AccountType.cashWallet &&
-                    b.account.currency == currency,
-              )
-              .toList();
-    final wallet =
-        wallets.where((b) => b.account.isDefault).firstOrNull ??
-        wallets.firstOrNull;
+    final wallet = ref.watch(homeWalletProvider);
     final flow = ref.watch(thisMonthCashFlowProvider).value;
     final pending = ref.watch(pendingCountProvider).value ?? 0;
     final budgetRow = ref.watch(monthlyBudgetProvider).value;
@@ -68,9 +54,9 @@ class HomeScreen extends ConsumerWidget {
     final today = ref.watch(currentMonthDayProvider);
     // The Display Currency is set in Settings (#39); Home only shows it.
     final rate = display == null ? null : ref.watch(displayRateProvider).value;
-    void openInbox() => Navigator.of(
-      context,
-    ).push(MotionPageRoute<void>(builder: (_) => const InboxScreen()));
+    void openInbox() =>
+        Navigator.of(context)
+            .push(MotionPageRoute<void>(builder: (_) => const InboxScreen()));
     return Scaffold(
       appBar: AppBar(
         // The logo, 26 px, next to the title (ADR 0029).
@@ -170,10 +156,7 @@ class HomeScreen extends ConsumerWidget {
               top: false,
               child: QuickEntryBar(
                 onSubmit: (text) => runQuickEntry(context, ref, text),
-                onAdd: () => showAddMenuSheet(
-                  context,
-                  account: wallet.account,
-                ),
+                onAdd: () => showAddMenuSheet(context, account: wallet.account),
               ),
             ),
     );
@@ -226,11 +209,7 @@ class _SpentCard extends ConsumerWidget {
         : budgetValue.minorUnits - spentMinor;
     final over = budgetValue != null && leftMinor < 0;
     final days = daysLeftInMonth(today);
-    final daily = dailyCapMinor(
-      leftMinor,
-      days,
-      Money.decimalsOf(currency),
-    );
+    final daily = dailyCapMinor(leftMinor, days, Money.decimalsOf(currency));
     return Material(
       color: scheme.surfaceContainerLow,
       borderRadius: BorderRadius.circular(28),
@@ -264,11 +243,7 @@ class _SpentCard extends ConsumerWidget {
                       color: scheme.primary,
                     ),
                   ),
-                  Icon(
-                    Icons.chevron_right,
-                    size: 14,
-                    color: scheme.primary,
-                  ),
+                  Icon(Icons.chevron_right, size: 14, color: scheme.primary),
                 ],
               ),
               const SizedBox(height: 6),
@@ -281,10 +256,7 @@ class _SpentCard extends ConsumerWidget {
                     children: [
                       Text(
                         key: const Key('homeBudgetOf'),
-                        context.tr(
-                          'ofMonthlyBudget',
-                          args: [fmt(budgetValue)],
-                        ),
+                        context.tr('ofMonthlyBudget', args: [fmt(budgetValue)]),
                         style: theme.textTheme.bodyMedium!.copyWith(
                           fontSize: 13,
                           color: scheme.onSurfaceVariant,
@@ -457,9 +429,8 @@ class _FlowNotes extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final muted = Theme.of(context).textTheme.bodyMedium!.copyWith(
-      color: Theme.of(context).colorScheme.onSurfaceVariant,
-    );
+    final muted = Theme.of(context).textTheme.bodyMedium!
+        .copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -498,12 +469,10 @@ class _CashFlowRows extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final label = Theme.of(
-      context,
-    ).textTheme.bodyLarge!.copyWith(fontWeight: FontWeight.w600);
-    final muted = Theme.of(context).textTheme.bodyMedium!.copyWith(
-      color: Theme.of(context).colorScheme.onSurfaceVariant,
-    );
+    final label = Theme.of(context).textTheme.bodyLarge!
+        .copyWith(fontWeight: FontWeight.w600);
+    final muted = Theme.of(context).textTheme.bodyMedium!
+        .copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
     Widget row(String key, Money money, {bool income = false}) {
       // Refunds above spending make a negative total, which is not shown as
       // "below zero": it is money back, in words.

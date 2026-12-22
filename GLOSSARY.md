@@ -366,7 +366,7 @@ A journey with a date range, a Trip Budget and the currencies used along the way
 _Avoid_: Travel mode (that is the screen, not the thing)
 
 **Trip Mode**:
-The home screen shown while a Trip is active. Home-life Entries don't appear on it.
+The home screen shown while a Trip is active. Home-life Entries don't appear on it. Its Home button shows Home Mode until the app is next started; pausing Trip Mode shows Home Mode until the user goes back (ADR 0046).
 
 **Home Mode**:
 The everyday view of all Accounts, budgets and Entries outside a Trip.
@@ -385,10 +385,10 @@ The Trip Budget minus Pre-trip Expenses and One-offs. It is the part spread acro
 _Arabic_: رصيد الأيام
 
 **Daily Budget**:
-The Daily Pool divided evenly across the Trip's days. It is fixed for the whole Trip. Its ring fills clockwise in every language; it does not mirror in Arabic (decided 2026-12-13).
+The Daily Pool divided evenly across the Trip's days, zero once the pool is used up before them. It is fixed for the whole Trip: day-to-day spending never moves it. Its ring fills clockwise in every language; it does not mirror in Arabic (decided 2026-12-13).
 
 **Catch-up**:
-A suggested lower daily spend that brings an over-budget Trip back on track within a chosen number of days. When a Trip is under budget there is no Catch-up: the difference is shown as saved, never as permission to spend more.
+A suggested lower daily spend that brings an over-budget Trip back on track within the days left, or fewer that the user picks. When a Trip is under budget there is no Catch-up: the difference is shown as saved, never as permission to spend more.
 
 **Write-off**:
 A One-off Expense that zeroes a Cash Wallet's leftover at the end of a Trip, so the Trip total reflects money that won't come back.

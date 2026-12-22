@@ -9,7 +9,11 @@ import '../reminders/reminders_providers.dart';
 import '../accounts/accounts_screen.dart';
 import '../entries/entries_providers.dart';
 import '../entries/entries_screen.dart';
+import '../entries/suggested_currency.dart';
 import '../home/home_screen.dart';
+import '../budgets/budgets_providers.dart';
+import '../trips/trip_mode.dart';
+import '../trips/trip_mode_screen.dart';
 
 /// The app's places and the floating navigation between them. Reports joins
 /// when it is built.
@@ -54,6 +58,10 @@ class _MainShellState extends ConsumerState<MainShell>
     // A Pending Entry dated ahead joins the Inbox once its day comes (ADR 0023).
     ref.invalidate(pendingEntriesProvider);
     ref.invalidate(pendingCountProvider);
+    // The day, and with it the month and the Trip, may have changed; and the
+    // country.
+    ref.invalidate(currentMonthDayProvider);
+    ref.invalidate(suggestedCurrencyProvider);
     // Plan again from the new day (ADR 0024); an unchanged plan isn't resent.
     ref.invalidate(reminderPlanProvider);
   }
@@ -73,23 +81,31 @@ class _MainShellState extends ConsumerState<MainShell>
     return _scaffold(context);
   }
 
-  Widget _scaffold(BuildContext context) => Scaffold(
-    // The tab's content fades through when the tab changes.
-    body: FadeThroughSwitcher(
-      id: _tab,
-      child: switch (_tab) {
-        NavTab.accounts => const AccountsScreen(),
-        NavTab.entries => const EntriesScreen(),
-        _ => const HomeScreen(),
-      },
-    ),
-    bottomNavigationBar: SafeArea(
-      top: false,
-      child: FloatingNavBar(
-        tabs: const [NavTab.home, NavTab.entries, NavTab.accounts],
-        selected: _tab,
-        onSelected: (tab) => setState(() => _tab = tab),
+  Widget _scaffold(BuildContext context) {
+    // Trip Mode takes Home's place, with no way into home life but its Home
+    // button (canvas Trip).
+    final trip = _tab == NavTab.home ? ref.watch(tripModeProvider) : null;
+    return Scaffold(
+      // The tab's content fades through when the tab changes.
+      body: FadeThroughSwitcher(
+        id: trip != null ? trip.id : _tab,
+        child: switch (_tab) {
+          NavTab.accounts => const AccountsScreen(),
+          NavTab.entries => const EntriesScreen(),
+          _ when trip != null => TripModeScreen(trip: trip),
+          _ => const HomeScreen(),
+        },
       ),
-    ),
-  );
+      bottomNavigationBar: trip != null
+          ? null
+          : SafeArea(
+              top: false,
+              child: FloatingNavBar(
+                tabs: const [NavTab.home, NavTab.entries, NavTab.accounts],
+                selected: _tab,
+                onSelected: (tab) => setState(() => _tab = tab),
+              ),
+            ),
+    );
+  }
 }

@@ -133,8 +133,9 @@ class EntryRow extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 12),
-          // Flexible, so a long amount wraps instead of overflowing.
-          Flexible(
+          // A share of the row, so a long amount wraps instead of overflowing
+          // and every amount ends at the edge.
+          Expanded(
             flex: 2,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.end,
@@ -189,7 +190,19 @@ class DayGroupHeader extends StatelessWidget {
 /// cleared only when that returns true. The + opens the full form through
 /// [onAdd].
 class QuickEntryBar extends StatefulWidget {
-  const QuickEntryBar({super.key, required this.onSubmit, required this.onAdd});
+  const QuickEntryBar({
+    super.key,
+    required this.onSubmit,
+    required this.onAdd,
+    this.currency,
+    this.hint,
+  });
+
+  /// The currency a line is read in, shown before it (Trip Mode).
+  final String? currency;
+
+  /// An example line; Home's when null.
+  final String? hint;
 
   final Future<bool> Function(String text) onSubmit;
   final VoidCallback onAdd;
@@ -234,7 +247,34 @@ class _QuickEntryBarState extends State<QuickEntryBar> {
               // be fixed at once.
               onEditingComplete: () => _submit(_text.text),
               decoration: InputDecoration(
-                hintText: context.tr('quickEntryHint'),
+                hintText: widget.hint ?? context.tr('quickEntryHint'),
+                prefixIconConstraints: const BoxConstraints(),
+                prefixIcon: widget.currency == null
+                    ? null
+                    : Padding(
+                        padding: const EdgeInsetsDirectional.only(start: 8),
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: scheme.surfaceContainerHigh,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
+                            child: Text(
+                              widget.currency!,
+                              key: const Key('quickEntryCurrency'),
+                              style: Theme.of(context).textTheme.bodySmall!
+                                  .copyWith(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                            ),
+                          ),
+                        ),
+                      ),
                 hintStyle: TextStyle(color: scheme.onSurfaceVariant),
                 filled: true,
                 fillColor: scheme.surfaceContainer,
@@ -242,8 +282,8 @@ class _QuickEntryBarState extends State<QuickEntryBar> {
                 enabledBorder: none,
                 focusedBorder: none,
                 isDense: true,
-                contentPadding: const EdgeInsetsDirectional.fromSTEB(
-                  16,
+                contentPadding: EdgeInsetsDirectional.fromSTEB(
+                  widget.currency == null ? 16 : 8,
                   14,
                   6,
                   14,

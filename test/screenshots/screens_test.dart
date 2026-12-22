@@ -26,7 +26,10 @@ import 'package:qirsh/data/database.dart';
 import 'package:qirsh/data/providers.dart';
 import 'package:qirsh/domain/account.dart';
 import 'package:qirsh/domain/budget.dart';
+import 'package:qirsh/data/tables.dart' show stableId;
 import 'package:qirsh/domain/calendar_day.dart';
+import 'package:qirsh/domain/coverage.dart';
+import 'package:qirsh/domain/local_time.dart';
 import 'package:qirsh/domain/entry.dart';
 import 'package:qirsh/domain/installment.dart';
 import 'package:qirsh/domain/merge.dart';
@@ -679,6 +682,100 @@ void main() {
           await back(tester);
           await open(tester, TripScreen(tripId: trip.id));
           await shoot(tester, '32_$shot');
+        }, timeout: const Timeout(Duration(seconds: 60)));
+      }
+
+      // Trip Mode (#13), under and over the Daily Budget.
+      for (final over in [false, true]) {
+        final shot = over ? 'trip_mode_over' : 'trip_mode';
+        testWidgets('$shot $variant', (tester) async {
+          await start(
+            tester,
+            prepare: (c) async {
+              final repo = c.read(entriesRepositoryProvider);
+              final trips = c.read(tripsRepositoryProvider);
+              final dong = await c
+                  .read(accountsRepositoryProvider)
+                  .createCashWallet(
+                    currency: 'VND',
+                    openingBalance: Money(3500000, 'VND'),
+                  );
+              final start = CalendarDay(2026, 12, 10);
+              final id = await trips.save(
+                name: arabic ? 'فيتنام' : 'Vietnam',
+                start: start,
+                end: start.plusDays(24),
+                budget: Money(102500, 'USD'),
+                currencies: const ['VND', 'USD'],
+              );
+              Future<void> spend(
+                String title,
+                int dongs,
+                int day,
+                String category, {
+                String? time,
+                Coverage? coverage,
+              }) => repo.logExpense(
+                title: title,
+                accountId: dong,
+                amount: Money(dongs, 'VND'),
+                categoryId: stableId('category/$category'),
+                paidDate: start.plusDays(day - 1),
+                localTime: time == null
+                    ? null
+                    : LocalTime.tryParse(time, 'Asia/Ho_Chi_Minh'),
+                coverage: coverage,
+                trip: Value(id),
+              );
+              await spend(
+                arabic ? 'النُّزل' : 'Hostel',
+                1200000,
+                1,
+                'lodging',
+                coverage: Coverage(
+                  start,
+                  start.plusDays(4),
+                  CoverageUnit.nights,
+                ),
+              );
+              await spend(arabic ? 'عشاء' : 'Dinner', 600000, 1, 'food');
+              await spend(arabic ? 'جولة' : 'Tour', 900000, 2, 'food');
+              await spend(arabic ? 'سوق' : 'Market', 500000, 3, 'food');
+              await spend(
+                arabic ? 'فو ثين' : 'Phở Thìn',
+                60000,
+                4,
+                'food',
+                time: '08:10',
+              );
+              await spend(
+                arabic ? 'جراب إلى الحي القديم' : 'Grab to Old Quarter',
+                104000,
+                4,
+                'transport',
+                time: '11:35',
+              );
+              if (over) {
+                await spend(
+                  arabic ? 'عرض الدمى المائية' : 'Water puppet show',
+                  2354000,
+                  4,
+                  'food',
+                  time: '19:00',
+                );
+              }
+              final trip = (await trips.watchAll().first).single;
+              await trips.watchTotals(trip, 'USD').first;
+              await trips.watchTotals(trip, 'EGP').first;
+            },
+          );
+          await shoot(tester, '34_$shot');
+          await tester.drag(
+            find.byType(ListView).first,
+            const Offset(0, -3000),
+          );
+          await _drain(tester);
+          await shoot(tester, '34_${shot}_end');
         }, timeout: const Timeout(Duration(seconds: 60)));
       }
 
