@@ -6,7 +6,8 @@ plugins {
 
 android {
     namespace = "com.qirsh.app"
-    compileSdk = flutter.compileSdkVersion
+    // flutter_local_notifications needs 37 (ADR 0022); targetSdk is unchanged.
+    compileSdk = maxOf(flutter.compileSdkVersion, 37)
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
