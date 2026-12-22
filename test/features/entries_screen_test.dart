@@ -8,6 +8,7 @@ import 'package:qirsh/data/accounts_repository.dart';
 import 'package:qirsh/data/providers.dart';
 import 'package:qirsh/domain/calendar_day.dart';
 import 'package:qirsh/domain/money.dart';
+import 'package:qirsh/features/budgets/budgets_providers.dart';
 import 'package:qirsh/features/entries/entries_providers.dart';
 import 'package:qirsh/features/entries/tag_sheet.dart';
 import 'package:qirsh/features/entries/entries_screen.dart';
@@ -359,6 +360,15 @@ void main() {
     query.toggleDay(CalendarDay(2026, 12, 3));
     expect(c.read(entriesQueryProvider).month, isNull);
     expect(c.read(entriesQueryProvider).day, isNull);
+  });
+
+  test('past midnight, the next month opens before the app knows the date', () {
+    final clock = FakeClock()..now = DateTime(2026, 12, 31, 23);
+    final c = makeContainer(clock: clock);
+    expect(c.read(currentMonthDayProvider), CalendarDay(2026, 12, 31));
+    clock.now = DateTime(2027, 1, 1);
+    c.read(entriesQueryProvider.notifier).openMonth(CalendarDay(2027, 1, 1));
+    expect(c.read(entriesQueryProvider).month, CalendarDay(2027, 1, 1));
   });
 
   testWidgets('the search text is still in its box after another tab', (

@@ -11,6 +11,7 @@ import '../../domain/calendar_day.dart';
 import '../../domain/entry_item.dart';
 import '../../domain/ledger.dart';
 import '../../domain/rate.dart';
+import '../budgets/budgets_providers.dart';
 
 /// Every Category, live, for the Expense form.
 final categoriesProvider = StreamProvider<List<Category>>(
@@ -136,7 +137,7 @@ class EntriesQueryNotifier extends Notifier<EntriesQuery> {
   /// Opens [month] in the Calendar, with no day picked. This month is kept as
   /// "this month", so the Calendar moves on with the date.
   void openMonth(CalendarDay month) {
-    final now = CalendarDay.of(ref.read(clockProvider)()).firstOfMonth;
+    final now = ref.read(currentMonthDayProvider).firstOfMonth;
     _set(
       view: EntriesView.calendar,
       month: () => month == now ? null : month,
