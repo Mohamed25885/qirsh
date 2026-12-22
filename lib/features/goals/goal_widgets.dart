@@ -52,6 +52,14 @@ class GoalText {
     arabicIndicDigits: ref.arabicIndic,
   );
 
+  /// "Dec 19–25".
+  String span(CalendarDay first, CalendarDay last) =>
+      formatDaySpan(first, last, _locale, arabicIndicDigits: ref.arabicIndic);
+
+  /// "Saturday", from [DateTime.saturday].
+  String weekday(int day) =>
+      DateFormat.EEEE(_locale).format(DateTime(2024, 1, day));
+
   /// "March", or "March 2028" when the months [of] a plan go past a year.
   String month(CalendarDay day, {required int of}) => formatMonth(
     day,
@@ -191,82 +199,86 @@ class GoalCard extends ConsumerWidget {
                           fontWeight: FontWeight.w600,
                         ),
                       ),
-                      GoalStatusLabel(check?.status),
+                      GoalStatusLabel(progress.status),
                     ],
                   ),
                   const SizedBox(height: 2),
-                  Text(switch (check) {
-                    // Only what it really holds, beside its target.
-                    null => context.tr(
-                      'goalOfBy',
-                      args: [
-                        say.money(progress.balance),
-                        say.money(goal.target),
-                        say.day(goal.date),
-                      ],
-                    ),
-                    GoalCheck(status: GoalStatus.reached) => context.tr(
-                      'goalOf',
-                      args: [
-                        say.money(check.saved, about: about),
-                        say.number(goal.target),
-                      ],
-                    ),
-                    _ => context.tr(
-                      check.isLate ? 'goalOfDue' : 'goalOfBy',
-                      args: [
-                        say.money(check.saved, about: about),
-                        say.number(goal.target),
-                        say.day(goal.date),
-                      ],
-                    ),
-                  }, style: muted),
-                  if (check == null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 6),
-                      child: Text(context.tr('goalNoRate'), style: muted),
-                    )
+                  if (goal.every != null)
+                    ..._period(context, say, muted, line, amber)
                   else ...[
-                    const SizedBox(height: 8),
-                    GoalBar(check.saved, check.target),
-                    if (check.status != GoalStatus.reached) ...[
+                    Text(switch (check) {
+                      // Only what it really holds, beside its target.
+                      null => context.tr(
+                        'goalOfBy',
+                        args: [
+                          say.money(progress.balance),
+                          say.money(goal.target),
+                          say.day(goal.date!),
+                        ],
+                      ),
+                      GoalCheck(status: GoalStatus.reached) => context.tr(
+                        'goalOf',
+                        args: [
+                          say.money(check.saved, about: about),
+                          say.number(goal.target),
+                        ],
+                      ),
+                      _ => context.tr(
+                        check.isLate ? 'goalOfDue' : 'goalOfBy',
+                        args: [
+                          say.money(check.saved, about: about),
+                          say.number(goal.target),
+                          say.day(goal.date!),
+                        ],
+                      ),
+                    }, style: muted),
+                    if (check == null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: Text(context.tr('goalNoRate'), style: muted),
+                      )
+                    else ...[
                       const SizedBox(height: 8),
-                      if (check.isLate)
-                        Text.rich(
-                          TextSpan(
-                            text: context.tr(
-                              'goalLeft',
-                              args: [say.money(check.left, about: about)],
+                      GoalBar(check.saved, check.target),
+                      if (check.status != GoalStatus.reached) ...[
+                        const SizedBox(height: 8),
+                        if (check.isLate)
+                          Text.rich(
+                            TextSpan(
+                              text: context.tr(
+                                'goalLeft',
+                                args: [say.money(check.left, about: about)],
+                              ),
+                              style: amber,
+                              children: [
+                                TextSpan(text: ' · ', style: muted),
+                                TextSpan(
+                                  text: context.tr('goalPickDate'),
+                                  style: amber.copyWith(color: scheme.primary),
+                                ),
+                              ],
+                            ),
+                          )
+                        else if (check.status == GoalStatus.behind)
+                          Text(
+                            context.tr(
+                              'goalShortMonth',
+                              args: [say.money(check.short, about: about)],
                             ),
                             style: amber,
-                            children: [
-                              TextSpan(text: ' · ', style: muted),
-                              TextSpan(
-                                text: context.tr('goalPickDate'),
-                                style: amber.copyWith(color: scheme.primary),
-                              ),
-                            ],
+                          )
+                        else
+                          Text(
+                            context.tr(
+                              'goalThisMonth',
+                              args: [
+                                say.money(check.arrived, about: about),
+                                say.number(check.needed),
+                              ],
+                            ),
+                            style: line,
                           ),
-                        )
-                      else if (check.status == GoalStatus.behind)
-                        Text(
-                          context.tr(
-                            'goalShortMonth',
-                            args: [say.money(check.short, about: about)],
-                          ),
-                          style: amber,
-                        )
-                      else
-                        Text(
-                          context.tr(
-                            'goalThisMonth',
-                            args: [
-                              say.money(check.arrived, about: about),
-                              say.number(check.needed),
-                            ],
-                          ),
-                          style: line,
-                        ),
+                      ],
                     ],
                   ],
                 ],
@@ -276,6 +288,59 @@ class GoalCard extends ConsumerWidget {
         ),
       ),
     );
+  }
+
+  /// This week or month only: the total sits under it.
+  List<Widget> _period(
+    BuildContext context,
+    GoalText say,
+    TextStyle muted,
+    TextStyle line,
+    TextStyle amber,
+  ) {
+    final week = progress.goal.every == GoalEvery.week;
+    final arrived = progress.periods.first.arrived;
+    final target = progress.goal.target;
+    final about = progress.converted;
+    return [
+      if (arrived == null)
+        Text(context.tr('goalNoRate'), style: muted)
+      else ...[
+        Text(
+          context.tr(
+            week ? 'goalThisWeek' : 'goalThisMonth',
+            args: [
+              say.money(arrived, about: about),
+              say.number(target),
+            ],
+          ),
+          style: muted,
+        ),
+        const SizedBox(height: 8),
+        GoalBar(arrived, target),
+      ],
+      const SizedBox(height: 8),
+      if (progress.status == GoalStatus.behind)
+        Text(
+          context.tr(
+            week ? 'goalShortWeek' : 'goalShortMonth',
+            args: [say.money(progress.short!, about: about)],
+          ),
+          style: amber,
+        ),
+      Text(
+        context.tr(
+          'goalInAll',
+          args: [
+            say.money(
+              progress.saved ?? progress.balance,
+              about: about && progress.saved != null,
+            ),
+          ],
+        ),
+        style: muted,
+      ),
+    ];
   }
 }
 
@@ -420,36 +485,49 @@ class GoalMoveNote extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final after = progress.after(change, paid);
-    final check = after.check;
-    if (check == null) return const SizedBox.shrink();
+    final status = after.status, all = after.saved, missing = after.short;
+    if (status == null || all == null || missing == null) {
+      return const SizedBox.shrink();
+    }
+    final week = after.goal.every == GoalEvery.week;
+    final late = after.check?.isLate ?? false;
+    final arrived = after.check?.arrived ?? after.periods.first.arrived!;
     final say = GoalText(context, ref);
     final about = after.converted;
     final name = isolate(progress.goal.name);
-    final saved = say.money(check.saved, about: about);
-    final short = say.money(check.short, about: about);
-    final behind = check.status == GoalStatus.behind;
+    final saved = say.money(all, about: about);
+    final short = say.money(missing, about: about);
+    final behind = status == GoalStatus.behind;
     final text = change.minorUnits < 0
         ? !behind
               ? context.tr('goalDown', args: [name, saved])
               : context.tr(
-                  check.isLate ? 'goalDownLeft' : 'goalDownShort',
+                  late
+                      ? 'goalDownLeft'
+                      : week
+                      ? 'goalDownShortWeek'
+                      : 'goalDownShort',
                   args: [name, saved, short],
                 )
-        : switch (check.status) {
+        : switch (status) {
             GoalStatus.reached => context.tr(
               'goalWillReach',
-              args: [name, saved, say.number(check.target)],
+              args: [name, saved, say.number(after.goal.target)],
             ),
             GoalStatus.onTrack => context.tr(
-              'goalWillTrack',
+              week ? 'goalWillTrackWeek' : 'goalWillTrack',
               args: [
                 name,
-                say.money(check.arrived, about: about),
-                say.number(check.needed),
+                say.money(arrived, about: about),
+                say.number(after.check?.needed ?? after.goal.target),
               ],
             ),
             GoalStatus.behind => context.tr(
-              check.isLate ? 'goalStillLeft' : 'goalStillShort',
+              late
+                  ? 'goalStillLeft'
+                  : week
+                  ? 'goalStillShortWeek'
+                  : 'goalStillShort',
               args: [name, short],
             ),
           };

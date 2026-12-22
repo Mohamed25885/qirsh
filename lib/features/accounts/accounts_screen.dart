@@ -406,7 +406,7 @@ class _GoalRow extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final saved = progress.converted ? progress.check?.saved : null;
+    final saved = progress.converted ? progress.saved : null;
     return NavRow(
       key: Key('goalRow.${progress.goal.id}'),
       icon: accountIcon(AccountType.goalAccount),

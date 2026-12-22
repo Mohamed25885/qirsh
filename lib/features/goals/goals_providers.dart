@@ -1,12 +1,21 @@
+import 'dart:ui';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/goals_repository.dart';
 import '../../data/providers.dart';
 import '../../domain/calendar_day.dart';
+import '../../domain/first_weekday.dart';
 import '../../domain/money.dart';
 import '../../domain/rate.dart';
 import '../budgets/budgets_providers.dart';
 import '../entries/entries_providers.dart';
+
+/// The day weeks start on in the phone's region (ADR 0026), whatever language
+/// Qirsh speaks.
+final firstWeekdayProvider = Provider<int>(
+  (ref) => firstWeekdayOf(PlatformDispatcher.instance.locale.countryCode),
+);
 
 /// Every live Goal and what its Goal Account holds, the soonest date first.
 final goalsProvider = StreamProvider<List<GoalFacts>>(
@@ -25,9 +34,10 @@ final goalProgressProvider = Provider<List<GoalProgress>>((ref) {
         (key) => ref.watch(dayRateProvider(key)).value?.rate,
         f,
         today,
+        firstWeekday: ref.watch(firstWeekdayProvider),
       ),
   ];
-  int rank(GoalProgress p) => switch (p.check?.status) {
+  int rank(GoalProgress p) => switch (p.status) {
     GoalStatus.behind => 0,
     GoalStatus.onTrack || null => 1,
     GoalStatus.reached => 2,
@@ -42,9 +52,21 @@ final goalProgressProvider = Provider<List<GoalProgress>>((ref) {
 GoalProgress goalProgress(
   Rate? Function(DayRateKey key) rateOf,
   GoalFacts facts,
-  CalendarDay today,
-) {
+  CalendarDay today, {
+  int firstWeekday = DateTime.monday,
+}) {
   final from = facts.balance.currency, to = facts.goal.target.currency;
+  if (facts.goal.every != null) {
+    return GoalProgress.every(
+      goal: facts.goal,
+      balance: facts.balance,
+      moves: facts.moves,
+      today: today,
+      firstWeekday: firstWeekday,
+      rateOn: (day) =>
+          from == to ? null : rateOf((from: from, to: to, day: day)),
+    );
+  }
   final rate = from == to ? null : rateOf((from: from, to: to, day: today));
   return GoalProgress(
     goal: facts.goal,

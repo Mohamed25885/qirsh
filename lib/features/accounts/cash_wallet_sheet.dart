@@ -25,6 +25,7 @@ import '../../domain/account.dart';
 import '../../domain/calendar_day.dart';
 import '../../domain/default_title.dart';
 import '../../domain/entry.dart';
+import '../../domain/goal.dart';
 import '../../domain/money.dart';
 import '../../domain/rate.dart';
 import '../entries/entries_providers.dart';
@@ -142,7 +143,7 @@ class _CashWalletSheetState extends ConsumerState<CashWalletSheet> {
     final outcome = await showQirshSheet<DeleteWalletOutcome>(
       context,
       title: context.tr('deleteWalletTitle', args: [name]),
-      builder: (_) => DeleteCashWalletSheet(wallet: wallet, balance: balance),
+      builder: (_) => MoveAllSheet(account: wallet, balance: balance),
     );
     if (!mounted || outcome == null || outcome == DeleteWalletOutcome.cancelled) {
       return;
@@ -458,25 +459,29 @@ class _DefaultToggleRow extends StatelessWidget {
   }
 }
 
-/// The Delete a Cash Wallet sheet when the wallet holds money: pick where the
-/// money goes, then move it and delete the wallet (ADR 0036).
-class DeleteCashWalletSheet extends ConsumerStatefulWidget {
-  const DeleteCashWalletSheet({
+/// Pick where all the money of [account] goes, then move it and delete the
+/// Account: a Cash Wallet that is deleted (ADR 0036), or the Goal Account of a
+/// [goal] that is stopped (ADR 0051), whose money may also leave for External.
+class MoveAllSheet extends ConsumerStatefulWidget {
+  const MoveAllSheet({
     super.key,
-    required this.wallet,
+    required this.account,
     required this.balance,
+    this.goal,
   });
 
-  final Account wallet;
+  final Account account;
   final Money balance;
+  final Goal? goal;
 
   @override
-  ConsumerState<DeleteCashWalletSheet> createState() =>
-      _DeleteCashWalletSheetState();
+  ConsumerState<MoveAllSheet> createState() => _MoveAllSheetState();
 }
 
-class _DeleteCashWalletSheetState extends ConsumerState<DeleteCashWalletSheet> {
+class _MoveAllSheetState extends ConsumerState<MoveAllSheet> {
   final _fee = TextEditingController();
+
+  /// Empty for External.
   String? _toId;
   Rate? _typedRate;
   String? _typedRateKey;
@@ -492,21 +497,21 @@ class _DeleteCashWalletSheetState extends ConsumerState<DeleteCashWalletSheet> {
     final rate = await showRateDialog(
       context,
       currency: to.currency,
-      home: widget.wallet.currency,
+      home: widget.account.currency,
     );
     if (rate == null || !mounted) return;
     setState(() {
       _typedRate = rate;
-      _typedRateKey = '${to.currency}>${widget.wallet.currency}';
+      _typedRateKey = '${to.currency}>${widget.account.currency}';
     });
   }
 
-  Future<void> _move(Account to, DayRate? rate, Money? fee) async {
+  Future<void> _move(Account? to, DayRate? rate, Money? fee) async {
     if (_saving) return;
     setState(() => _saving = true);
-    final wallet = widget.wallet;
+    final wallet = widget.account;
     final today = CalendarDay.of(ref.read(clockProvider)());
-    final cross = to.currency != wallet.currency;
+    final cross = to != null && to.currency != wallet.currency;
     final home = ref.read(settingsProvider).value?.defaultCurrency;
     DayRate? feeRate;
     if (fee != null && home != null && wallet.currency != home) {
@@ -522,7 +527,7 @@ class _DeleteCashWalletSheetState extends ConsumerState<DeleteCashWalletSheet> {
       context,
       () => ref
           .read(entriesRepositoryProvider)
-          .moveWalletAndDelete(
+          .moveAllAndDelete(
             title: defaultTitle(
               type: cross ? EntryType.exchange : EntryType.transfer,
               tr: context.tr,
@@ -532,8 +537,8 @@ class _DeleteCashWalletSheetState extends ConsumerState<DeleteCashWalletSheet> {
               fee: true,
               tr: context.tr,
             ),
-            walletId: wallet.id,
-            toAccountId: to.id,
+            fromId: wallet.id,
+            toAccountId: to?.id,
             paidDate: today,
             rate: cross ? rate?.rate : null,
             fee: cross ? fee : null,
@@ -555,7 +560,8 @@ class _DeleteCashWalletSheetState extends ConsumerState<DeleteCashWalletSheet> {
     final muted = theme.textTheme.bodySmall!.copyWith(
       color: scheme.onSurfaceVariant,
     );
-    final wallet = widget.wallet;
+    final wallet = widget.account;
+    final goal = widget.goal;
     final balances = ref.watch(balancesProvider).value ?? [];
     final eligible = [
       for (final b in balances)
@@ -571,9 +577,10 @@ class _DeleteCashWalletSheetState extends ConsumerState<DeleteCashWalletSheet> {
       for (final b in eligible)
         if (b.account.type == AccountType.bankAccount) b,
     ];
-    // The first eligible Account: the default wallet of this currency if it
-    // has one, else the first.
+    // The Account a Goal sits under, else the default wallet of this currency
+    // if it has one, else the first.
     final preferred =
+        eligible.where((b) => b.account.id == goal?.parentId).firstOrNull ??
         eligible
             .where(
               (b) =>
@@ -582,8 +589,11 @@ class _DeleteCashWalletSheetState extends ConsumerState<DeleteCashWalletSheet> {
             )
             .firstOrNull ??
         eligible.firstOrNull;
-    final selectedId =
-        _toId != null && eligible.any((b) => b.account.id == _toId)
+    final external =
+        goal != null && (_toId == '' || _toId == null && preferred == null);
+    final selectedId = external
+        ? null
+        : _toId != null && eligible.any((b) => b.account.id == _toId)
         ? _toId
         : preferred?.account.id;
     final to = eligible
@@ -623,7 +633,7 @@ class _DeleteCashWalletSheetState extends ConsumerState<DeleteCashWalletSheet> {
         ? rate.rate.inverse().convert(sent, to.currency)
         : null;
     final canMove =
-        to != null &&
+        (to != null || external) &&
         !_saving &&
         (!cross ||
             (rate != null && sent.minorUnits > 0 && feeValid && received != null));
@@ -633,6 +643,7 @@ class _DeleteCashWalletSheetState extends ConsumerState<DeleteCashWalletSheet> {
       account: b.account,
       balance: b.balance,
       selected: b.account.id == selectedId,
+      note: b.account.id == goal?.parentId ? context.tr('goalHoldsThis') : null,
       onTap: () => setState(() {
         _toId = b.account.id;
         _typedRate = null;
@@ -653,7 +664,7 @@ class _DeleteCashWalletSheetState extends ConsumerState<DeleteCashWalletSheet> {
           children: [
             Expanded(
               child: Text(
-                context.tr('inThisWallet'),
+                context.tr(goal == null ? 'inThisWallet' : 'goalWholeBalance'),
                 style: theme.textTheme.bodyMedium!.copyWith(
                   color: scheme.onSurfaceVariant,
                 ),
@@ -675,7 +686,7 @@ class _DeleteCashWalletSheetState extends ConsumerState<DeleteCashWalletSheet> {
         ),
       ),
       const SizedBox(height: 8),
-      if (eligible.isEmpty) ...[
+      if (eligible.isEmpty && goal == null) ...[
         const SizedBox(height: 8),
         InfoBanner(
           icon: Icons.info_outline,
@@ -710,7 +721,9 @@ class _DeleteCashWalletSheetState extends ConsumerState<DeleteCashWalletSheet> {
         Padding(
           padding: const EdgeInsets.fromLTRB(12, 14, 12, 4),
           child: Text(
-            context.tr('moveMoneyTo').toUpperCase(),
+            context
+                .tr(goal == null ? 'moveMoneyTo' : 'goalMoveTo')
+                .toUpperCase(),
             style: theme.textTheme.labelSmall!.copyWith(
               fontSize: 11,
               color: scheme.onSurfaceVariant,
@@ -723,6 +736,18 @@ class _DeleteCashWalletSheetState extends ConsumerState<DeleteCashWalletSheet> {
             ),
           ),
         ),
+        if (goal != null) ...[
+          _DestinationRow(
+            key: const Key('walletDest.external'),
+            note: context.tr('goalToExternal'),
+            selected: external,
+            onTap: () => setState(() => _toId = ''),
+          ),
+          const Padding(
+            padding: EdgeInsets.fromLTRB(12, 8, 12, 0),
+            child: Divider(height: 1),
+          ),
+        ],
         if (cash.isNotEmpty) ...[
           _carryCaption(context, context.tr('cashWallets')),
           for (final b in cash) row(b),
@@ -806,36 +831,51 @@ class _DeleteCashWalletSheetState extends ConsumerState<DeleteCashWalletSheet> {
               ],
             ),
           ),
-          const SizedBox(height: 14),
-          CaptionedField(
-            caption: context.tr('foreignFeeOptional'),
-            child: AmountRestyler(
-              controller: _fee,
-              currency: wallet.currency,
-              onRestyled: () => setState(() {}),
-              child: TextFormField(
-                key: const Key('walletFee'),
+          // A Fee would be an Expense, which a Goal Account can't have.
+          if (goal == null) ...[
+            const SizedBox(height: 14),
+            CaptionedField(
+              caption: context.tr('foreignFeeOptional'),
+              child: AmountRestyler(
                 controller: _fee,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
-                inputFormatters: [ref.moneyFormatter(wallet.currency)],
-                textDirection: TextDirection.ltr,
-                textAlign: numberAlign(context),
-                onChanged: (_) => setState(() {}),
-                decoration: InputDecoration(
-                  hintText: '${wallet.currency} ${ref.digits('0.00')}',
-                  errorText: feeError,
+                currency: wallet.currency,
+                onRestyled: () => setState(() {}),
+                child: TextFormField(
+                  key: const Key('walletFee'),
+                  controller: _fee,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  inputFormatters: [ref.moneyFormatter(wallet.currency)],
+                  textDirection: TextDirection.ltr,
+                  textAlign: numberAlign(context),
+                  onChanged: (_) => setState(() {}),
+                  decoration: InputDecoration(
+                    hintText: '${wallet.currency} ${ref.digits('0.00')}',
+                    errorText: feeError,
+                  ),
                 ),
               ),
             ),
-          ),
+          ],
         ],
         const SizedBox(height: 18),
         PillButton(
           key: const Key('moveAndDelete'),
-          kind: PillKind.destructive,
-          label: context.tr('moveAndDelete'),
+          kind: goal == null ? PillKind.destructive : PillKind.primary,
+          label: goal == null
+              ? context.tr('moveAndDelete')
+              : context.tr(
+                  'goalStopAndUse',
+                  args: [
+                    moneyShortLine(
+                      widget.balance,
+                      Localizations.localeOf(context).toLanguageTag(),
+                      arabicIndic: ref.arabicIndic,
+                      marks: ref.marks,
+                    ),
+                  ],
+                ),
           onPressed: canMove ? () => _move(to, rate, feeAmount) : null,
         ),
         const SizedBox(height: 4),
@@ -876,25 +916,28 @@ class _DeleteCashWalletSheetState extends ConsumerState<DeleteCashWalletSheet> {
 
 typedef AccountSheetBalance = ({Account account, Money balance});
 
-/// One Account the money can move to in [DeleteCashWalletSheet].
+/// One Account the money can move to in [MoveAllSheet]; External without one.
 class _DestinationRow extends StatelessWidget {
   const _DestinationRow({
     super.key,
-    required this.account,
-    required this.balance,
+    this.account,
+    this.balance,
     required this.selected,
     required this.onTap,
+    this.note,
   });
 
-  final Account account;
-  final Money balance;
+  final Account? account;
+  final Money? balance;
   final bool selected;
+  final String? note;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final account = this.account, balance = this.balance;
     return Semantics(
       button: true,
       selected: selected,
@@ -917,50 +960,66 @@ class _DestinationRow extends StatelessWidget {
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Icon(
-                    accountIcon(account.type),
+                    account == null ? Icons.public : accountIcon(account.type),
                     size: 20,
                     color: scheme.primary,
                   ),
                 ),
                 Expanded(
-                  child: Row(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Flexible(
-                        child: Text(
-                          accountName(context, account),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.bodyLarge!.copyWith(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              account == null
+                                  ? context.tr('external')
+                                  : accountName(context, account),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.bodyLarge!.copyWith(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
                           ),
-                        ),
+                          if (account?.type == AccountType.cashWallet &&
+                              account!.isDefault) ...[
+                            const SizedBox(width: 8),
+                            Flexible(
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: AlignmentDirectional.centerStart,
+                                child: WalletDefaultTag(),
+                              ),
+                            ),
+                          ],
+                        ],
                       ),
-                      if (account.type == AccountType.cashWallet &&
-                          account.isDefault) ...[
-                        const SizedBox(width: 8),
-                        Flexible(
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: AlignmentDirectional.centerStart,
-                            child: WalletDefaultTag(),
+                      if (note case final note?)
+                        Text(
+                          note,
+                          style: theme.textTheme.bodySmall!.copyWith(
+                            fontSize: 12,
+                            color: scheme.onSurfaceVariant,
                           ),
                         ),
-                      ],
                     ],
                   ),
                 ),
-                Flexible(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: AlignmentDirectional.centerEnd,
-                    child: MoneyText(
-                      balance,
-                      owed: account.type.owesBelowZero,
-                      style: theme.textTheme.bodyMedium!.copyWith(fontSize: 14),
+                if (account != null && balance != null)
+                  Flexible(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: MoneyText(
+                        balance,
+                        owed: account.type.owesBelowZero,
+                        style: theme.textTheme.bodyMedium!.copyWith(fontSize: 14),
+                      ),
                     ),
                   ),
-                ),
                 if (selected)
                   Icon(Icons.check, size: 20, color: scheme.primary)
                 else

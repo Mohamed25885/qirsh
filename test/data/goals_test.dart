@@ -257,6 +257,130 @@ void main() {
     expect(await accounts().watchBalances(goals: true).first, hasLength(3));
   });
 
+  Future<GoalFacts> rainyDay({String? parent, String keptIn = 'EGP'}) async {
+    final id = await goals().create(
+      name: 'Rainy day',
+      target: egp(500),
+      every: GoalEvery.week,
+      started: day('2026-12-12'),
+      keptIn: keptIn,
+      parentId: parent,
+    );
+    return (await all()).singleWhere((f) => f.goal.id == id);
+  }
+
+  test('a Weekly Goal has no date, and its moves by day', () async {
+    var facts = await rainyDay(parent: cib);
+    expect((facts.goal.every, facts.goal.date), (GoalEvery.week, null));
+    expect(facts.goal.started, day('2026-12-12'));
+    expect(facts.moves, isEmpty);
+    final id = facts.goal.accountId;
+    await move(cib, id, 500, '2026-12-14');
+    await move(id, cib, 200, '2026-12-20');
+    facts = (await all()).single;
+    expect(
+      facts.moves,
+      unorderedEquals([
+        (day: day('2026-12-14'), amount: egp(500)),
+        (day: day('2026-12-20'), amount: egp(-200)),
+      ]),
+    );
+    // A Goal by a date comes first, and keeps no list.
+    await vietnam();
+    expect(
+      [for (final f in await all()) f.goal.name],
+      ['Vietnam', 'Rainy day'],
+    );
+
+    await goals().update(facts.goal.id, name: 'Storm', target: egp(700));
+    facts = (await all()).last;
+    expect((facts.goal.name, facts.goal.target), ('Storm', egp(700)));
+    expect(facts.goal.started, day('2026-12-12'));
+  });
+
+  test('a Goal is by a date or repeats, never both or neither', () async {
+    final weekly = (await rainyDay()).goal.id;
+    final dated = (await vietnam()).id;
+    final on = day('2027-01-01');
+    Future<void> make({
+      CalendarDay? date,
+      GoalEvery? every,
+      CalendarDay? started,
+      Money? affordable,
+    }) => goals().create(
+      name: 'X',
+      target: egp(100),
+      date: date,
+      every: every,
+      started: started,
+      affordable: affordable,
+      keptIn: 'EGP',
+    );
+    for (final wrong in [
+      () => make(),
+      () => make(date: on, every: GoalEvery.week, started: on),
+      () => make(every: GoalEvery.month),
+      () => make(every: GoalEvery.month, started: on, affordable: egp(5)),
+      () => goals().update(weekly, name: 'X', target: egp(5), date: on),
+      () => goals().update(dated, name: 'X', target: egp(5)),
+    ]) {
+      await expectLater(wrong(), throwsA(isA<ArgumentError>()));
+    }
+    expect(await all(), hasLength(2));
+  });
+
+  test('stopping one moves all its money at once and closes it', () async {
+    final entries = c.read(entriesRepositoryProvider);
+    final on = day('2026-12-22');
+    Future<int> cibHolds() async =>
+        (await accounts().balanceOf(cib)).minorUnits ~/ 100;
+
+    var id = (await rainyDay()).goal.accountId;
+    await move(cib, id, 6300, '2026-12-14');
+    await entries.moveAllAndDelete(
+      title: 'Transfer',
+      fromId: id,
+      toAccountId: cib,
+      paidDate: on,
+    );
+    expect(await all(), isEmpty);
+    expect(await cibHolds(), 50000);
+    final db = c.read(databaseProvider);
+    expect((await db.select(db.goals).getSingle()).closedOn, '2026-12-22');
+
+    // Outside: the money leaves, and still isn't spending.
+    id = (await rainyDay()).goal.accountId;
+    await move(cib, id, 100, '2026-12-14');
+    await entries.moveAllAndDelete(
+      title: 'Transfer',
+      fromId: id,
+      toAccountId: null,
+      paidDate: on,
+    );
+    expect(await all(), isEmpty);
+    expect(await cibHolds(), 49900);
+
+    // Never onto a Credit Card, and an empty one has nothing to move.
+    id = (await rainyDay()).goal.accountId;
+    final card = await accounts().createCreditCard(
+      name: 'Visa',
+      terms: CreditCardTerms(limit: egp(9000), statementDay: 5, dueDay: 20),
+    );
+    for (final to in [card, cib]) {
+      await expectLater(
+        entries.moveAllAndDelete(
+          title: 'Transfer',
+          fromId: id,
+          toAccountId: to,
+          paidDate: on,
+        ),
+        throwsA(isA<ArgumentError>()),
+      );
+    }
+    await goals().close(id, on);
+    expect(await all(), isEmpty);
+  });
+
   test('it is deleted only when empty; its Entries stay', () async {
     final goal = await vietnam();
     await move(cib, goal.accountId, 100, '2026-12-01');

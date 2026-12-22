@@ -18,6 +18,7 @@ import '../../core/widgets/hero_amount_field.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/qirsh_sheet.dart';
 import '../../core/widgets/rows.dart';
+import '../../core/widgets/segmented_control.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/accounts_repository.dart';
 import '../../data/goals_repository.dart';
@@ -47,6 +48,9 @@ class _GoalFormScreenState extends ConsumerState<GoalFormScreen> {
   final _target = HeroAmountController();
   final _affordable = TextEditingController();
   late CalendarDay? _date = widget.goal?.date;
+
+  /// Null for a Goal by a date. It is chosen once.
+  late GoalEvery? _every = widget.goal?.every;
   late String _currency =
       widget.goal?.target.currency ??
       ref.read(settingsProvider).value?.defaultCurrency ??
@@ -101,12 +105,15 @@ class _GoalFormScreenState extends ConsumerState<GoalFormScreen> {
     required String? parentId,
     required GoalCheck? check,
   }) async {
-    GoalPlan? plan = (date: _date!, affordable: affordable);
+    final every = _every;
+    var date = every == null ? _date : null;
+    var amount = every == null ? affordable : null;
     if (check?.fixes(affordable) != null) {
-      plan = await _askAboutPlan(check!, affordable!);
+      final plan = await _askAboutPlan(check!, affordable!);
       if (plan == null || !mounted) return;
+      date = plan.date;
+      amount = plan.affordable;
     }
-    final (:date, affordable: amount) = plan;
     setState(() => _saving = true);
     final repo = ref.read(goalsRepositoryProvider);
     final id = widget.goal?.id;
@@ -117,6 +124,8 @@ class _GoalFormScreenState extends ConsumerState<GoalFormScreen> {
               name: _name.text,
               target: target,
               date: date,
+              every: every,
+              started: every == null ? null : ref.read(currentMonthDayProvider),
               affordable: amount,
               keptIn: keptIn,
               parentId: parentId,
@@ -229,7 +238,9 @@ class _GoalFormScreenState extends ConsumerState<GoalFormScreen> {
     final keptIn = facts?.balance.currency ?? parent?.currency ?? _keptIn;
     final target = ref.parseMoney(_target.text, _currency);
     final affordable = ref.parseMoney(_affordable.text, _currency);
-    final date = _date;
+    final every = _every;
+    final date = every == null ? _date : null;
+    final firstWeekday = ref.watch(firstWeekdayProvider);
     final nothing = Money(0, keptIn);
     final check = target == null || date == null
         ? null
@@ -244,13 +255,15 @@ class _GoalFormScreenState extends ConsumerState<GoalFormScreen> {
             balance: facts?.balance ?? nothing,
             start: facts?.start ?? nothing,
             arrived: facts?.arrived ?? nothing,
+            moves: const [],
           ), today).check;
     final canSave =
         !_saving &&
         _name.text.trim().isNotEmpty &&
         target != null &&
-        date != null &&
-        (affordable != null || _affordable.text.trim().isEmpty) &&
+        (every != null ||
+            date != null &&
+                (affordable != null || _affordable.text.trim().isEmpty)) &&
         (goal == null || facts != null);
     final parentName = parent == null
         ? null
@@ -275,6 +288,26 @@ class _GoalFormScreenState extends ConsumerState<GoalFormScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    if (goal == null)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 16),
+                        child: SegmentedControl<GoalEvery?>(
+                          key: const Key('goalKind'),
+                          selected: every,
+                          onChanged: (kind) => setState(() => _every = kind),
+                          options: [
+                            SegmentedOption(null, context.tr('goalKindDate')),
+                            SegmentedOption(
+                              GoalEvery.week,
+                              context.tr('goalKindWeek'),
+                            ),
+                            SegmentedOption(
+                              GoalEvery.month,
+                              context.tr('goalKindMonth'),
+                            ),
+                          ],
+                        ),
+                      ),
                     CaptionedField(
                       caption: context.tr('name'),
                       child: TextFormField(
@@ -284,7 +317,13 @@ class _GoalFormScreenState extends ConsumerState<GoalFormScreen> {
                         onChanged: (_) => setState(() {}),
                       ),
                     ),
-                    SectionCaption(context.tr('goalTarget')),
+                    SectionCaption(
+                      context.tr(switch (every) {
+                        null => 'goalTarget',
+                        GoalEvery.week => 'goalEveryWeek',
+                        GoalEvery.month => 'goalEveryMonth',
+                      }),
+                    ),
                     HeroAmountField(
                       key: const Key('goalTarget'),
                       controller: _target,
@@ -303,15 +342,29 @@ class _GoalFormScreenState extends ConsumerState<GoalFormScreen> {
                       hintText: ref.digits('0'),
                       onChanged: (_) => setState(() {}),
                     ),
-                    DayField(
-                      key: const Key('goalDate'),
-                      caption: context.tr('goalDate'),
-                      day: date,
-                      first: today,
-                      year: true,
-                      icon: Icons.calendar_today_outlined,
-                      onPicked: (day) => setState(() => _date = day),
-                    ),
+                    if (every != null)
+                      Text(
+                        every == GoalEvery.month
+                            ? ref.digits(context.tr('goalMonthNote'))
+                            : context.tr(
+                                'goalWeekNote',
+                                args: [
+                                  say.weekday(firstWeekday),
+                                  say.weekday(firstWeekday + 6),
+                                ],
+                              ),
+                        style: muted,
+                      )
+                    else
+                      DayField(
+                        key: const Key('goalDate'),
+                        caption: context.tr('goalDate'),
+                        day: date,
+                        first: today,
+                        year: true,
+                        icon: Icons.calendar_today_outlined,
+                        onPicked: (day) => setState(() => _date = day),
+                      ),
                     if (check != null &&
                         !check.isLate &&
                         check.status != GoalStatus.reached &&
@@ -344,30 +397,31 @@ class _GoalFormScreenState extends ConsumerState<GoalFormScreen> {
                           ],
                         ),
                       ),
-                    CaptionedField(
-                      caption: context.tr('goalAffordable'),
-                      child: AmountRestyler(
-                        controller: _affordable,
-                        currency: _currency,
-                        onRestyled: () => setState(() {}),
-                        child: TextFormField(
-                          key: const Key('goalAffordable'),
+                    if (every == null)
+                      CaptionedField(
+                        caption: context.tr('goalAffordable'),
+                        child: AmountRestyler(
                           controller: _affordable,
-                          keyboardType: const TextInputType.numberWithOptions(
-                            decimal: true,
-                          ),
-                          inputFormatters: [ref.moneyFormatter(_currency)],
-                          textDirection: TextDirection.ltr,
-                          textAlign: numberAlign(context),
-                          onChanged: (_) => setState(() {}),
-                          decoration: InputDecoration(
-                            prefixIcon: CurrencyPrefix(_currency),
-                            prefixIconConstraints: const BoxConstraints(),
-                            hintText: ref.digits('0'),
+                          currency: _currency,
+                          onRestyled: () => setState(() {}),
+                          child: TextFormField(
+                            key: const Key('goalAffordable'),
+                            controller: _affordable,
+                            keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true,
+                            ),
+                            inputFormatters: [ref.moneyFormatter(_currency)],
+                            textDirection: TextDirection.ltr,
+                            textAlign: numberAlign(context),
+                            onChanged: (_) => setState(() {}),
+                            decoration: InputDecoration(
+                              prefixIcon: CurrencyPrefix(_currency),
+                              prefixIconConstraints: const BoxConstraints(),
+                              hintText: ref.digits('0'),
+                            ),
                           ),
                         ),
                       ),
-                    ),
                     if (goal == null) ...[
                       const SizedBox(height: 4),
                       SectionCaption(context.tr('goalKeptWhere')),

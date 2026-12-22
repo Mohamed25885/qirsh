@@ -637,6 +637,30 @@ void main() {
     expect((await goalOf(b, id)).parentId, Phone.wallet);
   });
 
+  test('a Weekly Goal arrives as one, and stopping it does too', () async {
+    await start((p) async {});
+    final id = await a.c
+        .read(goalsRepositoryProvider)
+        .create(
+          name: 'Rainy day',
+          target: Money(50000, 'EGP'),
+          every: GoalEvery.week,
+          started: CalendarDay(2026, 12, 12),
+          keptIn: 'EGP',
+        );
+    await exchange();
+    final goal = await goalOf(b, id);
+    expect((goal.every, goal.date), (GoalEvery.week, null));
+    expect(goal.started, CalendarDay(2026, 12, 12));
+    await b.c
+        .read(goalsRepositoryProvider)
+        .close(goal.accountId, CalendarDay(2026, 12, 12));
+    await exchange();
+    expect(await a.data(), await b.data());
+    final db = a.c.read(databaseProvider);
+    expect((await db.select(db.goals).getSingle()).closedOn, '2026-12-12');
+  });
+
   test('a Goal deleted on one phone while the other put money in it comes '
       'back', () async {
     final id = await start(vietnam);

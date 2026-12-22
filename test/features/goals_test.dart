@@ -45,6 +45,7 @@ void main() {
       rates: FakeRateSource()
         ..rates['EGP>USD'] = '0.02028397'
         ..rates['USD>EGP'] = '49.3',
+      overrides: [firstWeekdayProvider.overrideWithValue(DateTime.saturday)],
     );
     await tester.runAsync(() async {
       await c
@@ -71,7 +72,9 @@ void main() {
     ProviderContainer c,
     String name, {
     required Money target,
-    required String date,
+    String? date,
+    GoalEvery? every,
+    String? started,
     Money? affordable,
     bool inCib = true,
     Map<String, int> moves = const {},
@@ -81,7 +84,9 @@ void main() {
         .create(
           name: name,
           target: target,
-          date: day(date),
+          date: date == null ? null : day(date),
+          every: every,
+          started: started == null ? null : day(started),
           affordable: affordable,
           keptIn: 'EGP',
           parentId: inCib ? cib : null,
@@ -119,6 +124,19 @@ void main() {
     affordable: egp(1500),
     moves: {'2026-10-05': 8000, '2026-11-05': 4000, '2026-12-05': december},
   );
+
+  /// The boards' Rainy day: EGP 500 a week, one week missed, 300 so far.
+  Future<GoalFacts> rainyDay(WidgetTester tester, ProviderContainer c) =>
+      addGoal(
+        tester,
+        c,
+        'Rainy day',
+        target: egp(500),
+        every: GoalEvery.week,
+        started: '2026-11-28',
+        inCib: false,
+        moves: {'2026-11-28': 500, '2026-12-12': 500, '2026-12-20': 300},
+      );
 
   Future<void> open(
     WidgetTester tester,
@@ -173,6 +191,179 @@ void main() {
 
   Color colourOf(WidgetTester tester, Finder finder) =>
       tester.widget<Text>(finder.first).style!.color!;
+
+  for (final (language, ltr) in [('en', true), ('ar', false)]) {
+    testWidgets('a Weekly Goal checks each week on its own ($language)', (
+      tester,
+    ) async {
+      final c = await phone(tester);
+      final goal = await rainyDay(tester, c);
+      await open(tester, c, language: language);
+      await push(tester, const GoalsScreen());
+      expect(
+        says(ltr ? 'This week: EGP 300 of 500' : 'هذا الأسبوع: EGP 300 من 500'),
+        findsOneWidget,
+      );
+      final short = says(
+        ltr ? 'EGP 200 short this week' : 'ينقص EGP 200 هذا الأسبوع',
+      );
+      expect(short, findsOneWidget);
+      expect(
+        says(ltr ? 'EGP 1,300 saved in all' : 'المجموع EGP 1,300'),
+        findsOneWidget,
+      );
+      await tap(tester, find.byKey(Key('goal.${goal.goal.id}')));
+
+      expect(find.byType(GoalScreen), findsOneWidget);
+      expect(
+        says(ltr ? 'Weekly Goal · EGP 500 a week' : 'هدف أسبوعي · EGP 500'),
+        findsOneWidget,
+      );
+      expect(short, findsOneWidget);
+      // A missed week isn't added: 200 more, not 700.
+      expect(says(ltr ? 'Put in EGP 200' : 'إضافة EGP 200'), findsOneWidget);
+      for (final week
+          in ltr
+              ? ['Dec 19–25', 'Dec 12–18', 'Dec 5–11', 'Nov 28 – Dec 4']
+              : ['19–25 ديسمبر', '12–18 ديسمبر', '5–11 ديسمبر']) {
+        await tester.ensureVisible(says(week).last);
+        expect(says(week), findsWidgets, reason: week);
+      }
+      final scheme = Theme.of(tester.element(find.byType(GoalScreen)))
+          .colorScheme;
+      final missed = says(ltr ? 'Missed' : 'فات');
+      expect(missed, findsOneWidget);
+      // Never amber: it is over, and nothing is asked for it.
+      expect(colourOf(tester, missed), scheme.onSurfaceVariant);
+      expect(says(ltr ? 'In progress' : 'جارٍ'), findsOneWidget);
+      expect(
+        says(ltr ? 'Each week starts fresh.' : 'كل أسبوع يبدأ من جديد.'),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('a Monthly Goal is on track once its amount arrived', (
+    tester,
+  ) async {
+    final c = await phone(tester);
+    final goal = await addGoal(
+      tester,
+      c,
+      'House',
+      target: egp(3000),
+      every: GoalEvery.month,
+      started: '2026-11-02',
+      moves: {'2026-11-05': 3000, '2026-12-05': 3000},
+    );
+    await open(tester, c);
+    await push(tester, GoalScreen(goalId: goal.goal.id));
+    expect(says('Monthly Goal · in CIB'), findsOneWidget);
+    expect(says('of EGP 3,000 · EGP 6,000 saved in all'), findsOneWidget);
+    expect(says("This month's amount has arrived"), findsOneWidget);
+    expect(says('Put money in'), findsOneWidget);
+    expect(says('November'), findsOneWidget);
+    expect(says('October'), findsNothing);
+  });
+
+  testWidgets('a new Goal can be weekly: no date, and it says its week', (
+    tester,
+  ) async {
+    final c = await phone(tester);
+    await open(tester, c);
+    await push(tester, const GoalFormScreen());
+    expect(find.byKey(const Key('goalDate')), findsOneWidget);
+    await tap(tester, find.text('Weekly'));
+    expect(find.byKey(const Key('goalDate')), findsNothing);
+    expect(find.byKey(const Key('goalAffordable')), findsNothing);
+    expect(says('EVERY WEEK'), findsOneWidget);
+    expect(says('Weeks run Saturday to Friday.'), findsOneWidget);
+    await type(tester, 'goalName', 'Rainy day');
+    await type(tester, 'goalTarget', '500');
+    await tap(tester, find.byKey(const Key('saveGoal')));
+    final goal = (await goals(tester, c)).single.goal;
+    expect((goal.name, goal.target), ('Rainy day', egp(500)));
+    expect((goal.every, goal.date), (GoalEvery.week, null));
+    expect(goal.started, day('2026-12-22'));
+
+    // Its kind can't be changed later; the amount can.
+    await push(tester, GoalFormScreen(goal: goal));
+    expect(find.text('Monthly'), findsNothing);
+    await type(tester, 'goalTarget', '700');
+    await tap(tester, find.byKey(const Key('saveGoal')));
+    expect((await goals(tester, c)).single.goal.target, egp(700));
+  });
+
+  testWidgets('a Transfer says what it does to this week', (tester) async {
+    final c = await phone(tester);
+    final goal = await rainyDay(tester, c);
+    await open(tester, c);
+    await push(tester, GoalScreen(goalId: goal.goal.id));
+    await tap(tester, find.byKey(const Key('putMoneyIn')));
+    await tester.scrollUntilVisible(
+      find.byType(GoalMoveNote),
+      150,
+      scrollable: find.byType(Scrollable).last,
+    );
+    expect(
+      says('Rainy day will be on track: EGP 500 of 500 this week.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('stopping one moves its whole balance where the user says', (
+    tester,
+  ) async {
+    final c = await phone(tester);
+    final goal = await rainyDay(tester, c);
+    await open(tester, c);
+    await push(tester, GoalScreen(goalId: goal.goal.id));
+    await tap(tester, find.byKey(const Key('stopGoal')));
+    expect(says('Stop Rainy day?'), findsOneWidget);
+    expect(says('Money that leaves your Accounts'), findsOneWidget);
+    expect(find.byKey(const Key('walletFee')), findsNothing);
+    await tap(tester, find.byKey(Key('walletDest.$cib')));
+    expect(says('Stop and use EGP 1,300'), findsOneWidget);
+    await tap(tester, find.byKey(const Key('moveAndDelete')));
+    expect(find.byType(GoalScreen), findsNothing);
+    expect(await goals(tester, c), isEmpty);
+    final banks = (await tester.runAsync(
+      () => latest(c, balancesProvider.future),
+    ))!;
+    expect(banks.firstWhere((b) => b.account.id == cib).balance, egp(50000));
+  });
+
+  testWidgets('its money can leave for External, and an empty one just asks', (
+    tester,
+  ) async {
+    final c = await phone(tester);
+    final goal = await rainyDay(tester, c);
+    await open(tester, c);
+    await push(tester, GoalScreen(goalId: goal.goal.id));
+    await tap(tester, find.byKey(const Key('stopGoal')));
+    await tap(tester, find.byKey(const Key('walletDest.external')));
+    await tap(tester, find.byKey(const Key('moveAndDelete')));
+    expect(await goals(tester, c), isEmpty);
+    final banks = (await tester.runAsync(
+      () => latest(c, balancesProvider.future),
+    ))!;
+    expect(banks.firstWhere((b) => b.account.id == cib).balance, egp(48700));
+
+    final empty = await addGoal(
+      tester,
+      c,
+      'Gym',
+      target: egp(100),
+      every: GoalEvery.month,
+      started: '2026-12-22',
+    );
+    await push(tester, GoalScreen(goalId: empty.goal.id));
+    await tap(tester, find.byKey(const Key('stopGoal')));
+    expect(says('It holds no money.'), findsOneWidget);
+    await tap(tester, find.text('Stop'));
+    expect(await goals(tester, c), isEmpty);
+  });
 
   testWidgets('a card says how a Goal stands, the ones behind first', (
     tester,
@@ -571,10 +762,7 @@ void main() {
       isEmpty,
     );
     expect(accounts.map((b) => b.account.id), containsAll([cib, cash]));
-    expect(
-      accounts.firstWhere((b) => b.account.id == cib).balance,
-      egp(50000),
-    );
+    expect(accounts.firstWhere((b) => b.account.id == cib).balance, egp(50000));
   });
 
   testWidgets('a Reached Goal needs nothing more and is never warned about', (

@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
@@ -13,8 +15,15 @@ import 'tables.dart';
 export '../domain/goal.dart';
 
 /// A Goal and what its Goal Account holds, in that Account's currency: in
-/// all, when the month started, and what the month brought.
-typedef GoalFacts = ({Goal goal, Money balance, Money start, Money arrived});
+/// all, when the month started, and what the month brought. A Weekly or
+/// Monthly Goal has its [moves] too.
+typedef GoalFacts = ({
+  Goal goal,
+  Money balance,
+  Money start,
+  Money arrived,
+  List<GoalMove> moves,
+});
 
 /// Goals and their Goal Accounts, kept in step (ADR 0026, 0051). A Goal is
 /// there for as long as its Goal Account is.
@@ -34,13 +43,17 @@ class GoalsRepository {
         'a.opening_balance + COALESCE(SUM('
         'CASE WHEN m.paid_date < ?1 THEN m.amount END), 0) AS start, '
         'COALESCE(SUM(CASE WHEN m.paid_date >= ?1 AND m.paid_date < ?2 '
-        'THEN m.amount END), 0) AS arrived '
+        'THEN m.amount END), 0) AS arrived, '
+        "CASE WHEN g.every IS NULL THEN '[]' ELSE json_group_array("
+        'json_array(m.paid_date, m.amount)) '
+        'FILTER (WHERE m.paid_date IS NOT NULL) END AS moves '
         'FROM goals g JOIN accounts a ON a.id = g.account_id '
         'LEFT JOIN (SELECT l.account_id, l.amount, e.paid_date FROM legs l '
         'JOIN entries e ON e.id = l.entry_id '
         'WHERE e.deleted = 0 AND e.status = $confirmedStatusSql) m '
         'ON m.account_id = a.id '
-        'WHERE a.deleted = 0 GROUP BY g.id ORDER BY g.target_date, g.id',
+        'WHERE a.deleted = 0 GROUP BY g.id '
+        'ORDER BY g.target_date IS NULL, g.target_date, g.id',
         variables: [
           Variable.withString('${today.firstOfMonth}'),
           Variable.withString('${today.firstOfNextMonth}'),
@@ -57,7 +70,9 @@ class GoalsRepository {
             name: r.read<String?>('name') ?? '',
             accountId: row.accountId,
             target: Money(row.target, row.currency),
-            date: CalendarDay.parse(row.targetDate),
+            date: _day(row.targetDate),
+            every: row.every,
+            started: _day(row.startedOn),
             affordable: row.affordable == null
                 ? null
                 : Money(row.affordable!, row.currency),
@@ -66,22 +81,36 @@ class GoalsRepository {
           balance: money('balance'),
           start: money('start'),
           arrived: money('arrived'),
+          moves: [
+            for (final [day as String, amount as int]
+                in jsonDecode(r.read<String>('moves')) as List)
+              (day: CalendarDay.parse(day), amount: Money(amount, keptIn)),
+          ],
         );
       })
       .watch();
 
-  /// Saves a new Goal and its Goal Account, which keeps its money in
-  /// [keptIn]. Under an Account ([parentId]: a Bank Account or Cash Wallet)
+  static CalendarDay? _day(String? text) =>
+      text == null ? null : CalendarDay.parse(text);
+
+  /// Saves a new Goal, by a [date] or [every] week or month from [started] on,
+  /// and its Goal Account, which keeps its money in [keptIn]. Under an Account ([parentId]: a Bank Account or Cash Wallet)
   /// that is the Account's own currency. Returns the Goal's id.
   Future<String> create({
     required String name,
     required Money target,
-    required CalendarDay date,
+    CalendarDay? date,
+    GoalEvery? every,
+    CalendarDay? started,
     Money? affordable,
     required String keptIn,
     String? parentId,
   }) => _db.transaction(() async {
-    _check(name, target, affordable);
+    _check(name, target, affordable, byDate: date != null);
+    if ((date == null) == (every == null)) throw ArgumentError.value(date);
+    if ((started == null) != (every == null)) {
+      throw ArgumentError.value(started, 'started');
+    }
     if (!Money.currencies.contains(keptIn)) {
       throw ArgumentError.value(keptIn, 'keptIn');
     }
@@ -122,22 +151,27 @@ class GoalsRepository {
             target: target.minorUnits,
             affordable: Value(affordable?.minorUnits),
             currency: target.currency,
-            targetDate: '$date',
+            targetDate: Value(date?.toString()),
+            every: Value(every),
+            startedOn: Value(started?.toString()),
           ),
         );
     return id;
   });
 
-  /// Changes Goal [id] to exactly this. Where its money is kept stays.
+  /// Changes Goal [id] to exactly this. Where its money is kept stays, and so
+  /// does its kind: only a Goal by a date has a [date].
   Future<void> update(
     String id, {
     required String name,
     required Money target,
-    required CalendarDay date,
+    CalendarDay? date,
     Money? affordable,
   }) => _db.transaction(() async {
-    _check(name, target, affordable);
-    final accountId = await _accountOf(id);
+    _check(name, target, affordable, byDate: date != null);
+    final goal = await _goal(id);
+    if ((date == null) == (goal.every == null)) throw ArgumentError.value(date);
+    final accountId = goal.accountId;
     // The Goal Account is stamped with every edit, not only a new name: the
     // edit then counts against a delete on another phone, which is there.
     await (_db.update(
@@ -150,7 +184,7 @@ class GoalsRepository {
         target: Value(target.minorUnits),
         affordable: Value(affordable?.minorUnits),
         currency: Value(target.currency),
-        targetDate: Value('$date'),
+        targetDate: Value(date?.toString()),
         hlc: Value(_hlc.stamp()),
       ),
     );
@@ -159,22 +193,41 @@ class GoalsRepository {
   /// Deletes Goal [id] by deleting its Goal Account, once that is empty:
   /// otherwise [AccountNotSettledException] (ADR 0015).
   Future<void> delete(String id) => _db.transaction(
-    () async => AccountsRepository(_db, _hlc).delete(await _accountOf(id)),
+    () async =>
+        AccountsRepository(_db, _hlc).delete((await _goal(id)).accountId),
   );
 
-  Future<String> _accountOf(String id) async {
+  /// Ends the Goal of the empty Goal Account [accountId] on day [on]: its
+  /// Goal Account is deleted, and it is one of the Past Goals.
+  Future<void> close(String accountId, CalendarDay on) =>
+      _db.transaction(() async {
+        await (_db.update(
+          _db.goals,
+        )..where((g) => g.accountId.equals(accountId))).write(
+          GoalsCompanion(closedOn: Value('$on'), hlc: Value(_hlc.stamp())),
+        );
+        await AccountsRepository(_db, _hlc).delete(accountId);
+      });
+
+  Future<GoalRow> _goal(String id) async {
     final goal = await (_db.select(
       _db.goals,
     )..where((g) => g.id.equals(id))).getSingleOrNull();
     if (goal == null) throw ArgumentError.value(id, 'id');
-    return goal.accountId;
+    return goal;
   }
 
-  static void _check(String name, Money target, Money? affordable) {
+  static void _check(
+    String name,
+    Money target,
+    Money? affordable, {
+    required bool byDate,
+  }) {
     if (name.trim().isEmpty) throw ArgumentError.value(name, 'name');
     if (target.minorUnits <= 0) throw ArgumentError.value(target, 'target');
     if (affordable != null &&
-        (affordable.minorUnits <= 0 ||
+        (!byDate ||
+            affordable.minorUnits <= 0 ||
             affordable.currency != target.currency)) {
       throw ArgumentError.value(affordable, 'affordable');
     }

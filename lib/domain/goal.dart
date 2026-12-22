@@ -2,26 +2,37 @@ import 'calendar_day.dart';
 import 'money.dart';
 import 'rate.dart';
 
-/// Something the user saves toward by a date (ADR 0026). Its money is in its
-/// own Goal Account, [accountId], which also carries its [name].
+/// How often a Goal without a finish line asks for its amount.
+enum GoalEvery { week, month }
+
+/// Something the user saves toward (ADR 0026): an amount by a [date], or the
+/// same amount [every] week or month. Its money is in its own Goal Account,
+/// [accountId], which also carries its [name].
 final class Goal {
   const Goal({
     required this.id,
     required this.name,
     required this.accountId,
     required this.target,
-    required this.date,
+    this.date,
+    this.every,
+    this.started,
     this.affordable,
     this.parentId,
-  });
+  }) : assert((date == null) != (every == null));
 
   final String id;
   final String name;
   final String accountId;
 
-  /// May be in another currency than the Goal Account.
+  /// The amount to save, or with [every] the amount for each period. May be in
+  /// another currency than the Goal Account.
   final Money target;
-  final CalendarDay date;
+  final CalendarDay? date;
+  final GoalEvery? every;
+
+  /// The day a Goal with [every] was made.
+  final CalendarDay? started;
 
   /// What the user can put in a month, in the target's currency.
   final Money? affordable;
@@ -94,9 +105,8 @@ final class GoalCheck {
 
   /// What was left to save when the month started; in the last month that is
   /// [needed].
-  Money get leftAtStart => months == 1
-      ? needed
-      : _atLeastZero(target.minorUnits - start.minorUnits);
+  Money get leftAtStart =>
+      months == 1 ? needed : _atLeastZero(target.minorUnits - start.minorUnits);
 
   /// What is left to save now.
   Money get left => _atLeastZero(target.minorUnits - saved.minorUnits);
@@ -145,6 +155,24 @@ final class GoalCheck {
       Money(minorUnits < 0 ? 0 : minorUnits, target.currency);
 }
 
+/// Money that reached a Goal Account on a day; below zero when it left.
+typedef GoalMove = ({CalendarDay day, Money amount});
+
+/// One week or month of a Goal with [Goal.every]. It is checked on its own.
+final class GoalPeriod {
+  const GoalPeriod(this.first, this.last, this.amount, this.arrived);
+
+  final CalendarDay first;
+  final CalendarDay last;
+  final Money amount;
+
+  /// What came in, less what went out, in [amount]'s currency; null when there
+  /// is no rate to convert it with.
+  final Money? arrived;
+
+  bool get isMet => arrived != null && arrived!.minorUnits >= amount.minorUnits;
+}
+
 /// A Goal with what its Goal Account holds, in that Account's currency, and
 /// how it stands.
 final class GoalProgress {
@@ -156,10 +184,31 @@ final class GoalProgress {
     required this.today,
     this.startRate,
     this.rate,
-  });
+  }) : moves = const [],
+       firstWeekday = DateTime.monday,
+       rateOn = null;
+
+  /// Of a Goal with [Goal.every]. [rateOn] knows the rate of a day.
+  GoalProgress.every({
+    required this.goal,
+    required this.balance,
+    required this.moves,
+    required this.today,
+    required this.firstWeekday,
+    required Rate? Function(CalendarDay day) this.rateOn,
+  }) : start = Money(0, balance.currency),
+       arrived = Money(0, balance.currency),
+       startRate = null,
+       rate = rateOn(today);
 
   final Goal goal;
   final Money balance;
+
+  /// Only with [Goal.every]: every move in or out, and what its weeks and
+  /// their rates need.
+  final List<GoalMove> moves;
+  final int firstWeekday;
+  final Rate? Function(CalendarDay day)? rateOn;
 
   /// The balance when this month started.
   final Money start;
@@ -175,18 +224,86 @@ final class GoalProgress {
 
   bool get converted => balance.currency != goal.target.currency;
 
-  /// Null when there is no rate to convert with. Converted amounts are in
-  /// whole units, so what is shown and what is decided are the same.
+  /// What it holds, in the target's currency; null without a rate.
+  Money? get saved => _toTarget(balance, rate);
+
+  /// Null when there is no rate to convert with. Then it isn't known.
+  GoalStatus? get status => goal.every == null
+      ? check?.status
+      : periods.first.arrived == null
+      ? null
+      : periods.first.isMet
+      ? GoalStatus.onTrack
+      : GoalStatus.behind;
+
+  /// What is missing now, in the target's currency.
+  Money? get short {
+    if (goal.every == null) return check?.short;
+    final arrived = periods.first.arrived;
+    if (arrived == null) return null;
+    final rest = goal.target.minorUnits - arrived.minorUnits;
+    return Money(rest < 0 ? 0 : rest, goal.target.currency);
+  }
+
+  /// The latest weeks or months of a Goal with [Goal.every], this one first,
+  /// back to when it was made or its money began. Empty for the others.
+  late final List<GoalPeriod> periods = _periods();
+
+  List<GoalPeriod> _periods() {
+    final every = goal.every;
+    if (every == null) return const [];
+    CalendarDay firstOf(CalendarDay day) => switch (every) {
+      GoalEvery.week => day.firstOfWeek(firstWeekday),
+      GoalEvery.month => day.firstOfMonth,
+    };
+    var began = goal.started ?? today;
+    for (final m in moves) {
+      if (m.day < began) began = m.day;
+    }
+    final periods = <GoalPeriod>[];
+    var first = firstOf(today);
+    var last = switch (every) {
+      GoalEvery.week => first.plusDays(6),
+      GoalEvery.month => first.firstOfNextMonth.plusDays(-1),
+    };
+    do {
+      final sum = moves
+          .where((m) => m.day >= first && m.day <= last)
+          .fold(0, (sum, m) => sum + m.amount.minorUnits);
+      periods.add(
+        GoalPeriod(
+          first,
+          last,
+          goal.target,
+          _toTarget(
+            Money(sum, balance.currency),
+            // Its own last rate, so a week that is over stays as it ended.
+            converted ? rateOn!(last > today ? today : last) : null,
+          ),
+        ),
+      );
+      last = first.plusDays(-1);
+      first = firstOf(last);
+      // shortcut: a year of months or 12 weeks; page them when someone asks.
+    } while (last >= began && periods.length < 12);
+    return periods;
+  }
+
+  /// Of a Goal by a date only. Null when there is no rate to convert with.
+  /// Converted amounts are in whole units, so what is shown and what is decided
+  /// are the same.
   late final GoalCheck? check = _check();
 
   GoalCheck? _check() {
+    final date = goal.date;
+    if (date == null) return null;
     final from = _toTarget(start, startRate);
     final came = _toTarget(arrived, rate);
     final saved = _toTarget(balance, rate);
     if (from == null || came == null || saved == null) return null;
     return GoalCheck(
       target: goal.target,
-      date: goal.date,
+      date: date,
       start: from,
       arrived: came,
       saved: saved,
@@ -197,7 +314,7 @@ final class GoalProgress {
   /// What is short now, in the currency the money is kept in, rounded up to a
   /// whole unit when converted; null when nothing is or it can't be said.
   Money? get shortKept {
-    final short = check?.short;
+    final short = this.short;
     if (short == null || short.minorUnits == 0) return null;
     if (!converted) return short;
     final kept = rate?.inverse().convert(short, balance.currency);
@@ -210,6 +327,16 @@ final class GoalProgress {
   GoalProgress after(Money change, CalendarDay paid) {
     Money plus(Money to, bool counts) =>
         counts ? Money(to.minorUnits + change.minorUnits, to.currency) : to;
+    if (goal.every != null) {
+      return GoalProgress.every(
+        goal: goal,
+        balance: plus(balance, true),
+        moves: [...moves, (day: paid, amount: change)],
+        today: today,
+        firstWeekday: firstWeekday,
+        rateOn: rateOn!,
+      );
+    }
     final before = paid < today.firstOfMonth;
     return GoalProgress(
       goal: goal,

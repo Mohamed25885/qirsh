@@ -12,8 +12,11 @@ import '../../core/theme.dart';
 import '../../core/widgets/account_sheet.dart';
 import '../../core/widgets/big_money.dart';
 import '../../core/widgets/day_field.dart';
+import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/money_text.dart';
 import '../../core/widgets/pill_button.dart';
+import '../../core/widgets/qirsh_sheet.dart';
+import '../../core/widgets/rows.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/accounts_repository.dart';
 import '../../data/database.dart';
@@ -23,6 +26,7 @@ import '../../domain/calendar_day.dart';
 import '../../domain/entry_item.dart';
 import '../../domain/goal.dart';
 import '../../domain/money.dart';
+import '../accounts/cash_wallet_sheet.dart';
 import '../entries/add_entry_screen.dart';
 import '../entries/edit_entry_screen.dart';
 import '../entries/entries_providers.dart';
@@ -90,15 +94,23 @@ class GoalScreen extends ConsumerWidget {
           children: [
             Text(goal.name, maxLines: 1, overflow: TextOverflow.ellipsis),
             Text(
-              parent == null
-                  ? context.tr(
-                      'goalAccountKept',
-                      args: [progress.balance.currency],
-                    )
-                  : context.tr(
-                      'goalAccountIn',
-                      args: [isolate(accountPickerName(context, parent))],
-                    ),
+              context.tr(
+                switch (goal.every) {
+                  null => parent == null ? 'goalAccountKept' : 'goalAccountIn',
+                  GoalEvery.week =>
+                    parent == null ? 'goalWeekly' : 'goalWeeklyIn',
+                  GoalEvery.month =>
+                    parent == null ? 'goalMonthly' : 'goalMonthlyIn',
+                },
+                args: [
+                  if (parent != null)
+                    isolate(accountPickerName(context, parent))
+                  else if (goal.every == null)
+                    progress.balance.currency
+                  else
+                    say.money(goal.target),
+                ],
+              ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: muted,
@@ -129,91 +141,107 @@ class GoalScreen extends ConsumerWidget {
                       alignment: WrapAlignment.spaceBetween,
                       crossAxisAlignment: WrapCrossAlignment.end,
                       children: [
-                        SectionCaption(context.tr('goalSaved')),
+                        SectionCaption(switch (goal.every) {
+                          null => context.tr('goalSaved'),
+                          GoalEvery.week => context.tr(
+                            'goalWeekOf',
+                            args: [
+                              say.span(
+                                progress.periods.first.first,
+                                progress.periods.first.last,
+                              ),
+                            ],
+                          ),
+                          GoalEvery.month => say.month(progress.today, of: 1),
+                        }),
                         Padding(
                           padding: const EdgeInsets.only(bottom: 6),
-                          child: GoalStatusLabel(check?.status),
+                          child: GoalStatusLabel(progress.status),
                         ),
                       ],
                     ),
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: AlignmentDirectional.centerStart,
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.baseline,
-                        textBaseline: TextBaseline.alphabetic,
-                        children: [
-                          if (about && check != null)
-                            Text(
-                              '≈ ',
-                              style: TextStyle(
-                                fontSize: 22,
-                                color: scheme.onSurfaceVariant,
+                    if (goal.every != null)
+                      ..._periods(context, ref, progress, own.account, accounts)
+                    else ...[
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.baseline,
+                          textBaseline: TextBaseline.alphabetic,
+                          children: [
+                            if (about && check != null)
+                              Text(
+                                '≈ ',
+                                style: TextStyle(
+                                  fontSize: 22,
+                                  color: scheme.onSurfaceVariant,
+                                ),
                               ),
+                            BigMoney(
+                              key: const Key('goalSaved'),
+                              check?.saved ?? progress.balance,
                             ),
-                          BigMoney(
-                            key: const Key('goalSaved'),
-                            check?.saved ?? progress.balance,
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      context.tr(
-                        'goalTargetBy',
-                        args: [say.money(goal.target), say.day(goal.date)],
-                      ),
-                      style: muted.copyWith(fontSize: 14),
-                    ),
-                    if (check != null) ...[
-                      const SizedBox(height: 14),
-                      GoalBar(check.saved, check.target, height: 8),
-                    ],
-                    if (about) _Holds(progress),
-                    if (check != null && check.status != GoalStatus.reached)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 20),
-                        child: check.isLate
-                            ? _LateCard(
-                                progress,
-                                onDate: (date) => replan((
-                                  date: date,
-                                  affordable: goal.affordable,
-                                )),
-                              )
-                            : _MonthCard(progress),
-                      ),
-                    if (check != null &&
-                        check.status == GoalStatus.behind &&
-                        check.fixes(goal.affordable) != null) ...[
-                      SectionCaption(context.tr('goalChangePlan')),
-                      PlanFixes(
-                        check: check,
-                        affordable: goal.affordable!,
-                        onPicked: replan,
-                      ),
-                    ],
-                    SectionCaption(context.tr('goalTransfers')),
-                    if (moves.isEmpty)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 4),
-                        child: Text(
-                          context.tr('goalNoTransfers'),
-                          style: muted,
+                          ],
                         ),
-                      )
-                    else
-                      InsetGroupedRows(
-                        children: [
-                          for (final e in moves)
-                            _MoveRow(
-                              e,
-                              accountId: goal.accountId,
-                              accounts: accounts,
-                            ),
-                        ],
                       ),
+                      const SizedBox(height: 4),
+                      Text(
+                        context.tr(
+                          'goalTargetBy',
+                          args: [say.money(goal.target), say.day(goal.date!)],
+                        ),
+                        style: muted.copyWith(fontSize: 14),
+                      ),
+                      if (check != null) ...[
+                        const SizedBox(height: 14),
+                        GoalBar(check.saved, check.target, height: 8),
+                      ],
+                      if (about) _Holds(progress),
+                      if (check != null && check.status != GoalStatus.reached)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 20),
+                          child: check.isLate
+                              ? _LateCard(
+                                  progress,
+                                  onDate: (date) => replan((
+                                    date: date,
+                                    affordable: goal.affordable,
+                                  )),
+                                )
+                              : _MonthCard(progress),
+                        ),
+                      if (check != null &&
+                          check.status == GoalStatus.behind &&
+                          check.fixes(goal.affordable) != null) ...[
+                        SectionCaption(context.tr('goalChangePlan')),
+                        PlanFixes(
+                          check: check,
+                          affordable: goal.affordable!,
+                          onPicked: replan,
+                        ),
+                      ],
+                      SectionCaption(context.tr('goalTransfers')),
+                      if (moves.isEmpty)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                          child: Text(
+                            context.tr('goalNoTransfers'),
+                            style: muted,
+                          ),
+                        )
+                      else
+                        InsetGroupedRows(
+                          children: [
+                            for (final e in moves)
+                              _MoveRow(
+                                e,
+                                accountId: goal.accountId,
+                                accounts: accounts,
+                              ),
+                          ],
+                        ),
+                    ],
                   ],
                 ),
               ),
@@ -262,6 +290,159 @@ class GoalScreen extends ConsumerWidget {
     );
   }
 
+  /// A Weekly or Monthly Goal: this period, the ones before it, and Stop.
+  List<Widget> _periods(
+    BuildContext context,
+    WidgetRef ref,
+    GoalProgress progress,
+    Account own,
+    List<AccountBalance> accounts,
+  ) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final say = GoalText(context, ref);
+    final muted = theme.textTheme.bodyMedium!.copyWith(
+      fontSize: 14,
+      color: scheme.onSurfaceVariant,
+    );
+    final week = progress.goal.every == GoalEvery.week;
+    final about = progress.converted;
+    final target = progress.goal.target;
+    final arrived = progress.periods.first.arrived;
+    final behind = progress.status == GoalStatus.behind;
+    final saved = say.money(
+      progress.saved ?? progress.balance,
+      about: about && progress.saved != null,
+    );
+    return [
+      if (arrived == null) ...[
+        Text(context.tr('goalInAll', args: [saved]), style: muted),
+        const SizedBox(height: 4),
+        Text(context.tr('goalNoRate'), style: muted),
+      ] else ...[
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: AlignmentDirectional.centerStart,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              if (about)
+                Text(
+                  '≈ ',
+                  style: TextStyle(
+                    fontSize: 22,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              BigMoney(key: const Key('goalSaved'), arrived),
+            ],
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          context.tr('goalOfInAll', args: [say.money(target), saved]),
+          style: muted,
+        ),
+        const SizedBox(height: 14),
+        GoalBar(arrived, target, height: 8),
+        const SizedBox(height: 14),
+        Text(
+          behind
+              ? context.tr(
+                  week ? 'goalShortWeek' : 'goalShortMonth',
+                  args: [say.money(progress.short!, about: about)],
+                )
+              : context.tr(week ? 'goalArrivedWeek' : 'goalArrived'),
+          style: theme.textTheme.bodyMedium!.copyWith(
+            fontWeight: FontWeight.w600,
+            color: behind ? scheme.error : goodNewsText(scheme),
+          ),
+        ),
+      ],
+      if (about) _Holds(progress),
+      SectionCaption(context.tr(week ? 'goalWeeks' : 'goalMonths')),
+      InsetGroupedRows(
+        children: [
+          for (final p in progress.periods) _PeriodRow(p, progress: progress),
+        ],
+      ),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(4, 10, 4, 20),
+        child: Text(
+          context.tr(week ? 'goalFreshWeek' : 'goalFreshMonth'),
+          style: muted.copyWith(fontSize: 12),
+        ),
+      ),
+      InsetGroupedRows(
+        children: [
+          NavRow(
+            key: const Key('stopGoal'),
+            icon: Icons.stop_outlined,
+            title: context.tr('stopGoal'),
+            chevron: false,
+            onTap: () => _stop(context, ref, progress, own, accounts),
+          ),
+        ],
+      ),
+    ];
+  }
+
+  /// Ends the Goal once all its money is moved where the user says.
+  Future<void> _stop(
+    BuildContext context,
+    WidgetRef ref,
+    GoalProgress progress,
+    Account own,
+    List<AccountBalance> accounts,
+  ) async {
+    final name = isolate(progress.goal.name);
+    final title = context.tr('stopGoalTitle', args: [name]);
+    final bool stopped;
+    if (progress.balance.minorUnits > 0) {
+      stopped =
+          await showQirshSheet<DeleteWalletOutcome>(
+            context,
+            title: title,
+            builder: (_) => MoveAllSheet(
+              account: own,
+              balance: progress.balance,
+              goal: progress.goal,
+            ),
+          ) ==
+          DeleteWalletOutcome.deleted;
+    } else if (progress.balance.minorUnits < 0) {
+      final put = await showBlockedDialog(
+        context,
+        title: context.tr('goalEmptyFirst', args: [name]),
+        message: context.tr(
+          'settleBody',
+          args: [name, GoalText(context, ref).money(progress.balance)],
+        ),
+        actionLabel: context.tr('putMoneyIn'),
+      );
+      if (put && context.mounted) {
+        _putIn(context, progress.goal, own, [
+          for (final b in accounts) b.account,
+        ], -progress.balance);
+      }
+      return;
+    } else {
+      final sure = await showConfirmDialog(
+        context,
+        title: title,
+        message: context.tr('stopGoalEmpty'),
+        confirmLabel: context.tr('stopGoalConfirm'),
+      );
+      if (!sure || !context.mounted) return;
+      stopped = await saveOrShowError(
+        context,
+        () => ref.read(goalsRepositoryProvider).close(own.id, progress.today),
+      );
+    }
+    if (stopped && context.mounted) Navigator.of(context).pop();
+  }
+
   /// Opens the Transfer into [own], from the Account it is under, else from
   /// one in its currency, else as an Exchange, else from outside.
   void _putIn(
@@ -289,6 +470,78 @@ class GoalScreen extends ConsumerWidget {
           moveAmount: amount,
           moveTitle: goal.name,
         ),
+      ),
+    );
+  }
+}
+
+/// One week or month: what arrived of its amount, and how that went.
+class _PeriodRow extends ConsumerWidget {
+  const _PeriodRow(this.period, {required this.progress});
+
+  final GoalPeriod period;
+  final GoalProgress progress;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final say = GoalText(context, ref);
+    final arrived = period.arrived;
+    final now = identical(period, progress.periods.first);
+    final (word, colour) = arrived == null
+        ? ('goalStatus.unknown', scheme.onSurfaceVariant)
+        : period.isMet
+        ? ('goalStatus.onTrack', goodNewsText(scheme))
+        : now
+        ? ('goalInProgress', scheme.error)
+        : ('goalMissed', scheme.onSurfaceVariant);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      child: Row(
+        spacing: 12,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  progress.goal.every == GoalEvery.week
+                      ? say.span(period.first, period.last)
+                      : formatMonth(
+                          period.first,
+                          Localizations.localeOf(context).toLanguageTag(),
+                          now: progress.today,
+                          arabicIndicDigits: ref.arabicIndic,
+                        ),
+                  style: theme.textTheme.bodyMedium,
+                ),
+                if (arrived != null)
+                  Text(
+                    context.tr(
+                      'goalOf',
+                      args: [
+                        say.money(arrived, about: progress.converted),
+                        say.number(period.amount),
+                      ],
+                    ),
+                    style: theme.textTheme.bodySmall!.copyWith(
+                      fontSize: 12,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          Text(
+            context.tr(word),
+            style: theme.textTheme.bodySmall!.copyWith(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: colour,
+            ),
+          ),
+        ],
       ),
     );
   }

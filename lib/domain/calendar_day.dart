@@ -41,6 +41,11 @@ final class CalendarDay {
       ? CalendarDay(year + 1, 1, 1)
       : CalendarDay(year, month + 1, 1);
 
+  /// The first day of this day's week, when weeks start on [firstWeekday].
+  CalendarDay firstOfWeek(int firstWeekday) => plusDays(
+    -((DateTime.utc(year, month, day).weekday - firstWeekday) % 7),
+  );
+
   /// The first day on or after this one that is [dayOfMonth] of its month,
   /// clamped to the month's last day (a Statement or Due Day of 31 falls on
   /// the 28th in February).

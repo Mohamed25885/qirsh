@@ -8,6 +8,7 @@ import '../domain/account.dart';
 import '../domain/budget.dart';
 import '../domain/coverage.dart';
 import '../domain/entry.dart';
+import '../domain/goal.dart';
 import '../domain/hlc.dart';
 import '../domain/installment.dart';
 import '../domain/installment_fee.dart';
@@ -91,7 +92,7 @@ class AppDatabase extends _$AppDatabase {
       notifyUpdates({for (final t in allTables) TableUpdate.onTable(t)});
 
   @override
-  int get schemaVersion => 30;
+  int get schemaVersion => 31;
 
   /// Gives each Entry saved before Titles existed its Category's name, else
   /// its type's. A built-in Category's or a type's name is fixed English text,
@@ -349,7 +350,17 @@ class AppDatabase extends _$AppDatabase {
           ),
         );
       }
-      if (from < 30) await m.createTable(goals);
+      if (from < 30) {
+        await m.createTable(goals);
+      } else if (from < 31) {
+        // v31 (#73): a Goal may have no date.
+        await m.alterTable(
+          TableMigration(
+            goals,
+            newColumns: [goals.every, goals.startedOn, goals.closedOn],
+          ),
+        );
+      }
     },
     onCreate: (m) async {
       await m.createAll();

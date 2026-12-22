@@ -5,6 +5,7 @@ import '../domain/account.dart';
 import '../domain/budget.dart';
 import '../domain/coverage.dart';
 import '../domain/entry.dart';
+import '../domain/goal.dart';
 import '../domain/installment.dart';
 import '../domain/installment_fee.dart';
 import '../domain/obligation.dart';
@@ -102,7 +103,9 @@ class Trips extends Table with SyncRecord {
   TextColumn get endedOn => text().nullable()();
 }
 
-/// Goals to save toward by a date (ADR 0026, 0051). The name, the currency the
+/// Goals to save toward (ADR 0026, 0051): by [targetDate], or the same amount
+/// [every] week or month since [startedOn]. [closedOn] is set when it was
+/// stopped or used, together with the delete of its Goal Account. The name, the currency the
 /// money is kept in and whether the Goal was deleted are its Goal Account's:
 /// this row only says what the plan is. [target] and [affordable] are in
 /// [currency].
@@ -115,7 +118,10 @@ class Goals extends Table with SyncRecord {
   IntColumn get target => integer()();
   IntColumn get affordable => integer().nullable()();
   TextColumn get currency => text()();
-  TextColumn get targetDate => text()();
+  TextColumn get targetDate => text().nullable()();
+  TextColumn get every => textEnum<GoalEvery>().nullable()();
+  TextColumn get startedOn => text().nullable()();
+  TextColumn get closedOn => text().nullable()();
 }
 
 /// An optional monthly Category Limit or Tag Limit (ADR 0037): one per

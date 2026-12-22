@@ -39,6 +39,23 @@ String formatMonth(
   return arabicIndicDigits ? toArabicIndic(text) : text;
 }
 
+/// [first] to [last], such as `Dec 19–25` or `Nov 28 – Dec 4`.
+String formatDaySpan(
+  CalendarDay first,
+  CalendarDay last,
+  String locale, {
+  bool arabicIndicDigits = false,
+}) {
+  String day(CalendarDay d) =>
+      formatShortDay(DateTime(d.year, d.month, d.day), locale);
+  final text = first.month == last.month
+      ? day(first).replaceFirst('${first.day}', '${first.day}–${last.day}')
+      : '${day(first)} – ${day(last)}';
+  return arabicIndicDigits
+      ? text.replaceAllMapped(RegExp('[0-9]+'), (m) => toArabicIndic(m[0]!))
+      : text;
+}
+
 /// [day] without the weekday, such as `Dec 15`, for a line that says where a
 /// value comes from; with [year] when it may be another one's.
 String formatShortDay(
