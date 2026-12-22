@@ -26,6 +26,36 @@ double _xOf(WidgetTester tester, Finder text, String plain, String char) {
 /// pumpInArabic.
 void main() {
   displayCurrencyLineTests();
+  for (final direction in TextDirection.values) {
+    testWidgets('a ValueRow puts a short value at the end, $direction', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Directionality(
+            textDirection: direction,
+            child: const Material(
+              child: ValueRow(label: 'Rate', value: '18%'),
+            ),
+          ),
+        ),
+      );
+      final row = tester.getRect(find.byType(ValueRow));
+      final text = tester.renderObject<RenderParagraph>(find.text('18%'));
+      final box = text
+          .getBoxesForSelection(
+            const TextSelection(baseOffset: 0, extentOffset: 3),
+          )
+          .map((b) => b.toRect().shift(text.localToGlobal(Offset.zero)))
+          .reduce((a, b) => a.expandToInclude(b));
+      expect(
+        direction == TextDirection.ltr
+            ? row.right - box.right
+            : box.left - row.left,
+        closeTo(16, 1),
+      );
+    });
+  }
   group('MoneyText', () {
     testWidgets('in Arabic, the + and the code stay left of the number', (
       tester,
