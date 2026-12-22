@@ -368,6 +368,7 @@
   "type": "Type",
   "noEntries": "No Entries yet",
   "noMatches": "No Entries match",
+  "noEntriesHere": "No Entries here",
   "today": "Today",
   "yesterday": "Yesterday",
   "entryDeleted": "Entry deleted · in Recently deleted for 30 days",

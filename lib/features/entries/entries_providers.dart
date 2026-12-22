@@ -84,27 +84,69 @@ final deletedEntriesProvider = StreamProvider<List<EntryItem>>(
   (ref) => ref.watch(entriesRepositoryProvider).watchDeleted(),
 );
 
-/// What the Entries tab is narrowed to: the filters, and the search text.
-class EntriesQuery {
-  const EntriesQuery({this.filter = const EntryFilter(), this.text = ''});
+/// The Entries tab's views.
+enum EntriesView { daily, calendar, monthly }
 
+/// What the Entries tab shows: the view, the filters and the search text, and
+/// the Calendar's month and picked day.
+class EntriesQuery {
+  const EntriesQuery({
+    this.view = EntriesView.daily,
+    this.filter = const EntryFilter(),
+    this.text = '',
+    this.month,
+    this.day,
+  });
+
+  final EntriesView view;
   final EntryFilter filter;
   final String text;
 
-  EntriesQuery copyWith({EntryFilter? filter, String? text}) =>
-      EntriesQuery(filter: filter ?? this.filter, text: text ?? this.text);
+  /// The Calendar's month by its first day. Null: this month.
+  final CalendarDay? month;
+
+  /// The day picked in the Calendar. Null: the whole month.
+  final CalendarDay? day;
 }
 
 class EntriesQueryNotifier extends Notifier<EntriesQuery> {
   @override
   EntriesQuery build() => const EntriesQuery();
 
-  void setFilter(EntryFilter filter) => state = state.copyWith(filter: filter);
+  void _set({EntriesView? view, EntryFilter? filter, String? text}) =>
+      state = EntriesQuery(
+        view: view ?? state.view,
+        filter: filter ?? state.filter,
+        text: text ?? state.text,
+        month: state.month,
+        day: state.day,
+      );
 
-  void setText(String text) => state = state.copyWith(text: text);
+  void setView(EntriesView view) => _set(view: view);
+
+  void setFilter(EntryFilter filter) => _set(filter: filter);
+
+  void setText(String text) => _set(text: text);
+
+  /// Opens [month] in the Calendar, with no day picked.
+  void openMonth(CalendarDay month) => state = EntriesQuery(
+    view: EntriesView.calendar,
+    filter: state.filter,
+    text: state.text,
+    month: month,
+  );
+
+  /// Picks [day] in the Calendar, or lets it go when it was picked already.
+  void toggleDay(CalendarDay day) => state = EntriesQuery(
+    view: state.view,
+    filter: state.filter,
+    text: state.text,
+    month: day.firstOfMonth,
+    day: state.day == day ? null : day,
+  );
 }
 
-/// The Entries tab's filters and search, kept while the user moves between
+/// The Entries tab's view, filters and search, kept while the user moves between
 /// tabs.
 final entriesQueryProvider =
     NotifierProvider<EntriesQueryNotifier, EntriesQuery>(

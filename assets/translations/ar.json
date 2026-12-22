@@ -368,6 +368,7 @@
   "type": "النوع",
   "noEntries": "لا قيود بعد",
   "noMatches": "لا قيود مطابقة",
+  "noEntriesHere": "لا قيود هنا",
   "today": "اليوم",
   "yesterday": "أمس",
   "entryDeleted": "حُذف القيد · في المحذوفة مؤخرًا لمدة 30 يومًا",

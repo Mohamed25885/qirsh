@@ -18,6 +18,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:qirsh/app.dart';
 import 'package:qirsh/core/widgets/currency_sheet.dart';
 import 'package:qirsh/core/widgets/delete_button.dart';
+import 'package:qirsh/core/widgets/segmented_control.dart';
 import 'package:qirsh/core/widgets/snackbars.dart';
 import 'package:qirsh/core/widgets/widgets.dart';
 import 'package:qirsh/core/widgets/tag_chip.dart';
@@ -990,6 +991,21 @@ void main() {
         await tester.pump();
         await tester.tap(find.byKey(const Key('pinKey.2')));
         await shoot(tester, '27_app_lock');
+      });
+
+      testWidgets('entries views $variant', (tester) async {
+        await start(tester);
+        await tab(tester, 1);
+        for (final i in [1, 2]) {
+          final segment = find.byType(SegmentedControl<EntriesView>);
+          final box = tester.getRect(segment);
+          final at = arabic ? 2 - i : i;
+          await tester.tapAt(
+            Offset(box.left + box.width * (at + 0.5) / 3, box.center.dy),
+          );
+          await _drain(tester);
+          await shoot(tester, i == 1 ? '37_calendar' : '37_monthly');
+        }
       });
 
       testWidgets('every screen $variant', (tester) async {

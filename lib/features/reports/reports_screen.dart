@@ -12,6 +12,7 @@ import '../../core/motion/motion.dart';
 import '../../core/number_marks.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/category_amount_row.dart';
+import '../../core/widgets/month_switcher.dart';
 import '../../core/widgets/segmented_control.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/accounts_repository.dart';
@@ -59,19 +60,16 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
   String _spent(Money m) =>
       m.minorUnits < 0 ? '${_line(-m)} ${context.tr('moneyBack')}' : _line(m);
 
-  String _month(CalendarDay m, {bool short = false}) {
-    final day = DateTime(m.year, m.month);
-    final now = ref.read(currentMonthDayProvider);
-    return ref.digits(
-      ((short
-                ? DateFormat.LLL(_locale)
-                : m.year == now.year
-                ? DateFormat.LLLL(_locale)
-                : DateFormat.yMMMM(_locale))
-            ..useNativeDigits = false)
-          .format(day),
-    );
-  }
+  String _month(CalendarDay m, {bool short = false}) => short
+      ? (DateFormat.LLL(
+          _locale,
+        )..useNativeDigits = false).format(DateTime(m.year, m.month))
+      : formatMonth(
+          m,
+          _locale,
+          now: ref.read(currentMonthDayProvider),
+          arabicIndicDigits: ref.arabicIndic,
+        );
 
   TextStyle get _muted => Theme.of(context).textTheme.bodySmall!.copyWith(
     fontSize: 12,
@@ -91,40 +89,19 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
         accounts.firstOrNull;
     final owed = ref.watch(cardsOwedProvider);
     final grouping = context.tr('reportBy.${by.name}');
-    void go(CalendarDay to) => ref.read(reportMonthProvider.notifier).set(to);
 
     return Scaffold(
       appBar: AppBar(title: Text(context.tr('nav.reports'))),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
         children: [
-          Row(
-            children: [
-              IconButton(
-                key: const Key('reportMonth.back'),
-                tooltip: MaterialLocalizations.of(context).previousMonthTooltip,
-                icon: const Icon(Icons.chevron_left),
-                onPressed: range.first < month
-                    ? () => go(month.plusDays(-1))
-                    : null,
-              ),
-              Flexible(
-                child: Text(
-                  _month(month),
-                  key: const Key('reportMonth'),
-                  style: Theme.of(context).textTheme.bodyLarge!
-                      .copyWith(fontSize: 15, fontWeight: FontWeight.w600),
-                ),
-              ),
-              IconButton(
-                key: const Key('reportMonth.next'),
-                tooltip: MaterialLocalizations.of(context).nextMonthTooltip,
-                icon: const Icon(Icons.chevron_right),
-                onPressed: month < range.last
-                    ? () => go(month.firstOfNextMonth)
-                    : null,
-              ),
-            ],
+          MonthSwitcher(
+            id: 'reportMonth',
+            month: month,
+            label: _month(month),
+            first: range.first,
+            last: range.last,
+            onChanged: ref.read(reportMonthProvider.notifier).set,
           ),
           const SizedBox(height: 8),
           SegmentedControl<ReportGrouping>(

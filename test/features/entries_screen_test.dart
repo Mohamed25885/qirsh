@@ -145,9 +145,7 @@ void main() {
     );
   });
 
-  testWidgets('In, Out and Net are shown, and only Daily can be chosen yet', (
-    tester,
-  ) async {
+  testWidgets('In, Out and Net are shown over the three views', (tester) async {
     await seed(tester);
     await open(tester);
     expect(find.text('In'), findsOneWidget);
@@ -160,6 +158,187 @@ void main() {
     expect(find.text('Daily'), findsOneWidget);
     expect(find.text('Calendar'), findsOneWidget);
     expect(find.text('Monthly'), findsOneWidget);
+  });
+
+  Finder amount(String text) => find.textContaining(text, findRichText: true);
+
+  Future<void> view(WidgetTester tester, String name) async {
+    await tester.tap(find.text(name));
+    await settle(tester);
+  }
+
+  /// The month before the seed's: one Expense of EGP 1,250, on 20 Nov.
+  Future<void> seedNovember(WidgetTester tester) => tester.runAsync(() async {
+    await c
+        .read(entriesRepositoryProvider)
+        .logExpense(
+          title: 'Winter coat',
+          accountId: bank,
+          amount: egp(125000),
+          categoryId: petsId,
+          paidDate: CalendarDay(2026, 11, 20),
+        );
+  });
+
+  Future<void> tapOn(WidgetTester tester, Finder finder) async {
+    await tester.ensureVisible(finder);
+    await tester.pumpAndSettle();
+    await tester.tap(finder);
+    await settle(tester);
+  }
+
+  Finder day(int d, [int month = 12]) =>
+      find.byKey(Key('day.${CalendarDay(2026, month, d)}'));
+  Finder inDay(int d, String text, [int month = 12]) =>
+      find.descendant(of: day(d, month), matching: find.text(text));
+
+  testWidgets('Calendar shows a month from Saturday, with what each day '
+      'cost, and In, Out and Net of that month', (tester) async {
+    await seed(tester);
+    await seedNovember(tester);
+    await open(tester);
+    await view(tester, 'Calendar');
+    expect(find.text('December'), findsOneWidget);
+    expect(inDay(12, '335'), findsOneWidget);
+    expect(inDay(3, '40'), findsOneWidget);
+    // Income is not spending: the 11th shows only its number.
+    expect(inDay(11, ''), findsOneWidget);
+    // 1 December 2026 is a Tuesday: the fourth column from Saturday.
+    expect(
+      tester.getCenter(day(1)).dx,
+      closeTo(tester.getCenter(find.text('Tue')).dx, 1),
+    );
+    expect(tester.getCenter(find.text('Sat')).dx, tester.getCenter(day(5)).dx);
+    // November's coat is not in December's figures.
+    expect(amount('EGP 9,625.00'), findsWidgets);
+    // The days are read out in full.
+    expect(
+      find.bySemanticsLabel(RegExp('Sat, Dec 12.*Money out.*EGP 335')),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('a day narrows the list to its Entries, and again brings the '
+      'month back', (tester) async {
+    await seed(tester);
+    await open(tester);
+    await view(tester, 'Calendar');
+    await tapOn(tester, day(12));
+    await tester.scrollUntilVisible(
+      find.text('Dog walk'),
+      150,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.byType(DayGroupHeader), findsOneWidget);
+    await tester.scrollUntilVisible(
+      day(12),
+      -150,
+      scrollable: find.byType(Scrollable).first,
+    );
+    // A day with nothing on it says so.
+    await tapOn(tester, day(7));
+    await tester.scrollUntilVisible(
+      find.text('No Entries here'),
+      150,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.scrollUntilVisible(
+      day(7),
+      -150,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tapOn(tester, day(7));
+    await tester.scrollUntilVisible(
+      find.text('Bus'),
+      150,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the Calendar moves between the months that hold Entries', (
+    tester,
+  ) async {
+    await seed(tester);
+    await seedNovember(tester);
+    await open(tester);
+    await view(tester, 'Calendar');
+    IconButton button(String id) =>
+        tester.widget(find.byKey(Key('entriesMonth.$id')));
+    expect(button('next').onPressed, isNull);
+    await tapOn(tester, day(12));
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('entriesMonth.back')),
+      -150,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tapOn(tester, find.byKey(const Key('entriesMonth.back')));
+    expect(find.text('November'), findsOneWidget);
+    expect(inDay(20, '1.3k', 11), findsOneWidget);
+    expect(button('back').onPressed, isNull);
+    // The day picked in December doesn't empty November.
+    await tester.scrollUntilVisible(
+      find.text('Winter coat'),
+      150,
+      scrollable: find.byType(Scrollable).first,
+    );
+  });
+
+  testWidgets('Monthly lists each month, newest first, and opens it', (
+    tester,
+  ) async {
+    await seed(tester);
+    await seedNovember(tester);
+    await open(tester);
+    await view(tester, 'Monthly');
+    expect(find.byType(DayGroupHeader), findsNothing);
+    expect(
+      tester.getTopLeft(find.text('December')).dy,
+      lessThan(tester.getTopLeft(find.text('November')).dy),
+    );
+    Finder inMonth(int m, String text) => find.descendant(
+      of: find.byKey(Key('month.${CalendarDay(2026, m, 1)}')),
+      matching: amount(text),
+    );
+    expect(inMonth(12, 'EGP 10,000.00'), findsOneWidget);
+    expect(inMonth(12, 'EGP 375.00'), findsOneWidget);
+    expect(inMonth(11, 'EGP 1,250.00'), findsOneWidget);
+    // Filters apply here too: only the coat and the dog walk are Pets.
+    await pick(tester, 'category', 'Pets');
+    expect(inMonth(12, 'EGP 250.00'), findsOneWidget);
+    await tester.tap(find.text('November'));
+    await settle(tester);
+    expect(inDay(20, '1.3k', 11), findsOneWidget);
+    // Kept while moving between tabs.
+    await tester.tap(find.byTooltip('Reports'));
+    await settle(tester);
+    await tester.tap(find.byTooltip('Entries'));
+    await settle(tester);
+    expect(inDay(20, '1.3k', 11), findsOneWidget);
+  });
+
+  testWidgets('Calendar and Monthly fit a small phone in Arabic at 1.3, '
+      'mirrored', (tester) async {
+    await seed(tester);
+    await seedNovember(tester);
+    tester.view.physicalSize =
+        const Size(320, 640) * tester.view.devicePixelRatio;
+    addTearDown(tester.view.reset);
+    await open(tester, locale: 'ar', scale: 1.3);
+    await view(tester, 'تقويم');
+    expect(
+      tester.getCenter(day(5)).dx,
+      greaterThan(tester.getCenter(day(6)).dx),
+    );
+    expect(tester.takeException(), isNull);
+    await tester.scrollUntilVisible(
+      find.text('شهري'),
+      -150,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await view(tester, 'شهري');
+    expect(find.text('ديسمبر'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('search narrows by Category, Tag and Account names', (

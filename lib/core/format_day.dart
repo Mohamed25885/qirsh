@@ -1,5 +1,6 @@
 import 'package:intl/intl.dart';
 
+import '../domain/calendar_day.dart';
 import 'digits.dart';
 
 /// [day] for display in [locale], such as `Sat, Dec 12`, with Western digits
@@ -19,6 +20,23 @@ String formatDay(
   return arabicIndicDigits
       ? text.replaceAllMapped(RegExp('[0-9]+'), (m) => toArabicIndic(m[0]!))
       : text;
+}
+
+/// [month]'s name, with the year unless it is [now]'s: `December`, or
+/// `December 2025`.
+String formatMonth(
+  CalendarDay month,
+  String locale, {
+  required CalendarDay now,
+  bool arabicIndicDigits = false,
+}) {
+  final text =
+      ((month.year == now.year
+                ? DateFormat.LLLL(locale)
+                : DateFormat.yMMMM(locale))
+            ..useNativeDigits = false)
+          .format(DateTime(month.year, month.month));
+  return arabicIndicDigits ? toArabicIndic(text) : text;
 }
 
 /// [day] without the weekday, such as `Dec 15`, for a line that says where a

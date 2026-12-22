@@ -2,27 +2,34 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/digits.dart';
+import '../../core/format_day.dart';
 import '../../core/motion/page_route.dart';
 import '../../core/widgets/money_text.dart';
+import '../../core/widgets/month_switcher.dart';
 import '../../core/widgets/picker_sheet.dart';
 import '../../core/widgets/segmented_control.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/providers.dart';
+import '../../domain/calendar_day.dart';
 import '../../domain/entry.dart';
 import '../../domain/entry_item.dart';
 import '../../domain/money.dart';
 import '../accounts/account_display.dart';
+import '../budgets/budgets_providers.dart';
 import 'category_display.dart';
 import 'edit_entry_screen.dart';
 import '../trips/trips_providers.dart';
 import 'entries_feed.dart';
+import 'entries_months.dart';
 import 'entries_providers.dart';
 import 'entry_actions.dart';
 import 'entry_undo.dart';
 import 'recently_deleted_screen.dart';
 
-/// The Entries tab: In, Out and Net, the view switch, search and filters, and
-/// the Entries grouped by day (docs/design/theme.md).
+/// The Entries tab: In, Out and Net, the view switch, search and filters, then
+/// the Entries by day, a Calendar over a month's, or a row for each month
+/// (docs/design/theme.md).
 class EntriesScreen extends ConsumerWidget {
   const EntriesScreen({super.key});
 
@@ -58,10 +65,34 @@ class EntriesScreen extends ConsumerWidget {
       return haystack.contains(text);
     }
 
-    final shown = [
+    final matching = [
       for (final e in all)
         if (matches(e)) e,
     ];
+    final view = query.view;
+    final today = ref.watch(currentMonthDayProvider);
+    final month = query.month ?? today.firstOfMonth;
+    final calendar = view == EntriesView.calendar;
+    // The Calendar's figures are its month's; the list under it narrows to
+    // the picked day.
+    final shown = calendar
+        ? [
+            for (final e in matching)
+              if (e.paidDate.firstOfMonth == month) e,
+          ]
+        : matching;
+    final listed = calendar && query.day != null
+        ? [
+            for (final e in shown)
+              if (e.paidDate == query.day) e,
+          ]
+        : shown;
+    // Newest first, so the ends of the list are the ends of time.
+    final oldest = all.isEmpty ? today : all.last.paidDate;
+    final newest = all.isEmpty ? today : all.first.paidDate;
+    final locale = Localizations.localeOf(context).toLanguageTag();
+    String monthName(CalendarDay m) =>
+        formatMonth(m, locale, now: today, arabicIndicDigits: ref.arabicIndic);
     final flow = summaryOf(shown, home);
     final net = Money(flow.moneyIn.minorUnits - flow.moneyOut.minorUnits, home);
     final notifier = ref.read(entriesQueryProvider.notifier);
@@ -105,29 +136,15 @@ class EntriesScreen extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(height: 16),
-                // shortcut: only Daily is built; Calendar and Monthly have no
-                // ticket yet.
                 SizedBox(
                   width: double.infinity,
-                  child: SegmentedControl<_EntriesView>(
+                  child: SegmentedControl<EntriesView>(
                     options: [
-                      SegmentedOption(
-                        _EntriesView.daily,
-                        context.tr('entriesView.daily'),
-                      ),
-                      SegmentedOption(
-                        _EntriesView.calendar,
-                        context.tr('entriesView.calendar'),
-                        enabled: false,
-                      ),
-                      SegmentedOption(
-                        _EntriesView.monthly,
-                        context.tr('entriesView.monthly'),
-                        enabled: false,
-                      ),
+                      for (final v in EntriesView.values)
+                        SegmentedOption(v, context.tr('entriesView.${v.name}')),
                     ],
-                    selected: _EntriesView.daily,
-                    onChanged: (_) {},
+                    selected: view,
+                    onChanged: notifier.setView,
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -223,19 +240,63 @@ class EntriesScreen extends ConsumerWidget {
               ],
             ),
           ),
-          SliverEntriesFeed(
-            items: shown,
-            onSwipeDelete: (e) => deleteEntryWithUndo(context, ref, e.id),
-            onLongPress: (e) => showEntryActions(context, ref, e),
-            onTap: (e) => Navigator.of(context).push(
-              MotionPageRoute<void>(builder: (_) => EditEntryScreen(entry: e)),
+          if (calendar)
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+              sliver: SliverList.list(
+                children: [
+                  MonthSwitcher(
+                    id: 'entriesMonth',
+                    month: month,
+                    label: monthName(month),
+                    first: (oldest < today ? oldest : today).firstOfMonth,
+                    last: (newest > today ? newest : today).firstOfMonth,
+                    onChanged: notifier.openMonth,
+                  ),
+                  EntriesCalendar(
+                    month: month,
+                    today: today,
+                    picked: query.day,
+                    items: shown,
+                    currency: home,
+                    onPick: notifier.toggleDay,
+                  ),
+                ],
+              ),
             ),
-          ),
-          if (shown.isEmpty)
+          if (view == EntriesView.monthly)
+            SliverList.list(
+              children: [
+                const SizedBox(height: 8),
+                for (final MapEntry(:key, :value) in byMonth(shown).entries)
+                  EntriesMonthRow(
+                    key: Key('month.$key'),
+                    label: monthName(key),
+                    flow: summaryOf(value, home),
+                    onTap: () => notifier.openMonth(key),
+                  ),
+              ],
+            )
+          else
+            SliverEntriesFeed(
+              items: listed,
+              onSwipeDelete: (e) => deleteEntryWithUndo(context, ref, e.id),
+              onLongPress: (e) => showEntryActions(context, ref, e),
+              onTap: (e) => Navigator.of(context).push(
+                MotionPageRoute<void>(
+                  builder: (_) => EditEntryScreen(entry: e),
+                ),
+              ),
+            ),
+          if (listed.isEmpty)
             SliverToBoxAdapter(
               child: emptyNote(
                 context,
-                all.isEmpty ? 'noEntries' : 'noMatches',
+                all.isEmpty
+                    ? 'noEntries'
+                    : matching.isEmpty
+                    ? 'noMatches'
+                    : 'noEntriesHere',
               ),
             ),
           const SliverToBoxAdapter(child: SizedBox(height: 24)),
@@ -244,9 +305,6 @@ class EntriesScreen extends ConsumerWidget {
     );
   }
 }
-
-/// The Entries tab's views. Only [daily] is built.
-enum _EntriesView { daily, calendar, monthly }
 
 /// One of In, Out or Net: a small caption over a semi-bold amount.
 class _Figure extends StatelessWidget {
