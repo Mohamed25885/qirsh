@@ -13,6 +13,10 @@ abstract interface class LocationSource {
 
   /// The ISO code of the country the phone is in, or null when it can't tell.
   Future<String?> country();
+
+  /// The ISO code of the country the phone is from, wherever it is now, or
+  /// null when it can't tell.
+  Future<String?> homeCountry();
 }
 
 class PhoneLocationSource implements LocationSource {
@@ -36,17 +40,26 @@ class PhoneLocationSource implements LocationSource {
   /// (no SIM, or an iPhone, which no longer says), the time zone's.
   @override
   Future<String?> country() async {
-    try {
-      final network = (await _channel.invokeMethod<String>('networkCountry'))
-          ?.trim()
-          .toUpperCase();
-      if (network != null && currencyOfCountry(network) != null) return network;
-    } on MissingPluginException {
-      // An iPhone: only the time zone says.
-    } on PlatformException catch (e) {
-      debugPrint('Network country unknown: $e');
-    }
+    if (await _ask('networkCountry') case final network?) return network;
     final zone = await timeZone();
     return zone == null ? null : countryOfTimeZone(zone);
+  }
+
+  /// The SIM card's country. An iPhone doesn't say.
+  @override
+  Future<String?> homeCountry() => _ask('homeCountry');
+
+  static Future<String?> _ask(String method) async {
+    try {
+      final country = (await _channel.invokeMethod<String>(method))
+          ?.trim()
+          .toUpperCase();
+      if (country != null && currencyOfCountry(country) != null) return country;
+    } on MissingPluginException {
+      // An iPhone has no such channel.
+    } on PlatformException catch (e) {
+      debugPrint('$method unknown: $e');
+    }
+    return null;
   }
 }

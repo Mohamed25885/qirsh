@@ -5,6 +5,7 @@ import 'package:qirsh/data/database.dart';
 import 'package:qirsh/domain/account.dart';
 import 'package:qirsh/domain/budget.dart';
 import 'package:qirsh/domain/entry.dart';
+import 'package:qirsh/domain/goal.dart';
 import 'package:qirsh/domain/installment.dart';
 import 'package:qirsh/domain/obligation.dart';
 

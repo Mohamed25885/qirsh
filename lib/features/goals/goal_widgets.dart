@@ -44,6 +44,18 @@ class GoalText {
       '${moneyShortNumber(money, arabicIndic: ref.arabicIndic, marks: ref.marks)}'
       '$ltrIsolateEnd';
 
+  /// "EGP 300 of 500", or "EGP 100 taken out" when more left than came in.
+  String of(Money arrived, Money target, {bool about = false}) =>
+      arrived.minorUnits < 0
+      ? context.tr('goalTakenOut', args: [money(-arrived, about: about)])
+      : context.tr(
+          'goalOf',
+          args: [
+            money(arrived, about: about),
+            number(target),
+          ],
+        );
+
   /// "Mar 22, 2027", or without its year.
   String day(CalendarDay day, {bool year = true}) => formatShortDay(
     DateTime(day.year, day.month, day.day),
@@ -307,13 +319,15 @@ class GoalCard extends ConsumerWidget {
         Text(context.tr('goalNoRate'), style: muted)
       else ...[
         Text(
-          context.tr(
-            week ? 'goalThisWeek' : 'goalThisMonth',
-            args: [
-              say.money(arrived, about: about),
-              say.number(target),
-            ],
-          ),
+          arrived.minorUnits < 0
+              ? say.of(arrived, target, about: about)
+              : context.tr(
+                  week ? 'goalThisWeek' : 'goalThisMonth',
+                  args: [
+                    say.money(arrived, about: about),
+                    say.number(target),
+                  ],
+                ),
           style: muted,
         ),
         const SizedBox(height: 8),

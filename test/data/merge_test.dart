@@ -663,6 +663,34 @@ void main() {
     expect((await db.select(db.goals).getSingle()).closedOn, '2026-12-12');
   });
 
+  test('a Goal stopped on one phone while the other put money in it runs on, '
+      'and deleting it later is no Stop', () async {
+    final id = await start(vietnam);
+    final account = (await goalOf(a, id)).accountId;
+    Future<void> move(Phone p, String from, String to) => p.c
+        .read(entriesRepositoryProvider)
+        .logTransfer(
+          title: 'Transfer',
+          fromAccountId: from,
+          toAccountId: to,
+          amount: Money(5000, 'EGP'),
+          paidDate: CalendarDay(2026, 12, 12),
+        );
+    await move(b, Phone.wallet, account);
+    b.at(30);
+    await a.c
+        .read(goalsRepositoryProvider)
+        .close(account, CalendarDay(2026, 12, 12));
+    await exchange();
+    expect(await a.data(), await b.data());
+    expect((await goalOf(a, id)).accountId, account);
+
+    await move(a, account, Phone.wallet);
+    await a.c.read(goalsRepositoryProvider).delete(id);
+    final db = a.c.read(databaseProvider);
+    expect((await db.select(db.goals).getSingle()).closedOn, isNull);
+  });
+
   test('a Goal deleted on one phone while the other put money in it comes '
       'back', () async {
     final id = await start(vietnam);

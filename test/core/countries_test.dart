@@ -41,6 +41,18 @@ void main() {
     expect(await const PhoneLocationSource().country(), isNull);
   });
 
+  test('home is the SIM card\'s country, wherever the phone is', () async {
+    messenger.setMockMethodCallHandler(
+      network,
+      (call) async => call.method == 'homeCountry' ? 'eg' : 'us',
+    );
+    expect(await const PhoneLocationSource().homeCountry(), 'EG');
+    messenger.setMockMethodCallHandler(network, (_) async => '');
+    expect(await const PhoneLocationSource().homeCountry(), isNull);
+    messenger.setMockMethodCallHandler(network, null);
+    expect(await const PhoneLocationSource().homeCountry(), isNull);
+  });
+
   test('every place to pick has a country, and a country a currency', () {
     for (final z in timeZones) {
       final country = countryOfTimeZone(z);
