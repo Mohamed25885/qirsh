@@ -36,7 +36,7 @@ String backupDay(BuildContext context, WidgetRef ref, DateTime made) =>
       arabicIndicDigits: ref.arabicIndic,
     );
 
-/// Whether [importBackup] is at work: one at a time.
+/// Whether the Security screen is importing: one at a time.
 final importingProvider = NotifierProvider<Importing, bool>(Importing.new);
 
 class Importing extends Notifier<bool> {
@@ -61,7 +61,7 @@ Future<void> importBackup(
   WidgetRef ref,
   Uint8List file, {
   required bool replace,
-}) => ref.read(importingProvider.notifier).during(() async {
+}) async {
   final repo = ref.read(backupRepositoryProvider);
   final header = repo.readHeader(file);
   final here = await repo.countRecords();
@@ -95,7 +95,7 @@ Future<void> importBackup(
       ).push<void>(MotionPageRoute(builder: (_) => const ConflictsScreen())),
     );
   }
-});
+}
 
 /// Imports a [file] opened from another app: asks how, then [importBackup].
 /// Null is a file that couldn't be read or is too large for a Backup. Says so

@@ -244,11 +244,13 @@ void main() {
     expect(_sheet, findsNothing);
   });
 
-  testWidgets('it waits for an import from the Security screen', (
+  testWidgets('it waits for an import from the Security screen, its file '
+      'picker too', (
     tester,
   ) async {
     late Uint8List file;
-    final files = FakePhoneFiles();
+    final picking = Completer<void>();
+    final files = FakePhoneFiles()..picking = picking;
     await open(
       tester,
       files: files,
@@ -265,8 +267,11 @@ void main() {
       scrollable: find.byType(Scrollable).last,
     );
     await _tap(tester, row);
-    await _until(tester, find.byType(SecretField));
     incoming.files.add(file);
+    await _wait(tester);
+    expect(_sheet, findsNothing);
+    picking.complete();
+    await _until(tester, find.byType(SecretField));
     await _wait(tester);
     expect(_sheet, findsNothing);
     await _tap(tester, find.text('Cancel'));

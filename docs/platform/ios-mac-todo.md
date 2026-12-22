@@ -12,7 +12,7 @@ Everything so far was built and tested on Windows, which can't build iOS. The it
 ## 2. Text import (#9; ticket stays open)
 
 - **qirsh:// link:** verify the URL scheme in `ios/Runner/Info.plist`. `qirsh://import?text=...` from Safari or Notes should create a Pending Entry (ADR 0022).
-- **Share extension (not built):** add a Share Extension target in Xcode for `flutter_sharing_intent` (its setup differs from the package used before; follow its README). Follow its iOS setup: App Group, `NSExtensionActivationRule` for text only, and a matching bundle id suffix. Share text from Messages or Notes and confirm a Pending Entry appears and is deduped. This is the item that keeps #9 open.
+- **Share extension (not built):** add a Share Extension target in Xcode for `flutter_sharing_intent`, following the iOS setup in its README (it differs from the package used before): App Group, `NSExtensionActivationRule` for text only, and a matching bundle id suffix. Share text from Messages or Notes and confirm a Pending Entry appears and is deduped. This is the item that keeps #9 open.
 - **Opening a `.qirsh` Backup (#139, ADR 0043):** `Info.plist` declares the type `com.qirsh.app.backup` and opens it. Check that Files, Mail and AirDrop offer Qirsh for a `.qirsh` file, both with the app closed and running; that it asks once; that no copy stays in `Library/Caches/FSIShares`, nor in `Documents/Inbox`; and that a `qirsh://` link still imports once.
 - **Shortcuts:** check the facts in `docs/research/0001-open-facts.md`. Can a "Message" personal automation run without asking, and can it pass the message text to `qirsh://import`? Write down the steps for users if it works.
 

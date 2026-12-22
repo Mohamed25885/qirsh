@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -220,6 +221,9 @@ class FakePhoneFiles implements PhoneFiles {
   Uint8List? picks;
   bool cancels = false;
 
+  /// The picker stays open until this completes.
+  Completer<void>? picking;
+
   @override
   Future<bool> save(String name, Uint8List bytes, String mimeType) async {
     if (cancels) return false;
@@ -228,7 +232,10 @@ class FakePhoneFiles implements PhoneFiles {
   }
 
   @override
-  Future<Uint8List?> pick() async => picks;
+  Future<Uint8List?> pick() async {
+    await picking?.future;
+    return picks;
+  }
 }
 
 /// No isolate, so widget tests can wait for it.

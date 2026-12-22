@@ -57,7 +57,7 @@
 		</dict>
 	</array>
 	<key>LSSupportsOpeningDocumentsInPlace</key>
-	<false/>
+	<true/>
 	<!-- app_links reads the link; Flutter must not also route it. -->
 	<key>FlutterDeepLinkingEnabled</key>
 	<false/>

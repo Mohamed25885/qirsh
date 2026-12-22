@@ -27,7 +27,7 @@ Decided 2026-12-22 (#139). A `.qirsh` file can be opened with Qirsh from a file 
 - **Android** offers Qirsh for every file of the type `application/octet-stream`. File apps give a `.qirsh` file only that type, without its name (checked on Android 15), so a filter on the extension doesn't work. The price is that Qirsh is also offered for other unknown files; it then says the file isn't a Backup. **iOS** declares the `.qirsh` type (not built or tried yet).
 - **It asks twice.** First how: Merge Import, picked to begin with because it wipes nothing, or Replace Import. Then the same sheet as from the Security screen, with the Passphrase and, for Replace Import, the warning. Opening a file never changes anything by itself.
 - **It waits** until Qirsh is set up and unlocked, and until an import that is already open is done. The file is kept in memory only: closing the app meanwhile forgets it.
-- **No copy stays.** The plugin copies the file into the cache. Qirsh checks its size, reads it and deletes the copy at once, before asking anything, also when it is too large or isn't wanted. Only the plugin's own folders are read or deleted, as another app can name any path.
+- **No copy stays.** The plugin copies the file into the cache. Qirsh checks its size, reads it and deletes the copy at once, before asking anything, also when it is too large or isn't wanted. Only the plugin's own folders are read or deleted, as another app can name any path. On an iPhone the file is opened in place, so that iOS doesn't leave a copy of its own in `Documents/Inbox` (to be checked on one). If Android kills Qirsh in the middle of the plugin's copy, that copy stays until the plugin clears it, after 7 days; it is encrypted.
 
 ## Consequences
 

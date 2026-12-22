@@ -126,12 +126,13 @@ class _BackupRowsState extends ConsumerState<_BackupRows> {
     if (await backup.export()) _say('backupSaved');
   }
 
-  Future<void> _import({required bool replace}) async {
-    final file = await ref.read(phoneFilesProvider).pick();
-    if (file == null) return;
-    if (!mounted) return;
-    await importBackup(context, ref, file, replace: replace);
-  }
+  Future<void> _import({required bool replace}) =>
+      // From the file picker on: a Backup opened meanwhile waits.
+      ref.read(importingProvider.notifier).during(() async {
+        final file = await ref.read(phoneFilesProvider).pick();
+        if (file == null || !mounted) return;
+        await importBackup(context, ref, file, replace: replace);
+      });
 
   void _say(String key) {
     if (!mounted) return;
