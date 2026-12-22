@@ -128,6 +128,22 @@ void main() {
       expect(c.short, egp(500));
     });
 
+    test('in the last month a rate that moved never makes up the rest', () {
+      GoalCheck last(int saved) => GoalCheck(
+        target: Money(100000, 'USD'),
+        date: day('2026-12-31'),
+        start: Money(90000, 'USD'),
+        arrived: Money(10000, 'USD'),
+        saved: Money(saved, 'USD'),
+        today: day('2026-12-22'),
+      );
+      // The needed 100 came in, but the rest is worth less than on the 1st.
+      expect(last(91800).status, GoalStatus.behind);
+      expect(last(91800).short, Money(8200, 'USD'));
+      expect(last(91800).needed, Money(18200, 'USD'));
+      expect(last(100000).status, GoalStatus.reached);
+    });
+
     test('works with amounts converted into the target currency', () {
       final c = GoalCheck(
         target: Money(150000, 'USD'),
@@ -226,6 +242,19 @@ void main() {
       expect(fixes.date, day('2027-05-22'));
       expect(fixes.months, 6);
       expect(fixes.monthly, egp(2000));
+    });
+
+    test('money taken out this month has to come back too', () {
+      // 9,000 saved: 11,000 at 1,500 a month is 8 months.
+      final fixes = check(arrived: -3000).fixes(egp(1500))!;
+      expect(fixes.months, 8);
+      expect(fixes.date, day('2027-07-22'));
+    });
+
+    test('nothing to fix when it is only short of the rounding', () {
+      final c = check(target: 10000, date: '2027-02-22', start: 0, arrived: 0);
+      expect(c.needed, egp(3334));
+      expect(c.fixes(Money(333350, 'EGP')), isNull);
     });
 
     test('the same day of a shorter month is its last day', () {

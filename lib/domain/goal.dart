@@ -83,7 +83,14 @@ final class GoalCheck {
 
   late final int months = monthsLeft(today, date);
   bool get isLate => months == 0;
-  late final Money needed = isLate ? left : neededMonthly(target, start, months);
+
+  /// In the last month it is all that is left. That is worked out from today,
+  /// so a rate that moved since the 1st can't call it done early.
+  late final Money needed = switch (months) {
+    0 => left,
+    1 => _atLeastZero(left.minorUnits + arrived.minorUnits),
+    _ => neededMonthly(target, start, months),
+  };
 
   /// What was left to save when the month started.
   Money get leftAtStart => _atLeastZero(target.minorUnits - start.minorUnits);
@@ -112,7 +119,11 @@ final class GoalCheck {
       return null;
     }
     final a = affordable.minorUnits;
-    final count = (leftAtStart.minorUnits + a - 1) ~/ a;
+    // Money taken out this month has to come back too.
+    final toSave = arrived.minorUnits < 0 ? left : leftAtStart;
+    final count = (toSave.minorUnits + a - 1) ~/ a;
+    // Only short of the rounding up to a whole unit: it is ready in time.
+    if (count <= months) return null;
     final month = today.month - 1 + count - 1;
     final year = today.year + month ~/ 12;
     return (

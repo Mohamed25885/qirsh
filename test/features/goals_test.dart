@@ -229,7 +229,7 @@ void main() {
     expect(says('Reached'), findsWidgets);
     expect(
       [for (final g in c.read(goalProgressProvider)) g.goal.name],
-      ['Laptop', 'House', 'Bike', 'Vietnam'],
+      ['Laptop', 'House', 'Vietnam', 'Bike'],
     );
   });
 
@@ -543,6 +543,12 @@ void main() {
   ) async {
     final c = await phone(tester);
     final goal = (await vietnam(tester, c)).goal;
+    // A bank that would be picked before CIB, where this Goal's money is.
+    await tester.runAsync(
+      () => c
+          .read(accountsRepositoryProvider)
+          .createBankAccount(name: 'ABK', currency: 'EGP'),
+    );
     await open(tester, c);
     await push(tester, GoalScreen(goalId: goal.id));
     await tap(tester, find.byKey(const Key('editGoal')));
@@ -565,6 +571,10 @@ void main() {
       isEmpty,
     );
     expect(accounts.map((b) => b.account.id), containsAll([cib, cash]));
+    expect(
+      accounts.firstWhere((b) => b.account.id == cib).balance,
+      egp(50000),
+    );
   });
 
   testWidgets('a late Goal takes a new date', (tester) async {

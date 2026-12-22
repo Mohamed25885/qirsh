@@ -194,6 +194,17 @@ void main() {
     );
   });
 
+  test('it can pay a Credit Card, which is a move of money', () async {
+    final goal = await vietnam();
+    await move(cib, goal.accountId, 100, '2026-12-01');
+    final card = await accounts().createCreditCard(
+      name: 'Visa',
+      terms: CreditCardTerms(limit: egp(9000), statementDay: 5, dueDay: 20),
+    );
+    await move(goal.accountId, card, 40, '2026-12-02');
+    expect((await all()).single.balance, egp(60));
+  });
+
   test('an edit changes the plan and the name, never where the money '
       'is', () async {
     final goal = await vietnam(parent: cib);

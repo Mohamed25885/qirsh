@@ -15,7 +15,8 @@ final goalsProvider = StreamProvider<List<GoalFacts>>(
       .watchAll(ref.watch(currentMonthDayProvider)),
 );
 
-/// How every Goal stands: the ones behind first, then by date.
+/// How every Goal stands: the ones behind first and the Reached ones last,
+/// each by date.
 final goalProgressProvider = Provider<List<GoalProgress>>((ref) {
   final today = ref.watch(currentMonthDayProvider);
   final all = [
@@ -26,8 +27,14 @@ final goalProgressProvider = Provider<List<GoalProgress>>((ref) {
         today,
       ),
   ];
-  bool behind(GoalProgress p) => p.check?.status == GoalStatus.behind;
-  return [...all.where(behind), ...all.where((p) => !behind(p))];
+  int rank(GoalProgress p) => switch (p.check?.status) {
+    GoalStatus.behind => 0,
+    GoalStatus.onTrack || null => 1,
+    GoalStatus.reached => 2,
+  };
+  return [
+    for (final r in const [0, 1, 2]) ...all.where((p) => rank(p) == r),
+  ];
 });
 
 /// How [facts] stand [today], with the rates [rateOf] knows: this month's

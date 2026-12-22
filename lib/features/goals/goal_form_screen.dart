@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/digits.dart';
-import '../../core/format_day.dart';
 import '../../core/format_money.dart';
 import '../../core/motion/page_route.dart';
 import '../../core/number_marks.dart';
@@ -73,11 +72,6 @@ class _GoalFormScreenState extends ConsumerState<GoalFormScreen> {
     _target.dispose();
     _affordable.dispose();
     super.dispose();
-  }
-
-  Future<void> _pickDate(CalendarDay today) async {
-    final picked = await pickDay(context, _date ?? today, first: today);
-    if (picked != null && mounted) setState(() => _date = picked);
   }
 
   Future<void> _pickParent(List<AccountBalance> homes) async {
@@ -156,9 +150,10 @@ class _GoalFormScreenState extends ConsumerState<GoalFormScreen> {
       );
 
   Future<void> _delete(Goal goal) async {
-    final account = (ref.read(allBalancesProvider).value ?? [])
-        .where((b) => b.account.id == goal.accountId)
-        .firstOrNull;
+    final accounts = ref.read(allBalancesProvider).value ?? [];
+    AccountBalance? byId(String? id) =>
+        accounts.where((b) => b.account.id == id).firstOrNull;
+    final account = byId(goal.accountId);
     if (account == null) return;
     final name = isolate(goal.name);
     if (account.balance.minorUnits != 0) {
@@ -174,8 +169,12 @@ class _GoalFormScreenState extends ConsumerState<GoalFormScreen> {
       if (move && mounted) {
         await Navigator.of(context).push(
           MotionPageRoute<void>(
-            builder: (_) =>
-                AddEntryScreen(account: account.account, startAsTransfer: true),
+            builder: (_) => AddEntryScreen(
+              account: account.account,
+              startAsTransfer: true,
+              moveTo: byId(goal.parentId)?.account,
+              moveTitle: goal.name,
+            ),
           ),
         );
       }
@@ -304,20 +303,14 @@ class _GoalFormScreenState extends ConsumerState<GoalFormScreen> {
                       hintText: ref.digits('0'),
                       onChanged: (_) => setState(() {}),
                     ),
-                    _PickField(
+                    DayField(
                       key: const Key('goalDate'),
                       caption: context.tr('goalDate'),
-                      text: date == null
-                          ? null
-                          : formatDay(
-                              DateTime(date.year, date.month, date.day),
-                              Localizations.localeOf(context).toLanguageTag(),
-                              year: true,
-                              arabicIndicDigits: ref.arabicIndic,
-                            ),
-                      hint: context.tr('pickADay'),
+                      day: date,
+                      first: today,
+                      year: true,
                       icon: Icons.calendar_today_outlined,
-                      onTap: () => _pickDate(today),
+                      onPicked: (day) => setState(() => _date = day),
                     ),
                     if (check != null &&
                         !check.isLate &&
@@ -460,48 +453,6 @@ class _GoalFormScreenState extends ConsumerState<GoalFormScreen> {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// A caption over an outlined row that opens a picker.
-class _PickField extends StatelessWidget {
-  const _PickField({
-    super.key,
-    required this.caption,
-    required this.text,
-    required this.hint,
-    required this.icon,
-    required this.onTap,
-  });
-
-  final String caption;
-  final String? text;
-  final String hint;
-  final IconData icon;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
-    return CaptionedField(
-      caption: caption,
-      child: Semantics(
-        button: onTap != null,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(12),
-          onTap: onTap,
-          child: InputDecorator(
-            decoration: InputDecoration(
-              suffixIcon: Icon(icon, size: 18, color: muted),
-            ),
-            child: Text(
-              text ?? hint,
-              style: text == null ? TextStyle(color: muted) : null,
-            ),
-          ),
-        ),
       ),
     );
   }

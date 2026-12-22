@@ -448,7 +448,7 @@ _Arabic_: ما يمكنك وضعه شهريًا
 The calendar months until a Date Goal's target date, counting both this month and the target's month. In the last one, everything remaining is needed.
 
 **On track / Behind**:
-A Date Goal is on track (green) when this month's Transfers in, less Transfers out, reach the needed monthly amount; a Weekly or Monthly Goal is on track once this period's amount has arrived. Otherwise it is behind (amber). After its target date, a Date Goal that isn't Reached is behind, shows what's left and offers a new date. A Date Goal that is behind, or a plan whose affordable amount is below the needed one, always offers two fixes: move the target date to when the plan really finishes, or raise the monthly amount. It never suggests spending less elsewhere unless asked.
+A Date Goal is on track (green) when this month's Transfers in, less Transfers out, reach the needed monthly amount; a Weekly or Monthly Goal is on track once this period's amount has arrived. Otherwise it is behind (amber). After its target date, a Date Goal that isn't Reached is behind, shows what's left and offers a new date. A Date Goal whose affordable amount is below the needed one offers two fixes, when it is saved and while it is behind (without an affordable amount there is no new date to work out): move the target date to when the plan really finishes, or raise the monthly amount. It never suggests spending less elsewhere unless asked.
 _Arabic_: على المسار / متأخر
 
 **Use**:

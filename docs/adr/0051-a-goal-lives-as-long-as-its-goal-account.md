@@ -8,13 +8,15 @@ ADR 0026 says what a Goal is. This one records how the first part of it (#72: Go
 - **A Goal is there for as long as its Goal Account is.** Deleting one deletes the Goal Account, under the rule for any Account (at zero only, ADR 0015). The `goals` row stays as it is and is never marked deleted. With two markers, a Merge could bring back a Goal with no Account, or an Account full of money with no Goal.
 - Every edit of a Goal also stamps its Goal Account. An edit on one phone then counts against a delete on another, and the usual Conflict rules (ADR 0044) decide.
 - The parent is a Bank Account or a Cash Wallet, never a Credit Card, which only owes. The Goal Account then keeps the parent's currency, so the parent's total can match the bank statement. The parent and the currency can't be changed later. If the parent is deleted, the Goal stands alone.
-- The Goal Account can't be on an Expense, Income, a Refund, a Card Payment, a Recurring Rule or an Installment. The repositories refuse it, and the forms never offer it.
+- The Goal Account can't be on an Expense, Income, a Refund, a Recurring Rule or an Installment. The repositories refuse it, and the forms never offer it. It can pay a Credit Card: a Card Payment is a Transfer (ADR 0016), and money may leave a Goal to any Account (ADR 0026).
 
 ## Checks
 
-- When the target is in another currency, the balance at the start of the month is converted at that month's first rate and everything else at the latest one. The needed amount is then fixed for the month, and progress is today's.
+- When the target is in another currency, the balance at the start of the month is converted at that month's first rate and everything else at the latest one. The needed amount is then fixed for the month, and progress is today's. The last month is the exception: what is needed is what is left at the latest rate. Otherwise a rate that moved since the 1st would show a Goal as on track while it is still short, or ask for more than is left.
 - Converted amounts are rounded to whole units **before** they are compared, so what is shown is what was decided.
 - With no rate at all, the Goal shows what it really holds and has no status. It isn't called behind for a rate Qirsh doesn't have.
+- The new date counts from what was left on the 1st, or from what is left now when more went out this month than came in.
+- An affordable amount that is only short of the rounding (EGP 3,333.50 where EGP 3,334 is needed) still gets there in time, so it gives no warning.
 - When every month at the affordable amount would take the plan past 2100, only the second fix is offered.
 
 ## Screens
