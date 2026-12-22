@@ -248,16 +248,7 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
     final muted = TextStyle(color: theme.colorScheme.onSurfaceVariant);
     final currency = _entry.amount.currency;
     final categories = ref.watch(categoriesProvider).value ?? [];
-    // Money goes in and out of a Goal only by a Transfer (ADR 0026).
-    final accounts =
-        ref
-            .watch(
-              _entry.type == EntryType.transfer
-                  ? allBalancesProvider
-                  : balancesProvider,
-            )
-            .value ??
-        [];
+    final accounts = ref.watch(balancesProvider).value ?? [];
     final chosen = accounts
         .where((b) => b.account.id == _accountId)
         .firstOrNull;

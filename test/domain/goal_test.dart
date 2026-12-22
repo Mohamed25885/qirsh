@@ -141,7 +141,18 @@ void main() {
       expect(last(91800).status, GoalStatus.behind);
       expect(last(91800).short, Money(8200, 'USD'));
       expect(last(91800).needed, Money(18200, 'USD'));
+      expect(last(91800).leftAtStart, Money(18200, 'USD'));
       expect(last(100000).status, GoalStatus.reached);
+      // The fixes count the same amount: 182 at 60 a month is 4 months.
+      expect(last(91800).fixes(Money(6000, 'USD'))!.months, 4);
+      expect(last(91800).fixes(Money(15000, 'USD'))!.months, 2);
+    });
+
+    test('never short of more than all that is left', () {
+      final c = check(start: 20300, arrived: -500);
+      expect(c.left, egp(200));
+      expect(c.short, egp(200));
+      expect(c.status, GoalStatus.behind);
     });
 
     test('works with amounts converted into the target currency', () {
@@ -235,6 +246,8 @@ void main() {
     test('nothing to fix when the affordable amount is enough', () {
       expect(check().fixes(egp(2000)), isNull);
       expect(check().fixes(null), isNull);
+      // Reached early this month.
+      expect(check(arrived: 8000).fixes(egp(1500)), isNull);
     });
 
     test('move the date to the month the plan really finishes in', () {

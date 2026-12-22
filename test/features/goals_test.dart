@@ -577,6 +577,18 @@ void main() {
     );
   });
 
+  testWidgets('a Reached Goal needs nothing more and is never warned about', (
+    tester,
+  ) async {
+    final c = await phone(tester);
+    final goal = (await vietnam(tester, c, december: 8000)).goal;
+    await open(tester, c);
+    await push(tester, GoalFormScreen(goal: goal));
+    expect(find.byKey(const Key('goalNeeds')), findsNothing);
+    await tap(tester, find.byKey(const Key('saveGoal')));
+    expect(find.byType(GoalFormScreen), findsNothing);
+  });
+
   testWidgets('a late Goal takes a new date', (tester) async {
     final c = await phone(tester);
     final goal = (await addGoal(

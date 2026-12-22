@@ -314,6 +314,7 @@ class _GoalFormScreenState extends ConsumerState<GoalFormScreen> {
                     ),
                     if (check != null &&
                         !check.isLate &&
+                        check.status != GoalStatus.reached &&
                         check.needed.minorUnits > 0)
                       Padding(
                         padding: const EdgeInsets.only(top: 16),

@@ -92,16 +92,21 @@ final class GoalCheck {
     _ => neededMonthly(target, start, months),
   };
 
-  /// What was left to save when the month started.
-  Money get leftAtStart => _atLeastZero(target.minorUnits - start.minorUnits);
+  /// What was left to save when the month started; in the last month that is
+  /// [needed].
+  Money get leftAtStart => months == 1
+      ? needed
+      : _atLeastZero(target.minorUnits - start.minorUnits);
 
   /// What is left to save now.
   Money get left => _atLeastZero(target.minorUnits - saved.minorUnits);
 
   /// What is missing now: this month's rest, or after the date all that is
-  /// left.
-  Money get short =>
-      isLate ? left : _atLeastZero(needed.minorUnits - arrived.minorUnits);
+  /// left. Never more than that.
+  Money get short {
+    final rest = needed.minorUnits - arrived.minorUnits;
+    return isLate || rest > left.minorUnits ? left : _atLeastZero(rest);
+  }
 
   GoalStatus get status => saved.minorUnits >= target.minorUnits
       ? GoalStatus.reached
@@ -110,11 +115,12 @@ final class GoalCheck {
       : GoalStatus.behind;
 
   /// The fixes for a plan that [affordable] a month can't pay for; null when
-  /// it can, when the user gave no amount, and after the date.
+  /// it can, when the user gave no amount, once Reached and after the date.
   GoalFixes? fixes(Money? affordable) {
     if (affordable == null ||
         affordable.minorUnits <= 0 ||
         isLate ||
+        status == GoalStatus.reached ||
         affordable.minorUnits >= needed.minorUnits) {
       return null;
     }
