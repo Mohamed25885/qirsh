@@ -1,6 +1,6 @@
 # Goals are sub-accounts funded by Transfers, checked against what is affordable
 
-**Status:** accepted for v2 (proposed 2026-12-13, extended and accepted 2026-12-19). Built after v1 (#11–#21, #33). The user designs the Goal screens before any UI work starts.
+**Status:** accepted for v2 (proposed 2026-12-13, extended and accepted 2026-12-19, amended 2026-12-22). Built after v1 (#11–#21, #33). The Goal screens are designed and approved: follow the Goals rows in `docs/design/screens/`.
 
 The user wants to save toward a target, such as "save and invest EGP 20,000 by 20 March", "save EGP 500 every week" or "save EGP 10,000 a month", with an optional monthly amount they can afford. Qirsh should say when the plan doesn't add up. For example, EGP 10,000 in 3 months needs about EGP 3,334 a month, so EGP 2,000 a month can't work.
 
@@ -22,11 +22,19 @@ The user wants to save toward a target, such as "save and invest EGP 20,000 by 2
 
 ### Checks
 
-- **By a date: needed monthly amount** = (target − balance) ÷ months left. If the optional **affordable monthly amount** is below it, Qirsh warns when the Goal is saved and offers two fixes:
-  - move the target date to the month the plan really finishes at the affordable amount;
+- **By a date: needed monthly amount** = (target − balance at the start of the month) ÷ months left, rounded up to a whole unit. It is worked out once, at the start of each month, and stays fixed for that month, so it doesn't shrink as money arrives. A Goal is on track once this month's Transfers in, less Transfers out, reach it.
+- **Months left** are calendar months, counting both this month and the target's month (from December to 22 March is 4). In the last month everything remaining is needed. After the target date the Goal is behind, showing what's left, and offers a new date.
+- If the optional **affordable monthly amount** is below the needed one, Qirsh warns when the Goal is saved and offers two fixes:
+  - move the target date to the same day of the month the plan really finishes in at the affordable amount (EGP 8,000 left at EGP 1,500 a month takes 6 months, so 22 March becomes 22 May);
   - raise the monthly amount to what is needed.
-- **Weekly and Monthly:** a Goal is on track for the period once that period's amount has arrived.
+- The warning never blocks: the plan can also be saved as it is.
+- **Another currency:** when the target's currency isn't the Goal Account's, the needed monthly amount is in the target's currency and uses the rate at the start of the month, so it stays fixed too. Progress keeps using the latest rate.
+- **Weekly and Monthly:** a Goal is on track for the period once that period's amount has arrived. A week starts on the first day of the week of the phone's region (Saturday in Egypt).
 - On Home, a running Goal shows **on track** (green) or **behind** (amber, with this period's shortfall and, for a date Goal, the same two fixes). It never suggests spending less elsewhere unless the user asks. This follows the never-encourage-spending rule.
+
+### Deleting
+
+A Goal follows the same rule as an Account (ADR 0015). While its Goal Account holds money, the Blocked dialog asks to move the money out first. At zero, the Confirm dialog asks, and its Entries stay in the history.
 
 ### Reaching, using and Trips
 
@@ -34,7 +42,7 @@ The user wants to save toward a target, such as "save and invest EGP 20,000 by 2
   - **Use**: the whole balance is Transferred to an Account, a Cash Wallet or External that the user picks (the parent is preselected), and the Goal closes into **Past Goals**;
   - **Keep saving**: the target is raised.
 - Stopping a Weekly or Monthly Goal offers the same Use step.
-- A Goal may be linked to a **Trip**. Creating that Trip offers the Goal's amount as the Trip Budget, and the Trip's start triggers Use.
+- A Goal may be linked to a **Trip**, also before the Trip exists ("Not created yet"). Creating that Trip offers the Goal's target amount as the Trip Budget, and the Trip's start triggers Use.
 
 ### Reminders and Reports
 

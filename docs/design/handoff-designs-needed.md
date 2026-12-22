@@ -30,7 +30,7 @@ You are designing screens for **Qirsh**, a local-first, end-to-end encrypted Flu
 - New boards on the same canvas, **each on all four pages**, titled like the existing ones with ticket numbers, for example "Set a Monthly Budget (#15)".
 - For each screen, draw the main state plus the states listed (empty, error, partial and so on).
 - At the end, a **"Theme additions"** board and a short list of any new component or rule, so it can be added to theme.md.
-- **Do not design Goals.** The owner designs those themself.
+- **Do not design Goals.** The owner designs those themself. (Superseded 2026-12-22: Goals are designed, rows 23–29 of `docs/design/screens/`.)
 
 ---
 

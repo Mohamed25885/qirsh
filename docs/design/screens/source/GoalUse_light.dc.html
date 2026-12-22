@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<title>Use a Goal</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600&amp;family=IBM+Plex+Sans+Arabic:wght@300;400;500;600&amp;family=IBM+Plex+Mono&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F0F1F5}
+a{color:#032371}a:hover{color:#ABB6D0}
+.cap{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#666666;font-weight:500;margin:0}
+.grp{background:#F5F5F5;border-radius:16px;overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;padding:14px 16px;min-height:24px}
+.row+.row{border-top:1px solid #CDD3E3}
+.mut{color:#666666}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 14px;border:1px solid #ABB6D0;border-radius:12px;font-size:14px;color:#0A0A0A;background:transparent;font-family:inherit;white-space:nowrap;box-sizing:border-box}
+.chip.on{background:#CDD3E3;border-color:#CDD3E3;color:#021239;font-weight:600}
+.pill{display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;border-radius:26px;background:#032371;color:#FFFFFF;font-weight:600;font-size:16px;border:0;font-family:inherit;width:100%;text-decoration:none;box-sizing:border-box}
+.ghost{background:transparent;color:#032371;border:1px solid #ABB6D0}
+.ib{width:44px;height:44px;border-radius:22px;border:0;background:transparent;color:#0A0A0A;display:flex;align-items:center;justify-content:center;flex:none}
+.bar{height:6px;border-radius:3px;background:#E9EBF2;overflow:hidden;display:flex}
+.field{display:flex;align-items:center;gap:10px;min-height:52px;padding:0 16px;border:1px solid #ABB6D0;border-radius:12px;font-size:16px;box-sizing:border-box}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+button{cursor:pointer}
+</style>
+</helmet>
+<div dir="ltr" style="width:390px;height:844px;box-sizing:border-box;background:#FDFDFD;color:#0A0A0A;font-family:'IBM Plex Sans',system-ui,sans-serif;font-size:15px;position:relative;overflow:hidden">
+<div style="opacity:.5"><div style="display:flex;align-items:center;gap:4px;padding:8px 8px 4px"><button class="ib" aria-label="Back"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"></path></svg></button><div style="flex:1;min-width:0"><div style="font-size:20px;font-weight:500">Vietnam</div></div></div></div><div style="position:absolute;inset:0;background:#0A0A0A66"></div><div style="position:absolute;left:0;right:0;bottom:0;background:#FDFDFD;border:1px solid #CDD3E3;border-bottom:0;border-radius:28px 28px 0 0;padding:10px 18px 20px"><div style="width:36px;height:4px;border-radius:2px;background:#ABB6D0;margin:0 auto 14px"></div><div style="font-size:17px;font-weight:600;margin-bottom:10px">Use Vietnam</div><div style="display:flex;align-items:baseline;justify-content:space-between;padding:12px 14px;border-radius:16px;background:#F0F1F5"><span class="mut" style="font-size:13px">The whole balance</span><span style="font-size:22px;font-weight:500"><span style="white-space:nowrap">EGP 20,000.00</span></span></div><p class="cap" style="margin:16px 4px 6px">Move it to</p><div class="row" role="radio" aria-checked="false" style="border-top:0;padding:10px 12px;border-radius:14px;"><span style="width:36px;height:36px;border-radius:10px;background:#03237122;color:#032371;display:flex;align-items:center;justify-content:center;flex:none"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"></path></svg></span><span style="flex:1;min-width:0"><span style="display:block;font-weight:600;">External</span><span class="mut" style="display:block;font-size:12px">Money that leaves your Accounts</span></span><span style="font-size:14px;white-space:nowrap;"></span><span style="width:20px;flex:none"></span></div><div style="height:1px;background:#CDD3E3;margin:6px 12px 0"></div><p class="cap" style="margin:12px 12px 2px">Cash Wallets</p><div class="row" role="radio" aria-checked="false" style="border-top:0;padding:10px 12px;border-radius:14px;"><span style="width:36px;height:36px;border-radius:10px;background:#03237122;color:#032371;display:flex;align-items:center;justify-content:center;flex:none"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6h20v12H2zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"></path></svg></span><span style="flex:1;min-width:0"><span style="display:block;font-weight:600;">Cash</span></span><span style="font-size:14px;white-space:nowrap;"><span style="white-space:nowrap">EGP 555.00</span></span><span style="width:20px;flex:none"></span></div><p class="cap" style="margin:12px 12px 2px">Bank Accounts</p><div class="row" role="radio" aria-checked="true" style="border-top:0;padding:10px 12px;border-radius:14px;background:#CDD3E3;"><span style="width:36px;height:36px;border-radius:10px;background:#03237122;color:#032371;display:flex;align-items:center;justify-content:center;flex:none"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V10M19 21V10M9 21V10M15 21V10M2 10 12 3l10 7Z"></path></svg></span><span style="flex:1;min-width:0"><span style="display:block;font-weight:600;color:#021239">CIB</span><span class="mut" style="display:block;font-size:12px">Holds this Goal</span></span><span style="font-size:14px;white-space:nowrap;color:#021239"><span style="white-space:nowrap">EGP 12,140.00</span></span><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#032371" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg></div><div class="row" role="radio" aria-checked="false" style="border-top:0;padding:10px 12px;border-radius:14px;"><span style="width:36px;height:36px;border-radius:10px;background:#03237122;color:#032371;display:flex;align-items:center;justify-content:center;flex:none"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V10M19 21V10M9 21V10M15 21V10M2 10 12 3l10 7Z"></path></svg></span><span style="flex:1;min-width:0"><span style="display:block;font-weight:600;">NBE</span></span><span style="font-size:14px;white-space:nowrap;"><span style="white-space:nowrap">EGP 4,300.00</span></span><span style="width:20px;flex:none"></span></div><div style="padding:10px 4px 14px"><div class="mut" style="font-size:12px;line-height:1.5;">One Transfer, then Vietnam moves to Past Goals.</div></div><button class="pill" style=""><span>Use <span style="white-space:nowrap">EGP 20,000</span></span></button><button class="pill ghost" style="border:0;margin-top:4px">Cancel</button></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 390, "height": 844}}'>
+class Component extends DCLogic {
+renderVals() {
+{}
+}
+}
+</script>
+</body>
+</html>
