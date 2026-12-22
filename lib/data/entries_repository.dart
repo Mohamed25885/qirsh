@@ -798,6 +798,9 @@ class EntriesRepository {
             dayRate,
             EntryStatus.confirmed,
           );
+    final stored = _storedRate(entry);
+    final home = (await _db.select(_db.appSettings).getSingleOrNull())
+        ?.defaultCurrency;
     final feeDraft = fee == null
         ? null
         : await _foreignFeeOn(
@@ -809,9 +812,13 @@ class EntriesRepository {
             fee,
             feeTitle,
             converted: _storedOriginal(entry) != null,
-            dayRate: rate ?? _storedRate(entry),
+            // One into a former Default Currency says nothing now.
+            dayRate: rate ?? (stored?.to == home ? stored : null),
           );
     await _db.transaction(() async {
+      // Again, now that nothing can come between: a second tap must not
+      // record the fee or an Installment's payment twice.
+      await requirePending(id);
       if (feeDraft != null) await _insert(feeDraft);
       await (_db.update(_db.entries)..where((e) => e.id.equals(id))).write(
         EntriesCompanion(

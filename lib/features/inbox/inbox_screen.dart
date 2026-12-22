@@ -163,6 +163,7 @@ class _ActionsState extends ConsumerState<_Actions> {
   /// A rate the user typed, for an Entry that has none yet.
   Rate? _typedRate;
   bool _rateError = false;
+  bool _saving = false;
   final _foreign = ForeignSpend();
 
   @override
@@ -196,6 +197,16 @@ class _ActionsState extends ConsumerState<_Actions> {
   }
 
   Future<void> _confirm() async {
+    if (_saving) return;
+    _saving = true;
+    try {
+      await _confirmOnce();
+    } finally {
+      _saving = false;
+    }
+  }
+
+  Future<void> _confirmOnce() async {
     final charged = _entry.original == null ? null : _entry.amount.currency;
     if (charged != null && !_foreign.feeValid(ref, charged)) return;
     final feeTitle = context.tr('foreignFee');

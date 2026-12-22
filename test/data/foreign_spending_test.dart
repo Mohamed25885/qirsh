@@ -293,6 +293,33 @@ void main() {
     final fee = (await live()).firstWhere((e) => e.id != id);
     expect(fee.title, 'Bank fee');
     expect(fee.categoryId, stableId('category/fees'));
+
+    // Two taps at once: one confirms, the other is refused.
+    final twice = await pending(usd(1000));
+    final results = await Future.wait([
+      for (var i = 0; i < 2; i++)
+        entries()
+            .confirm(twice, fee: egp(500))
+            .then((_) => true, onError: (_) => false),
+    ]);
+    expect(results.where((ok) => ok), hasLength(1));
+    expect(await live(), hasLength(4));
+  });
+
+  test('an import confirms with its fee after the Default Currency '
+      'changed', () async {
+    final id = await entries().logPendingExpense(
+      title: 'Taxi',
+      accountId: usdBank,
+      amount: Money(1000, 'EUR'),
+      categoryId: food,
+      paidDate: today,
+    );
+    rates.rates['USD>GBP'] = '0.8';
+    await c.read(settingsRepositoryProvider).setDefaultCurrency('GBP');
+    await entries().confirm(id, fee: usd(50));
+    final fee = (await live()).firstWhere((e) => e.id != id);
+    expect(fee.dayRate!.to, 'GBP');
   });
 
   group('Installments', () {
