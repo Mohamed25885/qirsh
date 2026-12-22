@@ -24,6 +24,12 @@ final class SplitPerson {
   int get hashCode => Object.hash(id, name);
 }
 
+/// 100 shared equally: 34, 33 and 33 for three.
+Map<String, int> equalPercents(List<String> ids) => {
+  for (final (i, id) in ids.indexed)
+    id: 100 ~/ ids.length + (i < 100 % ids.length ? 1 : 0),
+};
+
 /// One line of the bill.
 final class SplitDish {
   const SplitDish({
@@ -51,6 +57,17 @@ final class SplitDish {
   int get assigned => percents?.values.fold<int>(0, (s, p) => s + p) ?? 100;
 
   bool get isDone => eaters.isNotEmpty && assigned == 100;
+
+  /// This, shared by those in [percents]: equally when their parts say so.
+  SplitDish sharedBy(Map<String, int> percents) {
+    final eaters = [...percents.keys];
+    final equal = equalPercents(eaters);
+    return copyWith(
+      eaters: eaters,
+      percents: () =>
+          eaters.every((id) => equal[id] == percents[id]) ? null : percents,
+    );
+  }
 
   SplitDish copyWith({
     String? name,
@@ -163,6 +180,9 @@ final class BillSplit {
   final Set<String>? deliveredTo;
   final int deposit;
   final String? depositBy;
+
+  /// Whether there is nothing in it worth keeping.
+  bool get isEmpty => people.isEmpty && dishes.isEmpty && title.isEmpty;
 
   /// The ids of all in it, the user first.
   List<String> get everyone => [

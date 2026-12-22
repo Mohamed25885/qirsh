@@ -96,7 +96,7 @@ void main() {
     expect(find.text('New Installment Plan'), findsOneWidget);
     expect(find.text('New Trip'), findsOneWidget);
     expect(find.text('Scan a receipt'), findsNothing);
-    expect(find.text('Split a bill'), findsNothing);
+    expect(find.text('Split a bill'), findsOneWidget);
     await tap(tester, find.byKey(const Key('addMenu.trip')));
     expect(find.byType(TripFormScreen), findsOneWidget);
     expect(

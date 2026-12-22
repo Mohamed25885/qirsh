@@ -1,4 +1,5 @@
 import 'package:drift/drift.dart';
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:uuid/uuid.dart';
 
 import '../domain/bill_split.dart';
@@ -58,7 +59,14 @@ class BillDraftRepository {
 
   Future<BillSplit?> read() async {
     final row = await _db.select(_db.billDrafts).getSingleOrNull();
-    return row == null ? null : BillSplit.fromJson(row.draft);
+    if (row == null) return null;
+    try {
+      return BillSplit.fromJson(row.draft);
+    } on Object catch (e) {
+      // From another version of Qirsh: it must not block a new one.
+      debugPrint('Unreadable Bill Split draft: ${e.runtimeType}');
+      return null;
+    }
   }
 
   Future<void> save(BillSplit split) => _db

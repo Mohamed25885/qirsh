@@ -6,17 +6,20 @@ import 'package:qirsh/domain/calendar_day.dart';
 import '../helpers.dart';
 
 void main() {
-  test('a name is one Person, and who was split with last comes first', () async {
-    final repo = makeContainer().read(peopleRepositoryProvider);
-    final omar = await repo.named('  Omar ');
-    final sara = await repo.named('Sara  Ali');
-    expect((omar.name, sara.name), ('Omar', 'Sara Ali'));
-    expect(await repo.named('omar'), omar);
-    expect(await repo.watchAll().first, [sara, omar]);
-    await repo.splitWith([omar.id]);
-    expect(await repo.watchAll().first, [omar, sara]);
-    await expectLater(repo.named(' '), throwsArgumentError);
-  });
+  test(
+    'a name is one Person, and who was split with last comes first',
+    () async {
+      final repo = makeContainer().read(peopleRepositoryProvider);
+      final omar = await repo.named('  Omar ');
+      final sara = await repo.named('Sara  Ali');
+      expect((omar.name, sara.name), ('Omar', 'Sara Ali'));
+      expect(await repo.named('omar'), omar);
+      expect(await repo.watchAll().first, [sara, omar]);
+      await repo.splitWith([omar.id]);
+      expect(await repo.watchAll().first, [omar, sara]);
+      await expectLater(repo.named(' '), throwsArgumentError);
+    },
+  );
 
   test('one unfinished Bill Split is kept until it is discarded', () async {
     final repo = makeContainer().read(billDraftRepositoryProvider);

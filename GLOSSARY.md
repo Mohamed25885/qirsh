@@ -579,7 +579,13 @@ _Avoid_: Split (on its own; a **Spread** is something else), split bill
 
 **Person**:
 Someone the user splits bills with: a name kept in Qirsh, never a contact the app reads. A Person has no Account.
+_Arabic_: شخص (الأشخاص)
 _Avoid_: Friend, contact, member
+
+**Partial Split**:
+A dish of a Bill Split shared by percentages instead of equally. The parts must reach 100%.
+_Arabic_: تقسيم جزئي
+_Avoid_: Custom split, weights
 
 **Payback**:
 The money a Person owes the user from a Bill Split: a Pending Transfer from External into the Account the user expects it in, confirmed when it really arrives. Never Income (ADR 0034).
