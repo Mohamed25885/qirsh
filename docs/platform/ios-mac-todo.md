@@ -18,7 +18,7 @@ Everything so far was built and tested on Windows, which can't build iOS. The it
 ## 3. Reminders (#10)
 
 - Verify the `flutter_local_notifications` iOS setup in `AppDelegate`/`SceneDelegate`, and the permission prompt wording.
-- Confirm all three reminder types fire: rule, card Due Day and Inbox. Check that notifications show no amounts on the locked screen, and that "I paid" removes the card reminders.
+- Confirm all four reminder types fire: rule, card Due Day, Inbox and Goal, and that tapping a Goal's opens that Goal, also when Qirsh was closed (ADR 0054). Check that only a Goal's shows an amount on the locked screen, and that "I paid" removes the card reminders.
 - Check the 64-pending-notification limit. The plan caps at 40 (ADR 0024).
 
 ## 4. Later tickets that will add to this list

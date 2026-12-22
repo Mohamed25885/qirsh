@@ -79,6 +79,7 @@ class GoalsRepository {
             parentId: row.parentId,
             trip: row.forTrip ? (tripId: row.tripId) : null,
             askedTripId: row.askedTripId,
+            notes: row.notes,
           ),
           balance: money('balance'),
           start: money('start'),
@@ -140,6 +141,7 @@ class GoalsRepository {
     required String keptIn,
     String? parentId,
     TripLink? trip,
+    bool notes = true,
   }) => _db.transaction(() async {
     _check(name, target, affordable, byDate: date != null);
     if ((date == null) == (every == null)) throw ArgumentError.value(date);
@@ -191,6 +193,7 @@ class GoalsRepository {
             startedOn: Value(started?.toString()),
             forTrip: Value(trip != null),
             tripId: Value(trip?.tripId),
+            notes: Value(notes),
           ),
         );
     return id;
@@ -232,6 +235,10 @@ class GoalsRepository {
     id,
     GoalsCompanion(forTrip: Value(trip != null), tripId: Value(trip?.tripId)),
   );
+
+  /// Turns the notifications of Goal [id] on or off.
+  Future<void> setNotes(String id, bool on) =>
+      _write(id, GoalsCompanion(notes: Value(on)));
 
   /// The start of Trip [tripId] has asked to use Goal [id]: it asks once.
   Future<void> tripAsked(String id, String tripId) =>

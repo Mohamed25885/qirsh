@@ -449,6 +449,13 @@ void main() {
     expect((await read(id)).trip, isNull);
   });
 
+  test('its notes are on until they are turned off', () async {
+    final id = (await vietnam()).id;
+    expect((await all()).single.goal.notes, isTrue);
+    await goals().setNotes(id, false);
+    expect((await all()).single.goal.notes, isFalse);
+  });
+
   test('it is deleted only when empty; its Entries stay', () async {
     final goal = await vietnam();
     await move(cib, goal.accountId, 100, '2026-12-01');

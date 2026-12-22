@@ -24,6 +24,7 @@ final class Goal {
     this.parentId,
     this.trip,
     this.askedTripId,
+    this.notes = true,
   }) : assert((date == null) != (every == null));
 
   final String id;
@@ -50,6 +51,9 @@ final class Goal {
 
   /// The Trip whose start already asked to use this Goal.
   final String? askedTripId;
+
+  /// Whether it may send notifications (ADR 0054).
+  final bool notes;
 }
 
 /// A Goal that was used or stopped (ADR 0053).

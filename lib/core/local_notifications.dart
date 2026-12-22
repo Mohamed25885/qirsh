@@ -2,8 +2,11 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/timezone.dart' as tz;
 
+import '../domain/money.dart';
+import '../domain/number_marks.dart';
 import '../domain/reminders.dart';
 import 'digits.dart';
+import 'format_money.dart';
 
 /// Shows [Reminder]s as local notifications through flutter_local_notifications
 /// (ADR 0024). The only file that touches the plugin, so replacing it changes
@@ -21,6 +24,7 @@ class LocalNotificationScheduler implements ReminderScheduler {
   LocalNotificationScheduler({
     FlutterLocalNotificationsPlugin? plugin,
     this.arabicIndic = _never,
+    this.marks = _standard,
   }) : _plugin = plugin ?? FlutterLocalNotificationsPlugin();
 
   final FlutterLocalNotificationsPlugin _plugin;
@@ -30,6 +34,13 @@ class LocalNotificationScheduler implements ReminderScheduler {
   final bool Function() arabicIndic;
 
   static bool _never() => false;
+
+  /// The Number format, asked when the notification is made too.
+  final NumberMarks Function() marks;
+
+  static NumberMarks _standard() => NumberMarks.standard;
+
+  void Function(String goalId)? _onGoal;
 
   Future<void>? _ready;
 
@@ -44,7 +55,25 @@ class LocalNotificationScheduler implements ReminderScheduler {
         requestSoundPermission: false,
       ),
     ),
+    onDidReceiveNotificationResponse: _tapped,
   );
+
+  void _tapped(NotificationResponse? response) {
+    if (response?.payload case final goalId? when goalId.isNotEmpty) {
+      _onGoal?.call(goalId);
+    }
+  }
+
+  @override
+  Future<void> onGoalTapped(void Function(String goalId) open) async {
+    _onGoal = open;
+    await _init();
+    // One that started the app isn't told of any other way.
+    final launch = await _plugin.getNotificationAppLaunchDetails();
+    if (launch?.didNotificationLaunchApp ?? false) {
+      _tapped(launch!.notificationResponse);
+    }
+  }
 
   @override
   Future<bool> requestPermission() async {
@@ -92,21 +121,26 @@ class LocalNotificationScheduler implements ReminderScheduler {
           android: AndroidNotificationDetails(
             'reminders',
             'reminder.channel'.tr(),
+            // A Goal's names an amount, so a locked screen can hide it.
+            visibility: r.kind == ReminderKind.goal
+                ? NotificationVisibility.private
+                : null,
           ),
           iOS: const DarwinNotificationDetails(),
         ),
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
         title: _title(r),
         body: _body(r),
+        payload: r.goal?.goalId,
       );
     }
   }
 
   String _n(int n) => arabicIndic() ? toArabicIndic('$n') : '$n';
 
-  /// No amounts: a Reminder shows on a locked screen.
+  /// No amounts but a Goal's own: a Reminder shows on a locked screen.
   String _title(Reminder r) => switch (r.kind) {
-    ReminderKind.rule => r.subject,
+    ReminderKind.rule || ReminderKind.goal => r.subject,
     ReminderKind.cardDue => 'reminder.cardTitle'.tr(args: [r.subject]),
     ReminderKind.pending => 'reminder.pendingTitle'.tr(),
   };
@@ -122,5 +156,50 @@ class LocalNotificationScheduler implements ReminderScheduler {
           ? 'reminder.cardToday'.tr()
           : 'reminder.cardDays'.tr(args: [_n(r.daysBefore)]),
     ReminderKind.pending => 'reminder.pendingBody'.tr(),
+    ReminderKind.goal => goalLineText(
+      r.goal!,
+      r.subject,
+      arabicIndic: arabicIndic(),
+      marks: marks(),
+    ),
+  };
+}
+
+/// What a Goal's notification says, under its name (ADR 0054).
+String goalLineText(
+  GoalLine line,
+  String name, {
+  bool arabicIndic = false,
+  NumberMarks marks = NumberMarks.standard,
+}) {
+  final goal = isolate(name);
+  String money(Money money) =>
+      '${line.about ? '≈ ' : ''}'
+      '${moneyShortLine(money, Intl.getCurrentLocale(), arabicIndic: arabicIndic, marks: marks)}';
+  return switch (line.kind) {
+    GoalLineKind.saved => 'reminder.goalSaved'.tr(
+      args: [
+        money(line.amount!),
+        '$ltrIsolateStart'
+            '${moneyShortNumber(line.target!, arabicIndic: arabicIndic, marks: marks)}'
+            '$ltrIsolateEnd',
+      ],
+    ),
+    GoalLineKind.percent => 'reminder.goalPercent'.tr(
+      args: [
+        goal,
+        arabicIndic ? toArabicIndic('${line.percent}') : '${line.percent}',
+      ],
+    ),
+    GoalLineKind.left => 'reminder.goalLeft'.tr(
+      args: [money(line.amount!), goal],
+    ),
+    GoalLineKind.halfway => 'reminder.goalHalfway'.tr(),
+    GoalLineKind.month => 'reminder.goalMonth'.tr(
+      args: [money(line.amount!), goal],
+    ),
+    GoalLineKind.put => 'reminder.goalPut'.tr(
+      args: [money(line.amount!), goal],
+    ),
   };
 }

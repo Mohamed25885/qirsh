@@ -30,6 +30,7 @@ import '../accounts/cash_wallet_sheet.dart';
 import '../entries/add_entry_screen.dart';
 import '../entries/edit_entry_screen.dart';
 import '../entries/entries_providers.dart';
+import '../reminders/reminder_permission.dart';
 import 'goal_form_screen.dart';
 import 'goal_use.dart';
 import 'goal_widgets.dart';
@@ -265,33 +266,35 @@ class GoalScreen extends ConsumerWidget {
                               ),
                           ],
                         ),
-                      if (goal.trip != null)
+                      if (!reached || goal.trip != null)
                         Padding(
                           padding: const EdgeInsets.only(top: 20),
                           child: InsetGroupedRows(
                             children: [
-                              NavRow(
-                                key: const Key('goalTrip'),
-                                icon: Icons.flight_outlined,
-                                title: context.tr('goalForTrip'),
-                                value: tripLinkText(context, ref, goal.trip),
-                                onTap: () async {
-                                  final picked = await pickTripLink(
-                                    context,
-                                    ref,
-                                    goal.trip,
-                                  );
-                                  if (picked == null || !context.mounted) {
-                                    return;
-                                  }
-                                  await saveOrShowError(
-                                    context,
-                                    () => ref
-                                        .read(goalsRepositoryProvider)
-                                        .link(goal.id, picked.value),
-                                  );
-                                },
-                              ),
+                              if (!reached) _notesRow(context, ref, goal),
+                              if (goal.trip != null)
+                                NavRow(
+                                  key: const Key('goalTrip'),
+                                  icon: Icons.flight_outlined,
+                                  title: context.tr('goalForTrip'),
+                                  value: tripLinkText(context, ref, goal.trip),
+                                  onTap: () async {
+                                    final picked = await pickTripLink(
+                                      context,
+                                      ref,
+                                      goal.trip,
+                                    );
+                                    if (picked == null || !context.mounted) {
+                                      return;
+                                    }
+                                    await saveOrShowError(
+                                      context,
+                                      () => ref
+                                          .read(goalsRepositoryProvider)
+                                          .link(goal.id, picked.value),
+                                    );
+                                  },
+                                ),
                             ],
                           ),
                         ),
@@ -472,6 +475,7 @@ class GoalScreen extends ConsumerWidget {
       ),
       InsetGroupedRows(
         children: [
+          _notesRow(context, ref, progress.goal),
           ActionRow(
             key: const Key('stopGoal'),
             icon: Icons.stop_outlined,
@@ -482,6 +486,22 @@ class GoalScreen extends ConsumerWidget {
       ),
     ];
   }
+
+  Widget _notesRow(BuildContext context, WidgetRef ref, Goal goal) =>
+      GoalNotesRow(
+        key: const Key('goalNotes'),
+        every: goal.every,
+        value: goal.notes,
+        onChanged: (on) async {
+          final saved = await saveOrShowError(
+            context,
+            () => ref.read(goalsRepositoryProvider).setNotes(goal.id, on),
+          );
+          if (saved && on && context.mounted) {
+            await askToRemindOnce(context, ref);
+          }
+        },
+      );
 
   /// Ends the Goal once all its money is moved where the user says.
   Future<void> _stop(

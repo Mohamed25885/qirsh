@@ -1,12 +1,13 @@
 # Reminders are planned in pure Dart, then scheduled through one interface
 
-A **Reminder** is a local notification, shown by the phone with no server (ADR 0002). There are three kinds, all planned by one pure function, `planReminders` (`domain/reminders.dart`), from the clock and the data:
+A **Reminder** is a local notification, shown by the phone with no server (ADR 0002). There are four kinds, all planned by one pure function, `planReminders` (`domain/reminders.dart`), from the clock and the data:
 
 - **Recurring Rule:** for the next 3 Occurrences of each rule that has a reminder setting, N days before, at 9 in the morning (0 is the day itself).
 - **Credit Card Due Day:** for each Credit Card that **owes something** (a balance below zero, ADR 0015), 3 days before its next Due Day and on it. The Due Day is clamped to a short month (ADR 0023). A card that owes nothing has none.
 - **Pending Entries:** a single one-shot at the next 9 in the morning while the Inbox isn't empty (ADR 0022); it does not repeat, so an Inbox left alone is reminded once until the plan is made again. It says entries are waiting, not how many.
+- **Goals:** the start of each week or month, or one progress note a week (ADR 0054).
 
-A moment already past is dropped, never fired late. The plan keeps the 40 soonest (iOS keeps only 64). Notification text carries **no amounts**, since it shows on a locked screen.
+A moment already past is dropped, never fired late. The plan keeps the 40 soonest (iOS keeps only 64). Notification text carries **no amounts**, since it shows on a locked screen; only those of Goals do (ADR 0054).
 
 ## Re-planned, not cancelled by hand
 

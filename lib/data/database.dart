@@ -92,7 +92,7 @@ class AppDatabase extends _$AppDatabase {
       notifyUpdates({for (final t in allTables) TableUpdate.onTable(t)});
 
   @override
-  int get schemaVersion => 32;
+  int get schemaVersion => 33;
 
   /// Gives each Entry saved before Titles existed its Category's name, else
   /// its type's. A built-in Category's or a type's name is fixed English text,
@@ -361,22 +361,27 @@ class AppDatabase extends _$AppDatabase {
               goals.every,
               goals.startedOn,
               goals.closedOn,
-              // v32's too: the table is made as it is now.
+              // v32's and v33's too: the table is made as it is now.
               goals.reached,
               goals.usedByEntryId,
               goals.forTrip,
               goals.tripId,
               goals.askedTripId,
+              goals.notes,
             ],
           ),
         );
-      } else if (from < 32) {
-        // v32 (#74, ADR 0053): Past Goals and the Trip a Goal is for.
-        await m.addColumn(goals, goals.reached);
-        await m.addColumn(goals, goals.usedByEntryId);
-        await m.addColumn(goals, goals.forTrip);
-        await m.addColumn(goals, goals.tripId);
-        await m.addColumn(goals, goals.askedTripId);
+      } else {
+        if (from < 32) {
+          // v32 (#74, ADR 0053): Past Goals and the Trip a Goal is for.
+          await m.addColumn(goals, goals.reached);
+          await m.addColumn(goals, goals.usedByEntryId);
+          await m.addColumn(goals, goals.forTrip);
+          await m.addColumn(goals, goals.tripId);
+          await m.addColumn(goals, goals.askedTripId);
+        }
+        // v33 (#75, ADR 0054).
+        if (from < 33) await m.addColumn(goals, goals.notes);
       }
     },
     onCreate: (m) async {
