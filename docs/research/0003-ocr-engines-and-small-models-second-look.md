@@ -83,7 +83,7 @@ ADR 0031 already allows this: the Seeing Model may be a plain OCR engine. The ne
 
 ## Recommendation (for the user to decide)
 
-**Limit found on 2026-12-22, after the first version:** all 50 typed lines above were short spending notes. In a second test of 44 fuller texts (30 typed or spoken, 14 bank messages, written by Claude), the v1 rules got 12 fully right and turned 22 that weren't spending into Expenses. So 49 of 50 holds for short notes only.
+**Limit found on 2026-12-22, after the first version:** all 50 typed lines above were short spending notes. In a second test of 44 fuller texts (14 of them bank messages, all written by Claude), the v1 rules got 12 fully right and turned 22 that weren't spending into Expenses. So 49 of 50 holds for short notes only.
 
 | What is read | First | When that isn't enough |
 |---|---|---|
