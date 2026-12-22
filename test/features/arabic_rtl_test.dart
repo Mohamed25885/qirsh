@@ -81,16 +81,24 @@ void main() {
       expect(find.byType(CategoryGrid), findsOneWidget);
       // The amount comes first; the details are further down.
       await tester.scrollUntilVisible(
-        find.text('تاريخ الدفع'),
+        find.byKey(const Key('paidDate')),
         100,
         scrollable: find.byType(Scrollable).first,
       );
       expect(find.byType(InsetGroupedRows), findsOneWidget);
       // Western digits everywhere, dates included (docs/design/theme.md).
       final paidDate = tester.widget<NavRow>(
-        find.widgetWithText(NavRow, 'تاريخ الدفع'),
+        find.widgetWithText(NavRow, 'تاريخ الدفع والوقت المحلي'),
       );
-      final dateText = paidDate.value!;
+      final dateText = tester
+          .widgetList<Text>(
+            find.descendant(
+              of: find.byWidget(paidDate),
+              matching: find.byType(Text),
+            ),
+          )
+          .map((t) => t.data ?? '')
+          .join(' ');
       expect(dateText, contains('12'));
       expect(dateText, isNot(matches('[٠-٩]')));
       await tester.tap(find.text('حفظ'));
@@ -99,7 +107,9 @@ void main() {
       final error = tester.widget<Text>(find.text('أدخل مبلغًا أكبر من صفر'));
       expect(error.style!.color, const Color(0xFF8F5F00)); // light theme
 
-      await tester.tap(find.text('تاريخ الدفع'));
+      await tester.tap(find.byKey(const Key('paidDate')));
+      await settle(tester);
+      await tester.tap(find.byKey(const Key('pickDay')));
       await settle(tester);
       expect(find.byType(DatePickerDialog), findsOneWidget);
       // The picker shows Western digits too.
@@ -115,6 +125,8 @@ void main() {
       expect(pickerText, contains('12'));
       expect(pickerText, isNot(matches('[٠-٩]')));
       Navigator.of(tester.element(find.byType(DatePickerDialog))).pop();
+      await settle(tester);
+      await tester.tap(find.text('تم'));
       await settle(tester);
 
       await tester.enterText(find.byKey(const Key('amount')), '12.5');

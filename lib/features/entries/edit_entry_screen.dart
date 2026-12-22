@@ -5,10 +5,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/digits.dart';
 import '../../core/number_marks.dart';
-import '../../core/format_day.dart';
 import '../../core/format_money.dart';
 import '../../core/motion/motion.dart';
 import '../../core/save_or_show_error.dart';
+import '../../core/time_zones.dart';
 import '../../core/widgets/account_field_row.dart';
 import '../../core/widgets/account_sheet.dart';
 import '../../core/widgets/delete_button.dart';
@@ -20,7 +20,6 @@ import '../../core/widgets/widgets.dart';
 import '../../data/accounts_repository.dart';
 import '../../data/providers.dart';
 import '../../domain/account.dart';
-import '../../domain/calendar_day.dart';
 import '../../domain/coverage.dart';
 import '../../domain/entry.dart';
 import '../../domain/entry_item.dart';
@@ -31,6 +30,7 @@ import 'debit_card_chips.dart';
 import 'entries_providers.dart';
 import 'entry_undo.dart';
 import 'foreign_spend.dart';
+import 'local_time_row.dart';
 import 'rate_dialog.dart';
 import 'tags_section.dart';
 import 'title_fields.dart';
@@ -59,10 +59,9 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
   late String? _accountId = widget.entry.legs.first.accountId;
   late String? _debitCardId = widget.entry.debitCardId;
   late Set<String> _tagIds = {...widget.entry.tagIds};
-  late DateTime _paidDate = DateTime(
-    widget.entry.paidDate.year,
-    widget.entry.paidDate.month,
-    widget.entry.paidDate.day,
+  late LocalMoment _moment = LocalMoment(
+    widget.entry.paidDate,
+    widget.entry.localTime,
   );
   late Coverage? _coverage = widget.entry.coverage;
   Rate? _typedRate;
@@ -137,7 +136,8 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
                 : _foreign.typed(_foreignKey!),
             accountId: _singleLeg ? _accountId : null,
             categoryId: _hasCategory ? _categoryId : null,
-            paidDate: CalendarDay.of(_paidDate),
+            paidDate: _moment.day,
+            localTime: _moment.time,
             tagIds: _tagIds,
             coverage: _coverage,
             clearCoverage:
@@ -179,16 +179,6 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
       done: done,
       undo: undo,
     );
-  }
-
-  Future<void> _pickDate() async {
-    final picked = await showMotionDatePicker(
-      context: context,
-      initialDate: _paidDate,
-      firstDate: DateTime(2000),
-      lastDate: DateTime(2100),
-    );
-    if (picked != null) setState(() => _paidDate = picked);
   }
 
   Future<void> _addCategory() async {
@@ -381,22 +371,16 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
                           if (_entry.type == EntryType.expense)
                             CoverageTile(
                               coverage: _coverage,
-                              paidDate: CalendarDay.of(_paidDate),
+                              paidDate: _moment.day,
                               defaultUnit: categoryById(
                                 categories,
                                 _categoryId,
                               ).defaultCoverageUnit,
                               onChanged: (c) => setState(() => _coverage = c),
                             ),
-                          NavRow(
-                            title: context.tr('paidDate'),
-                            value: formatDay(
-                              _paidDate,
-                              Localizations.localeOf(context).toLanguageTag(),
-                              arabicIndicDigits: ref.arabicIndic,
-                            ),
-                            chevron: false,
-                            onTap: _pickDate,
+                          LocalTimeRow(
+                            moment: _moment,
+                            onChanged: (m) => setState(() => _moment = m),
                           ),
                         ],
                       ),

@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 
-import '../domain/local_time.dart';
+import 'time_zones.dart';
 
 /// Where the phone is, as far as it says without a location permission
 /// (ADR 0012). Tests use a fake.

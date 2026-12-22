@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:qirsh/core/time_zones.dart';
 import 'package:qirsh/domain/calendar_day.dart';
 import 'package:qirsh/domain/local_time.dart';
 

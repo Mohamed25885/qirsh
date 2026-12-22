@@ -10,6 +10,12 @@
   "category": "الفئة",
   "categoryRequired": "اختر فئة",
   "paidDate": "تاريخ الدفع",
+  "paidDateAndTime": "تاريخ الدفع والوقت المحلي",
+  "dayThere": "{} هناك",
+  "time": "الوقت",
+  "timeNotSet": "غير محدد",
+  "timeZone": "المنطقة الزمنية",
+  "searchTimeZone": "ابحث عن منطقة زمنية",
   "save": "حفظ",
   "categoryName": {
     "food": "طعام",

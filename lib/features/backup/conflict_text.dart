@@ -61,6 +61,8 @@ class ConflictText {
     'colour': 'colour',
     'icon': 'icon',
     'every': 'every',
+    'local_time': 'time',
+    'time_zone': 'timeZone',
     'start_date': 'startDate',
     'first_due': 'conflictFirstDue',
     'months': 'conflictMonths',
@@ -204,6 +206,8 @@ class ConflictText {
           null => null,
         },
         'paid_date' || 'start_date' || 'first_due' => _day(value as String),
+        'time_zone' => isolate(value as String),
+        'local_time' ||
         'statement_day' ||
         'due_day' ||
         'months' ||

@@ -10,3 +10,7 @@ We chose the network and time-zone source over GPS for v1 because it needs no pe
 
 - Paid Date stays a calendar day (no instant), so day-based budgets never shift. The time and zone are extra fields.
 - The location source is faked in tests, like the clock and the rate source.
+- An Entry logged for today gets the time now. One for another day gets none, because nobody said when; neither does a Pending Entry the app makes ahead of its payment.
+- Changing the time zone of an Entry keeps the moment, so its day and time move with it. Changing its day or time keeps the time zone.
+- When the phone can't say its time zone, the Entry is saved without a Local Time.
+- The app always shows 24-hour times.

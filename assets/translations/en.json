@@ -10,6 +10,12 @@
   "category": "Category",
   "categoryRequired": "Choose a Category",
   "paidDate": "Paid Date",
+  "paidDateAndTime": "Paid Date and Local Time",
+  "dayThere": "{} there",
+  "time": "Time",
+  "timeNotSet": "Not set",
+  "timeZone": "Time zone",
+  "searchTimeZone": "Search time zones",
   "save": "Save",
   "categoryName": {
     "food": "Food",

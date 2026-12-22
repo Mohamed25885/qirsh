@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/digits.dart';
 import '../../core/number_marks.dart';
+import '../../core/time_zones.dart';
 import '../../core/widgets/amount_restyler.dart';
 import '../../core/format_day.dart';
 import '../../core/motion/motion.dart';
@@ -35,6 +36,7 @@ import 'coverage_tile.dart';
 import 'debit_card_chips.dart';
 import 'entries_providers.dart';
 import 'foreign_spend.dart';
+import 'local_time_row.dart';
 import 'rate_dialog.dart';
 import 'tags_section.dart';
 import 'title_fields.dart';
@@ -115,7 +117,14 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
   String? _typedFor;
 
   bool _saving = false;
-  late DateTime _paidDate = ref.read(clockProvider)();
+  late final DateTime _openedAt = ref.read(clockProvider)();
+
+  /// The Paid Date and Local Time the user set; null follows the phone.
+  LocalMoment? _edited;
+
+  LocalMoment _onPhone(String? zone) => momentOnPhone(_openedAt, zone);
+  LocalMoment get _moment =>
+      _edited ?? _onPhone(ref.read(phoneZoneProvider).value);
 
   @override
   void initState() {
@@ -176,7 +185,7 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
     final from = _fromExternal ? null : _account;
     final currency = _currency(to);
     final amount = ref.parseMoney(_amount.text, currency)!;
-    final day = CalendarDay.of(_paidDate);
+    final LocalMoment(:day, :time) = _moment;
     final foreign = _foreignKey(currency, day);
     final ledger = foreign?.to ?? currency;
     final home = ref.read(settingsProvider).value?.defaultCurrency;
@@ -210,6 +219,7 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
           amount: amount,
           categoryId: _categoryId!,
           paidDate: day,
+          localTime: time,
           dayRate: typed,
           conversion: foreign == null ? null : _foreign.typed(foreign),
           fee: foreign == null ? null : _foreign.feeAmount(ref, foreign.to),
@@ -225,6 +235,7 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
           accountId: _account.id,
           amount: amount,
           paidDate: day,
+          localTime: time,
           dayRate: typed,
           tagIds: _tagIds,
         ),
@@ -234,6 +245,7 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
           accountId: _account.id,
           amount: amount,
           paidDate: day,
+          localTime: time,
           refundOfEntryId: _linked?.id,
           categoryId: _linked == null ? _categoryId : null,
           dayRate: typed,
@@ -248,6 +260,7 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
           sent: amount,
           received: ref.parseMoney(_received.text, to.currency)!,
           paidDate: day,
+          localTime: time,
           fee: fee,
           // Typed for the Fee: the Exchange itself needs no rate.
           feeRate: typed,
@@ -262,6 +275,7 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
             fromAccountId: from?.id,
             amount: amount,
             paidDate: day,
+            localTime: time,
             dayRate: typed,
             tagIds: _tagIds,
           ),
@@ -272,6 +286,7 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
           toAccountId: to?.id,
           amount: amount,
           paidDate: day,
+          localTime: time,
           dayRate: typed,
           tagIds: _tagIds,
         ),
@@ -390,7 +405,7 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
     if (rate == null) return;
     setState(() {
       _typedRate = rate;
-      _typedFor = _rateKey(currency, CalendarDay.of(_paidDate));
+      _typedFor = _rateKey(currency, _moment.day);
     });
   }
 
@@ -571,16 +586,6 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
     if (id != null && mounted) setState(() => _categoryId = id);
   }
 
-  Future<void> _pickDate() async {
-    final picked = await showMotionDatePicker(
-      context: context,
-      initialDate: _paidDate,
-      firstDate: DateTime(2000),
-      lastDate: DateTime(2100),
-    );
-    if (picked != null) setState(() => _paidDate = picked);
-  }
-
   /// What an Exchange worked out to, once both amounts are typed.
   Widget _impliedTile(BuildContext context, Account? to, Money? sent) {
     final received = to == null
@@ -616,7 +621,9 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
         : null;
     final currency = _currency(to);
     final home = ref.watch(settingsProvider).value?.defaultCurrency;
-    final day = CalendarDay.of(_paidDate);
+    final now = _onPhone(ref.watch(phoneZoneProvider).value);
+    final moment = _edited ?? now;
+    final day = moment.day;
     // An Entry in a foreign currency is converted with its Day's Rate, and so
     // is an Exchange's Fee.
     final fee = exchange ? _feeAmount(currency) : null;
@@ -976,15 +983,10 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
                               onTap: () => _typeRate(ledger, home),
                             ),
                           if (exchange) _impliedTile(context, to, amountMoney),
-                          NavRow(
-                            title: context.tr('paidDate'),
-                            value: formatDay(
-                              _paidDate,
-                              Localizations.localeOf(context).toLanguageTag(),
-                              arabicIndicDigits: ref.arabicIndic,
-                            ),
-                            chevron: false,
-                            onTap: _pickDate,
+                          LocalTimeRow(
+                            moment: moment,
+                            now: now,
+                            onChanged: (m) => setState(() => _edited = m),
                           ),
                         ],
                       ),

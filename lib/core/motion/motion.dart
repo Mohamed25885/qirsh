@@ -94,6 +94,23 @@ Future<DateTime?> showMotionDatePicker({
   );
 }
 
+/// The system time picker, opened the same way. Always 24 hours, as times are
+/// shown everywhere in the app.
+Future<TimeOfDay?> showMotionTimePicker({
+  required BuildContext context,
+  required TimeOfDay initialTime,
+}) {
+  _dropFocus();
+  return showTimePicker(
+    context: context,
+    initialTime: initialTime,
+    builder: (context, child) => MediaQuery(
+      data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
+      child: child!,
+    ),
+  );
+}
+
 /// Opens a bottom sheet with the motion layer's transition.
 Future<T?> showMotionSheet<T>({
   required BuildContext context,

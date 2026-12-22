@@ -596,6 +596,17 @@ void main() {
         await _drain(tester);
         await tester.ensureVisible(find.byKey(const Key('amount')));
         await shoot(tester, '30_foreign_spend');
+        await tester.ensureVisible(find.byKey(const Key('paidDate')));
+        await _drain(tester);
+        await shoot(tester, '31_local_time_row');
+        await tester.tap(find.byKey(const Key('paidDate')));
+        await _drain(tester);
+        await shoot(tester, '31_local_time_sheet');
+        await tester.tap(find.byKey(const Key('pickZone')));
+        await _drain(tester);
+        await shoot(tester, '31_time_zones');
+        await back(tester);
+        await back(tester);
         await back(tester);
         await open(tester, InstallmentPlanScreen(planId: planId));
         await tester.ensureVisible(find.byKey(const Key('installment.0')));
