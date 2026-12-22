@@ -45,6 +45,9 @@ String? entrySubtitle(
       if (e.tagIds.contains(t.id)) t.name,
   ];
   final parts = [
+    // Whose share it was, or who paid it back (ADR 0034).
+    if (e.person case final person?)
+      context.tr(e.isPayback ? 'fromPerson' : 'forPerson', args: [person.name]),
     if (category != null) categoryLabel(context, category),
     // Before the Tags: the line is cut at the end, and a card is short.
     ?card,

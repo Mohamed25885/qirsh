@@ -4,10 +4,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:qirsh/core/contact_picker.dart';
 import 'package:qirsh/core/widgets/person.dart';
 import 'package:qirsh/core/widgets/pill_button.dart';
+import 'package:qirsh/core/widgets/widgets.dart';
 import 'package:qirsh/data/providers.dart';
 import 'package:qirsh/domain/bill_split.dart';
 import 'package:qirsh/domain/calendar_day.dart';
 import 'package:qirsh/features/entries/entries_providers.dart';
+import 'package:qirsh/features/inbox/inbox_screen.dart';
 
 import '../helpers.dart';
 import '../widget_helpers.dart';
@@ -158,18 +160,72 @@ void main() {
         contains('EGP 785.23'),
       );
       await tap(tester, 'splitNext');
+      // The user paid, from the Cash Wallet, unless they say otherwise.
+      expect(find.byKey(const Key('paidWith')), findsOneWidget);
+      await tap(tester, 'splitNext');
       expect(
         tester.widget<Text>(find.byKey(const Key('splitTotal'))).data,
         contains('EGP 785.23'),
       );
-      final sums = c.read(entryItemsProvider).value;
-      expect(sums, isEmpty);
+      expect(c.read(entryItemsProvider).value, isEmpty);
       expect(tester.takeException(), isNull);
       await tap(tester, 'splitNext');
       expect(find.byKey(const Key('splitNext')), findsNothing);
       await tester.runAsync(() async {
         expect(await c.read(billDraftRepositoryProvider).read(), isNull);
+        final wallet = await c
+            .read(accountsRepositoryProvider)
+            .watchBalances()
+            .first;
+        expect(wallet.single.balance.minorUnits, -78523);
+        final waiting = await c
+            .read(entriesRepositoryProvider)
+            .watchPending()
+            .first;
+        expect(waiting, hasLength(3));
       });
+      // The Inbox has the Paybacks; one is confirmed there.
+      expect(
+        said(tester, find.byType(InboxBanner)),
+        contains(arabic ? '3 مستحقات' : '3 Paybacks'),
+      );
+      await tester.tap(find.byType(InboxBanner));
+      await settle(tester);
+      expect(find.byType(PendingCard), findsWidgets);
+      expect(find.byKey(const Key('discardPending')), findsNothing);
+      await tester.tap(find.byKey(const Key('confirmPending')).first);
+      await settle(tester);
+      await tester.runAsync(() async {
+        final waiting = await c
+            .read(entriesRepositoryProvider)
+            .watchPending()
+            .first;
+        expect(waiting, hasLength(2));
+      });
+      expect(tester.takeException(), isNull);
+      // Settings leads to the People, who still owe and who don't.
+      await tester.binding.handlePopRoute();
+      await settle(tester);
+      await tap(tester, 'openSettings');
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('settingsPeople')),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tap(tester, 'settingsPeople');
+      expect(
+        find.textContaining(
+          arabic ? 'شخصان · فاتورة واحدة' : 'From 2 people · 1 bill',
+        ),
+        findsOneWidget,
+      );
+      await tester.drag(find.byType(ListView).last, const Offset(0, -400));
+      await settle(tester);
+      expect(
+        find.textContaining(arabic ? 'تم رد كل شيء' : 'All paid back · 1 bill'),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets(
@@ -280,6 +336,9 @@ void main() {
     expect(enabled(tester, 'splitNext'), isFalse, reason: 'nobody paid it');
     await tap(tester, 'deposit.o');
     await tap(tester, 'splitNext');
+    expect(find.textContaining("Omar's deposit was"), findsOneWidget);
+    expect(find.byKey(const Key('owes.o')), findsNothing);
+    await tap(tester, 'splitNext');
     // Omar: 56 of the dish and service, the delivery, less the deposit.
     expect(
       said(tester, find.byKey(const Key('share.o'))),
@@ -288,6 +347,8 @@ void main() {
     expect(said(tester, find.byKey(const Key('share.me'))), contains('EGP 56'));
     expect(tester.takeException(), isNull);
     // Back goes a step back; the draft is kept when it is closed.
+    await tester.binding.handlePopRoute();
+    await settle(tester);
     await tester.binding.handlePopRoute();
     await settle(tester);
     expect(find.byKey(const Key('extra.tax')), findsOneWidget);
@@ -325,6 +386,7 @@ void main() {
     await tap(tester, 'splitNext');
     expect(chip('ate.0', 'Sara'), findsOneWidget);
     await tap(tester, 'splitNext');
+    await tap(tester, 'splitNext');
     final next = tester.getCenter(find.byKey(const Key('splitNext')));
     await tester.tapAt(next);
     await tester.pump(const Duration(milliseconds: 60));
@@ -334,6 +396,82 @@ void main() {
     await tester.runAsync(() async {
       expect(await c.read(billDraftRepositoryProvider).read(), isNotNull);
     });
+  });
+
+  testWidgets('someone else paid, and the user is not in it', (tester) async {
+    final c = await phone(
+      tester,
+      draft: BillSplit.start(currency: 'EGP', day: CalendarDay(2026, 12, 19))
+          .copyWith(
+            step: SplitStep.whoPaid,
+            people: const [SplitPerson('o', 'Omar'), SplitPerson('s', 'Sara')],
+            taxBp: 0,
+            serviceBp: 0,
+            dishes: const [
+              SplitDish(
+                name: 'Koshari',
+                price: 9000,
+                eaters: [splitMe, 'o', 's'],
+              ),
+            ],
+          ),
+    );
+    await openMenu(tester);
+    await tap(tester, 'continueSplit');
+    expect(find.byKey(const Key('owes.s')), findsOneWidget);
+    await tap(tester, 'someonePaid');
+    expect(find.byKey(const Key('owes.s')), findsNothing);
+    await tap(tester, 'payer.s');
+    // Not in it, there is nothing to say.
+    await tap(tester, 'splitStep.people');
+    await tap(tester, 'splitMe');
+    await tap(tester, 'splitStep.dishes');
+    await tap(tester, 'splitStep.whoPaid');
+    expect(find.text("You're not in this bill"), findsOneWidget);
+    await tap(tester, 'splitStep.people');
+    await tap(tester, 'splitMe');
+    await tap(tester, 'splitNext');
+    await tap(tester, 'ate.0.me');
+    await tap(tester, 'splitNext');
+    await tap(tester, 'splitNext');
+    await tap(tester, 'splitNext');
+    expect(find.text('Your share is saved as an Expense.'), findsOneWidget);
+    await tap(tester, 'splitNext');
+    await tester.runAsync(() async {
+      final entries = c.read(entriesRepositoryProvider);
+      expect(await entries.watchPending().first, isEmpty);
+      final saved = (await entries.watchEntries().first).single;
+      expect((saved.title, saved.amount.minorUnits), ('Shared bill', 3000));
+    });
+  });
+
+  testWidgets('a bill in another currency asks for the rate there is not', (
+    tester,
+  ) async {
+    await phone(
+      tester,
+      draft: BillSplit.start(currency: 'USD', day: CalendarDay(2026, 12, 19))
+          .copyWith(
+            step: SplitStep.whoPaid,
+            people: const [SplitPerson('o', 'Omar')],
+            dishes: const [
+              SplitDish(name: 'Pho', price: 1000, eaters: [splitMe, 'o']),
+            ],
+          ),
+    );
+    await openMenu(tester);
+    await tap(tester, 'continueSplit');
+    expect(enabled(tester, 'splitNext'), isFalse);
+    await tap(tester, 'splitRate.USD.EGP');
+    await tester.enterText(find.byType(TextField).last, '50');
+    await settle(tester);
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await settle(tester);
+    expect(enabled(tester, 'splitNext'), isTrue);
+    await tap(tester, 'splitNext');
+    await tap(tester, 'splitNext');
+    expect(find.byKey(const Key('splitNext')), findsNothing);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('a currency that leaves the deposit too big goes back to it', (

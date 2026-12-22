@@ -78,12 +78,12 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
   bool get _exchange => _entry.type == EntryType.exchange;
   bool get _singleLeg =>
       _entry.legs.length == 1 &&
-      const [
+      (_entry.person != null || const [
         EntryType.expense,
         EntryType.income,
         EntryType.refund,
         EntryType.installment,
-      ].contains(_entry.type);
+      ].contains(_entry.type));
   bool get _expense => _entry.type == EntryType.expense;
   bool get _hasCategory =>
       _entry.type == EntryType.expense ||

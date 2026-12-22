@@ -1005,7 +1005,7 @@ void main() {
                 .save(
                   BillSplit.start(
                     currency: 'EGP',
-                    day: CalendarDay(2026, 12, 19),
+                    day: CalendarDay(2026, 12, 12),
                   ).copyWith(
                     title: arabic ? 'أبو طارق' : 'Abou Tarek',
                     people: [omar, sara, mona],
@@ -1068,7 +1068,27 @@ void main() {
         await _drain(tester);
         await shoot(tester, '43_split_extras_end');
         await tapKey('splitNext');
+        await shoot(tester, '43_split_who_paid');
+        await tapKey('splitNext');
         await shoot(tester, '43_split_share');
+        await tapKey('splitNext');
+        await tester.tap(find.byType(InboxBanner));
+        await _drain(tester);
+        await shoot(tester, '43_split_paybacks');
+        await tester.tap(find.byKey(const Key('confirmPending')).first);
+        await _drain(tester);
+        await tester.binding.handlePopRoute();
+        await _drain(tester);
+        await tapKey('openSettings');
+        await tester.scrollUntilVisible(
+          find.byKey(const Key('settingsPeople')),
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await _drain(tester);
+        await shoot(tester, '43_settings_people');
+        await tapKey('settingsPeople');
+        await shoot(tester, '43_people');
       }, timeout: const Timeout(Duration(seconds: 60)));
 
       testWidgets('goals $variant', (tester) async {

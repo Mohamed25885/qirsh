@@ -26,6 +26,7 @@ import '../installments/installment_plans_screen.dart';
 import '../installments/installments_providers.dart';
 import '../manage/manage_categories_screen.dart';
 import '../manage/manage_tags_screen.dart';
+import '../people/people_screen.dart';
 import '../recurring/recurring_rules_screen.dart';
 import '../reminders/reminder_permission.dart';
 import '../trips/trips_providers.dart';
@@ -258,6 +259,18 @@ class SettingsScreen extends ConsumerWidget {
                 title: context.tr('trips'),
                 value: count(ref.watch(tripsProvider).value?.length),
                 onTap: () => _open(context, const TripsScreen()),
+              ),
+              NavRow(
+                key: const Key('settingsPeople'),
+                icon: Icons.group_outlined,
+                title: context.tr('people'),
+                value: count(
+                  ref
+                      .watch(paybacksProvider)
+                      .where((p) => p.open.isNotEmpty)
+                      .length,
+                ),
+                onTap: () => _open(context, const PeopleScreen()),
               ),
               // Installment Plans (#11).
               NavRow(

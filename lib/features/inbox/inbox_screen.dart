@@ -3,11 +3,17 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/digits.dart';
+import '../../core/format_day.dart';
+import '../../core/format_money.dart';
 import '../../core/motion/page_route.dart';
 import '../../core/number_marks.dart';
 import '../../core/save_or_show_error.dart';
+import '../../core/widgets/account_sheet.dart';
 import '../../core/widgets/day_field.dart';
+import '../../core/widgets/person.dart';
 import '../../core/widgets/pill_button.dart';
+import '../../core/widgets/snackbars.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/providers.dart';
 import '../../domain/calendar_day.dart';
@@ -62,6 +68,14 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
     final muted = TextStyle(
       color: Theme.of(context).colorScheme.onSurfaceVariant,
     );
+    final paybacks = [
+      for (final e in items)
+        if (e.isPayback) e,
+    ];
+    final others = [
+      for (final e in items)
+        if (!e.isPayback) e,
+    ];
     return Scaffold(
       appBar: AppBar(
         title: Text(context.tr('inbox')),
@@ -87,38 +101,140 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
           : ListView(
               padding: const EdgeInsets.only(bottom: 24),
               children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
-                  child: Text(context.tr('inboxNote'), style: muted),
-                ),
-                // One card per Pending Entry: the row, then its actions.
-                for (final e in items)
+                if (paybacks.isNotEmpty) ...[
                   Padding(
-                    // The same 20 inset as the note above; a radius-28 card.
-                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
-                    child: Card(
-                      clipBehavior: Clip.antiAlias,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          InkWell(
-                            onTap: () => Navigator.of(context).push(
-                              MotionPageRoute<void>(
-                                builder: (_) => EditEntryScreen(entry: e),
-                              ),
-                            ),
-                            child: Padding(
-                              padding: const EdgeInsets.only(top: 8),
-                              child: _PendingRow(e, home),
-                            ),
-                          ),
-                          _Actions(e, home, key: ValueKey(e.id)),
-                        ],
-                      ),
-                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: SectionCaption(context.tr('paybacks')),
                   ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+                    child: Text(context.tr('paybacksNote'), style: muted),
+                  ),
+                  for (final e in paybacks) PendingCard(e, home),
+                ],
+                if (others.isNotEmpty)
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      20,
+                      paybacks.isEmpty ? 4 : 20,
+                      20,
+                      16,
+                    ),
+                    child: Text(context.tr('inboxNote'), style: muted),
+                  ),
+                for (final e in others) PendingCard(e, home),
               ],
             ),
+    );
+  }
+}
+
+/// One Pending Entry: the row, which opens it, and then its actions.
+class PendingCard extends StatelessWidget {
+  const PendingCard(this.entry, this.home, {super.key});
+
+  final EntryItem entry;
+  final String home;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    // The same 20 inset as the note above; a radius-28 card.
+    padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+    child: Card(
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          InkWell(
+            onTap: () => Navigator.of(context).push(
+              MotionPageRoute<void>(
+                builder: (_) => EditEntryScreen(entry: entry),
+              ),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: entry.isPayback
+                  ? _PaybackRow(entry, home)
+                  : _PendingRow(entry, home),
+            ),
+          ),
+          _Actions(entry, home, key: ValueKey(entry.id)),
+        ],
+      ),
+    ),
+  );
+}
+
+/// "Omar · EGP 146.00 · Cash", over the bill and its day (canvas
+/// `InboxPaybacks`).
+class _PaybackRow extends ConsumerWidget {
+  const _PaybackRow(this.entry, this.home);
+
+  final EntryItem entry;
+  final String home;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final locale = Localizations.localeOf(context).toString();
+    final person = entry.person!;
+    final account = (ref.watch(balancesProvider).value ?? [])
+        .where((b) => b.account.id == entry.legs.single.accountId)
+        .firstOrNull
+        ?.account;
+    String say(Money m) => isolate(
+      moneyLine(m, locale, arabicIndic: ref.arabicIndic, marks: ref.marks),
+    );
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
+      child: Row(
+        spacing: 14,
+        children: [
+          PersonAvatar(id: person.id, name: person.name),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(
+                        text: isolate(person.name),
+                        style: const TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                      TextSpan(
+                        text: [
+                          '',
+                          say(entry.amount),
+                          if (account != null)
+                            isolate(accountPickerName(context, account)),
+                        ].join(' · '),
+                      ),
+                    ],
+                  ),
+                  style: theme.textTheme.bodyLarge,
+                ),
+                Text(
+                  [
+                    isolate(entry.title),
+                    formatDay(
+                      DateTime(entry.paidDate.year, entry.paidDate.month, entry.paidDate.day),
+                      locale,
+                      arabicIndicDigits: ref.arabicIndic,
+                    ),
+                    // The bill was in another currency than the Account.
+                    if (entry.original case final paid?) say(paid),
+                  ].join(' · '),
+                  style: theme.textTheme.bodySmall!.copyWith(
+                    fontSize: 13,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -190,13 +306,19 @@ class _ActionsState extends ConsumerState<_Actions> {
   /// The day a plan's charge was paid, when the user picked another than its
   /// due date (ADR 0050).
   CalendarDay? _picked;
-  CalendarDay get _paidOn => _picked ?? _entry.paidDate;
+  /// A Payback counts from the day its money came: today.
+  CalendarDay get _paidOn =>
+      _picked ??
+      (_entry.isPayback
+          ? CalendarDay.of(ref.read(clockProvider)())
+          : _entry.paidDate);
 
   /// A foreign Entry with no Day's Rate (it was imported offline): Confirm
   /// needs one, as every other screen does (ADR 0017, ADR 0022).
   /// Paid on another day, it needs that day's.
   bool get _needsRate =>
-      (_entry.dayRate == null || _paidOn != _entry.paidDate) &&
+      (_entry.dayRate == null ||
+          !_entry.isPayback && _paidOn != _entry.paidDate) &&
       _entry.amount.currency != widget.home;
 
   DayRateKey get _rateKey =>
@@ -227,7 +349,10 @@ class _ActionsState extends ConsumerState<_Actions> {
   }
 
   Future<void> _confirmOnce() async {
-    final charged = _entry.original == null ? null : _entry.amount.currency;
+    // Money that comes in has no fee of ours.
+    final charged = _entry.original == null || _entry.isPayback
+        ? null
+        : _entry.amount.currency;
     if (charged != null && !_foreign.feeValid(ref, charged)) return;
     final feeTitle = context.tr('foreignFee');
     // An estimate is confirmed only with the real amount (ADR 0023).
@@ -249,7 +374,7 @@ class _ActionsState extends ConsumerState<_Actions> {
           .read(entriesRepositoryProvider)
           .confirm(
             _entry.id,
-            paidDate: _picked,
+            paidDate: _entry.isPayback ? _paidOn : _picked,
             amount: real,
             fee: charged == null ? null : _foreign.feeAmount(ref, charged),
             feeTitle: feeTitle,
@@ -311,7 +436,7 @@ class _ActionsState extends ConsumerState<_Actions> {
           ),
         ],
         // Paid in another currency than the Account's (ADR 0025).
-        if (_entry.original != null)
+        if (_entry.original != null && !_entry.isPayback)
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
             child: ForeignFeeField(
@@ -327,6 +452,18 @@ class _ActionsState extends ConsumerState<_Actions> {
             crossAxisAlignment: WrapCrossAlignment.center,
             spacing: 8,
             children: [
+              // It stays here; one that will never come is deleted from its
+              // own screen.
+              if (_entry.isPayback)
+                TextButton(
+                  key: const Key('notYet'),
+                  onPressed: () => showInfoSnackbar(
+                    ScaffoldMessenger.of(context),
+                    context.tr('notYetNote', args: [_entry.person!.name]),
+                  ),
+                  child: Text(context.tr('notYet')),
+                )
+              else
               TextButton(
                 key: const Key('discardPending'),
                 onPressed: () => saveOrShowError(
