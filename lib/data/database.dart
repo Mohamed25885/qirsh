@@ -92,7 +92,7 @@ class AppDatabase extends _$AppDatabase {
       notifyUpdates({for (final t in allTables) TableUpdate.onTable(t)});
 
   @override
-  int get schemaVersion => 31;
+  int get schemaVersion => 32;
 
   /// Gives each Entry saved before Titles existed its Category's name, else
   /// its type's. A built-in Category's or a type's name is fixed English text,
@@ -357,9 +357,26 @@ class AppDatabase extends _$AppDatabase {
         await m.alterTable(
           TableMigration(
             goals,
-            newColumns: [goals.every, goals.startedOn, goals.closedOn],
+            newColumns: [
+              goals.every,
+              goals.startedOn,
+              goals.closedOn,
+              // v32's too: the table is made as it is now.
+              goals.reached,
+              goals.usedByEntryId,
+              goals.forTrip,
+              goals.tripId,
+              goals.askedTripId,
+            ],
           ),
         );
+      } else if (from < 32) {
+        // v32 (#74, ADR 0053): Past Goals and the Trip a Goal is for.
+        await m.addColumn(goals, goals.reached);
+        await m.addColumn(goals, goals.usedByEntryId);
+        await m.addColumn(goals, goals.forTrip);
+        await m.addColumn(goals, goals.tripId);
+        await m.addColumn(goals, goals.askedTripId);
       }
     },
     onCreate: (m) async {

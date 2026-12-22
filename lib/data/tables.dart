@@ -105,9 +105,9 @@ class Trips extends Table with SyncRecord {
 
 /// Goals to save toward (ADR 0026, 0051): by [targetDate], or the same amount
 /// [every] week or month since [startedOn]. [closedOn] is set when it was
-/// stopped or used, together with the delete of its Goal Account. The name, the currency the
-/// money is kept in and whether the Goal was deleted are its Goal Account's:
-/// this row only says what the plan is. [target] and [affordable] are in
+/// stopped or used, together with the delete of its Goal Account. The name, the
+/// currency the money is kept in and whether the Goal was deleted are its Goal
+/// Account's: this row only says what the plan is. [target] and [affordable] are in
 /// [currency].
 @DataClassName('GoalRow')
 class Goals extends Table with SyncRecord {
@@ -122,6 +122,17 @@ class Goals extends Table with SyncRecord {
   TextColumn get every => textEnum<GoalEvery>().nullable()();
   TextColumn get startedOn => text().nullable()();
   TextColumn get closedOn => text().nullable()();
+
+  /// Whether it was Reached when it was closed, and the Entry that took its
+  /// money.
+  BoolColumn get reached => boolean().withDefault(const Constant(false))();
+  TextColumn get usedByEntryId => text().nullable()();
+
+  /// For a Trip: with no [tripId] it isn't created yet. [askedTripId] is the
+  /// Trip whose start has asked to use the Goal.
+  BoolColumn get forTrip => boolean().withDefault(const Constant(false))();
+  TextColumn get tripId => text().nullable()();
+  TextColumn get askedTripId => text().nullable()();
 }
 
 /// An optional monthly Category Limit or Tag Limit (ADR 0037): one per

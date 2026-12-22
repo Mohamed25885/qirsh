@@ -2844,6 +2844,67 @@ class $GoalsTable extends Goals with TableInfo<$GoalsTable, GoalRow> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _reachedMeta = const VerificationMeta(
+    'reached',
+  );
+  @override
+  late final GeneratedColumn<bool> reached = GeneratedColumn<bool>(
+    'reached',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("reached" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _usedByEntryIdMeta = const VerificationMeta(
+    'usedByEntryId',
+  );
+  @override
+  late final GeneratedColumn<String> usedByEntryId = GeneratedColumn<String>(
+    'used_by_entry_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _forTripMeta = const VerificationMeta(
+    'forTrip',
+  );
+  @override
+  late final GeneratedColumn<bool> forTrip = GeneratedColumn<bool>(
+    'for_trip',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("for_trip" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _tripIdMeta = const VerificationMeta('tripId');
+  @override
+  late final GeneratedColumn<String> tripId = GeneratedColumn<String>(
+    'trip_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _askedTripIdMeta = const VerificationMeta(
+    'askedTripId',
+  );
+  @override
+  late final GeneratedColumn<String> askedTripId = GeneratedColumn<String>(
+    'asked_trip_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -2858,6 +2919,11 @@ class $GoalsTable extends Goals with TableInfo<$GoalsTable, GoalRow> {
     every,
     startedOn,
     closedOn,
+    reached,
+    usedByEntryId,
+    forTrip,
+    tripId,
+    askedTripId,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -2944,6 +3010,42 @@ class $GoalsTable extends Goals with TableInfo<$GoalsTable, GoalRow> {
         closedOn.isAcceptableOrUnknown(data['closed_on']!, _closedOnMeta),
       );
     }
+    if (data.containsKey('reached')) {
+      context.handle(
+        _reachedMeta,
+        reached.isAcceptableOrUnknown(data['reached']!, _reachedMeta),
+      );
+    }
+    if (data.containsKey('used_by_entry_id')) {
+      context.handle(
+        _usedByEntryIdMeta,
+        usedByEntryId.isAcceptableOrUnknown(
+          data['used_by_entry_id']!,
+          _usedByEntryIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('for_trip')) {
+      context.handle(
+        _forTripMeta,
+        forTrip.isAcceptableOrUnknown(data['for_trip']!, _forTripMeta),
+      );
+    }
+    if (data.containsKey('trip_id')) {
+      context.handle(
+        _tripIdMeta,
+        tripId.isAcceptableOrUnknown(data['trip_id']!, _tripIdMeta),
+      );
+    }
+    if (data.containsKey('asked_trip_id')) {
+      context.handle(
+        _askedTripIdMeta,
+        askedTripId.isAcceptableOrUnknown(
+          data['asked_trip_id']!,
+          _askedTripIdMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -3003,6 +3105,26 @@ class $GoalsTable extends Goals with TableInfo<$GoalsTable, GoalRow> {
         DriftSqlType.string,
         data['${effectivePrefix}closed_on'],
       ),
+      reached: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}reached'],
+      )!,
+      usedByEntryId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}used_by_entry_id'],
+      ),
+      forTrip: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}for_trip'],
+      )!,
+      tripId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}trip_id'],
+      ),
+      askedTripId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}asked_trip_id'],
+      ),
     );
   }
 
@@ -3032,6 +3154,17 @@ class GoalRow extends DataClass implements Insertable<GoalRow> {
   final GoalEvery? every;
   final String? startedOn;
   final String? closedOn;
+
+  /// Whether it was Reached when it was closed, and the Entry that took its
+  /// money.
+  final bool reached;
+  final String? usedByEntryId;
+
+  /// For a Trip: with no [tripId] it isn't created yet. [askedTripId] is the
+  /// Trip whose start has asked to use the Goal.
+  final bool forTrip;
+  final String? tripId;
+  final String? askedTripId;
   const GoalRow({
     required this.id,
     required this.hlc,
@@ -3045,6 +3178,11 @@ class GoalRow extends DataClass implements Insertable<GoalRow> {
     this.every,
     this.startedOn,
     this.closedOn,
+    required this.reached,
+    this.usedByEntryId,
+    required this.forTrip,
+    this.tripId,
+    this.askedTripId,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -3075,6 +3213,17 @@ class GoalRow extends DataClass implements Insertable<GoalRow> {
     if (!nullToAbsent || closedOn != null) {
       map['closed_on'] = Variable<String>(closedOn);
     }
+    map['reached'] = Variable<bool>(reached);
+    if (!nullToAbsent || usedByEntryId != null) {
+      map['used_by_entry_id'] = Variable<String>(usedByEntryId);
+    }
+    map['for_trip'] = Variable<bool>(forTrip);
+    if (!nullToAbsent || tripId != null) {
+      map['trip_id'] = Variable<String>(tripId);
+    }
+    if (!nullToAbsent || askedTripId != null) {
+      map['asked_trip_id'] = Variable<String>(askedTripId);
+    }
     return map;
   }
 
@@ -3104,6 +3253,17 @@ class GoalRow extends DataClass implements Insertable<GoalRow> {
       closedOn: closedOn == null && nullToAbsent
           ? const Value.absent()
           : Value(closedOn),
+      reached: Value(reached),
+      usedByEntryId: usedByEntryId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(usedByEntryId),
+      forTrip: Value(forTrip),
+      tripId: tripId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(tripId),
+      askedTripId: askedTripId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(askedTripId),
     );
   }
 
@@ -3127,6 +3287,11 @@ class GoalRow extends DataClass implements Insertable<GoalRow> {
       ),
       startedOn: serializer.fromJson<String?>(json['startedOn']),
       closedOn: serializer.fromJson<String?>(json['closedOn']),
+      reached: serializer.fromJson<bool>(json['reached']),
+      usedByEntryId: serializer.fromJson<String?>(json['usedByEntryId']),
+      forTrip: serializer.fromJson<bool>(json['forTrip']),
+      tripId: serializer.fromJson<String?>(json['tripId']),
+      askedTripId: serializer.fromJson<String?>(json['askedTripId']),
     );
   }
   @override
@@ -3147,6 +3312,11 @@ class GoalRow extends DataClass implements Insertable<GoalRow> {
       ),
       'startedOn': serializer.toJson<String?>(startedOn),
       'closedOn': serializer.toJson<String?>(closedOn),
+      'reached': serializer.toJson<bool>(reached),
+      'usedByEntryId': serializer.toJson<String?>(usedByEntryId),
+      'forTrip': serializer.toJson<bool>(forTrip),
+      'tripId': serializer.toJson<String?>(tripId),
+      'askedTripId': serializer.toJson<String?>(askedTripId),
     };
   }
 
@@ -3163,6 +3333,11 @@ class GoalRow extends DataClass implements Insertable<GoalRow> {
     Value<GoalEvery?> every = const Value.absent(),
     Value<String?> startedOn = const Value.absent(),
     Value<String?> closedOn = const Value.absent(),
+    bool? reached,
+    Value<String?> usedByEntryId = const Value.absent(),
+    bool? forTrip,
+    Value<String?> tripId = const Value.absent(),
+    Value<String?> askedTripId = const Value.absent(),
   }) => GoalRow(
     id: id ?? this.id,
     hlc: hlc ?? this.hlc,
@@ -3176,6 +3351,13 @@ class GoalRow extends DataClass implements Insertable<GoalRow> {
     every: every.present ? every.value : this.every,
     startedOn: startedOn.present ? startedOn.value : this.startedOn,
     closedOn: closedOn.present ? closedOn.value : this.closedOn,
+    reached: reached ?? this.reached,
+    usedByEntryId: usedByEntryId.present
+        ? usedByEntryId.value
+        : this.usedByEntryId,
+    forTrip: forTrip ?? this.forTrip,
+    tripId: tripId.present ? tripId.value : this.tripId,
+    askedTripId: askedTripId.present ? askedTripId.value : this.askedTripId,
   );
   GoalRow copyWithCompanion(GoalsCompanion data) {
     return GoalRow(
@@ -3195,6 +3377,15 @@ class GoalRow extends DataClass implements Insertable<GoalRow> {
       every: data.every.present ? data.every.value : this.every,
       startedOn: data.startedOn.present ? data.startedOn.value : this.startedOn,
       closedOn: data.closedOn.present ? data.closedOn.value : this.closedOn,
+      reached: data.reached.present ? data.reached.value : this.reached,
+      usedByEntryId: data.usedByEntryId.present
+          ? data.usedByEntryId.value
+          : this.usedByEntryId,
+      forTrip: data.forTrip.present ? data.forTrip.value : this.forTrip,
+      tripId: data.tripId.present ? data.tripId.value : this.tripId,
+      askedTripId: data.askedTripId.present
+          ? data.askedTripId.value
+          : this.askedTripId,
     );
   }
 
@@ -3212,7 +3403,12 @@ class GoalRow extends DataClass implements Insertable<GoalRow> {
           ..write('targetDate: $targetDate, ')
           ..write('every: $every, ')
           ..write('startedOn: $startedOn, ')
-          ..write('closedOn: $closedOn')
+          ..write('closedOn: $closedOn, ')
+          ..write('reached: $reached, ')
+          ..write('usedByEntryId: $usedByEntryId, ')
+          ..write('forTrip: $forTrip, ')
+          ..write('tripId: $tripId, ')
+          ..write('askedTripId: $askedTripId')
           ..write(')'))
         .toString();
   }
@@ -3231,6 +3427,11 @@ class GoalRow extends DataClass implements Insertable<GoalRow> {
     every,
     startedOn,
     closedOn,
+    reached,
+    usedByEntryId,
+    forTrip,
+    tripId,
+    askedTripId,
   );
   @override
   bool operator ==(Object other) =>
@@ -3247,7 +3448,12 @@ class GoalRow extends DataClass implements Insertable<GoalRow> {
           other.targetDate == this.targetDate &&
           other.every == this.every &&
           other.startedOn == this.startedOn &&
-          other.closedOn == this.closedOn);
+          other.closedOn == this.closedOn &&
+          other.reached == this.reached &&
+          other.usedByEntryId == this.usedByEntryId &&
+          other.forTrip == this.forTrip &&
+          other.tripId == this.tripId &&
+          other.askedTripId == this.askedTripId);
 }
 
 class GoalsCompanion extends UpdateCompanion<GoalRow> {
@@ -3263,6 +3469,11 @@ class GoalsCompanion extends UpdateCompanion<GoalRow> {
   final Value<GoalEvery?> every;
   final Value<String?> startedOn;
   final Value<String?> closedOn;
+  final Value<bool> reached;
+  final Value<String?> usedByEntryId;
+  final Value<bool> forTrip;
+  final Value<String?> tripId;
+  final Value<String?> askedTripId;
   final Value<int> rowid;
   const GoalsCompanion({
     this.id = const Value.absent(),
@@ -3277,6 +3488,11 @@ class GoalsCompanion extends UpdateCompanion<GoalRow> {
     this.every = const Value.absent(),
     this.startedOn = const Value.absent(),
     this.closedOn = const Value.absent(),
+    this.reached = const Value.absent(),
+    this.usedByEntryId = const Value.absent(),
+    this.forTrip = const Value.absent(),
+    this.tripId = const Value.absent(),
+    this.askedTripId = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   GoalsCompanion.insert({
@@ -3292,6 +3508,11 @@ class GoalsCompanion extends UpdateCompanion<GoalRow> {
     this.every = const Value.absent(),
     this.startedOn = const Value.absent(),
     this.closedOn = const Value.absent(),
+    this.reached = const Value.absent(),
+    this.usedByEntryId = const Value.absent(),
+    this.forTrip = const Value.absent(),
+    this.tripId = const Value.absent(),
+    this.askedTripId = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        hlc = Value(hlc),
@@ -3311,6 +3532,11 @@ class GoalsCompanion extends UpdateCompanion<GoalRow> {
     Expression<String>? every,
     Expression<String>? startedOn,
     Expression<String>? closedOn,
+    Expression<bool>? reached,
+    Expression<String>? usedByEntryId,
+    Expression<bool>? forTrip,
+    Expression<String>? tripId,
+    Expression<String>? askedTripId,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -3326,6 +3552,11 @@ class GoalsCompanion extends UpdateCompanion<GoalRow> {
       if (every != null) 'every': every,
       if (startedOn != null) 'started_on': startedOn,
       if (closedOn != null) 'closed_on': closedOn,
+      if (reached != null) 'reached': reached,
+      if (usedByEntryId != null) 'used_by_entry_id': usedByEntryId,
+      if (forTrip != null) 'for_trip': forTrip,
+      if (tripId != null) 'trip_id': tripId,
+      if (askedTripId != null) 'asked_trip_id': askedTripId,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -3343,6 +3574,11 @@ class GoalsCompanion extends UpdateCompanion<GoalRow> {
     Value<GoalEvery?>? every,
     Value<String?>? startedOn,
     Value<String?>? closedOn,
+    Value<bool>? reached,
+    Value<String?>? usedByEntryId,
+    Value<bool>? forTrip,
+    Value<String?>? tripId,
+    Value<String?>? askedTripId,
     Value<int>? rowid,
   }) {
     return GoalsCompanion(
@@ -3358,6 +3594,11 @@ class GoalsCompanion extends UpdateCompanion<GoalRow> {
       every: every ?? this.every,
       startedOn: startedOn ?? this.startedOn,
       closedOn: closedOn ?? this.closedOn,
+      reached: reached ?? this.reached,
+      usedByEntryId: usedByEntryId ?? this.usedByEntryId,
+      forTrip: forTrip ?? this.forTrip,
+      tripId: tripId ?? this.tripId,
+      askedTripId: askedTripId ?? this.askedTripId,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -3403,6 +3644,21 @@ class GoalsCompanion extends UpdateCompanion<GoalRow> {
     if (closedOn.present) {
       map['closed_on'] = Variable<String>(closedOn.value);
     }
+    if (reached.present) {
+      map['reached'] = Variable<bool>(reached.value);
+    }
+    if (usedByEntryId.present) {
+      map['used_by_entry_id'] = Variable<String>(usedByEntryId.value);
+    }
+    if (forTrip.present) {
+      map['for_trip'] = Variable<bool>(forTrip.value);
+    }
+    if (tripId.present) {
+      map['trip_id'] = Variable<String>(tripId.value);
+    }
+    if (askedTripId.present) {
+      map['asked_trip_id'] = Variable<String>(askedTripId.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -3424,6 +3680,11 @@ class GoalsCompanion extends UpdateCompanion<GoalRow> {
           ..write('every: $every, ')
           ..write('startedOn: $startedOn, ')
           ..write('closedOn: $closedOn, ')
+          ..write('reached: $reached, ')
+          ..write('usedByEntryId: $usedByEntryId, ')
+          ..write('forTrip: $forTrip, ')
+          ..write('tripId: $tripId, ')
+          ..write('askedTripId: $askedTripId, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -14505,6 +14766,11 @@ typedef $$GoalsTableCreateCompanionBuilder = GoalsCompanion Function({
   Value<GoalEvery?> every,
   Value<String?> startedOn,
   Value<String?> closedOn,
+  Value<bool> reached,
+  Value<String?> usedByEntryId,
+  Value<bool> forTrip,
+  Value<String?> tripId,
+  Value<String?> askedTripId,
   Value<int> rowid,
 });
 typedef $$GoalsTableUpdateCompanionBuilder = GoalsCompanion Function({
@@ -14520,6 +14786,11 @@ typedef $$GoalsTableUpdateCompanionBuilder = GoalsCompanion Function({
   Value<GoalEvery?> every,
   Value<String?> startedOn,
   Value<String?> closedOn,
+  Value<bool> reached,
+  Value<String?> usedByEntryId,
+  Value<bool> forTrip,
+  Value<String?> tripId,
+  Value<String?> askedTripId,
   Value<int> rowid,
 });
 
@@ -14618,6 +14889,31 @@ class $$GoalsTableFilterComposer extends Composer<_$AppDatabase, $GoalsTable> {
 
   ColumnFilters<String> get closedOn => $composableBuilder(
     column: $table.closedOn,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get reached => $composableBuilder(
+    column: $table.reached,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get usedByEntryId => $composableBuilder(
+    column: $table.usedByEntryId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get forTrip => $composableBuilder(
+    column: $table.forTrip,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get tripId => $composableBuilder(
+    column: $table.tripId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get askedTripId => $composableBuilder(
+    column: $table.askedTripId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -14727,6 +15023,31 @@ class $$GoalsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get reached => $composableBuilder(
+    column: $table.reached,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get usedByEntryId => $composableBuilder(
+    column: $table.usedByEntryId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get forTrip => $composableBuilder(
+    column: $table.forTrip,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get tripId => $composableBuilder(
+    column: $table.tripId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get askedTripId => $composableBuilder(
+    column: $table.askedTripId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$AccountsTableOrderingComposer get accountId {
     final $$AccountsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -14817,6 +15138,25 @@ class $$GoalsTableAnnotationComposer
   GeneratedColumn<String> get closedOn =>
       $composableBuilder(column: $table.closedOn, builder: (column) => column);
 
+  GeneratedColumn<bool> get reached =>
+      $composableBuilder(column: $table.reached, builder: (column) => column);
+
+  GeneratedColumn<String> get usedByEntryId => $composableBuilder(
+    column: $table.usedByEntryId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get forTrip =>
+      $composableBuilder(column: $table.forTrip, builder: (column) => column);
+
+  GeneratedColumn<String> get tripId =>
+      $composableBuilder(column: $table.tripId, builder: (column) => column);
+
+  GeneratedColumn<String> get askedTripId => $composableBuilder(
+    column: $table.askedTripId,
+    builder: (column) => column,
+  );
+
   $$AccountsTableAnnotationComposer get accountId {
     final $$AccountsTableAnnotationComposer composer = $composerBuilder(
       composer: this,
@@ -14904,6 +15244,11 @@ class $$GoalsTableTableManager
                 Value<GoalEvery?> every = const Value.absent(),
                 Value<String?> startedOn = const Value.absent(),
                 Value<String?> closedOn = const Value.absent(),
+                Value<bool> reached = const Value.absent(),
+                Value<String?> usedByEntryId = const Value.absent(),
+                Value<bool> forTrip = const Value.absent(),
+                Value<String?> tripId = const Value.absent(),
+                Value<String?> askedTripId = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => GoalsCompanion(
                 id: id,
@@ -14918,6 +15263,11 @@ class $$GoalsTableTableManager
                 every: every,
                 startedOn: startedOn,
                 closedOn: closedOn,
+                reached: reached,
+                usedByEntryId: usedByEntryId,
+                forTrip: forTrip,
+                tripId: tripId,
+                askedTripId: askedTripId,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -14934,6 +15284,11 @@ class $$GoalsTableTableManager
                 Value<GoalEvery?> every = const Value.absent(),
                 Value<String?> startedOn = const Value.absent(),
                 Value<String?> closedOn = const Value.absent(),
+                Value<bool> reached = const Value.absent(),
+                Value<String?> usedByEntryId = const Value.absent(),
+                Value<bool> forTrip = const Value.absent(),
+                Value<String?> tripId = const Value.absent(),
+                Value<String?> askedTripId = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => GoalsCompanion.insert(
                 id: id,
@@ -14948,6 +15303,11 @@ class $$GoalsTableTableManager
                 every: every,
                 startedOn: startedOn,
                 closedOn: closedOn,
+                reached: reached,
+                usedByEntryId: usedByEntryId,
+                forTrip: forTrip,
+                tripId: tripId,
+                askedTripId: askedTripId,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

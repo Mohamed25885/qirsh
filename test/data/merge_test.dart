@@ -648,10 +648,12 @@ void main() {
           started: CalendarDay(2026, 12, 12),
           keptIn: 'EGP',
         );
+    await a.c.read(goalsRepositoryProvider).link(id, (tripId: null));
     await exchange();
     final goal = await goalOf(b, id);
     expect((goal.every, goal.date), (GoalEvery.week, null));
     expect(goal.started, CalendarDay(2026, 12, 12));
+    expect(goal.trip, (tripId: null));
     await b.c
         .read(goalsRepositoryProvider)
         .close(goal.accountId, CalendarDay(2026, 12, 12));

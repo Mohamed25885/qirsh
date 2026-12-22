@@ -11,6 +11,7 @@ import '../domain/trip.dart';
 import 'accounts_repository.dart';
 import 'database.dart';
 import 'entries_repository.dart';
+import 'goals_repository.dart';
 import 'rate_source.dart';
 import 'rates_repository.dart';
 
@@ -82,6 +83,7 @@ class TripsRepository {
   /// Expenses [add] are put on it, and [remove] taken off it. It needs a
   /// [budget] or a [dailyBudget], and with no [end] the [dailyBudget].
   /// Throws [TripOverlapException] when its days run into another Trip's.
+  /// Goal [goalId], if any, is then for this Trip.
   Future<String> save({
     String? id,
     required String name,
@@ -92,6 +94,7 @@ class TripsRepository {
     required List<String> currencies,
     Set<String> add = const {},
     Set<String> remove = const {},
+    String? goalId,
   }) => _db.transaction(() async {
     final others = [for (final r in await liveTrips(_db).get()) tripOfRow(r)];
     final trip = Trip(
@@ -136,6 +139,9 @@ class TripsRepository {
       for (final e in ids) {
         await _entries.update(e, trip: Value(on));
       }
+    }
+    if (goalId != null) {
+      await GoalsRepository(_db, _hlc).link(goalId, (tripId: trip.id));
     }
     return trip.id;
   });

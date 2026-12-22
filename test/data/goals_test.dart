@@ -381,6 +381,70 @@ void main() {
     expect(await all(), isEmpty);
   });
 
+  test('using one leaves it at zero with one Transfer, and it is a Past '
+      'Goal', () async {
+    final goal = await vietnam(parent: cib);
+    await move(cib, goal.accountId, 20000, '2026-12-01');
+    await c
+        .read(entriesRepositoryProvider)
+        .moveAllAndDelete(
+          title: 'Transfer',
+          fromId: goal.accountId,
+          toAccountId: cib,
+          paidDate: day('2026-12-22'),
+          reached: true,
+        );
+    expect(await all(), isEmpty);
+    expect(await accounts().balanceOf(goal.accountId), egp(0));
+    expect(await accounts().entryCount(goal.accountId), 2);
+    final past = (await goals().watchPast().first).single;
+    expect((past.name, past.reached), ('Vietnam', true));
+    expect(past.closed, day('2026-12-22'));
+    expect((past.amount, past.toAccountId), (egp(20000), cib));
+
+    // One that was stopped empty has no amount; a deleted one isn't there.
+    final weekly = (await rainyDay()).goal;
+    await goals().close(weekly.accountId, day('2026-12-23'));
+    await goals().delete((await vietnam()).id);
+    final both = await goals().watchPast().first;
+    expect([for (final p in both) p.name], ['Rainy day', 'Vietnam']);
+    expect((both.first.amount, both.first.reached), (null, false));
+  });
+
+  test('a Goal can be for a Trip, before it exists too', () async {
+    Future<Goal> read(String id) async =>
+        (await all()).singleWhere((f) => f.goal.id == id).goal;
+    final id = (await vietnam()).id;
+    expect((await read(id)).trip, isNull);
+    await goals().link(id, (tripId: null));
+    expect((await read(id)).trip, (tripId: null));
+    // Other changes leave it.
+    await goals().update(
+      id,
+      name: 'Vietnam',
+      target: egp(25000),
+      date: day('2027-03-22'),
+    );
+    expect((await read(id)).trip, (tripId: null));
+
+    final trip = await c
+        .read(tripsRepositoryProvider)
+        .save(
+          name: 'Vietnam',
+          start: day('2027-03-28'),
+          end: day('2027-04-11'),
+          budget: egp(25000),
+          currencies: const [],
+          goalId: id,
+        );
+    expect((await read(id)).trip, (tripId: trip));
+    expect((await read(id)).askedTripId, isNull);
+    await goals().tripAsked(id, trip);
+    expect((await read(id)).askedTripId, trip);
+    await goals().link(id, null);
+    expect((await read(id)).trip, isNull);
+  });
+
   test('it is deleted only when empty; its Entries stay', () async {
     final goal = await vietnam();
     await move(cib, goal.accountId, 100, '2026-12-01');

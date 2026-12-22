@@ -1188,7 +1188,8 @@ class EntriesRepository {
 
   /// Carries the whole balance of [fromId], a Cash Wallet or a Goal Account, to
   /// [toAccountId] and deletes it, in one transaction (ADR 0036, 0051); the
-  /// Goal is then closed. A Goal's money may also go to External (null). In the
+  /// Goal is then closed, [reached] or not. A Goal's money may also go to
+  /// External (null). In the
   /// same currency it is a Transfer. In another currency it is an Exchange at [rate] (the
   /// destination's currency against its own), with an optional [fee] taken from
   /// a wallet first, so the wallet ends at exactly zero. A fee in a wallet that
@@ -1202,6 +1203,7 @@ class EntriesRepository {
     Rate? rate,
     Money? fee,
     DayRate? feeRate,
+    bool reached = false,
   }) async {
     final from = await _live(fromId);
     final goal = from.type == AccountType.goalAccount;
@@ -1234,8 +1236,9 @@ class EntriesRepository {
       if (sent.minorUnits <= 0) throw ArgumentError.value(fee, 'fee');
     }
     await _db.transaction(() async {
+      final String entryId;
       if (same) {
-        await logTransfer(
+        entryId = await logTransfer(
           title: title,
           fromAccountId: fromId,
           toAccountId: toAccountId,
@@ -1247,7 +1250,7 @@ class EntriesRepository {
         if (received.minorUnits <= 0) {
           throw ArgumentError.value(rate, 'rate', 'Too small to convert');
         }
-        await logExchange(
+        entryId = await logExchange(
           title: title,
           feeTitle: feeTitle,
           fromAccountId: fromId,
@@ -1260,7 +1263,10 @@ class EntriesRepository {
         );
       }
       goal
-          ? await GoalsRepository(_db, _hlc).close(fromId, paidDate)
+          ? await GoalsRepository(
+              _db,
+              _hlc,
+            ).close(fromId, paidDate, entryId: entryId, reached: reached)
           : await accounts.deleteCashWallet(fromId);
     });
   }
