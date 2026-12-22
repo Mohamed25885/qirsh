@@ -17,7 +17,7 @@ The Cash Wallets with money in them, in the Trip's currencies or in one spent in
 
 For each one:
 
-- **Write-off** (picked beforehand): a One-off Expense of everything in the wallet, titled "Write-off", in the Other Category (the last one if Other was deleted), at the Day's Rate. It counts in the Trip total and in no day's spending. Like any One-off it comes out of the Daily Pool, so the line the days are compared with is a little lower than it was on the way. With no rate to hand the user types one.
+- **Write-off** (picked beforehand): a One-off Expense of everything in the wallet, titled "Write-off", with no Local Time (it is often done back home), in the Other Category (the last one if Other was deleted), at the Day's Rate. It counts in the Trip total and in no day's spending. Like any One-off it comes out of the Daily Pool, so the line the days are compared with is a little lower than it was on the way. With no rate to hand the user types one.
 - **Convert**: an Exchange of everything in the wallet into a Cash Wallet or Bank Account in another currency. The user types what they got, so the rate is the real one. It isn't spending. A wallet that is itself being emptied can't be converted into.
 - **Keep**: nothing is recorded.
 

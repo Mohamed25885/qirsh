@@ -197,6 +197,7 @@ class _EndTripScreenState extends ConsumerState<EndTripScreen> {
       fontSize: 13,
       color: theme.colorScheme.onSurfaceVariant,
     );
+    ref.watch(categoriesProvider); // For [_end].
     final today = ref.watch(currentMonthDayProvider);
     final cash = ref.watch(tripLeftoversProvider(trip.id));
     final day = trip.start.daysUntil(today) + 1;

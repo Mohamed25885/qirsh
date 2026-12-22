@@ -184,6 +184,8 @@ class TripsRepository {
             amount: balance,
             categoryId: categoryId,
             paidDate: day,
+            // Often done back home, which isn't where the cash was for.
+            timeNow: false,
             dayRate: rates[left.walletId],
             trip: Value(id),
             oneOff: true,

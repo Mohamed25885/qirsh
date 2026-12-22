@@ -560,9 +560,6 @@ void main() {
     );
     expect(await accounts.balanceOf(dong), Money(0, 'VND'));
     expect(await accounts.balanceOf(dollars), usd(10));
-    expect(
-      (await live()).firstWhere((e) => e.oneOff).paid,
-      usd(40),
-    );
+    expect((await live()).firstWhere((e) => e.oneOff).paid, usd(40));
   });
 }

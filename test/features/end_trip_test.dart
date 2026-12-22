@@ -134,6 +134,8 @@ void main() {
     final e = (await entries(tester, c)).single;
     expect((e.title, e.oneOff, e.tripId), ('Write-off', true, id));
     expect(e.paid, Money(1000000, 'VND'));
+    // Done at home as often as not: it says nothing about where the Trip was.
+    expect(e.localTime, isNull);
     expect((await balance(tester, c, dong)).minorUnits, 0);
     expect((await trip(tester, c)).endedOn, dec(18));
   });
