@@ -260,14 +260,6 @@ void main() {
       inCib: false,
       moves: {'2026-12-14': 1000, '2026-12-20': -100},
     );
-    await open(tester, c);
-    await push(tester, const GoalsScreen());
-    expect(says('EGP 100 taken out'), findsOneWidget);
-    await tap(tester, find.byKey(Key('goal.${goal.goal.id}')));
-    expect(says('taken out · EGP 900 saved in all'), findsOneWidget);
-    expect(says('EGP 600 short this week'), findsOneWidget);
-    expect(says('below zero'), findsNothing);
-
     final below = await addGoal(
       tester,
       c,
@@ -277,6 +269,14 @@ void main() {
       started: '2026-12-01',
       moves: {'2026-12-14': -50},
     );
+    await open(tester, c);
+    await push(tester, const GoalsScreen());
+    expect(says('EGP 100 taken out'), findsOneWidget);
+    await tap(tester, find.byKey(Key('goal.${goal.goal.id}')));
+    expect(says('taken out · EGP 900 saved in all'), findsOneWidget);
+    expect(says('EGP 600 short this week'), findsOneWidget);
+    expect(says('below zero'), findsNothing);
+
     await push(tester, GoalScreen(goalId: below.goal.id));
     await tap(tester, find.byKey(const Key('stopGoal')));
     expect(says('Bring Gym back to zero first'), findsOneWidget);
