@@ -1150,9 +1150,6 @@
   "addsUpToBill": "Adds up to the bill",
   "addsUpAfterDeposit": "Adds up to what is left after the deposit",
   "splitNothingSaved": "Qirsh only works out the shares. Nothing is saved as an Entry.",
-  "peopleCount": {
-    "one": "{} person",
-    "other": "{} people"
-  },
+  "peopleCount": {"zero": "{} people", "one": "{} person", "two": "{} people", "few": "{} people", "many": "{} people", "other": "{} people"},
   "you": "You"
 }
