@@ -16,7 +16,6 @@ import '../../core/widgets/day_field.dart';
 import '../../core/widgets/delete_button.dart';
 import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/hero_amount_field.dart';
-import '../../core/widgets/info_banner.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/qirsh_sheet.dart';
 import '../../core/widgets/rows.dart';
@@ -89,8 +88,10 @@ class _GoalFormScreenState extends ConsumerState<GoalFormScreen> {
           AccountSheetEntry(account: b.account, balance: b.balance),
       ],
       selectedId: _parentId,
+      noneNote: context.tr('goalNoParentNote'),
     );
-    if (picked != null && mounted) setState(() => _parentId = picked);
+    if (picked == null || !mounted) return;
+    setState(() => _parentId = picked.isEmpty ? null : picked);
   }
 
   Future<void> _pickKeptIn() async {
@@ -233,22 +234,18 @@ class _GoalFormScreenState extends ConsumerState<GoalFormScreen> {
     final nothing = Money(0, keptIn);
     final check = target == null || date == null
         ? null
-        : goalProgress(
-            (key) => ref.watch(dayRateProvider(key)).value?.rate,
-            (
-              goal: Goal(
-                id: '',
-                name: '',
-                accountId: '',
-                target: target,
-                date: date,
-              ),
-              balance: facts?.balance ?? nothing,
-              start: facts?.start ?? nothing,
-              arrived: facts?.arrived ?? nothing,
+        : goalProgress((key) => ref.watch(dayRateProvider(key)).value?.rate, (
+            goal: Goal(
+              id: '',
+              name: '',
+              accountId: '',
+              target: target,
+              date: date,
             ),
-            today,
-          ).check;
+            balance: facts?.balance ?? nothing,
+            start: facts?.start ?? nothing,
+            arrived: facts?.arrived ?? nothing,
+          ), today).check;
     final canSave =
         !_saving &&
         _name.text.trim().isNotEmpty &&
@@ -329,8 +326,9 @@ class _GoalFormScreenState extends ConsumerState<GoalFormScreen> {
                         padding: const EdgeInsets.only(top: 16),
                         child: InsetGroupedRows(
                           children: [
-                            Padding(
+                            Container(
                               key: const Key('goalNeeds'),
+                              width: double.infinity,
                               padding: const EdgeInsets.all(16),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -377,37 +375,40 @@ class _GoalFormScreenState extends ConsumerState<GoalFormScreen> {
                       ),
                     ),
                     if (goal == null) ...[
-                      _PickField(
-                        key: const Key('goalParent'),
-                        caption: context.tr('goalUnderAccount'),
-                        text: parentName,
-                        hint: context.tr('none'),
-                        icon: Icons.chevron_right,
-                        onTap: () => _pickParent(homes),
-                        onClear: () => setState(() => _parentId = null),
+                      const SizedBox(height: 4),
+                      SectionCaption(context.tr('goalKeptWhere')),
+                      InsetGroupedRows(
+                        children: [
+                          NavRow(
+                            key: const Key('goalParent'),
+                            icon: accountIcon(AccountType.bankAccount),
+                            title: context.tr('goalUnderAccount'),
+                            value: parentName ?? context.tr('none'),
+                            onTap: () => _pickParent(homes),
+                          ),
+                          // Under an Account it is in that Account's currency.
+                          NavRow(
+                            key: const Key('goalKeptIn'),
+                            title: context.tr('goalKeptIn'),
+                            value: parentName == null
+                                ? keptIn
+                                : context.tr(
+                                    'goalKeptLike',
+                                    args: [keptIn, parentName],
+                                  ),
+                            onTap: parent == null ? _pickKeptIn : null,
+                            chevron: parent == null,
+                          ),
+                        ],
                       ),
-                      // Under an Account it is in that Account's currency.
-                      _PickField(
-                        key: const Key('goalKeptIn'),
-                        caption: context.tr('goalKeptIn'),
-                        text: parentName == null
-                            ? keptIn
-                            : context.tr(
-                                'goalKeptLike',
-                                args: [keptIn, parentName],
-                              ),
-                        hint: '',
-                        icon: parent == null
-                            ? Icons.chevron_right
-                            : Icons.lock_outline,
-                        onTap: parent == null ? _pickKeptIn : null,
-                      ),
-                      const SizedBox(height: 16),
-                      InfoBanner(
-                        icon: accountIcon(AccountType.goalAccount),
-                        text: parentName == null
-                            ? context.tr('goalKeptNoteAlone')
-                            : context.tr('goalKeptNote', args: [parentName]),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(4, 10, 4, 0),
+                        child: Text(
+                          parentName == null
+                              ? context.tr('goalKeptNoteAlone')
+                              : context.tr('goalKeptNote', args: [parentName]),
+                          style: muted.copyWith(fontSize: 12),
+                        ),
                       ),
                     ] else ...[
                       const SizedBox(height: 20),
@@ -464,8 +465,7 @@ class _GoalFormScreenState extends ConsumerState<GoalFormScreen> {
   }
 }
 
-/// A caption over an outlined row that opens a picker. With a value and
-/// [onClear], an × empties it.
+/// A caption over an outlined row that opens a picker.
 class _PickField extends StatelessWidget {
   const _PickField({
     super.key,
@@ -474,7 +474,6 @@ class _PickField extends StatelessWidget {
     required this.hint,
     required this.icon,
     required this.onTap,
-    this.onClear,
   });
 
   final String caption;
@@ -482,7 +481,6 @@ class _PickField extends StatelessWidget {
   final String hint;
   final IconData icon;
   final VoidCallback? onTap;
-  final VoidCallback? onClear;
 
   @override
   Widget build(BuildContext context) {
@@ -496,13 +494,7 @@ class _PickField extends StatelessWidget {
           onTap: onTap,
           child: InputDecorator(
             decoration: InputDecoration(
-              suffixIcon: text != null && onClear != null
-                  ? IconButton(
-                      tooltip: context.tr('none'),
-                      icon: const Icon(Icons.close, size: 18),
-                      onPressed: onClear,
-                    )
-                  : Icon(icon, size: 18, color: muted),
+              suffixIcon: Icon(icon, size: 18, color: muted),
             ),
             child: Text(
               text ?? hint,
@@ -537,25 +529,28 @@ class _PlanWarning extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: Container(
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(
-                color: amber.withAlpha(0x2E),
-                shape: BoxShape.circle,
+          Row(
+            spacing: 12,
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: amber.withAlpha(0x2E),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(Icons.calendar_today_outlined, color: amber),
               ),
-              child: Icon(Icons.calendar_today_outlined, color: amber),
-            ),
-          ),
-          const SizedBox(height: 14),
-          Text(
-            context.tr('goalPlanTitle'),
-            style: theme.textTheme.titleLarge!.copyWith(
-              fontSize: 20,
-              fontWeight: FontWeight.w500,
-            ),
+              Expanded(
+                child: Text(
+                  context.tr('goalPlanTitle'),
+                  style: theme.textTheme.titleLarge!.copyWith(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 10),
           Text(

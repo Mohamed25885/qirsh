@@ -380,7 +380,7 @@ class _PlanUnderCard extends ConsumerWidget {
               ),
             ),
             const SizedBox(width: 10),
-            Flexible(
+            Expanded(
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: AlignmentDirectional.centerEnd,
@@ -459,13 +459,7 @@ class _GoalUnderAccount extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 10),
-            Flexible(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: AlignmentDirectional.centerEnd,
-                child: MoneyText(progress.balance, style: style),
-              ),
-            ),
+            OneLineMoney(progress.balance, style: style),
           ],
         ),
       ),

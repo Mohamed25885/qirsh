@@ -24,6 +24,7 @@ import 'package:qirsh/core/widgets/widgets.dart';
 import 'package:qirsh/core/widgets/tag_chip.dart';
 import 'package:qirsh/data/accounts_repository.dart';
 import 'package:qirsh/data/database.dart';
+import 'package:qirsh/data/goals_repository.dart';
 import 'package:qirsh/data/providers.dart';
 import 'package:qirsh/domain/account.dart';
 import 'package:qirsh/domain/budget.dart';
@@ -47,6 +48,9 @@ import 'package:qirsh/features/entries/edit_entry_screen.dart';
 import 'package:qirsh/features/entries/debit_card_chips.dart';
 import 'package:qirsh/features/entries/entries_providers.dart';
 import 'package:qirsh/features/entries/recently_deleted_screen.dart';
+import 'package:qirsh/features/goals/goal_form_screen.dart';
+import 'package:qirsh/features/goals/goal_screen.dart';
+import 'package:qirsh/features/goals/goals_screen.dart';
 import 'package:qirsh/features/inbox/inbox_screen.dart';
 import 'package:qirsh/features/installments/installment_plan_screen.dart';
 import 'package:qirsh/features/installments/new_installment_screen.dart';
@@ -944,6 +948,105 @@ void main() {
         await _drain(tester);
         await shoot(tester, '36_reports_end');
       }, timeout: const Timeout(Duration(seconds: 60)));
+
+      testWidgets('goals $variant', (tester) async {
+        final byName = <String, GoalFacts>{};
+        final name = arabic
+            ? (vietnam: 'فيتنام', house: 'البيت', japan: 'اليابان', laptop: 'لابتوب')
+            : (vietnam: 'Vietnam', house: 'House', japan: 'Japan', laptop: 'Laptop');
+        await start(
+          tester,
+          seeded: false,
+          prepare: (c) async {
+            await c
+                .read(settingsRepositoryProvider)
+                .completeOnboarding(defaultCurrency: 'EGP');
+            final cib = await c
+                .read(accountsRepositoryProvider)
+                .createBankAccount(
+                  name: 'CIB',
+                  currency: 'EGP',
+                  openingBalance: egp(64990),
+                );
+            final repo = c.read(goalsRepositoryProvider);
+            for (final (name, target, date, affordable, parent, moves) in [
+              (name.vietnam, egp(20000), CalendarDay(2027, 3, 22), null, cib,
+                [(10, 8000), (11, 4000), (12, 2000)]),
+              (name.house, egp(24000), CalendarDay(2027, 6, 30), egp(1500), cib,
+                [(12, 500)]),
+              (name.laptop, egp(5000), CalendarDay(2026, 12, 1), null, cib,
+                [(10, 4200)]),
+              (name.japan, Money(150000, 'USD'), CalendarDay(2027, 8, 31), null,
+                null, [(11, 17255), (12, 7395)]),
+            ]) {
+              final id = await repo.create(
+                name: name,
+                target: target,
+                date: date,
+                affordable: affordable,
+                keptIn: 'EGP',
+                parentId: parent,
+              );
+              final all = await repo.watchAll(CalendarDay(2026, 12, 13)).first;
+              final facts = byName[name] = all.firstWhere(
+                (g) => g.goal.id == id,
+              );
+              for (final (month, pounds) in moves) {
+                await c
+                    .read(entriesRepositoryProvider)
+                    .logTransfer(
+                      title: name,
+                      fromAccountId: cib,
+                      toAccountId: facts.goal.accountId,
+                      amount: egp(pounds),
+                      paidDate: CalendarDay(2026, month, 5),
+                    );
+              }
+            }
+          },
+        );
+        await shoot(tester, '38_home_goals');
+        await tab(tester, 3);
+        await shoot(tester, '38_accounts');
+        await tester.drag(
+          find.byType(SingleChildScrollView).last,
+          const Offset(0, -900),
+        );
+        await shoot(tester, '38_accounts_end');
+        await open(tester, const GoalsScreen());
+        await shoot(tester, '38_goals');
+        await open(tester, const GoalFormScreen());
+        await tester.enterText(find.byType(EditableText).at(0), name.house);
+        await tester.enterText(find.byType(EditableText).at(1), '24000');
+        await shoot(tester, '38_new_goal');
+        await back(tester);
+        for (final (shot, own) in [
+          ('on_track', name.vietnam),
+          ('behind', name.house),
+          ('late', name.laptop),
+          ('foreign', name.japan),
+        ]) {
+          await open(tester, GoalScreen(goalId: byName[own]!.goal.id));
+          await shoot(tester, '38_goal_$shot');
+          if (shot == 'behind') {
+            await tester.tap(find.byKey(const Key('putMoneyIn')));
+            await shoot(tester, '38_put_in');
+            await back(tester);
+          }
+          if (shot == 'on_track') {
+            await tester.tap(find.byKey(const Key('takeMoneyOut')));
+            await _drain(tester);
+            await tester.enterText(find.byType(EditableText).first, '3000');
+            await shoot(tester, '38_take_out');
+            await back(tester);
+          }
+          await back(tester);
+        }
+        await open(tester, GoalFormScreen(goal: byName[name.house]!.goal));
+        await shoot(tester, '38_edit_goal');
+        await tester.tap(find.byKey(const Key('saveGoal')));
+        await shoot(tester, '38_plan_warning');
+      }, timeout: const Timeout(Duration(seconds: 90)));
 
       testWidgets('app lock $variant', (tester) async {
         Future<void> type(String pin) async {

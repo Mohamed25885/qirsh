@@ -949,6 +949,7 @@
   "goalUnderAccount": "ضمن حساب (اختياري)",
   "goalParent": "ضمن حساب",
   "goalKeptIn": "العملة المحفوظة",
+  "goalNoParentNote": "مستقل، بأي عملة",
   "goalKeptLike": "{}، مثل {}",
   "goalKeptNote": "ينشئ قرش حساب هدف داخل {}. لا يظهر أبدًا في المصروفات.",
   "goalKeptNoteAlone": "ينشئ قرش حساب هدف له. لا يظهر أبدًا في المصروفات.",

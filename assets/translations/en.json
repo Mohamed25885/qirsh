@@ -949,6 +949,7 @@
   "goalUnderAccount": "Under an Account (optional)",
   "goalParent": "Under an Account",
   "goalKeptIn": "Kept in",
+  "goalNoParentNote": "On its own, in any currency",
   "goalKeptLike": "{}, like {}",
   "goalKeptNote": "Qirsh makes a Goal Account inside {}. It never shows on an Expense.",
   "goalKeptNoteAlone": "Qirsh makes a Goal Account for it. It never shows on an Expense.",

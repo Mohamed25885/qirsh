@@ -143,9 +143,9 @@ class AllGoalsLink extends ConsumerWidget {
     padding: const EdgeInsets.only(top: 16),
     child: TextButton(
       key: const Key('allGoals'),
-      onPressed: () => Navigator.of(
-        context,
-      ).push(MotionPageRoute<void>(builder: (_) => const GoalsScreen())),
+      onPressed: () =>
+          Navigator.of(context)
+              .push(MotionPageRoute<void>(builder: (_) => const GoalsScreen())),
       child: Text(
         context.tr(
           'goalsAll',
@@ -186,6 +186,6 @@ class HomeGoals extends ConsumerWidget {
   }
 }
 
-void openNewGoal(BuildContext context) => Navigator.of(
-  context,
-).push(MotionPageRoute<void>(builder: (_) => const GoalFormScreen()));
+void openNewGoal(BuildContext context) =>
+    Navigator.of(context)
+        .push(MotionPageRoute<void>(builder: (_) => const GoalFormScreen()));

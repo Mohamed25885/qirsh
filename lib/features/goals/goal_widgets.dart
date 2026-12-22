@@ -394,13 +394,9 @@ class PlanFixes extends ConsumerWidget {
         PlanFixRow(
           key: const Key('fixAmount'),
           icon: Icons.vertical_align_bottom,
-          title: context.tr(
-            'goalPutMonthly',
-            args: [say.money(fixes.monthly)],
-          ),
+          title: context.tr('goalPutMonthly', args: [say.money(fixes.monthly)]),
           subtitle: context.tr('goalKeepsDate', args: [say.day(check.date)]),
-          onTap: () =>
-              onPicked((date: check.date, affordable: fixes.monthly)),
+          onTap: () => onPicked((date: check.date, affordable: fixes.monthly)),
         ),
       ],
     );
@@ -460,9 +456,7 @@ class GoalMoveNote extends ConsumerWidget {
     return Padding(
       padding: const EdgeInsets.only(top: 12),
       child: InfoBanner(
-        icon: behind
-            ? Icons.schedule
-            : accountIcon(AccountType.goalAccount),
+        icon: behind ? Icons.schedule : accountIcon(AccountType.goalAccount),
         iconColour: behind ? Theme.of(context).colorScheme.error : null,
         text: text,
       ),
@@ -472,6 +466,5 @@ class GoalMoveNote extends ConsumerWidget {
 
 /// Opens Goal [id]'s screen.
 Future<void> openGoal(BuildContext context, String id) =>
-    Navigator.of(context).push(
-      MotionPageRoute<void>(builder: (_) => GoalScreen(goalId: id)),
-    );
+    Navigator.of(context)
+        .push(MotionPageRoute<void>(builder: (_) => GoalScreen(goalId: id)));

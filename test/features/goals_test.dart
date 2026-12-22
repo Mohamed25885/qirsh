@@ -147,15 +147,12 @@ void main() {
   }
 
   /// The field itself: the middle of a captioned one can be its caption.
-  Finder inkIn(String key) => find.descendant(
-    of: find.byKey(Key(key)),
-    matching: find.byType(InkWell),
-  );
+  Finder inkIn(String key) =>
+      find.descendant(of: find.byKey(Key(key)), matching: find.byType(InkWell));
 
   Future<void> push(WidgetTester tester, Widget page) async {
-    Navigator.of(
-      tester.element(find.byType(Scaffold).last),
-    ).push(MaterialPageRoute<void>(builder: (_) => page));
+    Navigator.of(tester.element(find.byType(Scaffold).last))
+        .push(MaterialPageRoute<void>(builder: (_) => page));
     await settle(tester);
   }
 
@@ -169,8 +166,10 @@ void main() {
     await settle(tester);
   }
 
-  Future<List<GoalFacts>> goals(WidgetTester tester, ProviderContainer c) async =>
-      (await tester.runAsync(() => latest(c, goalsProvider.future)))!;
+  Future<List<GoalFacts>> goals(
+    WidgetTester tester,
+    ProviderContainer c,
+  ) async => (await tester.runAsync(() => latest(c, goalsProvider.future)))!;
 
   Color colourOf(WidgetTester tester, Finder finder) =>
       tester.widget<Text>(finder.first).style!.color!;
@@ -212,10 +211,7 @@ void main() {
     expect(says('BEHIND'), findsOneWidget);
     // House needs 3,429 a month: 24,000 over 7 months, rounded up.
     expect(says('EGP 3,329 short this month'), findsOneWidget);
-    expect(
-      colourOf(tester, says('EGP 3,329 short this month')),
-      scheme.error,
-    );
+    expect(colourOf(tester, says('EGP 3,329 short this month')), scheme.error);
     expect(says('EGP 4,200 of 5,000 · was due Nov 15, 2026'), findsOneWidget);
     expect(says('EGP 800 left · Pick a new date'), findsOneWidget);
 
@@ -259,9 +255,7 @@ void main() {
     expect(says('of EGP 20,000 by Mar 22, 2027'), findsOneWidget);
     expect(says("This month's amount has arrived"), findsOneWidget);
     expect(
-      says(
-        'Set on Dec 1: EGP 8,000 left over 4 months, December to March.',
-      ),
+      says('Set on Dec 1: EGP 8,000 left over 4 months, December to March.'),
       findsOneWidget,
     );
     expect(says('From CIB'), findsNWidgets(3));
@@ -298,6 +292,12 @@ void main() {
 
     await tap(tester, inkIn('goalParent'));
     // Only a Bank Account or a Cash Wallet can hold a Goal.
+    await tap(tester, find.byKey(Key('account.$cib')));
+    // It can be taken off again.
+    await tap(tester, inkIn('goalParent'));
+    await tap(tester, find.byKey(const Key('account.none')));
+    expect(find.textContaining('makes a Goal Account for it'), findsOneWidget);
+    await tap(tester, inkIn('goalParent'));
     await tap(tester, find.byKey(Key('account.$cib')));
     expect(says('EGP, like CIB'), findsOneWidget);
     expect(says('inside CIB'), findsOneWidget);
@@ -366,7 +366,10 @@ void main() {
     expect(find.byType(AddEntryScreen), findsOneWidget);
     // Already filled in: from CIB, into Vietnam, what is short.
     expect(find.text('1,500.00'), findsOneWidget);
-    expect(says('Vietnam will be on track: EGP 2,000 of 2,000'), findsOneWidget);
+    expect(
+      says('Vietnam will be on track: EGP 2,000 of 2,000'),
+      findsOneWidget,
+    );
     await tap(tester, find.text('Save'));
     expect(says("This month's amount has arrived"), findsOneWidget);
     final entry = (await tester.runAsync(
@@ -582,7 +585,10 @@ void main() {
     await tester.tap(find.text('OK'));
     await settle(tester);
     expect((await goals(tester, c)).single.goal.date, day('2026-12-31'));
-    expect(says('Set on Dec 1: EGP 800 left, all of it this month.'), findsOneWidget);
+    expect(
+      says('Set on Dec 1: EGP 800 left, all of it this month.'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('every Goal screen fits Arabic, right to left, at 1.3x', (
@@ -640,10 +646,7 @@ void main() {
     rtl();
     await tap(tester, find.byKey(const Key('fixDate')));
     await tap(tester, find.byKey(const Key('closeGoal')));
-    await push(
-      tester,
-      GoalScreen(goalId: goal.id),
-    );
+    await push(tester, GoalScreen(goalId: goal.id));
     await tap(tester, find.byKey(const Key('takeMoneyOut')));
     await type(tester, 'amount', '3000');
     expect(says('ينخفض Vietnam إلى EGP 9,500'), findsOneWidget);

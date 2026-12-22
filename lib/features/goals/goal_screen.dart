@@ -303,45 +303,56 @@ class _Holds extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final rate = progress.rate;
-    Widget row(String caption, Widget value) => Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      child: Wrap(
-        alignment: WrapAlignment.spaceBetween,
-        spacing: 12,
-        children: [
-          Text(
-            context.tr(caption),
-            style: TextStyle(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
-          ),
-          value,
-        ],
-      ),
+    final theme = Theme.of(context);
+    Widget part(String caption, Widget value) => Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          context.tr(caption),
+          style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
+        ),
+        value,
+      ],
     );
     return Padding(
       padding: const EdgeInsets.only(top: 20),
       child: InsetGroupedRows(
         children: [
-          row('goalHolds', MoneyText(progress.balance)),
-          if (rate == null)
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Text(context.tr('goalNoRate')),
-            )
-          else
-            row(
-              'goalLatestRate',
-              Text(
-                rateMoneyLine(
-                  progress.goal.target.currency,
-                  rate.inverse(),
-                  progress.balance.currency,
-                  arabicIndic: ref.arabicIndic,
-                  marks: ref.marks,
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              spacing: 12,
+              runSpacing: 8,
+              children: [
+                part(
+                  'goalHolds',
+                  MoneyText(
+                    progress.balance,
+                    style: theme.textTheme.bodyMedium!.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                 ),
-              ),
+                if (rate == null)
+                  Text(context.tr('goalNoRate'))
+                else
+                  part(
+                    'goalLatestRate',
+                    Text(
+                      rateMoneyLine(
+                        progress.goal.target.currency,
+                        rate.inverse(),
+                        progress.balance.currency,
+                        arabicIndic: ref.arabicIndic,
+                        marks: ref.marks,
+                      ),
+                    ),
+                  ),
+              ],
             ),
+          ),
         ],
       ),
     );
@@ -462,12 +473,15 @@ class _LateCard extends ConsumerWidget {
         const SizedBox(height: 4),
         Text(
           context.tr('goalLateBody', args: [say.day(check.date)]),
-          style: theme.textTheme.bodyMedium,
+          style: theme.textTheme.bodyMedium!.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
         ),
         const SizedBox(height: 14),
         PillButton(
           key: const Key('pickNewDate'),
           kind: PillKind.outlined,
+          icon: Icons.calendar_today_outlined,
           label: context.tr('goalPickDate'),
           onPressed: () async {
             final date = await pickDay(
@@ -574,13 +588,7 @@ class _MoveRow extends ConsumerWidget {
               ),
             ),
             const SizedBox(width: 10),
-            Flexible(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: AlignmentDirectional.centerEnd,
-                child: MoneyText(goesIn ? amount : -amount),
-              ),
-            ),
+            OneLineMoney(goesIn ? amount : -amount),
           ],
         ),
       ),
