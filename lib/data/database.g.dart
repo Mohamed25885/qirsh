@@ -2042,6 +2042,562 @@ class LimitsCompanion extends UpdateCompanion<Limit> {
   }
 }
 
+class $TripsTable extends Trips with TableInfo<$TripsTable, TripRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $TripsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _hlcMeta = const VerificationMeta('hlc');
+  @override
+  late final GeneratedColumn<String> hlc = GeneratedColumn<String>(
+    'hlc',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedMeta = const VerificationMeta(
+    'deleted',
+  );
+  @override
+  late final GeneratedColumn<bool> deleted = GeneratedColumn<bool>(
+    'deleted',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("deleted" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _startDateMeta = const VerificationMeta(
+    'startDate',
+  );
+  @override
+  late final GeneratedColumn<String> startDate = GeneratedColumn<String>(
+    'start_date',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _endDateMeta = const VerificationMeta(
+    'endDate',
+  );
+  @override
+  late final GeneratedColumn<String> endDate = GeneratedColumn<String>(
+    'end_date',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _amountMeta = const VerificationMeta('amount');
+  @override
+  late final GeneratedColumn<int> amount = GeneratedColumn<int>(
+    'amount',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _currencyMeta = const VerificationMeta(
+    'currency',
+  );
+  @override
+  late final GeneratedColumn<String> currency = GeneratedColumn<String>(
+    'currency',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _currenciesMeta = const VerificationMeta(
+    'currencies',
+  );
+  @override
+  late final GeneratedColumn<String> currencies = GeneratedColumn<String>(
+    'currencies',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    hlc,
+    deleted,
+    name,
+    startDate,
+    endDate,
+    amount,
+    currency,
+    currencies,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'trips';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<TripRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('hlc')) {
+      context.handle(
+        _hlcMeta,
+        hlc.isAcceptableOrUnknown(data['hlc']!, _hlcMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_hlcMeta);
+    }
+    if (data.containsKey('deleted')) {
+      context.handle(
+        _deletedMeta,
+        deleted.isAcceptableOrUnknown(data['deleted']!, _deletedMeta),
+      );
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('start_date')) {
+      context.handle(
+        _startDateMeta,
+        startDate.isAcceptableOrUnknown(data['start_date']!, _startDateMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_startDateMeta);
+    }
+    if (data.containsKey('end_date')) {
+      context.handle(
+        _endDateMeta,
+        endDate.isAcceptableOrUnknown(data['end_date']!, _endDateMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_endDateMeta);
+    }
+    if (data.containsKey('amount')) {
+      context.handle(
+        _amountMeta,
+        amount.isAcceptableOrUnknown(data['amount']!, _amountMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_amountMeta);
+    }
+    if (data.containsKey('currency')) {
+      context.handle(
+        _currencyMeta,
+        currency.isAcceptableOrUnknown(data['currency']!, _currencyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_currencyMeta);
+    }
+    if (data.containsKey('currencies')) {
+      context.handle(
+        _currenciesMeta,
+        currencies.isAcceptableOrUnknown(data['currencies']!, _currenciesMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_currenciesMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  TripRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return TripRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      hlc: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}hlc'],
+      )!,
+      deleted: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}deleted'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      startDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}start_date'],
+      )!,
+      endDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}end_date'],
+      )!,
+      amount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}amount'],
+      )!,
+      currency: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}currency'],
+      )!,
+      currencies: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}currencies'],
+      )!,
+    );
+  }
+
+  @override
+  $TripsTable createAlias(String alias) {
+    return $TripsTable(attachedDatabase, alias);
+  }
+}
+
+class TripRow extends DataClass implements Insertable<TripRow> {
+  final String id;
+  final String hlc;
+  final bool deleted;
+  final String name;
+  final String startDate;
+  final String endDate;
+  final int amount;
+  final String currency;
+  final String currencies;
+  const TripRow({
+    required this.id,
+    required this.hlc,
+    required this.deleted,
+    required this.name,
+    required this.startDate,
+    required this.endDate,
+    required this.amount,
+    required this.currency,
+    required this.currencies,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['hlc'] = Variable<String>(hlc);
+    map['deleted'] = Variable<bool>(deleted);
+    map['name'] = Variable<String>(name);
+    map['start_date'] = Variable<String>(startDate);
+    map['end_date'] = Variable<String>(endDate);
+    map['amount'] = Variable<int>(amount);
+    map['currency'] = Variable<String>(currency);
+    map['currencies'] = Variable<String>(currencies);
+    return map;
+  }
+
+  TripsCompanion toCompanion(bool nullToAbsent) {
+    return TripsCompanion(
+      id: Value(id),
+      hlc: Value(hlc),
+      deleted: Value(deleted),
+      name: Value(name),
+      startDate: Value(startDate),
+      endDate: Value(endDate),
+      amount: Value(amount),
+      currency: Value(currency),
+      currencies: Value(currencies),
+    );
+  }
+
+  factory TripRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return TripRow(
+      id: serializer.fromJson<String>(json['id']),
+      hlc: serializer.fromJson<String>(json['hlc']),
+      deleted: serializer.fromJson<bool>(json['deleted']),
+      name: serializer.fromJson<String>(json['name']),
+      startDate: serializer.fromJson<String>(json['startDate']),
+      endDate: serializer.fromJson<String>(json['endDate']),
+      amount: serializer.fromJson<int>(json['amount']),
+      currency: serializer.fromJson<String>(json['currency']),
+      currencies: serializer.fromJson<String>(json['currencies']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'hlc': serializer.toJson<String>(hlc),
+      'deleted': serializer.toJson<bool>(deleted),
+      'name': serializer.toJson<String>(name),
+      'startDate': serializer.toJson<String>(startDate),
+      'endDate': serializer.toJson<String>(endDate),
+      'amount': serializer.toJson<int>(amount),
+      'currency': serializer.toJson<String>(currency),
+      'currencies': serializer.toJson<String>(currencies),
+    };
+  }
+
+  TripRow copyWith({
+    String? id,
+    String? hlc,
+    bool? deleted,
+    String? name,
+    String? startDate,
+    String? endDate,
+    int? amount,
+    String? currency,
+    String? currencies,
+  }) => TripRow(
+    id: id ?? this.id,
+    hlc: hlc ?? this.hlc,
+    deleted: deleted ?? this.deleted,
+    name: name ?? this.name,
+    startDate: startDate ?? this.startDate,
+    endDate: endDate ?? this.endDate,
+    amount: amount ?? this.amount,
+    currency: currency ?? this.currency,
+    currencies: currencies ?? this.currencies,
+  );
+  TripRow copyWithCompanion(TripsCompanion data) {
+    return TripRow(
+      id: data.id.present ? data.id.value : this.id,
+      hlc: data.hlc.present ? data.hlc.value : this.hlc,
+      deleted: data.deleted.present ? data.deleted.value : this.deleted,
+      name: data.name.present ? data.name.value : this.name,
+      startDate: data.startDate.present ? data.startDate.value : this.startDate,
+      endDate: data.endDate.present ? data.endDate.value : this.endDate,
+      amount: data.amount.present ? data.amount.value : this.amount,
+      currency: data.currency.present ? data.currency.value : this.currency,
+      currencies: data.currencies.present
+          ? data.currencies.value
+          : this.currencies,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TripRow(')
+          ..write('id: $id, ')
+          ..write('hlc: $hlc, ')
+          ..write('deleted: $deleted, ')
+          ..write('name: $name, ')
+          ..write('startDate: $startDate, ')
+          ..write('endDate: $endDate, ')
+          ..write('amount: $amount, ')
+          ..write('currency: $currency, ')
+          ..write('currencies: $currencies')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    hlc,
+    deleted,
+    name,
+    startDate,
+    endDate,
+    amount,
+    currency,
+    currencies,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is TripRow &&
+          other.id == this.id &&
+          other.hlc == this.hlc &&
+          other.deleted == this.deleted &&
+          other.name == this.name &&
+          other.startDate == this.startDate &&
+          other.endDate == this.endDate &&
+          other.amount == this.amount &&
+          other.currency == this.currency &&
+          other.currencies == this.currencies);
+}
+
+class TripsCompanion extends UpdateCompanion<TripRow> {
+  final Value<String> id;
+  final Value<String> hlc;
+  final Value<bool> deleted;
+  final Value<String> name;
+  final Value<String> startDate;
+  final Value<String> endDate;
+  final Value<int> amount;
+  final Value<String> currency;
+  final Value<String> currencies;
+  final Value<int> rowid;
+  const TripsCompanion({
+    this.id = const Value.absent(),
+    this.hlc = const Value.absent(),
+    this.deleted = const Value.absent(),
+    this.name = const Value.absent(),
+    this.startDate = const Value.absent(),
+    this.endDate = const Value.absent(),
+    this.amount = const Value.absent(),
+    this.currency = const Value.absent(),
+    this.currencies = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  TripsCompanion.insert({
+    required String id,
+    required String hlc,
+    this.deleted = const Value.absent(),
+    required String name,
+    required String startDate,
+    required String endDate,
+    required int amount,
+    required String currency,
+    required String currencies,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       hlc = Value(hlc),
+       name = Value(name),
+       startDate = Value(startDate),
+       endDate = Value(endDate),
+       amount = Value(amount),
+       currency = Value(currency),
+       currencies = Value(currencies);
+  static Insertable<TripRow> custom({
+    Expression<String>? id,
+    Expression<String>? hlc,
+    Expression<bool>? deleted,
+    Expression<String>? name,
+    Expression<String>? startDate,
+    Expression<String>? endDate,
+    Expression<int>? amount,
+    Expression<String>? currency,
+    Expression<String>? currencies,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (hlc != null) 'hlc': hlc,
+      if (deleted != null) 'deleted': deleted,
+      if (name != null) 'name': name,
+      if (startDate != null) 'start_date': startDate,
+      if (endDate != null) 'end_date': endDate,
+      if (amount != null) 'amount': amount,
+      if (currency != null) 'currency': currency,
+      if (currencies != null) 'currencies': currencies,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  TripsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? hlc,
+    Value<bool>? deleted,
+    Value<String>? name,
+    Value<String>? startDate,
+    Value<String>? endDate,
+    Value<int>? amount,
+    Value<String>? currency,
+    Value<String>? currencies,
+    Value<int>? rowid,
+  }) {
+    return TripsCompanion(
+      id: id ?? this.id,
+      hlc: hlc ?? this.hlc,
+      deleted: deleted ?? this.deleted,
+      name: name ?? this.name,
+      startDate: startDate ?? this.startDate,
+      endDate: endDate ?? this.endDate,
+      amount: amount ?? this.amount,
+      currency: currency ?? this.currency,
+      currencies: currencies ?? this.currencies,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (hlc.present) {
+      map['hlc'] = Variable<String>(hlc.value);
+    }
+    if (deleted.present) {
+      map['deleted'] = Variable<bool>(deleted.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (startDate.present) {
+      map['start_date'] = Variable<String>(startDate.value);
+    }
+    if (endDate.present) {
+      map['end_date'] = Variable<String>(endDate.value);
+    }
+    if (amount.present) {
+      map['amount'] = Variable<int>(amount.value);
+    }
+    if (currency.present) {
+      map['currency'] = Variable<String>(currency.value);
+    }
+    if (currencies.present) {
+      map['currencies'] = Variable<String>(currencies.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TripsCompanion(')
+          ..write('id: $id, ')
+          ..write('hlc: $hlc, ')
+          ..write('deleted: $deleted, ')
+          ..write('name: $name, ')
+          ..write('startDate: $startDate, ')
+          ..write('endDate: $endDate, ')
+          ..write('amount: $amount, ')
+          ..write('currency: $currency, ')
+          ..write('currencies: $currencies, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $DebitCardsTable extends DebitCards
     with TableInfo<$DebitCardsTable, DebitCard> {
   @override
@@ -3976,6 +4532,28 @@ class $EntriesTable extends Entries with TableInfo<$EntriesTable, Entry> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _tripIdMeta = const VerificationMeta('tripId');
+  @override
+  late final GeneratedColumn<String> tripId = GeneratedColumn<String>(
+    'trip_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _oneOffMeta = const VerificationMeta('oneOff');
+  @override
+  late final GeneratedColumn<bool> oneOff = GeneratedColumn<bool>(
+    'one_off',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("one_off" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   static const VerificationMeta _recurringRuleIdMeta = const VerificationMeta(
     'recurringRuleId',
   );
@@ -4060,6 +4638,8 @@ class $EntriesTable extends Entries with TableInfo<$EntriesTable, Entry> {
     originalRateKind,
     localTime,
     timeZone,
+    tripId,
+    oneOff,
     recurringRuleId,
     estimated,
     debitCardId,
@@ -4202,6 +4782,18 @@ class $EntriesTable extends Entries with TableInfo<$EntriesTable, Entry> {
       context.handle(
         _timeZoneMeta,
         timeZone.isAcceptableOrUnknown(data['time_zone']!, _timeZoneMeta),
+      );
+    }
+    if (data.containsKey('trip_id')) {
+      context.handle(
+        _tripIdMeta,
+        tripId.isAcceptableOrUnknown(data['trip_id']!, _tripIdMeta),
+      );
+    }
+    if (data.containsKey('one_off')) {
+      context.handle(
+        _oneOffMeta,
+        oneOff.isAcceptableOrUnknown(data['one_off']!, _oneOffMeta),
       );
     }
     if (data.containsKey('recurring_rule_id')) {
@@ -4353,6 +4945,14 @@ class $EntriesTable extends Entries with TableInfo<$EntriesTable, Entry> {
         DriftSqlType.string,
         data['${effectivePrefix}time_zone'],
       ),
+      tripId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}trip_id'],
+      ),
+      oneOff: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}one_off'],
+      )!,
       recurringRuleId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}recurring_rule_id'],
@@ -4459,6 +5059,10 @@ class Entry extends DataClass implements Insertable<Entry> {
   final String? localTime;
   final String? timeZone;
 
+  /// The Trip it is on, and whether it is a One-off there (ADR 0045).
+  final String? tripId;
+  final bool oneOff;
+
   /// The Recurring Rule that made this Entry, if one did (ADR 0023). Never a
   /// foreign key: the Entry outlives its rule.
   final String? recurringRuleId;
@@ -4500,6 +5104,8 @@ class Entry extends DataClass implements Insertable<Entry> {
     this.originalRateKind,
     this.localTime,
     this.timeZone,
+    this.tripId,
+    required this.oneOff,
     this.recurringRuleId,
     required this.estimated,
     this.debitCardId,
@@ -4573,6 +5179,10 @@ class Entry extends DataClass implements Insertable<Entry> {
     if (!nullToAbsent || timeZone != null) {
       map['time_zone'] = Variable<String>(timeZone);
     }
+    if (!nullToAbsent || tripId != null) {
+      map['trip_id'] = Variable<String>(tripId);
+    }
+    map['one_off'] = Variable<bool>(oneOff);
     if (!nullToAbsent || recurringRuleId != null) {
       map['recurring_rule_id'] = Variable<String>(recurringRuleId);
     }
@@ -4643,6 +5253,10 @@ class Entry extends DataClass implements Insertable<Entry> {
       timeZone: timeZone == null && nullToAbsent
           ? const Value.absent()
           : Value(timeZone),
+      tripId: tripId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(tripId),
+      oneOff: Value(oneOff),
       recurringRuleId: recurringRuleId == null && nullToAbsent
           ? const Value.absent()
           : Value(recurringRuleId),
@@ -4697,6 +5311,8 @@ class Entry extends DataClass implements Insertable<Entry> {
       ),
       localTime: serializer.fromJson<String?>(json['localTime']),
       timeZone: serializer.fromJson<String?>(json['timeZone']),
+      tripId: serializer.fromJson<String?>(json['tripId']),
+      oneOff: serializer.fromJson<bool>(json['oneOff']),
       recurringRuleId: serializer.fromJson<String?>(json['recurringRuleId']),
       estimated: serializer.fromJson<bool>(json['estimated']),
       debitCardId: serializer.fromJson<String?>(json['debitCardId']),
@@ -4742,6 +5358,8 @@ class Entry extends DataClass implements Insertable<Entry> {
       ),
       'localTime': serializer.toJson<String?>(localTime),
       'timeZone': serializer.toJson<String?>(timeZone),
+      'tripId': serializer.toJson<String?>(tripId),
+      'oneOff': serializer.toJson<bool>(oneOff),
       'recurringRuleId': serializer.toJson<String?>(recurringRuleId),
       'estimated': serializer.toJson<bool>(estimated),
       'debitCardId': serializer.toJson<String?>(debitCardId),
@@ -4773,6 +5391,8 @@ class Entry extends DataClass implements Insertable<Entry> {
     Value<RateKind?> originalRateKind = const Value.absent(),
     Value<String?> localTime = const Value.absent(),
     Value<String?> timeZone = const Value.absent(),
+    Value<String?> tripId = const Value.absent(),
+    bool? oneOff,
     Value<String?> recurringRuleId = const Value.absent(),
     bool? estimated,
     Value<String?> debitCardId = const Value.absent(),
@@ -4811,6 +5431,8 @@ class Entry extends DataClass implements Insertable<Entry> {
         : this.originalRateKind,
     localTime: localTime.present ? localTime.value : this.localTime,
     timeZone: timeZone.present ? timeZone.value : this.timeZone,
+    tripId: tripId.present ? tripId.value : this.tripId,
+    oneOff: oneOff ?? this.oneOff,
     recurringRuleId: recurringRuleId.present
         ? recurringRuleId.value
         : this.recurringRuleId,
@@ -4869,6 +5491,8 @@ class Entry extends DataClass implements Insertable<Entry> {
           : this.originalRateKind,
       localTime: data.localTime.present ? data.localTime.value : this.localTime,
       timeZone: data.timeZone.present ? data.timeZone.value : this.timeZone,
+      tripId: data.tripId.present ? data.tripId.value : this.tripId,
+      oneOff: data.oneOff.present ? data.oneOff.value : this.oneOff,
       recurringRuleId: data.recurringRuleId.present
           ? data.recurringRuleId.value
           : this.recurringRuleId,
@@ -4910,6 +5534,8 @@ class Entry extends DataClass implements Insertable<Entry> {
           ..write('originalRateKind: $originalRateKind, ')
           ..write('localTime: $localTime, ')
           ..write('timeZone: $timeZone, ')
+          ..write('tripId: $tripId, ')
+          ..write('oneOff: $oneOff, ')
           ..write('recurringRuleId: $recurringRuleId, ')
           ..write('estimated: $estimated, ')
           ..write('debitCardId: $debitCardId, ')
@@ -4943,6 +5569,8 @@ class Entry extends DataClass implements Insertable<Entry> {
     originalRateKind,
     localTime,
     timeZone,
+    tripId,
+    oneOff,
     recurringRuleId,
     estimated,
     debitCardId,
@@ -4975,6 +5603,8 @@ class Entry extends DataClass implements Insertable<Entry> {
           other.originalRateKind == this.originalRateKind &&
           other.localTime == this.localTime &&
           other.timeZone == this.timeZone &&
+          other.tripId == this.tripId &&
+          other.oneOff == this.oneOff &&
           other.recurringRuleId == this.recurringRuleId &&
           other.estimated == this.estimated &&
           other.debitCardId == this.debitCardId &&
@@ -5005,6 +5635,8 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
   final Value<RateKind?> originalRateKind;
   final Value<String?> localTime;
   final Value<String?> timeZone;
+  final Value<String?> tripId;
+  final Value<bool> oneOff;
   final Value<String?> recurringRuleId;
   final Value<bool> estimated;
   final Value<String?> debitCardId;
@@ -5034,6 +5666,8 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
     this.originalRateKind = const Value.absent(),
     this.localTime = const Value.absent(),
     this.timeZone = const Value.absent(),
+    this.tripId = const Value.absent(),
+    this.oneOff = const Value.absent(),
     this.recurringRuleId = const Value.absent(),
     this.estimated = const Value.absent(),
     this.debitCardId = const Value.absent(),
@@ -5064,6 +5698,8 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
     this.originalRateKind = const Value.absent(),
     this.localTime = const Value.absent(),
     this.timeZone = const Value.absent(),
+    this.tripId = const Value.absent(),
+    this.oneOff = const Value.absent(),
     this.recurringRuleId = const Value.absent(),
     this.estimated = const Value.absent(),
     this.debitCardId = const Value.absent(),
@@ -5097,6 +5733,8 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
     Expression<String>? originalRateKind,
     Expression<String>? localTime,
     Expression<String>? timeZone,
+    Expression<String>? tripId,
+    Expression<bool>? oneOff,
     Expression<String>? recurringRuleId,
     Expression<bool>? estimated,
     Expression<String>? debitCardId,
@@ -5127,6 +5765,8 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
       if (originalRateKind != null) 'original_rate_kind': originalRateKind,
       if (localTime != null) 'local_time': localTime,
       if (timeZone != null) 'time_zone': timeZone,
+      if (tripId != null) 'trip_id': tripId,
+      if (oneOff != null) 'one_off': oneOff,
       if (recurringRuleId != null) 'recurring_rule_id': recurringRuleId,
       if (estimated != null) 'estimated': estimated,
       if (debitCardId != null) 'debit_card_id': debitCardId,
@@ -5159,6 +5799,8 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
     Value<RateKind?>? originalRateKind,
     Value<String?>? localTime,
     Value<String?>? timeZone,
+    Value<String?>? tripId,
+    Value<bool>? oneOff,
     Value<String?>? recurringRuleId,
     Value<bool>? estimated,
     Value<String?>? debitCardId,
@@ -5189,6 +5831,8 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
       originalRateKind: originalRateKind ?? this.originalRateKind,
       localTime: localTime ?? this.localTime,
       timeZone: timeZone ?? this.timeZone,
+      tripId: tripId ?? this.tripId,
+      oneOff: oneOff ?? this.oneOff,
       recurringRuleId: recurringRuleId ?? this.recurringRuleId,
       estimated: estimated ?? this.estimated,
       debitCardId: debitCardId ?? this.debitCardId,
@@ -5277,6 +5921,12 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
     if (timeZone.present) {
       map['time_zone'] = Variable<String>(timeZone.value);
     }
+    if (tripId.present) {
+      map['trip_id'] = Variable<String>(tripId.value);
+    }
+    if (oneOff.present) {
+      map['one_off'] = Variable<bool>(oneOff.value);
+    }
     if (recurringRuleId.present) {
       map['recurring_rule_id'] = Variable<String>(recurringRuleId.value);
     }
@@ -5323,6 +5973,8 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
           ..write('originalRateKind: $originalRateKind, ')
           ..write('localTime: $localTime, ')
           ..write('timeZone: $timeZone, ')
+          ..write('tripId: $tripId, ')
+          ..write('oneOff: $oneOff, ')
           ..write('recurringRuleId: $recurringRuleId, ')
           ..write('estimated: $estimated, ')
           ..write('debitCardId: $debitCardId, ')
@@ -11208,6 +11860,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $AccountsTable accounts = $AccountsTable(this);
   late final $MonthlyBudgetsTable monthlyBudgets = $MonthlyBudgetsTable(this);
   late final $LimitsTable limits = $LimitsTable(this);
+  late final $TripsTable trips = $TripsTable(this);
   late final $DebitCardsTable debitCards = $DebitCardsTable(this);
   late final $CategoriesTable categories = $CategoriesTable(this);
   late final $CategoryRulesTable categoryRules = $CategoryRulesTable(this);
@@ -11239,6 +11892,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     accounts,
     monthlyBudgets,
     limits,
+    trips,
     debitCards,
     categories,
     categoryRules,
@@ -12684,6 +13338,284 @@ typedef $$LimitsTableProcessedTableManager =
       $$LimitsTableUpdateCompanionBuilder,
       (Limit, BaseReferences<_$AppDatabase, $LimitsTable, Limit>),
       Limit,
+      PrefetchHooks Function()
+    >;
+typedef $$TripsTableCreateCompanionBuilder = TripsCompanion Function({
+  required String id,
+  required String hlc,
+  Value<bool> deleted,
+  required String name,
+  required String startDate,
+  required String endDate,
+  required int amount,
+  required String currency,
+  required String currencies,
+  Value<int> rowid,
+});
+typedef $$TripsTableUpdateCompanionBuilder = TripsCompanion Function({
+  Value<String> id,
+  Value<String> hlc,
+  Value<bool> deleted,
+  Value<String> name,
+  Value<String> startDate,
+  Value<String> endDate,
+  Value<int> amount,
+  Value<String> currency,
+  Value<String> currencies,
+  Value<int> rowid,
+});
+
+class $$TripsTableFilterComposer extends Composer<_$AppDatabase, $TripsTable> {
+  $$TripsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get hlc => $composableBuilder(
+    column: $table.hlc,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get startDate => $composableBuilder(
+    column: $table.startDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get endDate => $composableBuilder(
+    column: $table.endDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get currency => $composableBuilder(
+    column: $table.currency,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get currencies => $composableBuilder(
+    column: $table.currencies,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$TripsTableOrderingComposer
+    extends Composer<_$AppDatabase, $TripsTable> {
+  $$TripsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get hlc => $composableBuilder(
+    column: $table.hlc,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get startDate => $composableBuilder(
+    column: $table.startDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get endDate => $composableBuilder(
+    column: $table.endDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get currency => $composableBuilder(
+    column: $table.currency,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get currencies => $composableBuilder(
+    column: $table.currencies,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$TripsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $TripsTable> {
+  $$TripsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get hlc =>
+      $composableBuilder(column: $table.hlc, builder: (column) => column);
+
+  GeneratedColumn<bool> get deleted =>
+      $composableBuilder(column: $table.deleted, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get startDate =>
+      $composableBuilder(column: $table.startDate, builder: (column) => column);
+
+  GeneratedColumn<String> get endDate =>
+      $composableBuilder(column: $table.endDate, builder: (column) => column);
+
+  GeneratedColumn<int> get amount =>
+      $composableBuilder(column: $table.amount, builder: (column) => column);
+
+  GeneratedColumn<String> get currency =>
+      $composableBuilder(column: $table.currency, builder: (column) => column);
+
+  GeneratedColumn<String> get currencies => $composableBuilder(
+    column: $table.currencies,
+    builder: (column) => column,
+  );
+}
+
+class $$TripsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $TripsTable,
+          TripRow,
+          $$TripsTableFilterComposer,
+          $$TripsTableOrderingComposer,
+          $$TripsTableAnnotationComposer,
+          $$TripsTableCreateCompanionBuilder,
+          $$TripsTableUpdateCompanionBuilder,
+          (TripRow, BaseReferences<_$AppDatabase, $TripsTable, TripRow>),
+          TripRow,
+          PrefetchHooks Function()
+        > {
+  $$TripsTableTableManager(_$AppDatabase db, $TripsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$TripsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$TripsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$TripsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> hlc = const Value.absent(),
+                Value<bool> deleted = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String> startDate = const Value.absent(),
+                Value<String> endDate = const Value.absent(),
+                Value<int> amount = const Value.absent(),
+                Value<String> currency = const Value.absent(),
+                Value<String> currencies = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => TripsCompanion(
+                id: id,
+                hlc: hlc,
+                deleted: deleted,
+                name: name,
+                startDate: startDate,
+                endDate: endDate,
+                amount: amount,
+                currency: currency,
+                currencies: currencies,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String hlc,
+                Value<bool> deleted = const Value.absent(),
+                required String name,
+                required String startDate,
+                required String endDate,
+                required int amount,
+                required String currency,
+                required String currencies,
+                Value<int> rowid = const Value.absent(),
+              }) => TripsCompanion.insert(
+                id: id,
+                hlc: hlc,
+                deleted: deleted,
+                name: name,
+                startDate: startDate,
+                endDate: endDate,
+                amount: amount,
+                currency: currency,
+                currencies: currencies,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$TripsTable, TripRow>(table),
+                  BaseReferences<_$AppDatabase, $TripsTable, TripRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$TripsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $TripsTable,
+      TripRow,
+      $$TripsTableFilterComposer,
+      $$TripsTableOrderingComposer,
+      $$TripsTableAnnotationComposer,
+      $$TripsTableCreateCompanionBuilder,
+      $$TripsTableUpdateCompanionBuilder,
+      (TripRow, BaseReferences<_$AppDatabase, $TripsTable, TripRow>),
+      TripRow,
       PrefetchHooks Function()
     >;
 typedef $$DebitCardsTableCreateCompanionBuilder = DebitCardsCompanion Function({
@@ -14224,6 +15156,8 @@ typedef $$EntriesTableCreateCompanionBuilder = EntriesCompanion Function({
   Value<RateKind?> originalRateKind,
   Value<String?> localTime,
   Value<String?> timeZone,
+  Value<String?> tripId,
+  Value<bool> oneOff,
   Value<String?> recurringRuleId,
   Value<bool> estimated,
   Value<String?> debitCardId,
@@ -14254,6 +15188,8 @@ typedef $$EntriesTableUpdateCompanionBuilder = EntriesCompanion Function({
   Value<RateKind?> originalRateKind,
   Value<String?> localTime,
   Value<String?> timeZone,
+  Value<String?> tripId,
+  Value<bool> oneOff,
   Value<String?> recurringRuleId,
   Value<bool> estimated,
   Value<String?> debitCardId,
@@ -14449,6 +15385,16 @@ class $$EntriesTableFilterComposer
 
   ColumnFilters<String> get timeZone => $composableBuilder(
     column: $table.timeZone,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get tripId => $composableBuilder(
+    column: $table.tripId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get oneOff => $composableBuilder(
+    column: $table.oneOff,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -14683,6 +15629,16 @@ class $$EntriesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get tripId => $composableBuilder(
+    column: $table.tripId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get oneOff => $composableBuilder(
+    column: $table.oneOff,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get recurringRuleId => $composableBuilder(
     column: $table.recurringRuleId,
     builder: (column) => ColumnOrderings(column),
@@ -14844,6 +15800,12 @@ class $$EntriesTableAnnotationComposer
 
   GeneratedColumn<String> get timeZone =>
       $composableBuilder(column: $table.timeZone, builder: (column) => column);
+
+  GeneratedColumn<String> get tripId =>
+      $composableBuilder(column: $table.tripId, builder: (column) => column);
+
+  GeneratedColumn<bool> get oneOff =>
+      $composableBuilder(column: $table.oneOff, builder: (column) => column);
 
   GeneratedColumn<String> get recurringRuleId => $composableBuilder(
     column: $table.recurringRuleId,
@@ -15020,6 +15982,8 @@ class $$EntriesTableTableManager
                 Value<RateKind?> originalRateKind = const Value.absent(),
                 Value<String?> localTime = const Value.absent(),
                 Value<String?> timeZone = const Value.absent(),
+                Value<String?> tripId = const Value.absent(),
+                Value<bool> oneOff = const Value.absent(),
                 Value<String?> recurringRuleId = const Value.absent(),
                 Value<bool> estimated = const Value.absent(),
                 Value<String?> debitCardId = const Value.absent(),
@@ -15049,6 +16013,8 @@ class $$EntriesTableTableManager
                 originalRateKind: originalRateKind,
                 localTime: localTime,
                 timeZone: timeZone,
+                tripId: tripId,
+                oneOff: oneOff,
                 recurringRuleId: recurringRuleId,
                 estimated: estimated,
                 debitCardId: debitCardId,
@@ -15080,6 +16046,8 @@ class $$EntriesTableTableManager
                 Value<RateKind?> originalRateKind = const Value.absent(),
                 Value<String?> localTime = const Value.absent(),
                 Value<String?> timeZone = const Value.absent(),
+                Value<String?> tripId = const Value.absent(),
+                Value<bool> oneOff = const Value.absent(),
                 Value<String?> recurringRuleId = const Value.absent(),
                 Value<bool> estimated = const Value.absent(),
                 Value<String?> debitCardId = const Value.absent(),
@@ -15109,6 +16077,8 @@ class $$EntriesTableTableManager
                 originalRateKind: originalRateKind,
                 localTime: localTime,
                 timeZone: timeZone,
+                tripId: tripId,
+                oneOff: oneOff,
                 recurringRuleId: recurringRuleId,
                 estimated: estimated,
                 debitCardId: debitCardId,
@@ -19780,6 +20750,8 @@ class $AppDatabaseManager {
       $$MonthlyBudgetsTableTableManager(_db, _db.monthlyBudgets);
   $$LimitsTableTableManager get limits =>
       $$LimitsTableTableManager(_db, _db.limits);
+  $$TripsTableTableManager get trips =>
+      $$TripsTableTableManager(_db, _db.trips);
   $$DebitCardsTableTableManager get debitCards =>
       $$DebitCardsTableTableManager(_db, _db.debitCards);
   $$CategoriesTableTableManager get categories =>

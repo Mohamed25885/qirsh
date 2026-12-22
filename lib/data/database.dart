@@ -24,6 +24,7 @@ part 'database.g.dart';
     Accounts,
     MonthlyBudgets,
     Limits,
+    Trips,
     DebitCards,
     Categories,
     CategoryRules,
@@ -89,7 +90,7 @@ class AppDatabase extends _$AppDatabase {
       notifyUpdates({for (final t in allTables) TableUpdate.onTable(t)});
 
   @override
-  int get schemaVersion => 26;
+  int get schemaVersion => 27;
 
   /// Gives each Entry saved before Titles existed its Category's name, else
   /// its type's. A built-in Category's or a type's name is fixed English text,
@@ -332,6 +333,11 @@ class AppDatabase extends _$AppDatabase {
       if (from < 26) {
         await m.addColumn(entries, entries.localTime);
         await m.addColumn(entries, entries.timeZone);
+      }
+      if (from < 27) {
+        await m.createTable(trips);
+        await m.addColumn(entries, entries.tripId);
+        await m.addColumn(entries, entries.oneOff);
       }
     },
     onCreate: (m) async {

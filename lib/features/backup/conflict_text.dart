@@ -44,6 +44,7 @@ class ConflictText {
     'entries': ('details', Icons.receipt_long_outlined),
     'recurring_rules': ('conflictRule', Icons.repeat),
     'installment_plans': ('conflictPlan', Icons.calendar_month_outlined),
+    'trips': ('trip', Icons.flight_outlined),
     'installment_fees': ('conflictFee', Icons.percent),
   };
 
@@ -205,7 +206,7 @@ class ConflictText {
           final c? => categoryLabel(context, c),
           null => null,
         },
-        'paid_date' || 'start_date' || 'first_due' => _day(value as String),
+        'paid_date' || 'start_date' || 'end_date' || 'first_due' => _day(value as String),
         'time_zone' => isolate(value as String),
         'local_time' ||
         'statement_day' ||

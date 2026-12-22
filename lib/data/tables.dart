@@ -84,6 +84,18 @@ class MonthlyBudgets extends Table with SyncRecord {
   TextColumn get currency => text()();
 }
 
+/// Trips (ADR 0045). Both days are part of the Trip, [amount] is the Trip
+/// Budget, and [currencies] are codes joined with commas.
+@DataClassName('TripRow')
+class Trips extends Table with SyncRecord {
+  TextColumn get name => text()();
+  TextColumn get startDate => text()();
+  TextColumn get endDate => text()();
+  IntColumn get amount => integer()();
+  TextColumn get currency => text()();
+  TextColumn get currencies => text()();
+}
+
 /// An optional monthly Category Limit or Tag Limit (ADR 0037): one per
 /// target, with its amount in the Default Currency when it was set.
 class Limits extends Table with SyncRecord {
@@ -298,6 +310,10 @@ class Entries extends Table with SyncRecord {
   /// happened in (ADR 0012). Both or neither; [paidDate] is the day there.
   TextColumn get localTime => text().nullable()();
   TextColumn get timeZone => text().nullable()();
+
+  /// The Trip it is on, and whether it is a One-off there (ADR 0045).
+  TextColumn get tripId => text().nullable()();
+  BoolColumn get oneOff => boolean().withDefault(const Constant(false))();
 
   /// The Recurring Rule that made this Entry, if one did (ADR 0023). Never a
   /// foreign key: the Entry outlives its rule.

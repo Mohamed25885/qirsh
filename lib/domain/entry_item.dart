@@ -24,6 +24,8 @@ final class EntryItem {
     this.original,
     this.originalRate,
     this.coverage,
+    this.tripId,
+    this.oneOff = false,
     this.estimated = false,
     this.debitCardId,
     this.installmentPlanId,
@@ -58,6 +60,10 @@ final class EntryItem {
 
   /// The amount the user edits: what was really paid.
   Money get paid => original ?? amount;
+
+  /// The Trip it is on, and whether it is a One-off there (ADR 0045).
+  final String? tripId;
+  final bool oneOff;
 
   /// The days an Expense is for, if more than its Paid Date.
   final Coverage? coverage;
@@ -140,12 +146,19 @@ final class EntryItem {
 /// Which Entries the list shows. A null field matches everything. The search
 /// text needs names, so the screen applies it itself.
 final class EntryFilter {
-  const EntryFilter({this.type, this.accountId, this.categoryId, this.tagId});
+  const EntryFilter({
+    this.type,
+    this.accountId,
+    this.categoryId,
+    this.tagId,
+    this.tripId,
+  });
 
   final EntryType? type;
   final String? accountId;
   final String? categoryId;
   final String? tagId;
+  final String? tripId;
 
   /// A copy with the fields given changed. A field is a function, so it can
   /// be set to null to clear it: `copyWith(type: () => null)`.
@@ -154,16 +167,19 @@ final class EntryFilter {
     String? Function()? accountId,
     String? Function()? categoryId,
     String? Function()? tagId,
+    String? Function()? tripId,
   }) => EntryFilter(
     type: type == null ? this.type : type(),
     accountId: accountId == null ? this.accountId : accountId(),
     categoryId: categoryId == null ? this.categoryId : categoryId(),
     tagId: tagId == null ? this.tagId : tagId(),
+    tripId: tripId == null ? this.tripId : tripId(),
   );
 
   bool matches(EntryItem e) =>
       (type == null || e.type == type) &&
       (accountId == null || e.legs.any((l) => l.accountId == accountId)) &&
       (categoryId == null || e.categoryId == categoryId) &&
-      (tagId == null || e.tagIds.contains(tagId));
+      (tagId == null || e.tagIds.contains(tagId)) &&
+      (tripId == null || e.tripId == tripId);
 }

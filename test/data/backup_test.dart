@@ -165,6 +165,7 @@ void main() {
     await db.customStatement('DROP TABLE installment_fees');
     await db.customStatement('DROP TABLE merge_seen');
     await db.customStatement('DROP TABLE merge_conflicts');
+    await db.customStatement('DROP TABLE trips');
     for (final column in [
       'original_amount',
       'original_currency',
@@ -172,6 +173,8 @@ void main() {
       'original_rate_kind',
       'local_time',
       'time_zone',
+      'trip_id',
+      'one_off',
     ]) {
       await db.customStatement('ALTER TABLE entries DROP COLUMN $column');
     }

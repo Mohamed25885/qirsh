@@ -100,6 +100,8 @@ class EntriesRepository {
     required String categoryId,
     required CalendarDay paidDate,
     LocalTime? localTime,
+    Value<String?> trip = const Value.absent(),
+    bool oneOff = false,
     DayRate? dayRate,
     DayRate? conversion,
     Money? fee,
@@ -113,6 +115,8 @@ class EntriesRepository {
       expenseLegs(from: accountId, amount: amount),
       paidDate,
       localTime: localTime,
+      trip: trip,
+      oneOff: oneOff,
       categoryId: categoryId,
       dayRate: dayRate,
       conversion: conversion,
@@ -142,6 +146,8 @@ class EntriesRepository {
           title,
           converted: spend.original != null,
           localTime: spend.localTime,
+          tripId: spend.tripId,
+          oneOff: spend.oneOff,
           dayRate: spend.dayRate,
         );
 
@@ -152,6 +158,8 @@ class EntriesRepository {
     String? title, {
     required bool converted,
     required LocalTime? localTime,
+    required String? tripId,
+    required bool oneOff,
     required DayRate? dayRate,
   }) async {
     if (!converted || fee.minorUnits <= 0) {
@@ -166,6 +174,9 @@ class EntriesRepository {
       paidDate,
       localTime: localTime,
       timeNow: false,
+      // It follows what it was charged for, onto a Trip or off it.
+      trip: Value(tripId),
+      oneOff: oneOff,
       categoryId: stableId('category/fees'),
       dayRate: dayRate,
       title: title ?? defaultTitle(type: EntryType.expense, fee: true),
@@ -823,6 +834,8 @@ class EntriesRepository {
             feeTitle,
             converted: _storedOriginal(entry) != null,
             localTime: LocalTime.tryParse(entry.localTime, entry.timeZone),
+            tripId: entry.tripId,
+            oneOff: entry.oneOff,
             // One into a former Default Currency says nothing now.
             dayRate: rate ?? (stored?.to == home ? stored : null),
           );
@@ -924,6 +937,7 @@ class EntriesRepository {
     required Money amount,
     required CalendarDay paidDate,
     LocalTime? localTime,
+    Value<String?> trip = const Value.absent(),
     DayRate? dayRate,
     Set<String> tagIds = const {},
   }) => _record(
@@ -931,6 +945,7 @@ class EntriesRepository {
     incomeLegs(into: accountId, amount: amount),
     paidDate,
     localTime: localTime,
+    trip: trip,
     dayRate: dayRate,
     tagIds: tagIds,
     title: title,
@@ -949,6 +964,7 @@ class EntriesRepository {
     required Money amount,
     required CalendarDay paidDate,
     LocalTime? localTime,
+    Value<String?> trip = const Value.absent(),
     String? refundOfEntryId,
     String? categoryId,
     DayRate? dayRate,
@@ -977,6 +993,7 @@ class EntriesRepository {
       refundLegs(into: accountId, amount: amount),
       paidDate,
       localTime: localTime,
+      trip: trip,
       categoryId: category,
       refundOfEntryId: refundOfEntryId,
       dayRate: dayRate,
@@ -997,6 +1014,7 @@ class EntriesRepository {
     required Money amount,
     required CalendarDay paidDate,
     LocalTime? localTime,
+    Value<String?> trip = const Value.absent(),
     DayRate? dayRate,
     Set<String> tagIds = const {},
   }) async {
@@ -1013,6 +1031,7 @@ class EntriesRepository {
       legs,
       paidDate,
       localTime: localTime,
+      trip: trip,
       dayRate: dayRate,
       tagIds: tagIds,
       title: title,
@@ -1029,6 +1048,7 @@ class EntriesRepository {
     required Money amount,
     required CalendarDay paidDate,
     LocalTime? localTime,
+    Value<String?> trip = const Value.absent(),
     DayRate? dayRate,
     Set<String> tagIds = const {},
   }) async {
@@ -1044,6 +1064,7 @@ class EntriesRepository {
       amount: amount,
       paidDate: paidDate,
       localTime: localTime,
+      trip: trip,
       dayRate: dayRate,
       tagIds: tagIds,
     );
@@ -1067,6 +1088,7 @@ class EntriesRepository {
     required Money received,
     required CalendarDay paidDate,
     LocalTime? localTime,
+    Value<String?> trip = const Value.absent(),
     Money? fee,
     DayRate? feeRate,
     Set<String> tagIds = const {},
@@ -1081,6 +1103,7 @@ class EntriesRepository {
       ),
       paidDate,
       localTime: localTime,
+      trip: trip,
       dayRate: DayRate(
         Rate.implied(sent, received),
         received.currency,
@@ -1097,6 +1120,7 @@ class EntriesRepository {
             expenseLegs(from: fromAccountId, amount: fee),
             paidDate,
             localTime: exchange.localTime,
+            trip: Value(exchange.tripId),
             categoryId: stableId('category/fees'),
             dayRate: feeRate,
             title: feeTitle ?? defaultTitle(type: EntryType.expense, fee: true),
@@ -1206,6 +1230,7 @@ class EntriesRepository {
     List<LegDraft> legs,
     CalendarDay paidDate, {
     LocalTime? localTime,
+    Value<String?> trip = const Value.absent(),
     required String title,
     String? description,
     String? categoryId,
@@ -1221,6 +1246,7 @@ class EntriesRepository {
       legs,
       paidDate,
       localTime: localTime,
+      trip: trip,
       title: title,
       description: description,
       categoryId: categoryId,
@@ -1277,6 +1303,8 @@ class EntriesRepository {
     CalendarDay paidDate, {
     LocalTime? localTime,
     bool timeNow = true,
+    Value<String?> trip = const Value.absent(),
+    bool oneOff = false,
     required String title,
     String? description,
     String? categoryId,
@@ -1337,6 +1365,14 @@ class EntriesRepository {
             dayRate,
             status,
           );
+    // Only what the user adds by hand joins the Trip of its day: a Recurring
+    // Rule's or a plan's Entry has a fixed id and never does (ADR 0023).
+    final tripId = trip.present
+        ? trip.value
+        : id == null
+        ? await _tripOn(paidDate)
+        : null;
+    await _checkTrip(type, tripId, oneOff, given: trip.present);
     return _Draft(
       id ?? _uuid.v4(),
       type,
@@ -1357,12 +1393,41 @@ class EntriesRepository {
       installmentIndex,
       original,
       originalRate,
+      tripId,
+      oneOff,
       // One the app makes ahead of time hasn't happened yet.
       localTime ??
           (!timeNow || status == EntryStatus.pending && id != null
               ? null
               : await _timeNow(paidDate)),
     );
+  }
+
+  /// The Trip whose days include [day], if any.
+  Future<String?> _tripOn(CalendarDay day) async {
+    for (final row in await liveTrips(_db).get()) {
+      if (row.startDate.compareTo('$day') <= 0 &&
+          row.endDate.compareTo('$day') >= 0) {
+        return row.id;
+      }
+    }
+    return null;
+  }
+
+  Future<void> _checkTrip(
+    EntryType type,
+    String? tripId,
+    bool oneOff, {
+    required bool given,
+  }) async {
+    if (oneOff && (tripId == null || type != EntryType.expense)) {
+      throw ArgumentError.value(oneOff, 'oneOff', 'Only an Expense on a Trip');
+    }
+    if (given &&
+        tripId != null &&
+        !(await liveTrips(_db).get()).any((t) => t.id == tripId)) {
+      throw ArgumentError.value(tripId, 'trip', 'Unknown Trip');
+    }
   }
 
   /// The time it is where the phone is, for an Entry paid [day]. Null for
@@ -1488,6 +1553,8 @@ class EntriesRepository {
             originalRateKind: Value(d.originalRate?.kind),
             localTime: Value(d.localTime?.clock),
             timeZone: Value(d.localTime?.zone),
+            tripId: Value(d.tripId),
+            oneOff: Value(d.oneOff),
           ),
         );
     for (final tag in d.tagIds) {
@@ -1784,6 +1851,8 @@ class EntriesRepository {
     String? categoryId,
     CalendarDay? paidDate,
     LocalTime? localTime,
+    Value<String?> trip = const Value.absent(),
+    bool? oneOff,
     Set<String>? tagIds,
     DayRate? dayRate,
     DayRate? conversion,
@@ -1857,6 +1926,12 @@ class EntriesRepository {
     if ((coverage != null || clearCoverage) &&
         entry.type != EntryType.expense) {
       throw ArgumentError('Only an Expense has Coverage');
+    }
+    final newTrip = trip.present ? trip.value : entry.tripId;
+    // Off its Trip, nothing is a One-off.
+    final newOneOff = oneOff ?? (newTrip != null && entry.oneOff);
+    if (trip.present || oneOff != null) {
+      await _checkTrip(entry.type, newTrip, newOneOff, given: trip.present);
     }
     // The card stays only on the Account it was picked for.
     final newAccount = accountId ?? legs.first.accountId;
@@ -1938,6 +2013,8 @@ class EntriesRepository {
         timeZone: localTime == null
             ? const Value.absent()
             : Value(localTime.zone),
+        tripId: trip,
+        oneOff: Value(newOneOff),
         originalAmount: converts
             ? Value(newOriginal!.minorUnits)
             : const Value.absent(),
@@ -2137,6 +2214,8 @@ class EntriesRepository {
                 legs[e.id]?.firstOrNull?.amount.currency,
               ),
               coverage: _storedCoverage(e),
+              tripId: e.tripId,
+              oneOff: e.oneOff,
               estimated: e.estimated,
               debitCardId: e.debitCardId,
               installmentPlanId: e.installmentPlanId,
@@ -2286,6 +2365,8 @@ class _Draft {
     this.installmentIndex,
     this.original,
     this.originalRate,
+    this.tripId,
+    this.oneOff,
     this.localTime,
   );
 
@@ -2308,5 +2389,16 @@ class _Draft {
   final int? installmentIndex;
   final Money? original;
   final DayRate? originalRate;
+  final String? tripId;
+  final bool oneOff;
   final LocalTime? localTime;
 }
+
+/// Every live Trip, the earliest first, and always in the same order.
+SimpleSelectStatement<$TripsTable, TripRow> liveTrips(AppDatabase db) =>
+    db.select(db.trips)
+      ..where((t) => t.deleted.not())
+      ..orderBy([
+        (t) => OrderingTerm.asc(t.startDate),
+        (t) => OrderingTerm.asc(t.id),
+      ]);

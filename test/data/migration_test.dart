@@ -892,8 +892,8 @@ void main() {
     expect(db.installmentPlans.policyKind.name, 'policy_kind');
   });
 
-  test('a version 24 database upgrades to 26: an Entry has no original '
-      'amount and no Local Time', () async {
+  test('a version 24 database upgrades to 27: an Entry has no original '
+      'amount, Local Time or Trip', () async {
     final db = AppDatabase(
       NativeDatabase.memory(
         setup: (raw) {
@@ -925,9 +925,12 @@ void main() {
         e.originalRateKind,
         e.localTime,
         e.timeZone,
+        e.tripId,
       ],
       everyElement(isNull),
     );
+    expect(e.oneOff, isFalse);
+    expect(await db.select(db.trips).get(), isEmpty);
   });
 
   test('a version 23 database upgrades to 24: it gains what a Merge '

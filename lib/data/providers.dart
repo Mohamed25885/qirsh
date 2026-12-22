@@ -19,6 +19,7 @@ import 'rates_repository.dart';
 import 'recurring_repository.dart';
 import 'settings_repository.dart';
 import 'tags_repository.dart';
+import 'trips_repository.dart';
 
 // The pattern every feature follows (ADR 0006):
 // - Reading: a feature's StreamProvider watches a repository's live query, and
@@ -189,4 +190,13 @@ final catchUpProvider = Provider<Future<void> Function()>(
       run('Fees', plans.generateFeeDue),
     ]);
   },
+);
+
+final tripsRepositoryProvider = Provider(
+  (ref) => TripsRepository(
+    ref.watch(databaseProvider),
+    ref.watch(hlcClockProvider),
+    ref.watch(entriesRepositoryProvider),
+    ref.watch(ratesRepositoryProvider),
+  ),
 );
