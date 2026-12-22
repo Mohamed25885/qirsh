@@ -368,6 +368,20 @@ void main() {
     },
   );
 
+  test('a linked Refund is taken from the day its Expense was paid', () async {
+    final id = await vietnam();
+    final coat = await spend(egp(100), on: 11);
+    await entries().logRefund(
+      title: 'Back',
+      accountId: wallet,
+      amount: egp(100),
+      paidDate: dec(14),
+      refundOfEntryId: coat,
+    );
+    final spends = (await totals(id, 'EGP')).spends;
+    expect(spends.map((s) => s.day), everyElement(dec(11)));
+  });
+
   test(
     'a Trip deleted before an import is confirmed doesn\'t block it',
     () async {

@@ -873,17 +873,10 @@ class DisplayCurrencyLine extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final converted = rate.convert(amount, currency);
-    var unit = 1;
-    for (var i = 0; i < Money.decimalsOf(currency); i++) {
-      unit *= 10;
-    }
-    // Whole units, half away from zero: an equivalent, not a figure to add up.
-    final abs = converted.minorUnits.abs();
-    final whole = Money((abs + unit ~/ 2) ~/ unit * unit, currency);
+    final whole = rate.convert(amount, currency).rounded;
     final p = moneyParts(whole, marks: ref.marks, arabicIndic: ref.arabicIndic);
     // "below zero" only if a whole unit is left to be below zero.
-    final below = converted.minorUnits < 0 && whole.minorUnits != 0
+    final below = whole.minorUnits < 0
         ? ' ${context.tr('belowZero')}'
         : '';
     final base = style ?? theme.textTheme.bodyMedium!.copyWith(fontSize: 13);

@@ -156,6 +156,14 @@ void main() {
       expect(on(4, [...before, spend(10, 1)]).catchUp(4), isNull);
     });
 
+    test('never suggests zero', () {
+      // USD 204.99 over leaves one cent for five days.
+      final b = on(4, [...before, spend(368.99, 1)]);
+      expect(b.over, usd(204.99));
+      expect(b.catchUp(5), isNull);
+      expect(b.catchUp(6), usd(6.83));
+    });
+
     test('rounds down, so following it always gets back on track', () {
       for (final n in [1, 2, 3, 7, 11, 21]) {
         final daily = b.catchUp(n)!;
@@ -167,11 +175,13 @@ void main() {
     });
   });
 
-  test('with the pool used up before the Trip, all spending is over', () {
-    final b = on(2, [spend(1600, -5, part: TripPart.preTrip), spend(20, 1)]);
+  test('with the pool used up before the Trip, it is over from the start', () {
+    final flights = spend(1600, -5, part: TripPart.preTrip);
+    expect(on(1, [flights]).over, usd(100));
+    final b = on(2, [flights, spend(20, 1)]);
     expect(b.pool, usd(-100));
     expect(b.dailyBudget, usd(0));
-    expect(b.over, usd(20));
+    expect(b.over, usd(120));
     expect(b.minCatchUpDays, isNull);
   });
 

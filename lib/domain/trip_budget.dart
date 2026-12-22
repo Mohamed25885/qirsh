@@ -56,10 +56,10 @@ final class TripBudget {
   /// The Daily Pool. Below zero when those alone went over the Trip Budget.
   late final Money pool = _money(trip.budget.minorUnits - setAside.minorUnits);
 
-  int get _toSpend => max(pool.minorUnits, 0);
-
   /// The Daily Pool over the Trip's days, rounded down. The same every day.
-  late final Money dailyBudget = _money(_toSpend ~/ trip.days);
+  late final Money dailyBudget = _money(
+    max(pool.minorUnits, 0) ~/ trip.days,
+  );
 
   /// Day-to-day spending on each day of the Trip.
   late final List<Money> spentOn = dailySpending(trip, totals);
@@ -85,8 +85,12 @@ final class TripBudget {
   );
 
   // From the pool itself, so what the Daily Budget rounds off isn't lost.
+  // A pool already below zero is over in full from the first day.
   late final int _balance =
-      _toSpend * dayNumber ~/ trip.days - spentToDate.minorUnits;
+      (pool.minorUnits < 0
+          ? pool.minorUnits
+          : pool.minorUnits * dayNumber ~/ trip.days) -
+      spentToDate.minorUnits;
 
   /// How far under the Daily Budget the Trip is so far, today's included.
   Money get saved => _money(max(_balance, 0));
@@ -98,11 +102,12 @@ final class TripBudget {
 
   /// Catch-up: what to spend a day over the [days] after today to be back on
   /// track by then, rounded down. Null when the Trip isn't over, when it has
-  /// fewer days left, or when even spending nothing wouldn't do.
+  /// fewer days left, or when it would leave nothing to spend.
   Money? catchUp(int days) {
     if (over.minorUnits == 0 || days < 1 || days > daysAfterToday) return null;
-    final left = dailyBudget.minorUnits * days - over.minorUnits;
-    return left <= 0 ? null : _money(left ~/ days);
+    final daily =
+        (dailyBudget.minorUnits * days - over.minorUnits) ~/ days;
+    return daily <= 0 ? null : _money(daily);
   }
 
   /// The fewest days a Catch-up takes; null when there is none.

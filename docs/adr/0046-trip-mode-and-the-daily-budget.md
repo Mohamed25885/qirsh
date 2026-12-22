@@ -4,14 +4,14 @@ Trip Mode takes Home's place while a Trip is active (#13). The maths is plain Da
 
 ## The figures
 
-- **Daily Pool** = Trip Budget − Pre-trip Expenses − One-offs. **Daily Budget** = Daily Pool ÷ the Trip's days, rounded down. Day-to-day spending never moves it. Adding a One-off, or changing the Trip, does. When those alone go over the Trip Budget, the Daily Budget is zero.
-- **A day's spending** is the day-to-day Expenses paid that day, with multi-day ones spread over their Coverage (ADR 0020). A share that falls outside the Trip counts on its nearest day, so the days always add up to what was paid. A linked Refund is taken from the days its Expense covered.
+- **Daily Pool** = Trip Budget − Pre-trip Expenses − One-offs. **Daily Budget** = Daily Pool ÷ the Trip's days, rounded down. Day-to-day spending never moves it. Adding a One-off, or changing the Trip, does. When those alone go over the Trip Budget, the Daily Budget is zero and the Trip is over by that much from its first day.
+- **A day's spending** is the day-to-day Expenses paid that day, with multi-day ones spread over their Coverage (ADR 0020). A share that falls outside the Trip counts on its nearest day, so the days always add up to what was paid. A linked Refund is taken from the days its Expense was for: those it covered, or the day it was paid.
 - **Over or under so far** compares the spending of the days so far, today included, with their part of the Daily Pool (today's full Daily Budget included, as on the canvas: 4 × USD 41 − USD 146 = USD 18 saved). It is worked out from the pool, so rounding the Daily Budget down loses nothing.
 - **Left in the pool** takes away everything paid, nights still to come included.
 
 ## Catch-up
 
-Over by *x*, a Catch-up over *n* days is the Daily Budget − *x* ÷ *n* for the *n* days after today, rounded down so that following it is always enough. It covers all the days left unless the user picks fewer, and a pick is not saved. The shortest period offered is the shortest that works; if none does, or today is the last day, the screen says only how far over the Trip is. Under budget there is no Catch-up, only what was saved.
+Over by *x*, a Catch-up over *n* days is the Daily Budget − *x* ÷ *n* for the *n* days after today, rounded down so that following it is always enough. It covers all the days left unless the user picks fewer, and a pick is not saved. The shortest period offered is the shortest that works; if none does without asking to spend nothing, or today is the last day, the screen says only how far over the Trip is. Under budget there is no Catch-up, only what was saved.
 
 ## Two modes, one tap
 

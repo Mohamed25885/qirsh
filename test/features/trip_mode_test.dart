@@ -2,6 +2,7 @@ import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:qirsh/core/widgets/daily_budget_ring.dart';
 import 'package:qirsh/data/accounts_repository.dart';
 import 'package:qirsh/data/providers.dart';
 import 'package:qirsh/data/tables.dart';
@@ -29,6 +30,7 @@ void main() {
     seed,
     bool small = false,
     String name = 'Vietnam',
+    bool arabicIndic = false,
   }) async {
     final c = makeContainer(
       clock: FakeClock()..now = DateTime(2026, 12, 13, 12),
@@ -71,7 +73,10 @@ void main() {
       tester,
       c,
       textScale: small ? 1.3 : 1,
-      phoneStorage: {'locale': small ? 'ar' : 'en'},
+      phoneStorage: {
+        'locale': small ? 'ar' : 'en',
+        'arabicIndicDigits': arabicIndic,
+      },
     );
     return c;
   }
@@ -113,6 +118,27 @@ void main() {
     expect(text(tester, 'totalToDateHome'), '≈ EGP 7,300');
   });
 
+  testWidgets('at exactly the Daily Budget nothing is over; the ≈ rounds', (
+    tester,
+  ) async {
+    await start(
+      tester,
+      seed: (c, dollars, dong) async {
+        await _spend(c, dollars, 'Pho', 41, dec(13));
+        await _spend(c, dollars, 'Tea', 0.01, dec(12));
+      },
+    );
+    expect(
+      tester
+          .widget<DailyBudgetRing>(find.byKey(const Key('dailyRing')))
+          .over,
+      isFalse,
+    );
+    await down(tester);
+    // USD 41.01 at 50 is EGP 2,050.50.
+    expect(text(tester, 'totalToDateHome'), '≈ EGP 2,051');
+  });
+
   testWidgets('a hostel paid upfront counts a share each night', (
     tester,
   ) async {
@@ -131,6 +157,25 @@ void main() {
     // Two nights so far: 164 - 20.
     expect(text(tester, 'tripStanding'), startsWith('USD 144 saved'));
     expect(find.textContaining('spread over 4 nights'), findsOneWidget);
+  });
+
+  testWidgets('Arabic digits leave a Title as it was typed', (tester) async {
+    await start(
+      tester,
+      arabicIndic: true,
+      seed: (c, dollars, dong) => _spend(
+        c,
+        dollars,
+        'St. Regis 2',
+        40,
+        dec(12),
+        coverage: Coverage(dec(12), dec(16), CoverageUnit.nights),
+      ),
+    );
+    expect(
+      find.textContaining(RegExp('St. Regis 2.? spread over ٤ nights')),
+      findsOneWidget,
+    );
   });
 
   testWidgets('over budget, a Catch-up over the days left or fewer', (
@@ -166,6 +211,23 @@ void main() {
         await c
             .read(entriesRepositoryProvider)
             .update(id, trip: const Value(null));
+        // On the Trip, but not spent there in cash from home.
+        final entries = c.read(entriesRepositoryProvider);
+        await entries.logExchange(
+          title: 'Exchange',
+          fromAccountId: egpWallet,
+          toAccountId: dong,
+          sent: Money(100000, 'EGP'),
+          received: Money(500000, 'VND'),
+          paidDate: dec(13),
+        );
+        await entries.logExpense(
+          title: 'Fee',
+          accountId: egpWallet,
+          amount: Money(3000, 'EGP'),
+          categoryId: stableId('category/fees'),
+          paidDate: dec(13),
+        );
       },
     );
     expect(find.text('Entries'), findsNothing);

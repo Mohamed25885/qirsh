@@ -1,7 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/providers.dart';
+import '../../data/tables.dart' show stableId;
 import '../../domain/calendar_day.dart';
+import '../../domain/entry.dart';
 import '../../domain/entry_item.dart';
 import '../../domain/money.dart';
 import '../../domain/trip.dart';
@@ -64,3 +66,12 @@ final entryValueProvider = FutureProvider.autoDispose
           .valueOf(entry, key.currency);
       return value?.money;
     });
+
+/// Whether [e] was spent on [trip] itself, so its currency says where it was.
+/// A Pre-trip Expense was paid at home, and a card's foreign fee is in the
+/// card's own currency.
+bool spentThere(Trip trip, EntryItem e) =>
+    e.tripId == trip.id &&
+    e.type == EntryType.expense &&
+    e.categoryId != stableId('category/fees') &&
+    e.paidDate >= trip.start;

@@ -126,14 +126,15 @@ class TripsRepository {
             continue;
           }
           approximate = approximate || value.stale;
+          // A linked Refund takes away from the days its Expense was for.
+          final source = byId[e.refundOfEntryId] ?? e;
           spends.add(
             TripSpend(
               entryId: e.id,
               part: tripPartOf(trip, e, byId),
               amount: e.type == EntryType.refund ? -value.money : value.money,
-              day: e.paidDate,
-              // A Refund takes away from the days its Expense covered.
-              coverage: e.coverage ?? byId[e.refundOfEntryId]?.coverage,
+              day: source.paidDate,
+              coverage: source.coverage,
             ),
           );
         }

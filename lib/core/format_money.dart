@@ -27,10 +27,7 @@ String groupThousands(String whole, String group) =>
       ? text.replaceAllMapped(RegExp('[0-9]'), (m) => toArabicIndic(m[0]!))
       : text;
   final decimals = Money.decimalsOf(money.currency);
-  var unit = 1;
-  for (var i = 0; i < decimals; i++) {
-    unit *= 10;
-  }
+  final unit = Money.unitOf(money.currency);
   final abs = money.minorUnits.abs();
   final whole = shown(groupThousands('${abs ~/ unit}', group));
   final fraction = decimals == 0
@@ -70,10 +67,7 @@ String moneyShortLine(
 }) {
   final p = moneyParts(money, marks: marks, arabicIndic: arabicIndic);
   final decimals = Money.decimalsOf(money.currency);
-  var unit = 1;
-  for (var i = 0; i < decimals; i++) {
-    unit *= 10;
-  }
+  final unit = Money.unitOf(money.currency);
   final fraction = decimals > 0 && money.minorUnits % unit != 0
       ? p.fraction
       : '';
@@ -89,10 +83,7 @@ String moneyShortNumber(
 }) {
   final p = moneyParts(money, marks: marks, arabicIndic: arabicIndic);
   final decimals = Money.decimalsOf(money.currency);
-  var unit = 1;
-  for (var i = 0; i < decimals; i++) {
-    unit *= 10;
-  }
+  final unit = Money.unitOf(money.currency);
   final fraction = decimals > 0 && money.minorUnits % unit != 0
       ? p.fraction
       : '';

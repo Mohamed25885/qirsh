@@ -8,8 +8,6 @@ import '../../core/location_source.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/database.dart' show AppSetting;
 import '../../data/providers.dart';
-import '../../data/tables.dart' show stableId;
-import '../../domain/entry.dart';
 import '../../domain/entry_item.dart';
 import '../../domain/money.dart';
 import '../../domain/trip.dart';
@@ -60,16 +58,9 @@ Future<SuggestedCurrency?> _suggest(
     }
   }
   if (trip == null) return null;
-  // Newest first. A Pre-trip Expense was paid at home, so it says nothing.
+  // Newest first.
   final last = entries
-      .where(
-        (e) =>
-            e.tripId == trip.id &&
-            e.type == EntryType.expense &&
-            // A card's foreign fee is in its own currency, not the place's.
-            e.categoryId != stableId('category/fees') &&
-            e.paidDate >= trip.start,
-      )
+      .where((e) => spentThere(trip, e))
       .firstOrNull
       ?.paid
       .currency;

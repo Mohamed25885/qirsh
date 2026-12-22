@@ -15,6 +15,7 @@ class DailyBudgetRing extends StatelessWidget {
     required this.spent,
     required this.left,
     required this.label,
+    this.over = false,
   });
 
   /// The part of the Daily Budget spent today, 0 to 1 (clamped).
@@ -25,6 +26,8 @@ class DailyBudgetRing extends StatelessWidget {
 
   /// Under the amount: "left today", or how far over.
   final String label;
+
+  final bool over;
 
   @override
   Widget build(BuildContext context) {
@@ -40,9 +43,7 @@ class DailyBudgetRing extends StatelessWidget {
           painter: _RingPainter(
             value,
             track: scheme.surfaceContainerHigh,
-            fill: spent >= 1 && left.minorUnits == 0
-                ? scheme.error
-                : scheme.primary,
+            fill: over ? scheme.error : scheme.primary,
           ),
           child: child,
         ),

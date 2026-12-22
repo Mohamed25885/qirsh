@@ -70,7 +70,7 @@ class TripModeScreen extends ConsumerWidget {
     final currencies = {
       ...trip.currencies,
       for (final e in entries)
-        if (e.paidDate >= trip.start) e.paid.currency,
+        if (spentThere(trip, e)) e.paid.currency,
     };
     final cash = [
       for (final b in balances)
@@ -201,12 +201,10 @@ String _line(BuildContext context, WidgetRef ref, Money m) => moneyShortLine(
   marks: ref.marks,
 );
 
-/// [m] without its cents, when it has a whole unit to show: for an "about".
+/// [m] without its cents, when it has a whole unit to show. Never rounded up,
+/// so keeping to it is always enough.
 Money _whole(Money m) {
-  var unit = 1;
-  for (var i = 0; i < Money.decimalsOf(m.currency); i++) {
-    unit *= 10;
-  }
+  final unit = Money.unitOf(m.currency);
   return m.minorUnits < unit
       ? m
       : Money(m.minorUnits ~/ unit * unit, m.currency);
@@ -274,6 +272,7 @@ class _StandingState extends ConsumerState<_Standing> {
       label: over
           ? context.tr('overToday', args: [money(-b.leftToday)])
           : context.tr('leftToday'),
+      over: over,
     );
     final amber = theme.textTheme.bodyMedium!.copyWith(
       color: scheme.error,
@@ -303,15 +302,14 @@ class _StandingState extends ConsumerState<_Standing> {
           Text(
             catchUp == null
                 ? context.tr('tripOverSoFar', args: [money(b.over)])
-                : ref.digits(
-                    context.plural(
-                      'tripCatchUp',
-                      days,
-                      namedArgs: {
-                        'over': money(b.over),
-                        'daily': money(_whole(catchUp)),
-                      },
-                    ),
+                : context.plural(
+                    'tripCatchUp',
+                    days,
+                    args: [ref.digits('$days')],
+                    namedArgs: {
+                      'over': money(b.over),
+                      'daily': money(_whole(catchUp)),
+                    },
                   ),
             key: const Key('tripStanding'),
             style: amber,
@@ -404,14 +402,14 @@ class _Days extends ConsumerWidget {
     final title = entries.where((e) => e.id == id).firstOrNull?.title;
     return title == null
         ? null
-        : ref.digits(
-            context.plural(
-              coverage.unit == CoverageUnit.nights
-                  ? 'spreadNights'
-                  : 'spreadDays',
-              coverage.count,
-              namedArgs: {'name': isolate(title)},
-            ),
+        : context.plural(
+            coverage.unit == CoverageUnit.nights
+                ? 'spreadNights'
+                : 'spreadDays',
+            coverage.count,
+            // Only the count: the Title stays as it was typed.
+            args: [ref.digits('${coverage.count}')],
+            namedArgs: {'name': isolate(title)},
           );
   }
 
@@ -682,7 +680,7 @@ class _Pool extends ConsumerWidget {
           row(context.tr('totalToDate'), floor(b.spentToDate)),
           if (inHome != null)
             Text(
-              '≈ ${_line(context, ref, _whole(floor(inHome)))}',
+              '≈ ${_line(context, ref, floor(inHome).rounded)}',
               key: const Key('totalToDateHome'),
               textAlign: TextAlign.end,
               style: _muted(theme, 12),
