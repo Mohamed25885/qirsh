@@ -13,7 +13,6 @@ import '../../domain/entry.dart';
 import '../../domain/entry_item.dart';
 import '../../domain/import_link.dart';
 import '../../domain/message_reader.dart';
-import '../../domain/money.dart';
 import '../entries/category_display.dart';
 import '../entries/entries_providers.dart';
 import '../entries/local_time_row.dart';
@@ -57,35 +56,13 @@ final reviewItemsProvider = StreamProvider<List<ReviewItem>>(
   (ref) => ref.watch(reviewItemsRepositoryProvider).watch(),
 );
 
-/// The payment of [amount] a reversal most likely cancels: the newest Expense
-/// of that amount in the month up to [by], in [accountId] when it is known.
-EntryItem? paymentLike(
-  Iterable<EntryItem> entries,
-  Money amount, {
-  required CalendarDay by,
-  String? accountId,
-}) {
-  EntryItem? newest;
-  for (final e in entries) {
-    if (e.type != EntryType.expense ||
-        e.paid != amount ||
-        e.paidDate > by ||
-        e.paidDate < by.plusDays(-31) ||
-        accountId != null && !e.legs.any((l) => l.accountId == accountId)) {
-      continue;
-    }
-    if (newest == null || e.paidDate > newest.paidDate) newest = e;
-  }
-  return newest;
-}
-
 /// Reads Bank Messages. The one place the rules are named, so a model can be
 /// added behind them later (ADR 0052).
 final messageReaderProvider = Provider<MessageReader>(
   (_) => const RuleMessageReader(),
 );
 
-/// Turns text from outside into a Pending Entry, however it arrived: shared,
+/// Turns text from outside into a Pending Entry or a Review Item, however it arrived: shared,
 /// opened as a `qirsh://import` link, pasted (ADR 0022), or an SMS. A bank's
 /// message goes to the [MessageReader], a typed line to quick entry's parser.
 /// It never confirms, never throws, and never keeps the text.

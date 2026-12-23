@@ -27,8 +27,8 @@ void showEntryDeleted(
 );
 
 /// Deletes the Entry [id] at once (no question), waits for its row to slide
-/// out and its space to close, then offers Undo.
-Future<void> deleteEntryWithUndo(
+/// out and its space to close, then offers Undo. False when it wasn't deleted.
+Future<bool> deleteEntryWithUndo(
   BuildContext context,
   WidgetRef ref,
   String id,
@@ -38,9 +38,9 @@ Future<void> deleteEntryWithUndo(
   final done = context.tr('entryDeleted');
   final undo = context.tr('undo');
   final wait = Motion.duration(context, Motion.medium);
-  if (!await saveOrShowError(context, () => repo.delete(id))) return;
+  if (!await saveOrShowError(context, () => repo.delete(id))) return false;
   if (wait > Duration.zero) await Future<void>.delayed(wait);
-  if (!messenger.mounted) return;
+  if (!messenger.mounted) return true;
   showEntryDeleted(
     messenger,
     repo,
@@ -48,4 +48,5 @@ Future<void> deleteEntryWithUndo(
     done: done,
     undo: undo,
   );
+  return true;
 }

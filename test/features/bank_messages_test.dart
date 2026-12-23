@@ -165,9 +165,10 @@ void main() {
     sms.granted = false;
     await read();
     expect(await pending(), isEmpty);
+    // Allowed again in Android's settings: what came meanwhile stays unread.
     sms.granted = true;
-    await c.read(bankSmsProvider.notifier).set(false);
     await read();
+    expect(c.read(bankSmsProvider).value, isFalse);
     expect(await pending(), isEmpty);
   });
 
@@ -208,5 +209,20 @@ void main() {
     expect(find(25000)?.id, last);
     expect(find(25000, 'other'), isNull);
     expect(find(100), isNull);
+    final cash = await repo.logTransfer(
+      title: 'ATM',
+      fromAccountId: card,
+      toAccountId: null,
+      amount: Money(7000, 'EGP'),
+      paidDate: CalendarDay(2026, 12, 22),
+    );
+    expect(
+      paymentLike(
+        await latest(c, entryItemsProvider.future),
+        Money(7000, 'EGP'),
+        by: CalendarDay(2026, 12, 23),
+      )?.id,
+      cash,
+    );
   });
 }

@@ -201,3 +201,28 @@ final class EntryFilter {
       (tagId == null || e.tagIds.contains(tagId)) &&
       (tripId == null || e.tripId == tripId);
 }
+
+/// The payment of [amount] a reversal most likely cancels: the newest Expense
+/// or withdrawal of that amount in the month up to [by], in [accountId] when it is known.
+EntryItem? paymentLike(
+  Iterable<EntryItem> entries,
+  Money amount, {
+  required CalendarDay by,
+  String? accountId,
+}) {
+  EntryItem? newest;
+  for (final e in entries) {
+    final paid = e.type == EntryType.expense
+        ? e.paid == amount
+        : e.type == EntryType.transfer &&
+              e.legs.any((l) => l.amount == -amount);
+    if (!paid ||
+        e.paidDate > by ||
+        e.paidDate < by.plusDays(-31) ||
+        accountId != null && !e.legs.any((l) => l.accountId == accountId)) {
+      continue;
+    }
+    if (newest == null || e.paidDate > newest.paidDate) newest = e;
+  }
+  return newest;
+}

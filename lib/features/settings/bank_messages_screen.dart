@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/digits.dart';
 import '../../core/format_money.dart';
 import '../../core/motion/page_route.dart';
+import '../../core/save_or_show_error.dart';
 import '../../core/sms.dart';
 import '../../core/widgets/info_banner.dart';
 import '../../core/widgets/pill_button.dart';
@@ -62,9 +63,8 @@ class BankMessagesScreen extends ConsumerWidget {
                 subtitle: watched.isEmpty
                     ? context.tr('watchedNone')
                     : [
-                        context.tr(
-                          'watchedCount',
-                          args: [ref.digits('${watched.length}')],
+                        ref.digits(
+                          context.plural('watchedCount', watched.length),
                         ),
                         watched.map(isolate).join(', '),
                       ].join(' · '),
@@ -201,9 +201,12 @@ class _WatchedSendersScreenState extends ConsumerState<WatchedSendersScreen> {
               child: PillButton(
                 key: const Key('sendersDone'),
                 label: context.tr('done'),
-                onPressed: () {
-                  ref.read(watchedSendersProvider.notifier).set({..._picked});
-                  Navigator.of(context).pop();
+                onPressed: () async {
+                  final saved = await saveOrShowError(
+                    context,
+                    () => ref.read(watchedSendersProvider.notifier).set(_picked),
+                  );
+                  if (saved && context.mounted) Navigator.of(context).pop();
                 },
               ),
             ),

@@ -94,7 +94,10 @@ abstract interface class MessageReader {
 /// quick entry.
 bool isBankMessage(String text) {
   final m = _Message(text);
-  return m.tails.isNotEmpty || m.has(_done) || m.has(_code);
+  final done = m.has(_done), card = m.tails.isNotEmpty;
+  return _code.hasMatch(m.all) ||
+      done && card ||
+      (done || card) && (m.amounts.isNotEmpty || m.hasBalance);
 }
 
 RegExp _words(String pattern) => RegExp(pattern);
@@ -104,9 +107,14 @@ RegExp _words(String pattern) => RegExp(pattern);
 
 /// A one-time code next to its number.
 final _code = _words(
-  r'(\botp|\bpasscode|\bpassword|\bcode|رمز|كود|كلمه السر|كلمه المرور|الرقم السري|لمره واحده)'
+  r'(\botp|\bpasscode|\bpassword|(?<!approval |auth |authorization |reference |transaction )\bcode|رمز|كود(?! العمليه)|كلمه السر|كلمه المرور|الرقم السري|لمره واحده)'
   r'([\s:#.-]*|[^\d.]{0,60}(\bis|هو|:)\s*)\d{4,8}\b'
   r'|\b\d{4,8}\b\s*(is|as|هو)\s[^\d.]{0,30}(otp|code|password|رمز|كود)',
+);
+
+/// A code a real payment can carry too. Without a payment, it is one to type in.
+final _paymentCode = _words(
+  r'\b(approval|auth|authorization)\s(code|no)[^\d.]{0,20}\d{4,8}\b',
 );
 
 final _advert = _words(
@@ -127,7 +135,8 @@ final _done = _words(
 final _bankWord = _words(r'\b(card|account|acct|bank)\b|بطاق|حساب|بنك');
 
 final _reversal = _words(
-  r'\breversal\b|\b(was|been|is)\s(reversed|cancelled|canceled|voided)\b|(?<!\S)(تم|تمت)\s(الغاء|عكس)',
+  r'\breversal\b|\breversed\b|\bcancell?ed\b|\bcancellation\b|\bvoided\b|\breleased\b'
+  r'|(?<![ء-ي])(ال)?(الغاء|ملغاه|ملغيه|ملغي|عكس|فك حجز)(?![ء-ي])',
 );
 
 final _rejected = _words(
@@ -136,8 +145,10 @@ final _rejected = _words(
   r'|رفض|مرفوض|فشل|تعذر|غير كاف|(?<!\S)لم\s(تتم|يتم|تنجح)',
 );
 
-final _taken = _words(
-  r'\b(was|were|been|is)\s(debited|charged|deducted|taken)\b|(?<!\S)(تم|وتم)\sخصم',
+final _taken = _words(r'\b(debited|charged|deducted|taken)\b|خصم');
+final _notTaken = _words(
+  r"(\b(not|no|nothing|never|without)\b|n't\b)((?!\bbut\b)[^.,]){0,25}\b(debited|charged|deducted|taken)\b"
+  r'|(لم|لن)\s(يتم\s)?(ال)?(يخصم|خصم)|(دون|بدون)\s(اي\s)?(ال)?خصم',
 );
 
 final _future = _words(r'\b(will|shall)\sbe\b|\bscheduled\b|سيتم|سوف');
@@ -147,15 +158,23 @@ final _doubt = _words(
   r'[?؟]|\bcash ?back\b|\bcan be\b|\bpending\b|\bon hold\b|\bhold on\b|\bunder review\b|\bon its way\b|\bpoints\b|قيد|نقاط|كاش باك',
 );
 
-final _withdrawal = _words(r'\batm\b|\bwithdr[ae]w|سحب|صراف');
+final _withdrawal = _words(r'\bwithdr[ae]w|سحب');
+
+/// What the rules don't sort: money put in, and fees.
+final _otherMove = _words(
+  r'\bdeposit|\bfees?\b|\bcommission\b|\binterest\b|ايداع|رسوم|مصاريف|عموله|فوائد',
+);
 final _refund = _words(r'\brefund|استرداد|استرجاع|مرتجع');
 final _cardPayment = _words(
   r'\bcredit card payment\b|\bpayment\b.{0,40}\b(received|towards|to)\b.{0,30}\bcredit card\b'
-  r'|\bfor your payment\b|سداد\s(مديونيه|بطاق|مستحقات)',
+  r'|\bfor your payment\b'
+  r'|\b(paid|payment|transferred|transfer|sent)\b.{0,40}\bto (your )?(credit )?card\b'
+  r'|سداد\s(مديونيه|بطاق|مستحقات)'
+  r'|(دفع|سداد|تحويل).{0,30}((?<![ء-ي])ل(ل)?بطاق|الي\s(ال)?بطاق)',
 );
 final _transfer = _words(r'\btransfer|\binstapay\b|تحويل|حواله');
 final _moneyIn = _words(
-  r'\breceived\b|\bincoming\b|\bcredited\b|\bto your (account|card)\b|الي\s(حسابك|بطاقتك)|وارد|استلام|استقبال|اضاف',
+  r'\breceived\b|\bincoming\b|\bcredited\b|\bpaid you\b|\bwere paid\b|(?<!charged )(?<!debited )\b(in)?to (your )?(account|card|a/c)\b|الي\s(حسابك|بطاقتك)|وارد|استلام|استقبال|اضاف',
 );
 final _moneyOut = _words(
   r'\bfrom your\b|\bsent\b|\bdebited\b|\boutgoing\b|من\s(حسابك|بطاقتك)|صادر|خصم',
@@ -168,12 +187,15 @@ final _purchase = _words(
 
 /// These are spending only when the message names a shop too.
 final _debit = _words(
-  r'\bdebited\b|\bdeducted\b|\bpayment\b|\btransaction\b|\bused\b|خصم|عمليه',
+  r'\bdebited\b|\bdeducted\b|\bpayment\b|\btransaction\b|\bused\b|عمليه'
+  // On its own it can be a discount.
+  r'|(?<!\S)(و?تم)\sخصم|خصم.{0,40}من\s(ال)?(حساب|بطاق)',
 );
 
 /// How banks write a currency besides its ISO code in capitals. Longest
-/// first. Ambiguous words (ريال, دينار) are left out.
+/// first. The last two are of several countries, so their amount can't be read.
 const _currencyWords = {
+  'جنيه استرليني': 'GBP',
   'جنيها مصريا': 'EGP',
   'جنيه مصري': 'EGP',
   'جنيها': 'EGP',
@@ -187,8 +209,11 @@ const _currencyWords = {
   'usd': 'USD',
   'دولار': 'USD',
   'يورو': 'EUR',
-  r'$': 'USD',
-  '€': 'EUR',
+  'درهم': 'AED',
+  'E£': 'EGP',
+  ...RuleQuickEntryParser.symbols,
+  'ريال': '',
+  'دينار': '',
 };
 
 const _letter = 'A-Za-z\u0621-\u064A';
@@ -206,6 +231,12 @@ final _amount = RegExp(
 /// Words before an amount that is a balance or a limit, not the payment.
 final _balance = _words(r'balance|available|limit|رصيد|متاح|الحد');
 
+/// Between a balance's word and an amount, these make it unsure which it is:
+/// "balance after purchase EGP 90".
+final _movement = _words(
+  r'purchase|withdraw|payment|transfer|شراء|خصم|سحب|تحويل|عمليه',
+);
+
 final _date = RegExp(
   r'(?<![\d/.-])(\d{1,2})[/.-](\d{1,2})[/.-](\d{4}|\d{2})(?![\d/-])'
   r'|(?<![\d/.-])(\d{4})-(\d{1,2})-(\d{1,2})(?!\d)',
@@ -219,15 +250,16 @@ final _tail = _words(
 
 /// "If this wasn't you, call us": advice, not what happened.
 final _advice = _words(
-  r'(\bif\b|(?<!\S)(و?اذا|في حال|لو)(?!\S))([^.]|\.(?=\d))*',
+  r"(\bif\b|\b(not|didn't)\b[^.]{0,20}\b(by you|you\?|this)|(?<!\S)(و?اذا|و?في حاله?|لو|و?ان (لم|كنت))(?!\S))"
+  r'([^.]|\.(?=\d))*',
 );
 
 final _shop = [
   _words(
-    r'\bat\s+(?!(?:your|the|any)\b)(?=[^\d¤])(.+?)(?=\s+(?:on|using|with|via|for|from|was|is|has|by|and|at)\b|\s*[.,;¤](?:\s|$)|\s*$)',
+    r'\bat\s+(?!(?:your|the|any)\b)(?=[^\d¤])(.+?)(?=\s+(?:on|using|with|via|for|from|was|is|has|by|and|at|ref|reference|auth|approval|code|call|txn|trx|avl|available|balance)\b|\s*[.,;¤](?:\s|$)|\s*$)',
   ),
   _words(
-    r'(?:^|\s)(?:عند|لدي)\s+(?=[^\d¤])(.+?)(?=\s+(?:بتاريخ|في|يوم|الساعه|باستخدام|من|ب|بمبلغ|ببطاق[ء-ي]*)(?:\s|$)|\s*[.,،¤](?:\s|$)|\s*$)',
+    r'(?:^|\s)(?:عند|لدي)\s+(?=[^\d¤])(.+?)(?=\s+(?:بتاريخ|في|يوم|الساعه|باستخدام|من|ب|بمبلغ|ببطاق[ء-ي]*|رقم|كود|رمز|مرجع|اتصل|للاستفسار|الرصيد|رصيدك|المتاح)(?:\s|$)|\s*[.,،¤](?:\s|$)|\s*$)',
   ),
   // A Refund comes from its shop.
   _words(
@@ -253,14 +285,18 @@ class _Message {
     });
     left = left.replaceAllMapped(_amount, (m) {
       final before = left.substring(m.start < 30 ? 0 : m.start - 30, m.start);
-      final money = _money(m[2] ?? m[3]!, m[1] ?? m[4]!);
+      final code = _currencyWords[m[1] ?? m[4]!] ?? (m[1] ?? m[4]!);
+      final money = _money(m[2] ?? m[3]!, code);
       // A balance follows its word with no other number between them.
-      final since = before.split(RegExp(r'\d')).last;
-      if (_balance.hasMatch(normaliseKeyword(since))) {
+      final since = normaliseKeyword(before.split(RegExp(r'\d')).last);
+      final balance = _balance.allMatches(since).lastOrNull;
+      final unsure =
+          balance != null && _movement.hasMatch(since.substring(balance.end));
+      if (balance != null && !unsure) {
         hasBalance = true;
         return ' ';
       }
-      amounts.add(money);
+      amounts.add(unsure ? null : money);
       return ' ¤ ';
     });
     text = left.replaceAll(RegExp(r'\s+'), ' ').trim();
@@ -288,8 +324,8 @@ class _Message {
 
   /// [number] as banks print it, whatever the user's Number format: the last
   /// mark is a decimal unless exactly three digits follow it.
-  static Money? _money(String number, String currency) {
-    final code = _currencyWords[currency] ?? currency;
+  static Money? _money(String number, String code) {
+    if (code.isEmpty) return null;
     var n = number.replaceAll(RegExp(r'[.,]+$'), '');
     final last = n.lastIndexOf(RegExp('[.,]'));
     if (last >= 0) {
@@ -332,7 +368,8 @@ class _Message {
       if (m == null) continue;
       final at = m.start + m[0]!.indexOf(m[1]!);
       final name = text.substring(at, at + m[1]!.length).trim();
-      if (name.length <= 60) return name;
+      // Never a number a message carries, such as a reference.
+      if (name.length <= 40 && !name.contains(RegExp(r'\d{4}'))) return name;
     }
     return '';
   }
@@ -354,13 +391,21 @@ final class RuleMessageReader implements MessageReader {
     if (m.amounts.isEmpty && !m.hasBalance && m.tails.isEmpty) {
       return const NotMoney();
     }
-    if (_code.hasMatch(m.all)) return const NotMoney();
     final done = m.has(_done);
+    if (_code.hasMatch(m.all) || !done && _paymentCode.hasMatch(m.all)) {
+      return const NotMoney();
+    }
     if (!done &&
         (_advert.hasMatch(m.all) && m.tails.isEmpty || m.has(_statement))) {
       return const NotMoney();
     }
-    if (!done && m.tails.isEmpty && !m.has(_bankWord)) return const NotMoney();
+    // A friend's text comes from a number; a bank's sender has a name.
+    if (!done &&
+        m.tails.isEmpty &&
+        !m.has(_bankWord) &&
+        !((sender ?? '').contains(RegExp('[$_letter]')) && _kind(m) != null)) {
+      return const NotMoney();
+    }
 
     final day = m.dayOr(context.today);
     final amount = m.amounts.length == 1 ? m.amounts.single : null;
@@ -375,7 +420,7 @@ final class RuleMessageReader implements MessageReader {
         );
 
     if (m.has(_rejected)) {
-      return m.has(_taken)
+      return _taken.hasMatch(m.words.replaceAll(_notTaken, ''))
           ? ask(ReviewReason.rejectedButTaken)
           : const NotMoney();
     }
@@ -407,6 +452,7 @@ final class RuleMessageReader implements MessageReader {
   }
 
   static MessageKind? _kind(_Message m) {
+    if (m.has(_otherMove)) return null;
     if (m.has(_withdrawal)) return MessageKind.withdrawal;
     if (m.has(_refund)) {
       return m.has(_debited) ? null : MessageKind.refund;
@@ -426,12 +472,13 @@ final class RuleMessageReader implements MessageReader {
   }
 
   /// The one Account the message fits: by its card's digits, or with none in
-  /// it by the sender's name.
+  /// it by the sender's name. Two cards or Accounts in it are never sorted out.
   static ParserAccount? _account(
     _Message m,
     QuickEntryContext context,
     String? sender,
   ) {
+    if (m.tails.length > 1) return null;
     final from = normaliseKeyword(sender ?? '').trim();
     final fits = [
       for (final a in context.accounts)

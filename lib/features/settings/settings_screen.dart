@@ -297,8 +297,8 @@ class SettingsScreen extends ConsumerWidget {
                   title: context.tr('bankMessages'),
                   value: context.tr(
                     ref.watch(bankSmsWorksProvider).value ?? false
-                        ? 'on'
-                        : 'off',
+                        ? 'appLockOn'
+                        : 'appLockOff',
                   ),
                   onTap: () => _open(context, const BankMessagesScreen()),
                 ),

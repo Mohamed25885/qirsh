@@ -13,17 +13,16 @@ import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/rows.dart';
 import '../../data/database.dart';
 import '../../data/providers.dart';
+import '../../data/review_items_repository.dart';
+import '../../domain/account.dart';
 import '../../domain/calendar_day.dart';
+import '../../domain/entry_item.dart';
 import '../../domain/message_reader.dart';
 import '../../domain/money.dart';
 import '../entries/add_entry_screen.dart';
 import '../entries/entries_providers.dart';
 import '../entries/entry_undo.dart';
 import 'inbox_providers.dart';
-
-extension ReviewItemMoney on ReviewItem {
-  Money? get money => amount == null ? null : Money(amount!, currency!);
-}
 
 /// One Review Item (ADR 0052): what its message said for certain, why it needs
 /// the user, and what to do. A reversal shows the payment it seems to cancel;
@@ -68,9 +67,22 @@ class ReviewCard extends ConsumerWidget {
       context,
       () => ref.read(reviewItemsRepositoryProvider).remove(item.id),
     );
-    // Where the form starts when the message didn't say.
+    // Where the form starts when the message didn't say: not with cash, which
+    // no bank writes about.
     final start =
         account ??
+        balances
+            .where(
+              (b) =>
+                  b.account.type != AccountType.cashWallet &&
+                  b.account.currency == (item.currency ?? b.account.currency),
+            )
+            .firstOrNull
+            ?.account ??
+        balances
+            .where((b) => b.account.type != AccountType.cashWallet)
+            .firstOrNull
+            ?.account ??
         balances.where((b) => b.account.isDefault).firstOrNull?.account ??
         balances.firstOrNull?.account;
     return Padding(
@@ -142,8 +154,13 @@ class ReviewCard extends ConsumerWidget {
                       compact: true,
                       onPressed: () async {
                         final repo = ref.read(reviewItemsRepositoryProvider);
-                        await deleteEntryWithUndo(context, ref, cancels.id);
-                        await repo.remove(item.id);
+                        if (await deleteEntryWithUndo(
+                          context,
+                          ref,
+                          cancels.id,
+                        )) {
+                          await repo.remove(item.id);
+                        }
                       },
                     )
                   else if (!reversal && start != null)

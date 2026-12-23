@@ -164,9 +164,6 @@ void main() {
     await settle(tester);
     expect(find.text('90.00'), findsOneWidget);
     await tester.enterText(find.byKey(const Key('title')), 'Shop');
-    await see(tester, find.text('Food'));
-    await tester.tap(find.text('Food'));
-    await settle(tester);
     await tester.tap(find.text('Save'));
     await settle(tester);
     final entry = (await entries(tester)).single;
@@ -190,6 +187,26 @@ void main() {
     await tester.tap(find.text('Save'));
     await settle(tester);
     expect((await entries(tester)).single.type, EntryType.cardPayment);
+  });
+
+  testWidgets('a withdrawal from an unknown card fills in the right way round',
+      (tester) async {
+    await start(
+      tester,
+      const InboxScreen(),
+      messages: ['ATM withdrawal of EGP 500 from card 9999'],
+    );
+    await tester.tap(find.byKey(const Key('addFromReview')));
+    await settle(tester);
+    await tester.enterText(find.byKey(const Key('title')), 'Cash');
+    await tester.tap(find.text('Save'));
+    await settle(tester);
+    final legs = (await entries(tester)).single.legs;
+    expect(
+      {for (final l in legs) l.accountId: l.amount.minorUnits},
+      {card: -50000, AccountsRepository.cashWalletId('EGP'): 50000},
+    );
+    expect(await reviews(tester), 0);
   });
 
   testWidgets('a reversal asks about the payment, and cancels it', (

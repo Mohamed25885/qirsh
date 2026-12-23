@@ -127,6 +127,44 @@ void main() {
     'Your credit limit was changed to EGP 40,000 for card 2222': 'drop',
     'Dear customer, transaction EGP 340.00 on card xxxx2222 at MADE UP CAFE, CAIRO on 23/12/26 14:05. Avl limit EGP 12,000':
         'expense EGP 34000 card',
+    // Kept: real payments with a code, a "not you?" line or few words.
+    'Your purchase of EGP 700 at Noon with card 2222 was successful, approval code 123456':
+        'expense EGP 70000 card',
+    'Your authorization code is 482913 for a purchase of EGP 500 with card 2222': 'drop',
+    'تمت عملية شراء بمبلغ 90 جنيه ببطاقة 2222 عند نون. في حالة لم تتم العملية بواسطتك اتصل بنا':
+        'expense EGP 9000 card',
+    'تمت عملية شراء بمبلغ 90 جنيه ببطاقة 2222 عند نون. إن لم تتم العملية بواسطتك اتصل بنا':
+        'expense EGP 9000 card',
+    'Purchase of EGP 90 at Noon on card 2222. Not approved by you? Call 19000':
+        'expense EGP 9000 card',
+    'EGP 90 payment on card 2222 failed. The deducted amount will be returned within 14 days':
+        '? rejectedButTaken null EGP 9000 card',
+    'لم تتم العملية وخصم المبلغ 90 جنيه من بطاقة 2222':
+        '? rejectedButTaken null EGP 9000 card',
+    'لم تتم العملية بمبلغ 90 جنيه بطاقة 2222 ولم يتم خصم المبلغ': 'drop',
+    'تم خصم 50 درهم من بطاقة 2222 عند نون': 'expense AED 5000 card',
+    'تم خصم 50 ريال من بطاقة 2222 عند نون': '? amount expense null card',
+    'You paid £50 at Noon with card 2222': 'expense GBP 5000 card',
+    // Reversals, however they start.
+    'Transaction reversed: EGP 90 card 2222 at Noon': '? reversal null EGP 9000 card',
+    'Cancelled: purchase of EGP 90 at Noon with card 2222': '? reversal null EGP 9000 card',
+    'عملية ملغاة: شراء بمبلغ 90 جنيه ببطاقة 2222': '? reversal null EGP 9000 card',
+    'Hold of EGP 90 on card 2222 was released': '? reversal null EGP 9000 card',
+    // Not what they look like.
+    'Cash deposit of EGP 1,000 at ATM to your account 1111 was successful':
+        '? kind null EGP 100000 bank',
+    'تم إيداع 1000 جنيه نقدا في ماكينة الصراف لحسابك 1111': '? kind null EGP 100000 bank',
+    'You were paid EGP 200 by Ahmed to account 1111': '? kind null EGP 20000 bank',
+    'Ahmed paid you EGP 200 into account 1111': '? kind null EGP 20000 bank',
+    'EGP 400 was transferred from your account 5555 to account 1111':
+        '? kind null EGP 40000 null',
+    'Your available balance after purchase EGP 300 on card 2222 is EGP 5,000':
+        '? amount expense null card',
+    'الرصيد المتاح بعد شراء 300 جنيه ببطاقة 2222 هو 5000 جنيه': '? amount expense null card',
+    'You paid EGP 3000 to your credit card 2222': '? account cardPayment EGP 300000 card',
+    'تم دفع 3000 جنيه لبطاقة الائتمان 2222': '? account cardPayment EGP 300000 card',
+    'EGP 500 was transferred to your card 2222': '? account cardPayment EGP 50000 card',
+    'A fee of EGP 5 was charged on your ATM withdrawal from card 1111': '? kind null EGP 500 bank',
     'Refund of USD 5.00 to card 2222': '? currency refund USD 500 card',
   };
   for (final MapEntry(key: text, value: expected) in cases.entries) {
@@ -166,6 +204,31 @@ void main() {
     expect(say(read(text)), '? account expense EGP 4000 null');
   });
 
+  test('a bank that writes little is read by its name', () {
+    for (final (text, want) in [
+      ('EGP 90 spent at Noon', 'expense EGP 9000 bank'),
+      ('شراء 90 جنيه من نون', 'expense EGP 9000 bank'),
+      ('حوالة واردة بمبلغ 500 جنيه من أحمد', 'transferIn EGP 50000 bank'),
+      ('خصم 200 جنيه عند نون ببطاقات البنك', '? kind null EGP 20000 bank'),
+    ]) {
+      expect(say(read(text, sender: 'Nile')), want, reason: text);
+      // The same words from a friend's number.
+      if (!text.contains('بطاقات')) {
+        expect(say(read(text, sender: '+201000')), 'drop', reason: text);
+      }
+    }
+  });
+
+  test('a Title is the shop and never a number of the message', () {
+    for (final (text, title) in [
+      ('Card 2222 was charged EGP 5 at Noon Ref 123456789 Call 19666', 'Noon'),
+      ('تم خصم 5 جنيه من بطاقة 2222 عند كارفور كود العملية 482913', 'كارفور'),
+      ('Card 2222 was charged EGP 5 at Shop 99887766', ''),
+    ]) {
+      expect((read(text) as MessageDraft).title, title, reason: text);
+    }
+  });
+
   test('amounts are read the same whatever the Number format', () {
     for (final (text, minor) in [
       ('EGP 1.250,50', 125050),
@@ -179,7 +242,14 @@ void main() {
   });
 
   test('a typed line is not a bank message', () {
-    for (final line in ['85 coffee cash', 'taxi 60 yesterday', '٨٥ قهوة كاش']) {
+    for (final line in [
+      '85 coffee cash',
+      'taxi 60 yesterday',
+      '٨٥ قهوة كاش',
+      'حساب المطعم 1500',
+      '85 coffee card 1111',
+      'تم دفع 200 قهوة كاش',
+    ]) {
       expect(isBankMessage(line), isFalse, reason: line);
     }
     expect(isBankMessage('Card **2222 was charged EGP 5 at Shop'), isTrue);

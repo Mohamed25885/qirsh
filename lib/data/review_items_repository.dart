@@ -3,7 +3,13 @@ import 'package:uuid/uuid.dart';
 
 import '../core/time_zones.dart';
 import '../domain/message_reader.dart';
+import '../domain/money.dart';
 import 'database.dart';
+
+extension ReviewItemMoney on ReviewItem {
+  /// What its message said was paid, when it was certain.
+  Money? get money => amount == null ? null : Money(amount!, currency!);
+}
 
 /// The Bank Messages that need the user (ADR 0052). They stay on this phone:
 /// a Merge never passes one on, and one that is dealt with is gone for good.

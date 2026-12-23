@@ -25,6 +25,7 @@ import '../../data/accounts_repository.dart';
 import '../../data/database.dart';
 import '../../data/entries_repository.dart';
 import '../../data/providers.dart';
+import '../../data/review_items_repository.dart';
 import '../../domain/default_title.dart';
 import '../../domain/entry.dart';
 import '../../domain/account.dart';
@@ -224,10 +225,9 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
       );
       switch (item.kind) {
         case MessageKind.withdrawal:
-          _toAccount = others
-              .where((b) => b.account.isDefault)
-              .firstOrNull
-              ?.account;
+          final cash = others.where((b) => b.account.isDefault).firstOrNull;
+          _toAccount = cash?.account ?? _account;
+          if (cash == null) _external = _Side.from;
         case MessageKind.transferOut:
           _external = _Side.to;
         default:
@@ -236,13 +236,12 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
           _external = _Side.from;
       }
     }
-    if (item.amount case final minor?) {
-      final amount = Money(minor, item.currency!);
+    if (item.money case final amount?) {
       if (amount.currency == _account.currency) {
         _amount.text = ref.amountText(amount);
       } else if (_kind == _Kind.expense) {
-        _spendCurrency = amount.currency;
         _amount.text = ref.amountText(amount);
+        _useCurrency(amount.currency);
       }
     }
     _edited = LocalMoment(
@@ -406,10 +405,8 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
     );
     if (!mounted) return;
     if (saved) {
-      if (widget.review case final item?) {
-        await ref.read(reviewItemsRepositoryProvider).remove(item.id);
-        if (!mounted) return;
-      }
+      await _settleReview();
+      if (!mounted) return;
       // Its unfinished split is this same bill.
       if (_splitFrom != null) {
         await ref.read(billDraftRepositoryProvider).discard();
@@ -462,11 +459,22 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
     }
     final saved = await openSplit(context, ref, from: open);
     if (!mounted) return;
-    if (saved == true) return Navigator.of(context).pop();
+    if (saved == true) {
+      await _settleReview();
+      if (mounted) Navigator.of(context).pop();
+      return;
+    }
     setState(() {
       _saving = false;
       if (saved != null) _splitFrom = from.toJson();
     });
+  }
+
+  /// What this form was opened from is an Entry now.
+  Future<void> _settleReview() async {
+    if (widget.review case final item?) {
+      await ref.read(reviewItemsRepositoryProvider).remove(item.id);
+    }
   }
 
   /// A Transfer's destination: External (null), or the chosen Account, or

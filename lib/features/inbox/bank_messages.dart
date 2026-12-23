@@ -71,7 +71,12 @@ class BankMessages {
   Future<void> _read(Translate tr) async {
     if (!await _ref.read(bankSmsProvider.future)) return;
     final sms = _ref.read(smsInboxProvider);
-    if (!await sms.allowed()) return;
+    if (!await sms.allowed()) {
+      // Taken back in Android's settings: off, so that allowing it again
+      // later doesn't read what came meanwhile.
+      await _ref.read(bankSmsProvider.notifier).set(false);
+      return;
+    }
     final saved = (await SharedPreferences.getInstance()).getInt(_readUntil);
     if (saved == null) return;
     final readUntil = DateTime.fromMillisecondsSinceEpoch(saved);
