@@ -13,7 +13,7 @@
 	<array>
 		<dict>
 			<key>CFBundleURLName</key>
-			<string>app.qirsh.import</string>
+			<string>com.qirsh.app.import</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>qirsh</string>
@@ -61,6 +61,9 @@
 	<!-- app_links reads the link; Flutter must not also route it. -->
 	<key>FlutterDeepLinkingEnabled</key>
 	<false/>
+	<!-- The share sheet and pickers follow the app's language. -->
+	<key>CFBundleAllowMixedLocalizations</key>
+	<true/>
 	<key>CFBundleLocalizations</key>
 	<array>
 		<string>ar</string>
@@ -73,7 +76,7 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>qirsh</string>
+	<string>Qirsh</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
