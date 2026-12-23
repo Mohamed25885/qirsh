@@ -56,6 +56,17 @@
                 <data android:scheme="qirsh" android:host="import"/>
             </intent-filter>
         </activity>
+        <!-- Bank Messages (ADR 0059): works only once the user allows it in Android's
+             Notification access. Only Android itself can bind to it. -->
+        <service
+            android:name=".BankNotificationListener"
+            android:exported="true"
+            android:label="Qirsh"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService"/>
+            </intent-filter>
+        </service>
         <!-- flutter_local_notifications: shows scheduled Reminders, and puts them
              back after a reboot or an update. Not exported. -->
         <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />
@@ -80,6 +91,11 @@
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
+        </intent>
+        <!-- The apps the user can pick as Watched Senders (ADR 0059). -->
+        <intent>
+            <action android:name="android.intent.action.MAIN"/>
+            <category android:name="android.intent.category.LAUNCHER"/>
         </intent>
     </queries>
 </manifest>

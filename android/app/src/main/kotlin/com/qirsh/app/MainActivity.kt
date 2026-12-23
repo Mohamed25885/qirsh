@@ -2,14 +2,18 @@ package com.qirsh.app
 
 import android.content.ActivityNotFoundException
 import android.Manifest
+import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.provider.ContactsContract
+import android.provider.Settings
 import android.provider.Telephony
 import android.telephony.TelephonyManager
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.app.NotificationManagerCompat
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -59,6 +63,24 @@ class MainActivity : FlutterFragmentActivity() {
         return found
     }
 
+    /** Android's own page for Qirsh, or the list of apps when the phone has no such page. */
+    private fun openNotificationAccess() {
+        val list = Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
+        val page = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS).putExtra(
+                Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME,
+                ComponentName(this, BankNotificationListener::class.java).flattenToString(),
+            )
+        } else {
+            list
+        }
+        try {
+            startActivity(page)
+        } catch (e: ActivityNotFoundException) {
+            startActivity(list)
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // The app switcher shows no money. Screenshots still work.
@@ -99,6 +121,37 @@ class MainActivity : FlutterFragmentActivity() {
                             }
                         }.start()
                     }
+                    else -> result.notImplemented()
+                }
+            }
+        // Banking apps' notifications (ADR 0059).
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "qirsh/notifications")
+            .setMethodCallHandler { call, result ->
+                val waiting = WaitingNotifications(applicationContext)
+                when (call.method) {
+                    "allowed" -> result.success(
+                        NotificationManagerCompat.getEnabledListenerPackages(this).contains(packageName),
+                    )
+                    "openSettings" -> try {
+                        openNotificationAccess()
+                        result.success(null)
+                    } catch (e: ActivityNotFoundException) {
+                        result.error("settings", null, null)
+                    }
+                    "watch" -> {
+                        waiting.watch(call.argument<Boolean>("on") == true, call.argument<List<String>>("apps"))
+                        result.success(null)
+                    }
+                    "waiting" -> result.success(waiting.all())
+                    "remove" -> if (waiting.remove(call.arguments as String)) {
+                        result.success(null)
+                    } else {
+                        result.error("remove", null, null)
+                    }
+                    "apps" -> Thread {
+                        val found = phoneApps(applicationContext)
+                        runOnUiThread { result.success(found) }
+                    }.start()
                     else -> result.notImplemented()
                 }
             }

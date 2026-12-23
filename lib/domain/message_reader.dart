@@ -485,9 +485,13 @@ final class RuleMessageReader implements MessageReader {
         if (m.tails.isNotEmpty
             ? a.last4s.any(m.tails.contains)
             : from.isNotEmpty &&
-                  a.names.any(
-                    (n) => normaliseKeyword(n).split(' ').contains(from),
-                  ))
+                  a.names.any((n) {
+                    final name = normaliseKeyword(n).trim().split(' ');
+                    // "CIB" for an Account "CIB Savings"; and an app "CIB
+                    // Mobile Banking" for an Account "CIB".
+                    return name.contains(from) ||
+                        from.split(' ').toSet().containsAll(name);
+                  }))
           a,
     ];
     return fits.length == 1 ? fits.single : null;

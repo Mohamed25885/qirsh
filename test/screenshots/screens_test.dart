@@ -376,6 +376,7 @@ void main() {
         FakeLocationSource? location,
         Future<void> Function(ProviderContainer)? prepare,
         SmsInbox? sms,
+        FakeNotifications? notifications,
       }) async {
         tester.view.physicalSize = const Size(780, 1688);
         tester.view.devicePixelRatio = 2;
@@ -406,6 +407,7 @@ void main() {
           biometrics: biometrics,
           location: location,
           sms: sms,
+          notifications: notifications,
           // The splash holds on its finished frame, for the shot.
           overrides: [if (splash) appReadyProvider.overrideWithValue(false)],
         );
@@ -1102,10 +1104,17 @@ void main() {
 
       testWidgets('bank messages $variant', (tester) async {
         final sms = FakeSms();
+        final phone = FakeNotifications()
+          ..granted = true
+          ..installed = [
+            (package: 'cib', name: 'CIB Mobile Banking', banking: true),
+            (package: 'instapay', name: 'InstaPay', banking: true),
+          ];
         final c = await start(
           tester,
           seeded: false,
           sms: sms,
+          notifications: phone,
           prepare: (c) async {
             await c
                 .read(settingsRepositoryProvider)
@@ -1155,6 +1164,7 @@ void main() {
         }
         await tester.runAsync(() async {
           await c.read(bankMessagesProvider).turnOn();
+          await c.read(bankMessagesProvider).turnOnNotifications();
           await c.read(watchedSendersProvider.notifier).set({'CIB', 'NBE'});
         });
         await open(tester, const BankMessagesScreen());

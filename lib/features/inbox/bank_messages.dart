@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../core/bank_notifications.dart';
 import '../../core/device_preferences.dart';
 import '../../core/sms.dart';
 import '../../data/providers.dart';
@@ -14,7 +15,14 @@ import 'inbox_providers.dart';
 /// the permission is this phone's too.
 final bankSmsProvider = boolPreference('bankSms', false);
 
-/// The senders whose messages are read; none means every message passes the
+/// Whether banking apps' notifications are read (off by default), for the same
+/// reason a Device preference.
+final bankNotificationsOnProvider = boolPreference('bankNotifications', false);
+
+/// How an app is kept among the Watched Senders, apart from the SMS senders.
+String watchedApp(String package) => 'app:$package';
+
+/// The senders and apps whose messages are read; none means every message passes the
 /// money check first (ADR 0033).
 final watchedSendersProvider =
     AsyncNotifierProvider<PhonePreference<Set<String>>, Set<String>>(
@@ -33,8 +41,21 @@ final bankSmsWorksProvider = FutureProvider.autoDispose<bool>(
       await ref.watch(smsInboxProvider).allowed(),
 );
 
-/// Reads the bank SMS that came since it last did, each time Qirsh opens.
-/// They wait in the phone's own SMS store, so Qirsh never keeps one (ADR 0058).
+/// Whether they are on and the phone still allows it.
+final bankNotificationsWorkProvider = FutureProvider.autoDispose<bool>(
+  (ref) async =>
+      await ref.watch(bankNotificationsOnProvider.future) &&
+      await ref.watch(bankNotificationsProvider).allowed(),
+);
+
+/// One message to read: [watched] is what the user picks to have it read, and
+/// [done] marks it as read. An SMS read before has no [done], and is there
+/// only to know a message that was sent twice.
+typedef _Message = ({Sms sms, String watched, Future<void> Function()? done});
+
+/// Reads the bank SMS and notifications that came since it last did, each time
+/// Qirsh opens. SMS wait in the phone's own store (ADR 0058), notifications in
+/// an encrypted one of Qirsh's (ADR 0059).
 class BankMessages {
   BankMessages(this._ref);
 
@@ -55,6 +76,42 @@ class BankMessages {
     return true;
   }
 
+  /// Asks to be kept notifications from now on, and says whether Android
+  /// allows it already. When not, it has opened the page where the user can.
+  Future<bool> turnOnNotifications() async {
+    final phone = _ref.read(bankNotificationsProvider);
+    await _ref.read(bankNotificationsOnProvider.notifier).set(true);
+    await _watch(on: true);
+    if (await phone.allowed()) return true;
+    await phone.openSettings();
+    return false;
+  }
+
+  Future<void> turnOffNotifications() async {
+    await _ref.read(bankNotificationsOnProvider.notifier).set(false);
+    await _watch(on: false);
+  }
+
+  Future<void> setWatched(Set<String> senders) async {
+    await _ref.read(watchedSendersProvider.notifier).set(senders);
+    if (await _ref.read(bankNotificationsOnProvider.future)) {
+      await _watch(on: true);
+    }
+  }
+
+  Future<void> _watch({required bool on}) async {
+    final watched = await _ref.read(watchedSendersProvider.future);
+    await _ref.read(bankNotificationsProvider).watch(
+      on: on,
+      apps: watched.isEmpty
+          ? null
+          : {
+              for (final w in watched)
+                if (w.startsWith(watchedApp(''))) w.substring(4),
+            },
+    );
+  }
+
   Future<void> _setReadUntil(DateTime at) async => (await SharedPreferences
           .getInstance())
       .setInt(_readUntil, at.millisecondsSinceEpoch);
@@ -69,45 +126,76 @@ class BankMessages {
           .whenComplete(() => _running = null);
 
   Future<void> _read(Translate tr) async {
-    if (!await _ref.read(bankSmsProvider.future)) return;
+    final messages = [...await _newSms(), ...await _newNotifications()]
+      ..sort((a, b) => a.sms.at.compareTo(b.sms.at));
+    if (messages.isEmpty) return;
+    final watched = await _ref.read(watchedSendersProvider.future);
+    final importer = _ref.read(textImporterProvider);
+    for (final (i, m) in messages.indexed) {
+      final done = m.done;
+      if (done == null) continue;
+      final again = messages
+          .take(i)
+          .any(
+            (o) =>
+                o.sms.sender == m.sms.sender &&
+                o.sms.text == m.sms.text &&
+                m.sms.at.difference(o.sms.at) <= _sameMessage,
+          );
+      if (!again && (watched.isEmpty || watched.contains(m.watched))) {
+        final result = await importer.importMessage(
+          m.sms.text,
+          tr,
+          at: m.sms.at,
+          sender: m.sms.sender,
+        );
+        // Not saved: it still waits, for the next time.
+        if (result == ImportResult.failed || result == ImportResult.notReady) {
+          return;
+        }
+      }
+      await done();
+    }
+  }
+
+  Future<List<_Message>> _newSms() async {
+    if (!await _ref.read(bankSmsProvider.future)) return const [];
     final sms = _ref.read(smsInboxProvider);
     if (!await sms.allowed()) {
       // Taken back in Android's settings: off, so that allowing it again
       // later doesn't read what came meanwhile.
       await _ref.read(bankSmsProvider.notifier).set(false);
-      return;
+      return const [];
     }
     final saved = (await SharedPreferences.getInstance()).getInt(_readUntil);
-    if (saved == null) return;
+    if (saved == null) return const [];
     final readUntil = DateTime.fromMillisecondsSinceEpoch(saved);
-    final watched = await _ref.read(watchedSendersProvider.future);
-    final importer = _ref.read(textImporterProvider);
-    // A little further back, to know a message that was sent twice.
-    final messages = await sms.since(readUntil.subtract(_sameMessage));
-    for (final (i, m) in messages.indexed) {
-      if (!m.at.isAfter(readUntil)) continue;
-      final again = messages
-          .take(i)
-          .any(
-            (o) =>
-                o.sender == m.sender &&
-                o.text == m.text &&
-                m.at.difference(o.at) <= _sameMessage,
-          );
-      if (!again && (watched.isEmpty || watched.contains(m.sender))) {
-        final result = await importer.importMessage(
-          m.text,
-          tr,
-          at: m.at,
-          sender: m.sender,
-        );
-        // Not saved: it is still in the phone, for the next time.
-        if (result == ImportResult.failed || result == ImportResult.notReady) {
-          return;
-        }
-      }
-      await _setReadUntil(m.at);
+    return [
+      // A little further back, to know a message that was sent twice.
+      for (final m in await sms.since(readUntil.subtract(_sameMessage)))
+        (
+          sms: m,
+          watched: m.sender,
+          done: m.at.isAfter(readUntil) ? () => _setReadUntil(m.at) : null,
+        ),
+    ];
+  }
+
+  Future<List<_Message>> _newNotifications() async {
+    if (!await _ref.read(bankNotificationsOnProvider.future)) return const [];
+    final phone = _ref.read(bankNotificationsProvider);
+    if (!await phone.allowed()) {
+      await turnOffNotifications();
+      return const [];
     }
+    return [
+      for (final n in await phone.waiting())
+        (
+          sms: n.message,
+          watched: n.app == null ? n.message.sender : watchedApp(n.app!),
+          done: () => phone.remove(n.id),
+        ),
+    ];
   }
 }
 
