@@ -648,10 +648,12 @@ void main() {
           started: CalendarDay(2026, 12, 12),
           keptIn: 'EGP',
         );
+    await a.c.read(goalsRepositoryProvider).link(id, (tripId: null));
     await exchange();
     final goal = await goalOf(b, id);
     expect((goal.every, goal.date), (GoalEvery.week, null));
     expect(goal.started, CalendarDay(2026, 12, 12));
+    expect(goal.trip, (tripId: null));
     await b.c
         .read(goalsRepositoryProvider)
         .close(goal.accountId, CalendarDay(2026, 12, 12));
@@ -659,6 +661,23 @@ void main() {
     expect(await a.data(), await b.data());
     final db = a.c.read(databaseProvider);
     expect((await db.select(db.goals).getSingle()).closedOn, '2026-12-12');
+  });
+
+  test('a Goal used on one phone stays a Past Goal when the other said '
+      '"Not now" later', () async {
+    final id = await start(vietnam);
+    final account = (await goalOf(a, id)).accountId;
+    await a.c
+        .read(goalsRepositoryProvider)
+        .close(account, CalendarDay(2026, 12, 12), reached: true);
+    b.at(30);
+    await b.c.read(goalsRepositoryProvider).tripAsked(id, 'trip');
+    await exchange();
+    expect(await a.data(), await b.data());
+    for (final p in [a, b]) {
+      final past = await p.c.read(goalsRepositoryProvider).watchPast().first;
+      expect(past.single.reached, isTrue);
+    }
   });
 
   test('a Goal stopped on one phone while the other put money in it runs on, '

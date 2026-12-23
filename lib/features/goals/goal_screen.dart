@@ -31,6 +31,7 @@ import '../entries/add_entry_screen.dart';
 import '../entries/edit_entry_screen.dart';
 import '../entries/entries_providers.dart';
 import 'goal_form_screen.dart';
+import 'goal_use.dart';
 import 'goal_widgets.dart';
 import 'goals_providers.dart';
 
@@ -69,6 +70,7 @@ class GoalScreen extends ConsumerWidget {
         .firstOrNull
         ?.account;
     final short = progress.shortKept;
+    final reached = check?.status == GoalStatus.reached;
     final moves = [
       for (final e in ref.watch(entryItemsProvider).value ?? <EntryItem>[])
         if (e.legs.any((l) => l.accountId == goal.accountId)) e,
@@ -198,7 +200,29 @@ class GoalScreen extends ConsumerWidget {
                         GoalBar(check.saved, check.target, height: 8),
                       ],
                       if (about) _Holds(progress),
-                      if (check != null && check.status != GoalStatus.reached)
+                      if (reached)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 20),
+                          child: _Card(
+                            children: [
+                              Text(
+                                context.tr('goalSavedAll'),
+                                style: theme.textTheme.bodyLarge!.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                context.tr(
+                                  'goalUntilYouDecide',
+                                  args: [isolate(goal.name)],
+                                ),
+                                style: muted.copyWith(fontSize: 14),
+                              ),
+                            ],
+                          ),
+                        )
+                      else if (check != null)
                         Padding(
                           padding: const EdgeInsets.only(top: 20),
                           child: check.isLate
@@ -241,6 +265,36 @@ class GoalScreen extends ConsumerWidget {
                               ),
                           ],
                         ),
+                      if (goal.trip != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 20),
+                          child: InsetGroupedRows(
+                            children: [
+                              NavRow(
+                                key: const Key('goalTrip'),
+                                icon: Icons.flight_outlined,
+                                title: context.tr('goalForTrip'),
+                                value: tripLinkText(context, ref, goal.trip),
+                                onTap: () async {
+                                  final picked = await pickTripLink(
+                                    context,
+                                    ref,
+                                    goal.trip,
+                                  );
+                                  if (picked == null || !context.mounted) {
+                                    return;
+                                  }
+                                  await saveOrShowError(
+                                    context,
+                                    () => ref
+                                        .read(goalsRepositoryProvider)
+                                        .link(goal.id, picked.value),
+                                  );
+                                },
+                              ),
+                            ],
+                          ),
+                        ),
                     ],
                   ],
                 ),
@@ -253,35 +307,72 @@ class GoalScreen extends ConsumerWidget {
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
               child: Column(
                 spacing: 10,
-                children: [
-                  PillButton(
-                    key: const Key('putMoneyIn'),
-                    label: short == null
-                        ? context.tr('putMoneyIn')
-                        : context.tr('goalPutIn', args: [say.money(short)]),
-                    onPressed: () => _putIn(context, goal, own.account, [
-                      ?parent,
-                      for (final b in accounts) b.account,
-                    ], short),
-                  ),
-                  PillButton(
-                    key: const Key('takeMoneyOut'),
-                    kind: PillKind.outlined,
-                    label: context.tr('takeMoneyOut'),
-                    onPressed: progress.balance.minorUnits <= 0
-                        ? null
-                        : () => Navigator.of(context).push(
-                            MotionPageRoute<void>(
-                              builder: (_) => AddEntryScreen(
-                                account: own.account,
-                                startAsTransfer: true,
-                                moveTo: parent,
-                                moveTitle: goal.name,
+                children: reached
+                    ? [
+                        PillButton(
+                          key: const Key('useGoal'),
+                          label: context.tr('goalUse'),
+                          onPressed: () async {
+                            final used = await useGoal(context, ref, progress);
+                            if (used && context.mounted) {
+                              Navigator.of(context).pop();
+                            }
+                          },
+                        ),
+                        PillButton(
+                          key: const Key('keepSaving'),
+                          kind: PillKind.outlined,
+                          label: context.tr('goalKeepSaving'),
+                          onPressed: () {
+                            final facts = ref
+                                .read(goalsProvider)
+                                .value
+                                ?.where((f) => f.goal.id == goalId)
+                                .firstOrNull;
+                            if (facts == null) return;
+                            showQirshSheet<void>(
+                              context,
+                              title: context.tr(
+                                'goalKeepSavingFor',
+                                args: [isolate(goal.name)],
                               ),
-                            ),
-                          ),
-                  ),
-                ],
+                              builder: (_) => KeepSavingSheet(facts: facts),
+                            );
+                          },
+                        ),
+                      ]
+                    : [
+                        PillButton(
+                          key: const Key('putMoneyIn'),
+                          label: short == null
+                              ? context.tr('putMoneyIn')
+                              : context.tr(
+                                  'goalPutIn',
+                                  args: [say.money(short)],
+                                ),
+                          onPressed: () => _putIn(context, goal, own.account, [
+                            ?parent,
+                            for (final b in accounts) b.account,
+                          ], short),
+                        ),
+                        PillButton(
+                          key: const Key('takeMoneyOut'),
+                          kind: PillKind.outlined,
+                          label: context.tr('takeMoneyOut'),
+                          onPressed: progress.balance.minorUnits <= 0
+                              ? null
+                              : () => Navigator.of(context).push(
+                                  MotionPageRoute<void>(
+                                    builder: (_) => AddEntryScreen(
+                                      account: own.account,
+                                      startAsTransfer: true,
+                                      moveTo: parent,
+                                      moveTitle: goal.name,
+                                    ),
+                                  ),
+                                ),
+                        ),
+                      ],
               ),
             ),
           ),

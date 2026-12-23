@@ -461,18 +461,24 @@ class _DefaultToggleRow extends StatelessWidget {
 
 /// Pick where all the money of [account] goes, then move it and delete the
 /// Account: a Cash Wallet that is deleted (ADR 0036), or the Goal Account of a
-/// [goal] that is stopped (ADR 0051), whose money may also leave for External.
+/// [goal] that is stopped or used (ADR 0053), whose money may also leave for
+/// External.
 class MoveAllSheet extends ConsumerStatefulWidget {
   const MoveAllSheet({
     super.key,
     required this.account,
     required this.balance,
     this.goal,
+    this.use,
   });
 
   final Account account;
   final Money balance;
   final Goal? goal;
+
+  /// Null when the [goal] is stopped. [intro] is what the start of its Trip
+  /// says.
+  final ({bool reached, String? intro})? use;
 
   @override
   ConsumerState<MoveAllSheet> createState() => _MoveAllSheetState();
@@ -543,6 +549,7 @@ class _MoveAllSheetState extends ConsumerState<MoveAllSheet> {
             rate: cross ? rate?.rate : null,
             fee: cross ? fee : null,
             feeRate: feeRate,
+            reached: widget.use?.reached ?? false,
           ),
     );
     if (!mounted) return;
@@ -561,7 +568,7 @@ class _MoveAllSheetState extends ConsumerState<MoveAllSheet> {
       color: scheme.onSurfaceVariant,
     );
     final wallet = widget.account;
-    final goal = widget.goal;
+    final goal = widget.goal, use = widget.use;
     final balances = ref.watch(balancesProvider).value ?? [];
     final eligible = [
       for (final b in balances)
@@ -653,6 +660,11 @@ class _MoveAllSheetState extends ConsumerState<MoveAllSheet> {
 
     final children = <Widget>[
       const SizedBox(height: 4),
+      if (use?.intro case final intro?)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 0, 4, 14),
+          child: Text(intro, style: muted.copyWith(fontSize: 14)),
+        ),
       // What is in the wallet.
       Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
@@ -859,6 +871,14 @@ class _MoveAllSheetState extends ConsumerState<MoveAllSheet> {
             ),
           ],
         ],
+        if (use != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 14, 4, 0),
+            child: Text(
+              context.tr('goalUseNote', args: [isolate(goal!.name)]),
+              style: muted,
+            ),
+          ),
         const SizedBox(height: 18),
         PillButton(
           key: const Key('moveAndDelete'),
@@ -866,7 +886,7 @@ class _MoveAllSheetState extends ConsumerState<MoveAllSheet> {
           label: goal == null
               ? context.tr('moveAndDelete')
               : context.tr(
-                  'goalStopAndUse',
+                  use == null ? 'goalStopAndUse' : 'goalUseAmount',
                   args: [
                     moneyShortLine(
                       widget.balance,
@@ -881,7 +901,7 @@ class _MoveAllSheetState extends ConsumerState<MoveAllSheet> {
         const SizedBox(height: 4),
         PillButton(
           kind: PillKind.ghost,
-          label: context.tr('cancel'),
+          label: context.tr(use?.intro == null ? 'cancel' : 'notNow'),
           onPressed: () =>
               Navigator.of(context).pop(DeleteWalletOutcome.cancelled),
         ),

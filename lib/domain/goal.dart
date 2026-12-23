@@ -5,6 +5,9 @@ import 'rate.dart';
 /// How often a Goal without a finish line asks for its amount.
 enum GoalEvery { week, month }
 
+/// The Trip a Goal is for; null inside while it isn't created yet.
+typedef TripLink = ({String? tripId});
+
 /// Something the user saves toward (ADR 0026): an amount by a [date], or the
 /// same amount [every] week or month. Its money is in its own Goal Account,
 /// [accountId], which also carries its [name].
@@ -19,6 +22,8 @@ final class Goal {
     this.started,
     this.affordable,
     this.parentId,
+    this.trip,
+    this.askedTripId,
   }) : assert((date == null) != (every == null));
 
   final String id;
@@ -39,6 +44,37 @@ final class Goal {
 
   /// The Account the Goal Account sits under. It may have been deleted since.
   final String? parentId;
+
+  /// Null when it isn't for a Trip.
+  final TripLink? trip;
+
+  /// The Trip whose start already asked to use this Goal.
+  final String? askedTripId;
+}
+
+/// A Goal that was used or stopped (ADR 0053).
+final class PastGoal {
+  const PastGoal({
+    required this.id,
+    required this.name,
+    required this.closed,
+    required this.reached,
+    required this.every,
+    this.amount,
+    this.toAccountId,
+  });
+
+  final String id;
+  final String name;
+  final CalendarDay closed;
+  final bool reached;
+  final GoalEvery? every;
+
+  /// What it held; null when that was nothing, or its Entry was deleted since.
+  final Money? amount;
+
+  /// Where that went; null for External.
+  final String? toAccountId;
 }
 
 enum GoalStatus { onTrack, behind, reached }

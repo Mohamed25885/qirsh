@@ -66,6 +66,10 @@ void main() {
         ],
         [GoalStatus.behind, GoalStatus.behind, GoalStatus.onTrack],
       );
+      expect(
+        (await latest(c, pastGoalsProvider.future)).single.reached,
+        isTrue,
+      );
 
       final repo = c.read(entriesRepositoryProvider);
       final pending = await repo.watchPending().first;

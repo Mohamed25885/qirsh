@@ -19,11 +19,15 @@ import '../../core/widgets/widgets.dart';
 import '../../data/providers.dart';
 import '../../domain/calendar_day.dart';
 import '../../domain/entry_item.dart';
+import '../../domain/goal.dart';
 import '../../domain/money.dart';
 import '../../domain/trip.dart';
 import '../budgets/budgets_providers.dart';
 import '../entries/category_display.dart';
 import '../entries/entries_providers.dart';
+import '../goals/goal_use.dart';
+import '../goals/goal_widgets.dart';
+import '../goals/goals_providers.dart';
 import 'trips_providers.dart';
 
 /// New Trip (canvas `NewTrip`), and the same form to edit [trip].
@@ -50,6 +54,9 @@ class _TripFormScreenState extends ConsumerState<TripFormScreen> {
   final _ticks = <String, bool>{};
   int _shown = 8;
   bool _saving = false;
+
+  /// The Goal whose target became the Trip Budget.
+  String? _goalId;
 
   @override
   void initState() {
@@ -114,7 +121,7 @@ class _TripFormScreenState extends ConsumerState<TripFormScreen> {
     });
   }
 
-  Future<void> _save(Money? budget, Money? daily) async {
+  Future<void> _save(Money? budget, Money? daily, String? goalId) async {
     setState(() => _saving = true);
     final saved = await saveOrShowError(
       context,
@@ -128,6 +135,7 @@ class _TripFormScreenState extends ConsumerState<TripFormScreen> {
             budget: budget,
             dailyBudget: daily,
             currencies: _currencies,
+            goalId: goalId,
             // Whatever the start is now: moving it must not undo a tick.
             add: {
               for (final MapEntry(:key, :value) in _ticks.entries)
@@ -225,6 +233,25 @@ class _TripFormScreenState extends ConsumerState<TripFormScreen> {
       for (final (i, e) in (choices ?? const <EntryItem>[]).indexed)
         if (i < _shown || ticked(e)) e,
     ];
+    // The Goals saved for a Trip that isn't created yet: the one with this
+    // Trip's name if there is one.
+    final waiting = [
+      if (trip == null && trips != null)
+        for (final g in ref.watch(goalProgressProvider))
+          if (g.goal.trip != null &&
+              liveTripLink(ref, g.goal.trip)!.tripId == null)
+            g,
+    ];
+    final named = [
+      for (final g in waiting)
+        if (g.goal.name.toLowerCase() == _name.text.trim().toLowerCase()) g,
+    ];
+    final offered = named.isEmpty ? waiting : named;
+    // The one whose target is still the Trip Budget, else the one named so.
+    final used = waiting.where(
+      (g) => g.goal.id == _goalId && g.goal.target == budget,
+    );
+    final goalId = used.followedBy(named).firstOrNull?.goal.id;
     final canSave =
         !_saving &&
         _name.text.trim().isNotEmpty &&
@@ -384,6 +411,15 @@ class _TripFormScreenState extends ConsumerState<TripFormScreen> {
                                 style: theme.inputDecorationTheme.errorStyle,
                               ),
                       ),
+                    for (final g in offered)
+                      _FromGoal(
+                        g,
+                        onUse: () => setState(() {
+                          _goalId = g.goal.id;
+                          _budgetCurrency = g.goal.target.currency;
+                          _budget.text = ref.amountText(g.goal.target);
+                        }),
+                      ),
                     SectionCaption(context.tr('tripBudgetOptional')),
                     HeroAmountField(
                       key: const Key('tripBudget'),
@@ -403,6 +439,8 @@ class _TripFormScreenState extends ConsumerState<TripFormScreen> {
                       hintText: ref.digits('0'),
                       onChanged: (_) => setState(() {}),
                     ),
+                    if (offered.isNotEmpty)
+                      Text(context.tr('orTypeYourOwn'), style: muted),
                     if (budget != null && currency != home)
                       TodaysEquivalent(budget, home),
                     CaptionedField(
@@ -515,9 +553,76 @@ class _TripFormScreenState extends ConsumerState<TripFormScreen> {
               child: PillButton(
                 key: const Key('saveTrip'),
                 label: context.tr(trip == null ? 'createTrip' : 'save'),
-                onPressed: canSave ? () => _save(budget, daily) : null,
+                onPressed: canSave ? () => _save(budget, daily, goalId) : null,
               ),
             ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A Goal for a Trip that isn't created yet: its target can be the Trip
+/// Budget (canvas `NewTripGoal`).
+class _FromGoal extends ConsumerWidget {
+  const _FromGoal(this.progress, {required this.onUse});
+
+  final GoalProgress progress;
+  final VoidCallback onUse;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final say = GoalText(context, ref);
+    final goal = progress.goal;
+    final saved = progress.saved;
+    return Container(
+      key: Key('fromGoal.${goal.id}'),
+      margin: const EdgeInsets.only(top: 16),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(28),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            spacing: 12,
+            children: [
+              const GoalTile(),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      context.tr('fromYourGoal', args: [isolate(goal.name)]),
+                      style: theme.textTheme.bodyLarge!.copyWith(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    if (saved != null)
+                      Text(
+                        '${say.of(saved, goal.target, about: progress.converted)}'
+                        ' · ${context.tr('goalStatus.${progress.status!.name}')}',
+                        style: theme.textTheme.bodySmall!.copyWith(
+                          fontSize: 12,
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          PillButton(
+            key: Key('useAsBudget.${goal.id}'),
+            kind: PillKind.outlined,
+            label: context.tr('useAsBudget', args: [say.money(goal.target)]),
+            onPressed: onUse,
           ),
         ],
       ),

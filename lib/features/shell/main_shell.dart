@@ -10,6 +10,7 @@ import '../accounts/accounts_screen.dart';
 import '../entries/entries_providers.dart';
 import '../entries/entries_screen.dart';
 import '../entries/suggested_currency.dart';
+import '../goals/goal_use.dart';
 import '../home/home_screen.dart';
 import '../budgets/budgets_providers.dart';
 import '../reports/reports_screen.dart';
@@ -78,7 +79,7 @@ class _MainShellState extends ConsumerState<MainShell>
     ref.watch(reminderSyncProvider);
     // Kept alive, so an Entry made on Home is still new when Entries opens.
     ref.listen(entryChangesProvider, (_, _) {});
-    return _scaffold(context);
+    return TripStartListener(child: _scaffold(context));
   }
 
   Widget _scaffold(BuildContext context) {

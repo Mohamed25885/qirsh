@@ -77,6 +77,8 @@ class GoalsRepository {
                 ? null
                 : Money(row.affordable!, row.currency),
             parentId: row.parentId,
+            trip: row.forTrip ? (tripId: row.tripId) : null,
+            askedTripId: row.askedTripId,
           ),
           balance: money('balance'),
           start: money('start'),
@@ -90,12 +92,44 @@ class GoalsRepository {
       })
       .watch();
 
+  /// The Goals that were used or stopped, the latest first, updating live.
+  Stream<List<PastGoal>> watchPast() => _db
+      .customSelect(
+        'SELECT g.id, g.closed_on, g.reached, g.every, a.name, a.currency, '
+        'l.amount, (SELECT o.account_id FROM legs o WHERE o.entry_id = e.id '
+        'AND o.account_id <> a.id) AS to_id '
+        'FROM goals g JOIN accounts a ON a.id = g.account_id '
+        'LEFT JOIN entries e ON e.id = g.used_by_entry_id AND e.deleted = 0 '
+        'LEFT JOIN legs l ON l.entry_id = e.id AND l.account_id = a.id '
+        // One that a Merge brought back is live again.
+        'WHERE a.deleted = 1 AND g.closed_on IS NOT NULL '
+        'ORDER BY g.closed_on DESC, g.hlc DESC',
+        readsFrom: {_db.goals, _db.accounts, _db.legs, _db.entries},
+      )
+      .map((r) {
+        final amount = r.read<int?>('amount');
+        return PastGoal(
+          id: r.read('id'),
+          name: r.read<String?>('name') ?? '',
+          closed: CalendarDay.parse(r.read('closed_on')),
+          reached: r.read('reached'),
+          every: switch (r.read<String?>('every')) {
+            final name? => GoalEvery.values.byName(name),
+            null => null,
+          },
+          amount: amount == null ? null : Money(-amount, r.read('currency')),
+          toAccountId: r.read('to_id'),
+        );
+      })
+      .watch();
+
   static CalendarDay? _day(String? text) =>
       text == null ? null : CalendarDay.parse(text);
 
   /// Saves a new Goal, by a [date] or [every] week or month from [started] on,
-  /// and its Goal Account, which keeps its money in [keptIn]. Under an Account ([parentId]: a Bank Account or Cash Wallet)
-  /// that is the Account's own currency. Returns the Goal's id.
+  /// and its Goal Account, which keeps its money in [keptIn]. Under an Account
+  /// ([parentId]: a Bank Account or Cash Wallet) that is the Account's own
+  /// currency. Returns the Goal's id.
   Future<String> create({
     required String name,
     required Money target,
@@ -105,6 +139,7 @@ class GoalsRepository {
     Money? affordable,
     required String keptIn,
     String? parentId,
+    TripLink? trip,
   }) => _db.transaction(() async {
     _check(name, target, affordable, byDate: date != null);
     if ((date == null) == (every == null)) throw ArgumentError.value(date);
@@ -154,6 +189,8 @@ class GoalsRepository {
             targetDate: Value(date?.toString()),
             every: Value(every),
             startedOn: Value(started?.toString()),
+            forTrip: Value(trip != null),
+            tripId: Value(trip?.tripId),
           ),
         );
     return id;
@@ -190,6 +227,21 @@ class GoalsRepository {
     );
   });
 
+  /// Says which Trip Goal [id] is for; null for none.
+  Future<void> link(String id, TripLink? trip) => _write(
+    id,
+    GoalsCompanion(forTrip: Value(trip != null), tripId: Value(trip?.tripId)),
+  );
+
+  /// The start of Trip [tripId] has asked to use Goal [id]: it asks once.
+  Future<void> tripAsked(String id, String tripId) =>
+      _write(id, GoalsCompanion(askedTripId: Value(tripId)));
+
+  Future<void> _write(String id, GoalsCompanion change) =>
+      (_db.update(_db.goals)..where((g) => g.id.equals(id))).write(
+        change.copyWith(hlc: Value(_hlc.stamp())),
+      );
+
   /// Deletes Goal [id] by deleting its Goal Account, once that is empty:
   /// otherwise [AccountNotSettledException] (ADR 0015).
   Future<void> delete(String id) => _db.transaction(() async {
@@ -197,20 +249,29 @@ class GoalsRepository {
     await AccountsRepository(_db, _hlc).delete(goal.accountId);
     // Closed once and brought back by a Merge: deleted now, not a Past Goal.
     if (goal.closedOn != null) {
-      await (_db.update(_db.goals)..where((g) => g.id.equals(id))).write(
-        GoalsCompanion(closedOn: const Value(null), hlc: Value(_hlc.stamp())),
-      );
+      await _write(id, const GoalsCompanion(closedOn: Value(null)));
     }
   });
 
   /// Ends the Goal of the empty Goal Account [accountId] on day [on]: its
-  /// Goal Account is deleted, and it is one of the Past Goals.
-  Future<void> close(String accountId, CalendarDay on) =>
+  /// Goal Account is deleted, and it is one of the Past Goals. [entryId] took
+  /// its money, and [reached] says whether its target was met.
+  Future<void> close(
+    String accountId,
+    CalendarDay on, {
+    String? entryId,
+    bool reached = false,
+  }) =>
       _db.transaction(() async {
         await (_db.update(
           _db.goals,
         )..where((g) => g.accountId.equals(accountId))).write(
-          GoalsCompanion(closedOn: Value('$on'), hlc: Value(_hlc.stamp())),
+          GoalsCompanion(
+            closedOn: Value('$on'),
+            reached: Value(reached),
+            usedByEntryId: Value(entryId),
+            hlc: Value(_hlc.stamp()),
+          ),
         );
         await AccountsRepository(_db, _hlc).delete(accountId);
       });

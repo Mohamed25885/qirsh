@@ -5,6 +5,7 @@ import 'package:qirsh/data/database.dart';
 import 'package:qirsh/domain/account.dart';
 import 'package:qirsh/domain/budget.dart';
 import 'package:qirsh/domain/entry.dart';
+import 'package:qirsh/domain/goal.dart';
 import 'package:qirsh/domain/installment.dart';
 import 'package:qirsh/domain/obligation.dart';
 
@@ -946,7 +947,7 @@ void main() {
     expect(await db.select(db.goals).get(), isEmpty);
   });
 
-  test('a version 30 database upgrades to 31 with its Goals', () async {
+  test('a version 30 database upgrades to 32 with its Goals', () async {
     final db = AppDatabase(
       NativeDatabase.memory(
         setup: (raw) {
@@ -972,10 +973,40 @@ void main() {
     expect((goal.target, goal.affordable), (2000000, 150000));
     expect((goal.targetDate, goal.every), ('2027-03-22', null));
     expect((goal.startedOn, goal.closedOn), (null, null));
+    expect((goal.reached, goal.forTrip, goal.tripId), (false, false, null));
     await db
         .update(db.goals)
         .write(const GoalsCompanion(targetDate: Value(null)));
     expect((await db.select(db.goals).getSingle()).targetDate, isNull);
+  });
+
+  test('a version 31 database upgrades to 32 with its Past Goals', () async {
+    final db = AppDatabase(
+      NativeDatabase.memory(
+        setup: (raw) {
+          raw.execute(accountsTableV2To13);
+          raw.execute(
+            'CREATE TABLE goals (id TEXT NOT NULL PRIMARY KEY, '
+            'hlc TEXT NOT NULL, deleted INTEGER NOT NULL DEFAULT 0 '
+            'CHECK ("deleted" IN (0, 1)), account_id TEXT NOT NULL, '
+            'parent_id TEXT, target INTEGER NOT NULL, affordable INTEGER, '
+            'currency TEXT NOT NULL, target_date TEXT, every TEXT, '
+            'started_on TEXT, closed_on TEXT)',
+          );
+          raw.execute(
+            "INSERT INTO goals VALUES ('g', "
+            "'2026-12-22T09:00:00.000Z-0000-a', 0, 'a', NULL, 50000, "
+            "NULL, 'EGP', NULL, 'week', '2026-12-01', '2026-12-20')",
+          );
+          raw.userVersion = 31;
+        },
+      ),
+    );
+    addTearDown(db.close);
+    final goal = await db.select(db.goals).getSingle();
+    expect((goal.every, goal.closedOn), (GoalEvery.week, '2026-12-20'));
+    expect((goal.reached, goal.usedByEntryId), (false, null));
+    expect((goal.forTrip, goal.tripId, goal.askedTripId), (false, null, null));
   });
 
   test('a version 28 database upgrades to 29 with its ended Trips', () async {
