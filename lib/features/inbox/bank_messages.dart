@@ -144,28 +144,39 @@ class BankMessages {
           .whenComplete(() => _running = null);
 
   Future<void> _read(Translate tr) async {
-    final messages = [...await _newSms(), ...await _newNotifications()]
+    final all = [...await _newSms(), ...await _newNotifications()]
       ..sort((a, b) => a.sms.at.compareTo(b.sms.at));
-    if (messages.isEmpty) return;
+    if (all.isEmpty) return;
     final watched = await _ref.read(watchedSendersProvider.future);
-    final importer = _ref.read(textImporterProvider);
-    for (final (i, m) in messages.indexed) {
-      final done = m.done;
-      if (done == null) continue;
-      // Of two copies the longer is read; of two alike, the first.
-      final again = messages.indexed.any(
-        (o) =>
-            o.$1 != i &&
-            o.$2.sms.sender == m.sms.sender &&
-            m.sms.at.difference(o.$2.sms.at).abs() <= _sameMessage &&
-            isSameText(m.sms.text, o.$2.sms.text) &&
-            (o.$2.sms.text.length > m.sms.text.length ||
-                o.$2.sms.text.length == m.sms.text.length && o.$1 < i),
-      );
+    bool isPicked(_Message m) {
       final picked = watched.where(
         (w) => (appOf(w) == null) == (appOf(m.watched) == null),
       );
-      if (!again && (picked.isEmpty || picked.contains(m.watched))) {
+      return picked.isEmpty || picked.contains(m.watched);
+    }
+
+    bool isCopy(_Message a, _Message b) =>
+        a.sms.sender == b.sms.sender &&
+        a.sms.at.difference(b.sms.at).abs() <= _sameMessage &&
+        isSameText(a.sms.text, b.sms.text);
+
+    // Only a message that is read can stand for its copies.
+    final picked = all.where(isPicked).toList();
+    final read = <_Message>[];
+    final importer = _ref.read(textImporterProvider);
+    for (final m in all) {
+      final done = m.done;
+      if (done == null) {
+        if (picked.contains(m)) read.add(m);
+        continue;
+      }
+      // Of two copies the whole one is read; of two alike, the first.
+      final again =
+          read.any((o) => isCopy(m, o)) ||
+          picked.any(
+            (o) => o.sms.text.length > m.sms.text.length && isCopy(m, o),
+          );
+      if (!again && picked.contains(m)) {
         final result = await importer.importMessage(
           m.sms.text,
           tr,
@@ -176,6 +187,7 @@ class BankMessages {
         if (result == ImportResult.failed || result == ImportResult.notReady) {
           return;
         }
+        read.add(m);
       }
       await done();
     }

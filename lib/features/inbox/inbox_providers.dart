@@ -29,28 +29,47 @@ final pendingEntriesProvider = StreamProvider<List<EntryItem>>(
   (ref) => _dueNow(ref),
 );
 
-/// The Pending Entries the user said are not duplicates. This phone's only
+/// The pairs of Entries the user said are not duplicates. This phone's only
 /// (ADR 0060).
-final keptBothProvider =
+final _keptBothProvider =
     AsyncNotifierProvider<PhonePreference<Set<String>>, Set<String>>(
       () => PhonePreference(
         'keptBoth',
         const {},
         decode: (saved) => {...(jsonDecode(saved as String) as List).cast()},
-        encode: (ids) => jsonEncode([...ids]),
+        encode: (pairs) => jsonEncode([...pairs]),
       ),
     );
+
+String _pair(String a, String b) => a.compareTo(b) < 0 ? '$a $b' : '$b $a';
+
+/// Takes the flag off both [entry] and [other], for good. Pairs with neither
+/// in the Inbox any more are forgotten.
+Future<void> keepBoth(WidgetRef ref, EntryItem entry, EntryItem other) {
+  final waiting = {
+    for (final e in ref.read(pendingEntriesProvider).value ?? <EntryItem>[])
+      e.id,
+  };
+  return ref.read(_keptBothProvider.notifier).set({
+    for (final pair in ref.read(_keptBothProvider).value ?? <String>{})
+      if (pair.split(' ').any(waiting.contains)) pair,
+    _pair(entry.id, other.id),
+  });
+}
 
 /// The Possible Duplicates in the Inbox: a Pending Entry's id, and the Entry
 /// it looks like.
 final duplicatesProvider = Provider.autoDispose<Map<String, EntryItem>>((ref) {
-  final kept = ref.watch(keptBothProvider).value;
+  final kept = ref.watch(_keptBothProvider).value;
   if (kept == null) return const {};
   final pending = ref.watch(pendingEntriesProvider).value ?? const [];
   final others = [...?ref.watch(entryItemsProvider).value, ...pending];
   return {
     for (final e in pending)
-      if (!kept.contains(e.id)) e.id: ?possibleDuplicate(e, others),
+      e.id: ?possibleDuplicate(
+        e,
+        others.where((o) => !kept.contains(_pair(e.id, o.id))),
+      ),
   };
 });
 

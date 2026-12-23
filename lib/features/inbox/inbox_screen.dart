@@ -279,17 +279,10 @@ class _DuplicateFlag extends ConsumerWidget {
                 style: TextButton.styleFrom(
                   foregroundColor: theme.colorScheme.onSurfaceVariant,
                 ),
-                onPressed: () => saveOrShowError(context, () {
-                  final waiting = {
-                    for (final e in ref.read(pendingEntriesProvider).value ?? const <EntryItem>[])
-                      e.id,
-                  };
-                  return ref.read(keptBothProvider.notifier).set({
-                    // Those that left the Inbox are forgotten.
-                    ...?ref.read(keptBothProvider).value?.intersection(waiting),
-                    entry.id,
-                  });
-                }),
+                onPressed: () => saveOrShowError(
+                  context,
+                  () => keepBoth(ref, entry, other),
+                ),
                 child: Text(context.tr('keepBoth')),
               ),
             ],

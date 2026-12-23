@@ -575,6 +575,7 @@ _Arabic_: مرسل متابَع (المرسلون المتابَعون)
 
 **Possible Duplicate**:
 A Pending Entry that looks like another Entry: the same money on the same Account at about the same time (ADR 0060). The Inbox flags it and offers Drop and Keep both; Qirsh never merges or deletes it by itself (ADR 0033).
+_Arabic_: مكرّر محتمل
 
 ## Splitting a bill (v2)
 

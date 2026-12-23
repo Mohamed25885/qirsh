@@ -18,6 +18,7 @@ void main() {
     bool pending = true,
     String zone = 'Africa/Cairo',
     int? usd,
+    String? plan,
     EntryType type = EntryType.expense,
   }) => EntryItem(
     id: id,
@@ -27,6 +28,7 @@ void main() {
     legs: [LegDraft(account, Money(amount, 'EGP'))],
     localTime: LocalTime.tryParse(time, zone),
     pending: pending,
+    installmentPlanId: plan,
     original: usd == null ? null : Money(usd, 'USD'),
   );
 
@@ -43,7 +45,17 @@ void main() {
     ('money in', entry('a', time: '18:40', amount: 9000), false),
     ('no time, the same day', entry('a'), true),
     ('no time, another day', entry('a', day: 19), false),
-    ('Confirmed that day', entry('z', time: '09:00', pending: false), true),
+    (
+      'Confirmed two hours off',
+      entry('z', time: '16:41', pending: false),
+      true,
+    ),
+    (
+      'Confirmed that morning',
+      entry('z', time: '09:00', pending: false),
+      false,
+    ),
+    ("an Installment's charge", entry('z', plan: 'p'), true),
     ('Confirmed, no time', entry('z', pending: false), true),
     (
       'Confirmed the day before',
@@ -74,6 +86,24 @@ void main() {
     final a = entry('a', time: '18:40', amount: -98600, usd: 2000);
     final b = entry('b', time: '18:41', amount: -99000, usd: 2000);
     expect(possibleDuplicate(b, [a]), a);
+  });
+
+  test("an Installment's charge itself is never flagged", () {
+    expect(possibleDuplicate(entry('b', plan: 'p'), [mine]), isNull);
+  });
+
+  test('two payments Qirsh planned itself are not flagged', () {
+    expect(possibleDuplicate(entry('b'), [entry('a')]), isNull);
+  });
+
+  test('of several alike one is never flagged, whatever is known of each', () {
+    final all = [
+      entry('1', time: '18:45'),
+      entry('2'),
+      entry('3', time: '18:40'),
+      entry('0', time: '18:42', zone: 'Asia/Ho_Chi_Minh'),
+    ];
+    expect(all.where((e) => possibleDuplicate(e, all) == null), isNotEmpty);
   });
 
   test('a Confirmed Entry is never a duplicate', () {

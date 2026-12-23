@@ -299,7 +299,14 @@ void main() {
       await settle(tester);
       expect(await waiting(), hasLength(2));
       expect(keep, findsNothing);
-      expect(find.byKey(const Key('confirmPending')), findsWidgets);
+      // Confirming either one doesn't bring the flag back on the other.
+      final confirm = find.byKey(const Key('confirmPending'));
+      await see(tester, confirm.first);
+      await tester.tap(confirm.first);
+      await settle(tester);
+      expect(await waiting(), hasLength(1));
+      expect(c.read(duplicatesProvider), isEmpty);
+      expect(confirm, findsOneWidget);
     });
   }
 
