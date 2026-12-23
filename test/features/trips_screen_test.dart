@@ -135,7 +135,7 @@ void main() {
     );
     await tester.tap(find.byKey(const Key('quickEntryAdd')));
     await settle(tester);
-    await tester.tap(find.byKey(const Key('addMenu.trip')));
+    await tap(tester, find.byKey(const Key('addMenu.trip')));
     await settle(tester);
     expect(canSave(tester), isFalse);
 
