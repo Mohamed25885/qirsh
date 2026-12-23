@@ -4,6 +4,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/bank_notifications.dart';
 import '../../core/digits.dart';
 import '../../core/format_money.dart';
 import '../../core/motion/page_route.dart';
@@ -19,10 +20,49 @@ import '../inbox/bank_messages.dart';
 
 /// Bank Messages (canvas `BankMessages`, Android): the switch that lets
 /// Qirsh read bank SMS, and the Watched Senders.
-class BankMessagesScreen extends ConsumerWidget {
+class BankMessagesScreen extends ConsumerStatefulWidget {
   const BankMessagesScreen({super.key});
 
-  Future<void> _set(BuildContext context, WidgetRef ref, bool on) async {
+  @override
+  ConsumerState<BankMessagesScreen> createState() => _BankMessagesScreenState();
+}
+
+class _BankMessagesScreenState extends ConsumerState<BankMessagesScreen> {
+  // Back from Android's Notification access: allowed now, or off again.
+  late final _back = AppLifecycleListener(
+    onResume: () async {
+      await ref.read(bankMessagesProvider).readNew(context.tr);
+      if (mounted) ref.invalidate(bankNotificationsWorkProvider);
+    },
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    _back;
+  }
+
+  @override
+  void dispose() {
+    _back.dispose();
+    super.dispose();
+  }
+
+  Future<void> _setNotifications(bool on) async {
+    final messages = ref.read(bankMessagesProvider);
+    final messenger = ScaffoldMessenger.of(context);
+    final refused = context.tr('notificationsRefused');
+    if (on) {
+      if (!await messages.turnOnNotifications()) {
+        showInfoSnackbar(messenger, refused);
+      }
+    } else {
+      await messages.turnOffNotifications();
+    }
+    if (mounted) ref.invalidate(bankNotificationsWorkProvider);
+  }
+
+  Future<void> _setSms(bool on) async {
     if (!on) {
       await ref.read(bankSmsProvider.notifier).set(false);
       return;
@@ -32,13 +72,20 @@ class BankMessagesScreen extends ConsumerWidget {
     if (!await ref.read(bankMessagesProvider).turnOn()) {
       showInfoSnackbar(messenger, refused);
     }
-    ref.invalidate(bankSmsWorksProvider);
+    if (mounted) ref.invalidate(bankSmsWorksProvider);
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final on = ref.watch(bankSmsWorksProvider).value ?? false;
+  Widget build(BuildContext context) {
+    final sms = ref.watch(bankSmsWorksProvider).value ?? false;
+    final notifications =
+        ref.watch(bankNotificationsWorkProvider).value ?? false;
+    final on = ref.watch(bankMessagesWorkProvider);
     final watched = ref.watch(watchedSendersProvider).value ?? const {};
+    final apps = {
+      for (final a in ref.watch(phoneAppsProvider).value ?? const <PhoneApp>[])
+        watchedApp(a.package): a.name,
+    };
     return Scaffold(
       appBar: AppBar(title: Text(context.tr('bankMessages'))),
       body: ListView(
@@ -55,8 +102,16 @@ class BankMessagesScreen extends ConsumerWidget {
                 icon: Icons.sms_outlined,
                 title: context.tr('bankSms'),
                 subtitle: context.tr('bankSmsHint'),
-                value: on,
-                onChanged: (on) => _set(context, ref, on),
+                value: sms,
+                onChanged: _setSms,
+              ),
+              ToggleRow(
+                key: const Key('bankNotifications'),
+                icon: Icons.notifications_none,
+                title: context.tr('bankNotifications'),
+                subtitle: context.tr('bankNotificationsHint'),
+                value: notifications,
+                onChanged: _setNotifications,
               ),
               NavRow(
                 key: const Key('watchedSenders'),
@@ -68,7 +123,7 @@ class BankMessagesScreen extends ConsumerWidget {
                         ref.digits(
                           context.plural('watchedCount', watched.length),
                         ),
-                        watched.map(isolate).join(', '),
+                        watched.map((w) => isolate(apps[w] ?? appOf(w) ?? w)).join(', '),
                       ].join(' · '),
                 enabled: on,
                 onTap: on
@@ -91,6 +146,11 @@ class BankMessagesScreen extends ConsumerWidget {
     );
   }
 }
+
+/// The apps on the phone, to pick from.
+final phoneAppsProvider = FutureProvider.autoDispose<List<PhoneApp>>(
+  (ref) => ref.watch(bankNotificationsProvider).apps(),
+);
 
 /// How many SMS each sender sent in the last 30 days, most first. Counted
 /// again every few seconds, so one that comes while the list is open joins it.
@@ -133,14 +193,42 @@ class _WatchedSendersScreenState extends ConsumerState<WatchedSendersScreen> {
     super.dispose();
   }
 
+  Widget _row(String watched, String name, String detail) => CheckboxListTile(
+    key: Key('sender:$watched'),
+    value: _picked.contains(watched),
+    title: Text(isolate(name)),
+    subtitle: Text(detail),
+    onChanged: (on) =>
+        setState(() => on! ? _picked.add(watched) : _picked.remove(watched)),
+  );
+
   @override
   Widget build(BuildContext context) {
     final counts = ref.watch(_smsSendersProvider).value ?? const {};
     final query = _search.text.trim().toLowerCase();
     final senders = [
       // One picked long ago can still be unpicked.
-      for (final s in {...counts.keys, ..._picked})
+      for (final s in {
+        ...counts.keys,
+        ..._picked.where((p) => appOf(p) == null),
+      })
         if (s.toLowerCase().contains(query)) s,
+    ];
+    // Those that look like a bank's; a search finds any other.
+    final installed = ref.watch(phoneAppsProvider).value ?? const <PhoneApp>[];
+    final gone = {for (final p in _picked) ?appOf(p)}
+      ..removeAll([for (final a in installed) a.package]);
+    final apps = [
+      if (ref.watch(bankNotificationsWorkProvider).value ?? false)
+        for (final a in [
+          ...installed,
+          // One since removed can still be unpicked.
+          for (final p in gone) (package: p, name: p, banking: true),
+        ])
+          if (query.isEmpty
+              ? a.banking || _picked.contains(watchedApp(a.package))
+              : a.name.toLowerCase().contains(query))
+            a,
     ];
     return Scaffold(
       appBar: AppBar(title: Text(context.tr('watchedSenders'))),
@@ -168,7 +256,8 @@ class _WatchedSendersScreenState extends ConsumerState<WatchedSendersScreen> {
                         ),
                         onChanged: (_) => setState(() {}),
                       ),
-                      SectionCaption(context.tr('smsSenders')),
+                      if (senders.isNotEmpty)
+                        SectionCaption(context.tr('smsSenders')),
                     ],
                   ),
                 ),
@@ -176,23 +265,30 @@ class _WatchedSendersScreenState extends ConsumerState<WatchedSendersScreen> {
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                   sliver: SliverList.builder(
                     itemCount: senders.length,
-                    itemBuilder: (context, i) => CheckboxListTile(
-                      key: Key('sender:${senders[i]}'),
-                      value: _picked.contains(senders[i]),
-                      title: Text(isolate(senders[i])),
-                      subtitle: Text(
-                        ref.digits(
-                          context.plural(
-                            'messageCount',
-                            counts[senders[i]] ?? 0,
-                          ),
-                        ),
+                    itemBuilder: (context, i) => _row(
+                      senders[i],
+                      senders[i],
+                      ref.digits(
+                        context.plural('messageCount', counts[senders[i]] ?? 0),
                       ),
-                      onChanged: (on) => setState(
-                        () => on!
-                            ? _picked.add(senders[i])
-                            : _picked.remove(senders[i]),
-                      ),
+                    ),
+                  ),
+                ),
+                if (apps.isNotEmpty)
+                  SliverPadding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    sliver: SliverToBoxAdapter(
+                      child: SectionCaption(context.tr('bankingApps')),
+                    ),
+                  ),
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                  sliver: SliverList.builder(
+                    itemCount: apps.length,
+                    itemBuilder: (context, i) => _row(
+                      watchedApp(apps[i].package),
+                      apps[i].name,
+                      context.tr('notifications'),
                     ),
                   ),
                 ),
@@ -209,7 +305,7 @@ class _WatchedSendersScreenState extends ConsumerState<WatchedSendersScreen> {
                 onPressed: () async {
                   final saved = await saveOrShowError(
                     context,
-                    () => ref.read(watchedSendersProvider.notifier).set(_picked),
+                    () => ref.read(bankMessagesProvider).setWatched(_picked),
                   );
                   if (saved && context.mounted) Navigator.of(context).pop();
                 },

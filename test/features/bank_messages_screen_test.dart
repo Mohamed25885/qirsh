@@ -37,6 +37,7 @@ Future<void> see(WidgetTester tester, Finder finder) async {
 void main() {
   late ProviderContainer c;
   late FakeSms sms;
+  late FakeNotifications phone;
   late String card;
 
   Future<void> start(
@@ -49,7 +50,12 @@ void main() {
   }) async {
     SharedPreferences.setMockInitialValues({});
     sms = FakeSms();
-    c = makeContainer(sms: sms);
+    phone = FakeNotifications()
+      ..installed = [
+        (package: 'com.nile', name: 'Nile Bank', banking: true),
+        (package: 'com.game', name: 'Game', banking: false),
+      ];
+    c = makeContainer(sms: sms, notifications: phone);
     final came = c.read(clockProvider)();
     await tester.runAsync(() async {
       await c
@@ -112,6 +118,59 @@ void main() {
       expect(find.text(arabic ? 'للمراجعة' : 'TO CHECK'), findsOneWidget);
     });
 
+    testWidgets('a banking app is picked (${arabic ? 'RTL' : 'LTR'})', (
+      tester,
+    ) async {
+      await start(
+        tester,
+        const BankMessagesScreen(),
+        arabic: arabic,
+        textScale: 1.3,
+      );
+      final onOff = find.byKey(const Key('bankNotifications'));
+      bool isOn() => tester
+          .widget<Switch>(
+            find.descendant(of: onOff, matching: find.byType(Switch)),
+          )
+          .value;
+      await see(tester, onOff);
+      await tester.tap(onOff);
+      await settle(tester);
+      expect((phone.opened, isOn()), (true, false));
+      // The user allows it, and comes back.
+      phone.granted = true;
+      for (final s in [
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.paused,
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(s);
+      }
+      await settle(tester);
+      expect(isOn(), isTrue);
+      await see(tester, find.byKey(const Key('watchedSenders')));
+      await tester.tap(find.byKey(const Key('watchedSenders')));
+      await settle(tester);
+      expect(find.text('Game'), findsNothing);
+      await tester.enterText(find.byKey(const Key('senderSearch')), 'ga');
+      await settle(tester);
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -80));
+      await tester.pump();
+      expect(find.byKey(const Key('sender:app:com.game')), findsOneWidget);
+      await tester.enterText(find.byKey(const Key('senderSearch')), '');
+      await settle(tester);
+      await see(tester, find.byKey(const Key('sender:app:com.nile')));
+      await tester.tap(find.byKey(const Key('sender:app:com.nile')));
+      await tester.tap(find.byKey(const Key('sendersDone')));
+      await settle(tester);
+      expect(phone.watched, {'com.nile'});
+      expect(find.textContaining('Nile Bank'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('Bank Messages and its senders fit (${arabic ? 'RTL' : 'LTR'})',
         (tester) async {
       await start(
@@ -161,7 +220,7 @@ void main() {
     await tester.tap(find.byKey(const Key('bankSms')));
     await settle(tester);
     expect(find.textContaining("Android's settings"), findsOneWidget);
-    expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);
+    expect(tester.widget<Switch>(find.byType(Switch).first).value, isFalse);
   });
 
   testWidgets('Add Entry opens the form filled in, and saving settles it', (

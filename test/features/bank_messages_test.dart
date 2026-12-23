@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:qirsh/core/bank_notifications.dart';
 import 'package:qirsh/core/sms.dart';
 import 'package:qirsh/data/accounts_repository.dart';
 import 'package:qirsh/data/database.dart';
@@ -21,13 +22,19 @@ final now = DateTime(2026, 12, 23, 18);
 void main() {
   late ProviderContainer c;
   late FakeSms sms;
+  late FakeNotifications phone;
   late String card;
 
   setUp(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
     SharedPreferences.setMockInitialValues({});
     sms = FakeSms();
-    c = makeContainer(clock: FakeClock()..now = now, sms: sms);
+    phone = FakeNotifications()..granted = true;
+    c = makeContainer(
+      clock: FakeClock()..now = now,
+      sms: sms,
+      notifications: phone,
+    );
     await c
         .read(settingsRepositoryProvider)
         .completeOnboarding(defaultCurrency: 'EGP');
@@ -170,6 +177,136 @@ void main() {
     await read();
     expect(c.read(bankSmsProvider).value, isFalse);
     expect(await pending(), isEmpty);
+  });
+
+  group('notifications', () {
+    void notify(String text, {String? app = 'com.nile', int minute = 1}) =>
+        phone.kept.add(
+          WaitingNotification(
+            id: '${phone.kept.length}$minute',
+            app: app,
+            message: Sms(
+              sender: app == null ? 'BANK' : 'Nile Mobile Banking',
+              text: text,
+              at: DateTime(2026, 12, 23, 18, minute),
+            ),
+          ),
+        );
+    BankMessages messages() => c.read(bankMessagesProvider);
+
+    test('are read as an SMS is, and deleted at once', () async {
+      await messages().turnOnNotifications();
+      notify('Card **2222 was charged EGP 250 at Zahra Market');
+      notify('EGP 90 was charged to card 9999 at Shop', minute: 2);
+      notify('482913 is your verification code', minute: 3);
+      await read();
+      expect([for (final e in await pending()) e.title], ['Zahra Market']);
+      expect((await reviews()).single.reason, ReviewReason.account);
+      expect(phone.kept, isEmpty);
+    });
+
+    test("an app's name finds the Account whose name it holds", () async {
+      final bank = await c
+          .read(accountsRepositoryProvider)
+          .createBankAccount(name: 'Nile', currency: 'EGP');
+      await messages().turnOnNotifications();
+      notify('EGP 90 spent at Noon');
+      await read();
+      expect((await pending()).single.legs.single.accountId, bank);
+    });
+
+    test('off, none is read, and those waiting are forgotten', () async {
+      notify('Card 2222 was charged EGP 2 at Shop');
+      await read();
+      expect(await pending(), isEmpty);
+      await messages().turnOnNotifications();
+      await messages().turnOffNotifications();
+      expect((phone.on, phone.kept.length), (false, 0));
+    });
+
+    test('taken back in Android, it turns off', () async {
+      await messages().turnOnNotifications();
+      phone.granted = false;
+      notify('Card 2222 was charged EGP 2 at Shop');
+      await read();
+      expect(await pending(), isEmpty);
+      expect((phone.on, phone.kept.length), (false, 0));
+      expect(c.read(bankNotificationsOnProvider).value, isFalse);
+    });
+
+    test('picking an app says nothing about SMS', () async {
+      await messages().turnOnNotifications();
+      await messages().setWatched({watchedApp('com.nile')});
+      arrive('Card 2222 was charged EGP 4 at Sms');
+      await read();
+      expect([for (final e in await pending()) e.title], ['Sms']);
+    });
+
+    test('the Messages app is ignored when SMS can be read', () async {
+      await messages().turnOnNotifications();
+      notify('Card 2222 was charged EGP 2 at Shop', app: null);
+      await read();
+      expect(await pending(), isEmpty);
+      expect(phone.kept, isEmpty);
+      sms.granted = false;
+      notify('Card 2222 was charged EGP 2 at Shop', app: null);
+      await read();
+      expect(await pending(), hasLength(1));
+    });
+
+    test('an SMS that waits as a notification survives turning SMS on',
+        () async {
+      await messages().turnOnNotifications();
+      sms.granted = false;
+      await read(); // SMS turns off
+      const text = 'Card 2222 was charged EGP 2 at Shop';
+      notify(text, app: null);
+      arrive(text);
+      sms.granted = true;
+      await messages().turnOn();
+      await read();
+      expect([for (final e in await pending()) e.title], ['Shop']);
+      expect(phone.kept, isEmpty);
+    });
+
+    test('an app that two Accounts could mean is asked about', () async {
+      final accounts = c.read(accountsRepositoryProvider);
+      await accounts.createBankAccount(name: 'Nile', currency: 'EGP');
+      await accounts.createBankAccount(name: 'Nile Credit', currency: 'EGP');
+      await messages().turnOnNotifications();
+      notify('EGP 90 spent at Noon');
+      await read();
+      expect((await reviews()).single.reason, ReviewReason.account);
+    });
+
+    test('left on in the phone, it is turned off again', () async {
+      phone.on = true;
+      await read();
+      expect(phone.on, isFalse);
+    });
+
+    test('without access, Android is opened to allow it', () async {
+      phone.granted = false;
+      expect(await messages().turnOnNotifications(), isTrue);
+      expect(phone.opened, isTrue);
+    });
+
+    test('only the picked apps and senders are kept and read', () async {
+      await messages().turnOnNotifications();
+      expect((phone.on, phone.watched), (true, null));
+      await messages().setWatched({'OTHER', watchedApp('com.nile')});
+      expect(phone.watched, {'com.nile'});
+      notify('Card 2222 was charged EGP 2 at Picked');
+      notify('Card 2222 was charged EGP 3 at Not', app: 'com.other', minute: 2);
+      arrive('Card 2222 was charged EGP 4 at Sms', minute: 3);
+      arrive('Card 2222 was charged EGP 5 at Sms two', sender: 'OTHER', minute: 4);
+      await read();
+      expect(
+        {for (final e in await pending()) e.title},
+        {'Picked', 'Sms two'},
+      );
+      expect(phone.kept, isEmpty);
+    });
   });
 
   test('pasted and shared bank text goes through the same reader', () async {

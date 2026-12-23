@@ -296,7 +296,7 @@ class SettingsScreen extends ConsumerWidget {
                   icon: Icons.sms_outlined,
                   title: context.tr('bankMessages'),
                   value: context.tr(
-                    ref.watch(bankSmsWorksProvider).value ?? false
+                    ref.watch(bankMessagesWorkProvider)
                         ? 'appLockOn'
                         : 'appLockOff',
                   ),

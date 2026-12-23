@@ -331,7 +331,7 @@ A setting that describes the user's data, such as the Default Currency, the Disp
 _Avoid_: Synced preference
 
 **Device preference**:
-A setting that describes one phone: language, digits, theme (System, Dark or Light), Reminders on or off, the upcoming Trip's card on Home on or off, reading bank SMS on or off, the Watched Senders, and App Lock. It stays on that phone and never enters the database (ADR 0011).
+A setting that describes one phone: language, digits, theme (System, Dark or Light), Reminders on or off, the upcoming Trip's card on Home on or off, reading bank SMS and banking apps' notifications on or off, the Watched Senders, and App Lock. It stays on that phone and never enters the database (ADR 0011).
 _Avoid_: Local setting
 
 **Settings screen**:
@@ -570,7 +570,7 @@ _Arabic_: رسالة بنك (رسائل البنك)
 _Avoid_: SMS import (it can be a notification), alert
 
 **Watched Sender**:
-A sender or app the user picks so that only its Bank Messages are read. With none picked, every message passes a quick money check first (ADR 0033).
+A sender or app the user picks so that only its Bank Messages are read. SMS senders and apps are picked separately. With no sender picked every SMS, and with no app picked every notification of an app that looks like a bank's, passes a quick money check first (ADR 0033, ADR 0059).
 _Arabic_: مرسل متابَع (المرسلون المتابَعون)
 
 **Possible Duplicate**:

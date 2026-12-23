@@ -9,6 +9,7 @@ import 'package:qirsh/domain/merge.dart';
 import 'package:qirsh/data/tables.dart';
 import 'package:qirsh/data/accounts_repository.dart';
 import 'package:qirsh/core/location_source.dart';
+import 'package:qirsh/core/bank_notifications.dart';
 import 'package:qirsh/core/sms.dart';
 import 'package:qirsh/core/app_lock.dart';
 import 'package:qirsh/core/backup_crypto.dart';
@@ -111,6 +112,34 @@ class FakeSms implements SmsInbox {
   ];
 }
 
+/// The phone's notification listener, made up. [kept] is what waits.
+class FakeNotifications implements BankNotifications {
+  bool granted = false;
+  bool opened = false;
+  bool on = false;
+  Set<String>? watched;
+  final kept = <WaitingNotification>[];
+  List<PhoneApp> installed = const [];
+
+  @override
+  Future<bool> allowed() async => granted;
+  @override
+  Future<bool> openSettings() async => opened = true;
+  @override
+  Future<void> watch({required bool on, Set<String>? apps}) async {
+    this.on = on;
+    watched = apps;
+    if (!on) kept.clear();
+  }
+
+  @override
+  Future<List<WaitingNotification>> waiting() async => [...kept];
+  @override
+  Future<void> remove(String id) async => kept.removeWhere((n) => n.id == id);
+  @override
+  Future<List<PhoneApp>> apps() async => installed;
+}
+
 /// The real providers and repositories on an in-memory encrypted database.
 /// [overrides] swap in extra fakes, such as a counting repository.
 ProviderContainer makeContainer({
@@ -119,6 +148,7 @@ ProviderContainer makeContainer({
   FakeLocationSource? location,
   IncomingSource? incoming,
   SmsInbox? sms,
+  FakeNotifications? notifications,
   FakeAppLockStore? appLockStore,
   FakeBiometrics? biometrics,
   PinHasher? hasher,
@@ -144,6 +174,9 @@ ProviderContainer makeContainer({
       ),
       incomingSourceProvider.overrideWithValue(incoming ?? SilentIncoming()),
       smsInboxProvider.overrideWithValue(sms ?? NoSms()),
+      bankNotificationsProvider.overrideWithValue(
+        notifications ?? FakeNotifications(),
+      ),
       reminderSchedulerProvider.overrideWithValue(
         reminders ?? FakeReminderScheduler(),
       ),

@@ -25,7 +25,7 @@ ADR 0033 planned to keep a message that arrives while Qirsh is closed, encrypted
 - An SMS that arrives while Qirsh is on screen is read the next time Qirsh comes to the front.
 - The same text from the same sender within 2 minutes is one message.
 
-A notification isn't kept by Android, so #79 will need the encrypted wait, or to read on arrival.
+A notification isn't kept by Android, so it does wait encrypted (ADR 0059).
 
 ## Review Items
 
