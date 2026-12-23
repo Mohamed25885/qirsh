@@ -39,6 +39,7 @@ import '../../domain/money.dart';
 import '../../domain/rate.dart';
 import '../../domain/trip.dart';
 import '../../domain/receipt_reading.dart';
+import '../../domain/receipt_rules.dart';
 import '../goals/goal_widgets.dart';
 import '../goals/goals_providers.dart';
 import '../reading/model_reading.dart';
@@ -465,7 +466,7 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
     final title = _title.text.trim();
     final paid = ref.parseMoney(_amount.text, currency)?.minorUnits ?? 0;
     final full = paid > 0;
-    final from = BillSplit.start(currency: currency, day: _moment.day).copyWith(
+    var from = BillSplit.start(currency: currency, day: _moment.day).copyWith(
       title: title,
       account: () => _account.id,
       paidInFull: full,
@@ -483,19 +484,12 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
       tags: _tagIds,
       trip: _trip.present ? _trip.value ?? '' : null,
     );
-    final drafts = ref.read(billDraftRepositoryProvider);
-    var open = from;
-    if (_splitFrom case final before?) {
-      // Its own unfinished split goes on, unless the form has changed since.
-      if (before == from.toJson()) {
-        open = await drafts.read() ?? from;
-      } else {
-        await drafts.discard();
-      }
-      if (!mounted) return;
+    if (widget.read != null) {
+      final rest = context.tr('splitRest');
+      from = splitReceipt(from, full ? paid : null, rest: rest) ?? from;
     }
     final settle = _settling();
-    final saved = await openSplit(context, ref, from: open);
+    final saved = await openFormSplit(context, ref, from, before: _splitFrom);
     if (saved == true) await settle();
     if (!mounted) return;
     if (saved == true) {

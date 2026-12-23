@@ -1204,6 +1204,7 @@
   "shareTheBill": "مشاركة الفاتورة",
   "shareOneShare": "مشاركة حصة {}",
   "shareFailed": "تعذّر فتح قائمة المشاركة. حاول مرة أخرى.",
+  "splitRest": "باقي الفاتورة",
   "splitThisBill": "قسّم هذه الفاتورة",
   "importReview": "أُضيفت إلى الوارد لتراجعها",
   "reviewCount": "{} للمراجعة",

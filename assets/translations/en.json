@@ -1197,6 +1197,7 @@
   "shareTheBill": "Share the bill",
   "shareOneShare": "Share the part of {}",
   "shareFailed": "Couldn't open the share sheet. Try again.",
+  "splitRest": "Everything else",
   "splitThisBill": "Split this bill",
   "importReview": "Added to your Inbox to check",
   "reviewCount": "{} to check",

@@ -1,7 +1,9 @@
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 
+import 'package:qirsh/features/split/split_screen.dart';
+import 'package:qirsh/domain/entry.dart';
+import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -174,6 +176,9 @@ void main() {
       expect(await states(tester, c), [ReadingState.partial]);
       await tester.tap(find.byType(InboxBanner));
       await drain(tester);
+      // The snackbar covers the buttons until it goes.
+      await tester.pump(const Duration(seconds: 6));
+      await settle(tester);
       await tester.ensureVisible(find.byKey(const Key('fillReading')));
       await settle(tester);
       await tester.tap(find.byKey(const Key('fillReading')));
@@ -191,6 +196,70 @@ void main() {
       await tester.tap(find.byKey(const Key('modelRead.amount')));
       await settle(tester);
       expect(amount(), '95.50');
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  for (final arabic in [false, true]) {
+    testWidgets('its bill is split with the items as dishes, and the Entry is '
+        'not kept too (${arabic ? 'RTL' : 'LTR'})', (tester) async {
+      final (c, _) = await start(
+        tester,
+        FakeReceiptPhotos()..taken = photo,
+        arabic: arabic,
+        textScale: 1.3,
+      );
+      await tester.runAsync(
+        () => c.read(peopleRepositoryProvider).named('Omar'),
+      );
+      Future<void> tap(Finder what) async {
+        await tester.ensureVisible(what.first);
+        await settle(tester);
+        await tester.tap(what.first);
+        await drain(tester);
+      }
+
+      await tap(find.byKey(const Key('quickEntryScan')));
+      await tap(find.byKey(const Key('scan.camera')));
+      // The snackbar covers the buttons until it goes.
+      await tester.pump(const Duration(seconds: 6));
+      await settle(tester);
+      await tap(find.byType(InboxBanner));
+      await tap(find.text('BLUE CUP'));
+      await tap(find.byKey(const Key('splitThisBill')));
+      expect(find.byType(SplitScreen), findsOneWidget);
+      await tap(find.text('Omar'));
+      await tap(find.byKey(const Key('splitNext')));
+      for (final dish in ['Latte', 'Cake']) {
+        expect(find.textContaining(dish), findsWidgets);
+      }
+      for (final i in [0, 1]) {
+        for (final who in [if (arabic) 'أنت' else 'You', 'Omar']) {
+          await tap(
+            find.descendant(
+              of: find.byWidgetPredicate(
+                (w) => switch (w.key) {
+                  ValueKey<String>(:final value) => value.startsWith('ate.$i.'),
+                  _ => false,
+                },
+              ),
+              matching: find.text(who),
+            ),
+          );
+        }
+      }
+      for (var i = 0; i < 4; i++) {
+        await tap(find.byKey(const Key('splitNext')));
+      }
+      expect(find.byType(SplitScreen), findsNothing);
+      expect(find.byType(EditEntryScreen), findsNothing);
+      final expenses = (await tester.runAsync(
+        () => (c.read(databaseProvider).select(c.read(databaseProvider).entries)
+              ..where((e) => e.deleted.not()))
+            .get(),
+      ))!.where((e) => e.type == EntryType.expense);
+      expect(expenses.single.status, EntryStatus.confirmed);
+      expect(await states(tester, c), isEmpty);
       expect(tester.takeException(), isNull);
     });
   }

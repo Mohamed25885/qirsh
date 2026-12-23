@@ -19,12 +19,14 @@ import '../../core/widgets/money_text.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/accounts_repository.dart';
 import '../../data/providers.dart';
+import '../../domain/bill_split.dart';
 import '../../domain/account.dart';
 import '../../domain/calendar_day.dart';
 import '../../domain/coverage.dart';
 import '../../domain/entry.dart';
 import '../../domain/entry_item.dart';
 import '../../domain/rate.dart';
+import '../../domain/receipt_rules.dart';
 import '../installments/installments_providers.dart';
 import '../reading/read_from_note.dart';
 import '../trips/trip_rows.dart';
@@ -37,6 +39,7 @@ import 'entry_undo.dart';
 import 'foreign_spend.dart';
 import 'local_time_row.dart';
 import 'rate_dialog.dart';
+import '../split/split_screen.dart';
 import 'tags_section.dart';
 import 'title_fields.dart';
 
@@ -118,6 +121,7 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
   Future<void> _save() async {
     if (_saving || !_form.currentState!.validate()) return;
     setState(() => _saving = true);
+    final drafts = ref.read(billDraftRepositoryProvider);
     final currency = _entry.paid.currency;
     final typedAmount = _exchange
         ? null
@@ -162,12 +166,67 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
                 : DayRate(rate, _entry.dayRate!.to, RateKind.manual),
           ),
     );
+    // Its bill is kept as it is: an unfinished split of it is over.
+    if (saved && _splitFrom != null) await drafts.discard();
     if (!mounted) return;
     if (saved) {
       Navigator.of(context).pop();
     } else {
       setState(() => _saving = false);
     }
+  }
+
+  /// What the split was opened with last.
+  String? _splitFrom;
+
+  /// Splits the bill of a receipt that waits to be checked, its items as the
+  /// dishes (ADR 0034). Once the split is saved the Entry is discarded:
+  /// confirming it too would count the bill twice.
+  Future<void> _splitBill() async {
+    if (_saving) return;
+    setState(() => _saving = true);
+    final currency = _entry.paid.currency;
+    final title = _title.text.trim();
+    final paid = ref.parseMoney(_amount.text, currency)?.minorUnits ?? 0;
+    final full = paid > 0;
+    final bill = BillSplit.start(currency: currency, day: _moment.day).copyWith(
+      title: title,
+      account: () => _accountId,
+      category: _categoryId,
+      description: _description.text,
+      tags: _tagIds,
+      trip: _tripId ?? '',
+    );
+    final from =
+        splitReceipt(
+          bill,
+          full ? paid : null,
+          rest: context.tr('splitRest'),
+        ) ??
+        bill.copyWith(
+          paidInFull: full,
+          taxBp: full ? 0 : null,
+          serviceBp: full ? 0 : null,
+          dishes: [
+            if (full)
+              SplitDish(
+                name: title.isEmpty ? context.tr('sharedBill') : title,
+                price: paid,
+              ),
+          ],
+        );
+    final entries = ref.read(entriesRepositoryProvider);
+    final saved = await openFormSplit(context, ref, from, before: _splitFrom);
+    if (saved == true) await entries.discard(_entry.id);
+    if (!mounted) return;
+    if (saved == true) {
+      Navigator.of(context).pop();
+      return;
+    }
+    setState(() {
+      _saving = false;
+      if (saved != null) _splitFrom = from.toJson();
+    });
   }
 
   /// Deletes the Entry and offers Undo on the screen underneath.
@@ -239,6 +298,8 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
   @override
   Widget build(BuildContext context) {
     final trips = ref.watch(tripsProvider).value ?? [];
+    // Its photo is there until it is confirmed.
+    final receipt = ref.watch(receiptPhotoProvider(_entry.id)).value != null;
     final plan = ref.watch(
       planPaidByProvider((
         entryId: _entry.id,
@@ -441,9 +502,25 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
               top: false,
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-                child: PillButton(
-                  label: context.tr('save'),
-                  onPressed: _saving ? null : _save,
+                child: Row(
+                  spacing: 10,
+                  children: [
+                    if (receipt)
+                      Expanded(
+                        child: PillButton(
+                          key: const Key('splitThisBill'),
+                          kind: PillKind.outlined,
+                          label: context.tr('splitThisBill'),
+                          onPressed: _saving ? null : _splitBill,
+                        ),
+                      ),
+                    Expanded(
+                      child: PillButton(
+                        label: context.tr('save'),
+                        onPressed: _saving ? null : _save,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),

@@ -143,7 +143,8 @@ void main() {
         final c = await start(model, beta: beta, installed: installed);
         expect(await read(c), isNull);
         expect(await pending(c), 1);
-        expect((model.asked, model.unloads), (isEmpty, 0));
+        expect(model.asked, isEmpty);
+        expect(model.unloads, 0);
       });
     }
   });

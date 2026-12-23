@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'bill_split.dart';
 import 'calendar_day.dart';
 import 'language_model.dart';
 import 'money.dart';
@@ -497,3 +498,64 @@ Set<CalendarDay> _allDays(String text, CalendarDay today) => {
   for (final m in _date.allMatches(text))
     ?_parseDay(m[0]!.toLowerCase(), today),
 };
+
+/// The lines of a receipt's Description that are an item and its price. The
+/// user may have changed them.
+List<SplitDish> _dishesIn(String description, int decimals) => [
+  for (final line in description.split('\n')) ?_dish(line, decimals),
+];
+
+SplitDish? _dish(String text, int decimals) {
+  final line = _tidy(_plain(text));
+  final price = _amount.allMatches(line).lastOrNull;
+  if (price == null) return null;
+  // What stands before the price: "2 Latte 70.00", "Latte 2 x 70.00".
+  var name = line.substring(0, price.start);
+  var quantity = 1;
+  final each = RegExp(r'(\d{1,2})\s*[x×*]\s*[\d.,]+\s*$').firstMatch(name);
+  final counts = [
+    ?each,
+    ?RegExp(r'^\s*(\d{1,2})\s*[x×*]?\s+').firstMatch(name),
+    ?RegExp(r'\s[x×*]?\s*(\d{1,2})\s*[x×*]?\s*$').firstMatch(name),
+  ];
+  if (counts.firstOrNull case final count? when int.parse(count[1]!) > 0) {
+    quantity = int.parse(count[1]!);
+    name = name.replaceRange(count.start, count.end, ' ');
+  }
+  // The price of one, a currency and dots that lead to the price.
+  name = name
+      .replaceAll(RegExp(r'(?:\s[\d.,]+)+\s*$'), ' ')
+      .replaceAll(RegExp(r'(?:\s(?:EGP|LE|€|\$)|[\s.:=-])+$'), '')
+      .trim();
+  final amount = (_number(price[0]!, decimals) * pow(10, decimals)).round();
+  return name.contains(_letters) && amount > 0
+      ? SplitDish(name: name, price: amount, quantity: quantity)
+      : null;
+}
+
+/// [bill] with the items of the receipt it is from as its dishes (ADR 0034).
+/// They come to [paid]: with the usual tax and service where that is what was
+/// charged, else what they don't explain is a line of its own, [rest]. It can
+/// be a dish the receipt's reading missed. Null when no item can be read.
+BillSplit? splitReceipt(BillSplit bill, int? paid, {required String rest}) {
+  final dishes = _dishesIn(bill.description, Money.decimalsOf(bill.currency));
+  if (dishes.isEmpty) return null;
+  final usual = bill.copyWith(
+    dishes: dishes,
+    paidInFull: false,
+    taxBp: BillSplit.defaultTaxBp(bill.currency),
+    serviceBp: BillSplit.defaultServiceBp(bill.currency),
+  );
+  if (paid == null || usual.shares.total.minorUnits == paid) return usual;
+  final left = paid - dishes.fold<int>(0, (sum, d) => sum + d.price);
+  return bill.copyWith(
+    paidInFull: true,
+    taxBp: 0,
+    serviceBp: 0,
+    dishes: [
+      ...dishes,
+      if (left > 0) SplitDish(name: rest, price: left),
+    ],
+    discount: left < 0 ? -left : 0,
+  );
+}
