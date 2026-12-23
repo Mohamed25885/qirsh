@@ -493,7 +493,13 @@ class _ChoiceRow extends StatelessWidget {
 
   double _width(BuildContext context, String text, TextStyle style) =>
       (TextPainter(
-        text: TextSpan(text: text, style: style),
+        text: TextSpan(
+          text: text,
+          // As Text does for the phone's own bold text setting.
+          style: MediaQuery.boldTextOf(context)
+              ? style.copyWith(fontWeight: FontWeight.bold)
+              : style,
+        ),
         textDirection: Directionality.of(context),
         textScaler: MediaQuery.textScalerOf(context),
       )..layout()).width;
@@ -512,7 +518,8 @@ class _ChoiceRow extends StatelessWidget {
         labels.length *
             (16 +
                 labels
-                    .map((l) => _width(context, l, segment))
+                    // Rounded up: a hair too narrow would break a word.
+                    .map((l) => _width(context, l, segment).ceilToDouble() + 1)
                     .reduce((a, b) => a > b ? a : b));
     final heading = Row(
       children: [

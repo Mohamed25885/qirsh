@@ -258,6 +258,30 @@ void main() {
     });
   }
 
+  // iPhone's Bold Text setting makes every label wider.
+  for (final width in [360.0, 375.0, 390.0, 393.0, 402.0, 430.0]) {
+    for (final bold in [false, true]) {
+      testWidgets('the theme choice never breaks a word at $width, '
+          'bold $bold', (tester) async {
+        tester.platformDispatcher.accessibilityFeaturesTestValue =
+            FakeAccessibilityFeatures(boldText: bold);
+        addTearDown(
+          tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+        );
+        await startAt(tester, Size(width, 844));
+        await tester.scrollUntilVisible(
+          find.byKey(const Key('settingsTheme')),
+          150,
+        );
+        final heights = [
+          for (final word in ['System', 'Dark', 'Light'])
+            tester.getSize(find.text(word)).height,
+        ];
+        expect(heights.toSet(), hasLength(1));
+      });
+    }
+  }
+
   for (final arabic in [false, true]) {
     testWidgets('the Number format row fits at 320 wide, text scale 1.3 '
         '(${arabic ? 'RTL' : 'LTR'})', (tester) async {

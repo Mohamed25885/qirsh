@@ -34,7 +34,7 @@ Then check:
 ## 2. Text import (#9; ticket stays open)
 
 - **qirsh:// link:** verify the URL scheme in `ios/Runner/Info.plist`. `qirsh://import?text=...` from Safari or Notes should create a Pending Entry (ADR 0022).
-- **Share extension (not built):** add a Share Extension target in Xcode for `flutter_sharing_intent`, following the iOS setup in its README (it differs from the package used before): App Group, `NSExtensionActivationRule` for text only, and a matching bundle id suffix. Share text from Messages or Notes and confirm a Pending Entry appears and is deduped. This is the item that keeps #9 open.
+- **Share extension** (`ios/ShareExtension`): written on Windows, project file included, and never built. Share text from Messages or Notes: Qirsh is among the apps, opens, and the text is in the Inbox. A free Apple ID counts it as one more app ID.
 - **Opening a `.qirsh` Backup (#139, ADR 0043):** `Info.plist` declares the type `com.qirsh.app.backup` and opens it. Check that Files, Mail and AirDrop offer Qirsh for a `.qirsh` file, both with the app closed and running; that it asks once; that no copy stays in `Library/Caches/FSIShares`, nor in `Documents/Inbox`; and that a `qirsh://` link still imports once.
 - **Shortcuts:** check the facts in `docs/research/0001-open-facts.md`. Can a "Message" personal automation run without asking, and can it pass the message text to `qirsh://import`? Write down the steps for users if it works.
 
@@ -78,16 +78,12 @@ When an item is verified, tick it here and remove the matching "unverified" note
 
 ## 10. Bank messages through Shortcuts (#81)
 
-Settings → Reading → Bank Messages shows the steps. "Import to Qirsh" is an App Intent in `AppDelegate.swift`, which hands the text on as a `qirsh://bank?text=...` link. If the action can't be used, "Open URLs" with that link does the same.
+Settings → Reading → Bank Messages shows the steps. "Import to Qirsh" is an App Intent in `AppDelegate.swift`: it keeps the message in a file, which Qirsh reads and deletes when it next opens. Shortcuts finds the action, and Sender takes only contacts (tried on an iPhone, 2026-12-24).
 
-- It builds, and Shortcuts finds "Import to Qirsh" when searching for Qirsh.
-- **Open Shortcuts** opens the app.
-- Whether **Sender** takes a bank's name, which is no contact. If not, step 2 should say Message Contains first.
-- Follow the steps word for word with a real bank message. Correct any step whose words or order differ, in English and Arabic: the Arabic names of the Shortcuts app's buttons are translated, not looked up.
-- The Message trigger can hand the text to the action, and it runs without asking.
-- One message gives one Entry in the Inbox, with Qirsh open, in the background and closed. Text with `+`, `&`, `%`, Arabic and line breaks arrives whole.
-- With the phone locked: what happens to the message? It must not get lost silently.
+- An automation with only **Message Contains** works, and runs without asking and without opening Qirsh, also while the phone is locked.
+- Each message gives one Entry in the Inbox the next time Qirsh opens. Text with `+`, `&`, Arabic and line breaks arrives whole.
 - With App Lock on, the Entry waits in the Inbox behind the lock.
+- Correct any step whose words differ, in English and Arabic: the Arabic names of the Shortcuts app's buttons are translated, not looked up.
 
 ## 11. Before the App Store
 
@@ -96,4 +92,3 @@ Not needed to run it on your own iPhone:
 - A privacy manifest (`PrivacyInfo.xcprivacy`) in the Runner target. Qirsh reads the free disk space, which Apple wants a reason for.
 - `ITSAppUsesNonExemptEncryption` in `Info.plist`: the owner's answer to Apple's encryption question.
 - The permission texts in Arabic (`InfoPlist.strings`).
-- The share extension (section 2).

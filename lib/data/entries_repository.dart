@@ -2115,6 +2115,67 @@ class EntriesRepository {
     return old.length;
   });
 
+  /// Corrects what a Pending Expense was paid: [amount] in any currency, from
+  /// [accountId]. An import may have read the wrong one. It is converted as a new one is, at
+  /// [conversion] if given (ADR 0025); what its old amount was worth is
+  /// forgotten.
+  Future<void> repay(
+    String id, {
+    required Money amount,
+    required String accountId,
+    required CalendarDay paidDate,
+    DayRate? conversion,
+  }) async {
+    final entry = await requirePending(id);
+    if (entry.type != EntryType.expense ||
+        entry.personId != null ||
+        await _planPaidBy(entry) != null) {
+      throw ArgumentError.value(id, 'id', 'Keeps its currency');
+    }
+    final draft = await _draft(
+      EntryType.expense,
+      expenseLegs(from: accountId, amount: amount),
+      paidDate,
+      conversion: conversion,
+      status: EntryStatus.pending,
+      id: id,
+      title: entry.title,
+    );
+    await _db.transaction(() async {
+      await requirePending(id);
+      final leg = draft.legs.single;
+      if (leg.accountId ==
+          AccountsRepository.cashWalletId(leg.amount.currency)) {
+        await AccountsRepository(
+          _db,
+          _hlc,
+        ).ensureCashWallet(leg.amount.currency);
+      }
+      await (_db.update(_db.legs)..where((l) => l.entryId.equals(id))).write(
+        LegsCompanion(
+          accountId: Value(leg.accountId),
+          amount: Value(leg.amount.minorUnits),
+          currency: Value(leg.amount.currency),
+        ),
+      );
+      await (_db.update(_db.entries)..where((e) => e.id.equals(id))).write(
+        EntriesCompanion(
+          hlc: Value(_hlc.stamp()),
+          paidDate: Value(paidDate.toString()),
+          debitCardId: const Value(null),
+          dayRate: Value(draft.dayRate?.rate.toString()),
+          dayRateTo: Value(draft.dayRate?.to),
+          dayRateKind: Value(draft.dayRate?.kind),
+          originalAmount: Value(draft.original?.minorUnits),
+          originalCurrency: Value(draft.original?.currency),
+          originalRate: Value(draft.originalRate?.rate.toString()),
+          originalRateKind: Value(draft.originalRate?.kind),
+        ),
+      );
+      await _bringBackAccounts();
+    });
+  }
+
   /// Changes an Entry and gives it a new HLC stamp, leaving what isn't given
   /// as it was (ADR 0019). It keeps its stored Day's Rate unless [dayRate] is
   /// given (ADR 0004). Refuses what the Entry's type can't change: [amount]

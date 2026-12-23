@@ -32,4 +32,4 @@ Three ways in, one path: **share to Qirsh**, the **`qirsh://import?text=...` lin
 - Only quick-entry imports are Pending today. Recurring Rules and Installments (later tickets) create Pending Entries through the same repository call and show in the same Inbox.
 - A `qirsh://` link is public to every app on the phone. That is why it can only add a Pending Entry.
 
-**Added 2026-12-23 (#81):** `qirsh://bank?text=...` is a second link, with the same strict form, for a bank's message from an iPhone's Shortcuts (ADR 0033). It can also make no more than a Pending Entry or a Review Item.
+**Changed 2026-12-24 (#81), after the first try on an iPhone:** iOS has a share extension now (`ios/ShareExtension`). It hands shared text over as a `qirsh://import?text=...` link, so there is still one way in and one check. It uses no App Group, which not every Apple ID can sign. Bank messages from Shortcuts no longer come as a link (ADR 0033).

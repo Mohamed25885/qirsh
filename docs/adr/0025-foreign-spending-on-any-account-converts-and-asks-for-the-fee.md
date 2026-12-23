@@ -33,3 +33,5 @@ Until now, the Add Entry form and quick entry refused this case (`AccountCurrenc
 
 - The `AccountCurrencyMismatch` refusal is gone.
 - The converted amount is an estimate of what the bank will charge. If the statement differs, the user edits the Entry's rate (ADR 0019 keeps the stored rate unless it is changed).
+
+**Added 2026-12-24 (#71):** a Pending Expense can be given another currency while it is checked, because a receipt or a message may have been read wrong. Cash then comes from that currency's Cash Wallet; any other Account stays and is converted again. A plan's charge and a Payback keep theirs, and so does every Confirmed Entry.

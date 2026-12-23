@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/bank_notifications.dart';
 import '../../core/device_preferences.dart';
+import '../../core/shortcut_messages.dart';
 import '../../core/sms.dart';
 import '../../data/providers.dart';
 import '../../domain/default_title.dart';
@@ -144,7 +145,12 @@ class BankMessages {
           .whenComplete(() => _running = null);
 
   Future<void> _read(Translate tr) async {
-    final all = [...await _newSms(), ...await _newNotifications()]
+    final all =
+        [
+          ...await _newSms(),
+          ...await _newNotifications(),
+          ...await _newFromShortcuts(),
+        ]
       ..sort((a, b) => a.sms.at.compareTo(b.sms.at));
     if (all.isEmpty) return;
     final watched = await _ref.read(watchedSendersProvider.future);
@@ -181,7 +187,7 @@ class BankMessages {
           m.sms.text,
           tr,
           at: m.sms.at,
-          sender: m.sms.sender,
+          sender: m.sms.sender.isEmpty ? null : m.sms.sender,
         );
         // Not saved: it still waits, for the next time.
         if (result == ImportResult.failed || result == ImportResult.notReady) {
@@ -212,6 +218,20 @@ class BankMessages {
           sms: m,
           watched: m.sender,
           done: m.at.isAfter(readUntil) ? () => _setReadUntil(m.at) : null,
+        ),
+    ];
+  }
+
+  /// The iPhone's (ADR 0033). Its automation picks them, so they have no
+  /// sender and no switch here.
+  Future<List<_Message>> _newFromShortcuts() async {
+    final shortcuts = _ref.read(shortcutMessagesProvider);
+    return [
+      for (final m in await shortcuts.waiting())
+        (
+          sms: Sms(sender: '', text: m.text, at: m.at),
+          watched: '',
+          done: () => shortcuts.remove(m.id),
         ),
     ];
   }

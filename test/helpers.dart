@@ -375,10 +375,13 @@ class PlainPinHasher implements PinHasher {
 class FakeBiometrics implements Biometrics {
   bool enrolled = true;
   bool passes = true;
+  bool face = false;
   int asks = 0;
 
   @override
   Future<bool> available() async => enrolled;
+  @override
+  Future<bool> isFaceId() async => face;
   @override
   Future<bool> authenticate(FingerprintWords words) async {
     asks++;

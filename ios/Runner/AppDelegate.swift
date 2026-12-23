@@ -44,7 +44,7 @@ import UserNotifications
       }
     }
     // Whether the on-device model fits this phone (ADR 0063).
-    // Unverified: never built on a Mac.
+    // Unverified on a phone.
     FlutterMethodChannel(
       name: "qirsh/phone",
       binaryMessenger: engineBridge.applicationRegistrar.messenger()
@@ -53,6 +53,11 @@ import UserNotifications
       if call.method == "openShortcuts" {
         UIApplication.shared.open(URL(string: "shortcuts://")!) { result($0) }
         return
+      }
+      if call.method == "waitingMessages" { return result(WaitingMessages.all()) }
+      if call.method == "removeMessage" {
+        if let name = call.arguments as? String { WaitingMessages.remove(name) }
+        return result(nil)
       }
       guard call.method == "room" else { return result(FlutterMethodNotImplemented) }
       let home = URL(fileURLWithPath: NSHomeDirectory())
@@ -65,7 +70,7 @@ import UserNotifications
       ])
     }
     // Reading a receipt goes on for about 30 seconds after the user leaves (ADR 0061).
-    // Unverified: never built on a Mac.
+    // Unverified on a phone.
     FlutterMethodChannel(
       name: "qirsh/background",
       binaryMessenger: engineBridge.applicationRegistrar.messenger()
@@ -124,25 +129,19 @@ class ContactPicker: NSObject, CNContactPickerDelegate {
   }
 }
 
-/// "Import to Qirsh" in Shortcuts: hands a bank's message over as a
-/// `qirsh://bank` link, so it is as untrusted as any other (ADR 0022, ADR 0033).
-/// It opens Qirsh, because only the app can write its encrypted data.
-/// Unverified: never built on a Mac.
+/// "Import to Qirsh" in Shortcuts: keeps a bank's message until Qirsh next
+/// opens and reads it (ADR 0033). It runs without opening Qirsh, also on a
+/// locked phone. Unverified on a phone.
 struct ImportToQirsh: AppIntent {
   static let title: LocalizedStringResource = "Import to Qirsh"
-  static let description = IntentDescription("Hands a bank's message to Qirsh, to check in the Inbox.")
-  static let openAppWhenRun = true
+  static let description = IntentDescription("Keeps a bank's message for your Inbox in Qirsh.")
+  static let authenticationPolicy: IntentAuthenticationPolicy = .alwaysAllowed
 
   @Parameter(title: "Message")
   var text: String
 
-  @MainActor
   func perform() async throws -> some IntentResult {
-    // Everything but letters and digits is escaped: a plus would arrive as a space.
-    guard let escaped = text.addingPercentEncoding(withAllowedCharacters: .alphanumerics),
-      let link = URL(string: "qirsh://bank?text=" + escaped),
-      await UIApplication.shared.open(link)
-    else { throw NotHandedOver() }
+    do { try WaitingMessages.add(text) } catch { throw NotHandedOver() }
     return .result()
   }
 }
@@ -150,4 +149,46 @@ struct ImportToQirsh: AppIntent {
 /// Shortcuts says so: a message must not get lost without a word.
 struct NotHandedOver: Error, CustomLocalizedStringResourceConvertible {
   var localizedStringResource: LocalizedStringResource { "Qirsh couldn't take the message." }
+}
+
+/// The messages that wait, one file each, encrypted by iOS: one can be added
+/// while the phone is locked, but only read once it is unlocked.
+enum WaitingMessages {
+  private static func place() throws -> URL {
+    var folder = try FileManager.default.url(
+      for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true
+    ).appendingPathComponent("bank_messages", isDirectory: true)
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    var values = URLResourceValues()
+    values.isExcludedFromBackup = true
+    try folder.setResourceValues(values)
+    return folder
+  }
+
+  static func add(_ text: String) throws {
+    guard !text.isEmpty else { throw CocoaError(.fileWriteUnknown) }
+    let came = Int64(Date().timeIntervalSince1970 * 1000)
+    try Data(text.utf8).write(
+      to: place().appendingPathComponent("\(came)_\(UUID().uuidString)"),
+      options: [.atomic, .completeFileProtectionUnlessOpen])
+  }
+
+  /// Name, text and when it came (milliseconds), oldest first.
+  static func all() -> [[Any]] {
+    guard let folder = try? place(),
+      let names = try? FileManager.default.contentsOfDirectory(atPath: folder.path)
+    else { return [] }
+    return names.sorted().compactMap { name in
+      guard let came = Int64(name.prefix(while: { $0 != "_" })),
+        let text = try? String(contentsOf: folder.appendingPathComponent(name), encoding: .utf8)
+      else { return nil }
+      return [name, text, came]
+    }
+  }
+
+  static func remove(_ name: String) {
+    guard let folder = try? place() else { return }
+    try? FileManager.default.removeItem(
+      at: folder.appendingPathComponent((name as NSString).lastPathComponent))
+  }
 }

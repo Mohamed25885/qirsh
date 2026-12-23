@@ -98,9 +98,8 @@ Stream<List<EntryItem>> _dueNow(Ref ref) =>
     });
 
 /// What came of an import: a Pending Entry ([added]), a Review Item
-/// ([review]), or nothing. [ignored] is a Bank Message about no money, such as
-/// a code or an advert, which nothing is said about (ADR 0033).
-enum ImportResult { added, review, ignored, unreadable, notReady, failed }
+/// ([review]), or nothing.
+enum ImportResult { added, review, unreadable, notReady, failed }
 
 /// The Review Items waiting in the Inbox (ADR 0052), live.
 final reviewItemsProvider = StreamProvider<List<ReviewItem>>(
@@ -138,10 +137,6 @@ class TextImporter {
 
   /// [tr] names a default Title in the user's language.
   Future<ImportResult> importLink(Uri link, Translate tr) async {
-    if (bankMessageFromLink(link) case final message?) {
-      final result = await importMessage(message, tr);
-      return result == ImportResult.unreadable ? ImportResult.ignored : result;
-    }
     final text = importTextFromLink(link);
     return text == null
         ? ImportResult.unreadable

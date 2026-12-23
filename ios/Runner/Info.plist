@@ -8,7 +8,7 @@
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
 	<string>Qirsh</string>
-	<!-- qirsh://import?text=... for an iOS Shortcut (ADR 0022). Unverified: not built on Windows. -->
+	<!-- qirsh://import?text=... for an iOS Shortcut (ADR 0022), and for the share extension. -->
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>

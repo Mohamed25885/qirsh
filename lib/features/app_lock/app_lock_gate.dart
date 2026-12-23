@@ -185,7 +185,9 @@ class _LockScreenState extends ConsumerState<LockScreen>
             child: QirshMark(key: lockMarkKey, size: 64),
           ),
           title: context.tr('lockedTitle'),
-          subtitle: context.tr(fingerprint ? 'lockedHint' : 'lockedHintPin'),
+          subtitle: fingerprint
+              ? ref.biometric(context, 'lockedHint')
+              : context.tr('lockedHintPin'),
           onPin: ref.read(appLockProvider.notifier).unlock,
           onFingerprint: fingerprint ? _ask : null,
         ),

@@ -174,11 +174,11 @@ class _PinFlowScreenState extends ConsumerState<PinFlowScreen> {
 }
 
 /// "Use your fingerprint too?", after the first PIN.
-class _FingerprintSheet extends StatelessWidget {
+class _FingerprintSheet extends ConsumerWidget {
   const _FingerprintSheet();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(20, 10, 20, 16),
@@ -194,7 +194,7 @@ class _FingerprintSheet extends StatelessWidget {
                 color: theme.colorScheme.secondaryContainer,
               ),
               child: Icon(
-                Icons.fingerprint,
+                ref.biometricIcon,
                 size: 34,
                 color: theme.colorScheme.primary,
               ),
@@ -202,13 +202,13 @@ class _FingerprintSheet extends StatelessWidget {
           ),
           const SizedBox(height: 18),
           Text(
-            context.tr('fingerprintTitle'),
+            ref.biometric(context, 'fingerprintTitle'),
             textAlign: TextAlign.center,
             style: theme.textTheme.titleLarge!.copyWith(fontSize: 20),
           ),
           const SizedBox(height: 6),
           Text(
-            context.tr('fingerprintBody'),
+            ref.biometric(context, 'fingerprintBody'),
             textAlign: TextAlign.center,
             style: theme.textTheme.bodyMedium!.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
@@ -217,8 +217,8 @@ class _FingerprintSheet extends StatelessWidget {
           ),
           const SizedBox(height: 28),
           PillButton(
-            label: context.tr('useFingerprint'),
-            icon: Icons.fingerprint,
+            label: ref.biometric(context, 'useFingerprint'),
+            icon: ref.biometricIcon,
             onPressed: () => Navigator.of(context).pop(true),
           ),
           const SizedBox(height: 6),

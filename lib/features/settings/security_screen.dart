@@ -48,8 +48,8 @@ class SecurityScreen extends ConsumerWidget {
               if (lock != null && (canUseFingerprint || lock.fingerprint))
                 ToggleRow(
                   key: const Key('securityFingerprint'),
-                  icon: Icons.fingerprint,
-                  title: context.tr('unlockWithFingerprint'),
+                  icon: ref.biometricIcon,
+                  title: ref.biometric(context, 'unlockWithFingerprint'),
                   value: lock.fingerprint,
                   onChanged: (on) {
                     final words = fingerprintWords(context);

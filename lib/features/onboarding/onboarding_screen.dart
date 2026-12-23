@@ -22,6 +22,7 @@ import '../../core/widgets/step_dots.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/providers.dart';
 import '../../domain/money.dart';
+import '../app_lock/app_lock_providers.dart';
 import '../app_lock/pin_flow_screen.dart';
 
 const _quickCurrencies = ['EGP', 'USD', 'EUR', 'SAR', 'AED'];
@@ -352,7 +353,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         ),
         const SizedBox(height: 10),
         Text(
-          context.tr('lockBody'),
+          ref.biometric(context, 'lockBody'),
           textAlign: TextAlign.center,
           style: theme.textTheme.bodyLarge!.copyWith(height: 1.55),
         ),
@@ -365,8 +366,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               chevron: false,
             ),
             NavRow(
-              icon: Icons.fingerprint,
-              title: context.tr('lockFingerprint'),
+              icon: ref.biometricIcon,
+              title: ref.biometric(context, 'lockFingerprint'),
               chevron: false,
             ),
           ],
