@@ -574,7 +574,7 @@ A sender or app the user picks so that only its Bank Messages are read. With non
 _Arabic_: مرسل متابَع (المرسلون المتابَعون)
 
 **Possible Duplicate**:
-A Pending Entry that looks like another Entry (the same bank and amount close in time, or a Confirmed Entry it matches). The Inbox flags it with a Drop button; Qirsh never merges or deletes it by itself (ADR 0033).
+A Pending Entry that looks like another Entry: the same money on the same Account at about the same time (ADR 0060). The Inbox flags it and offers Drop and Keep both; Qirsh never merges or deletes it by itself (ADR 0033).
 
 ## Splitting a bill (v2)
 

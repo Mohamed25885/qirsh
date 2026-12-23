@@ -1,7 +1,10 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 
+import '../../core/device_preferences.dart';
 import '../../core/time_zones.dart';
 import '../../data/accounts_repository.dart';
 import '../../data/database.dart';
@@ -13,6 +16,7 @@ import '../../domain/entry.dart';
 import '../../domain/entry_item.dart';
 import '../../domain/import_link.dart';
 import '../../domain/message_reader.dart';
+import '../../domain/possible_duplicate.dart';
 import '../entries/category_display.dart';
 import '../entries/entries_providers.dart';
 import '../entries/local_time_row.dart';
@@ -24,6 +28,31 @@ import '../quick_entry/quick_entry.dart';
 final pendingEntriesProvider = StreamProvider<List<EntryItem>>(
   (ref) => _dueNow(ref),
 );
+
+/// The Pending Entries the user said are not duplicates. This phone's only
+/// (ADR 0060).
+final keptBothProvider =
+    AsyncNotifierProvider<PhonePreference<Set<String>>, Set<String>>(
+      () => PhonePreference(
+        'keptBoth',
+        const {},
+        decode: (saved) => {...(jsonDecode(saved as String) as List).cast()},
+        encode: (ids) => jsonEncode([...ids]),
+      ),
+    );
+
+/// The Possible Duplicates in the Inbox: a Pending Entry's id, and the Entry
+/// it looks like.
+final duplicatesProvider = Provider.autoDispose<Map<String, EntryItem>>((ref) {
+  final kept = ref.watch(keptBothProvider).value;
+  if (kept == null) return const {};
+  final pending = ref.watch(pendingEntriesProvider).value ?? const [];
+  final others = [...?ref.watch(entryItemsProvider).value, ...pending];
+  return {
+    for (final e in pending)
+      if (!kept.contains(e.id)) e.id: ?possibleDuplicate(e, others),
+  };
+});
 
 /// How many Entries are in the Inbox: its badge and Home's banner.
 final pendingCountProvider = StreamProvider<int>(

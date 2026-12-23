@@ -106,6 +106,16 @@ bool isBankMessage(String text) {
               RuleMessageReader._kind(m) != null);
 }
 
+/// Whether two texts are one message, or one is a cut-off copy of the other,
+/// as notifications are. A short start proves nothing: "You paid EGP 90".
+bool isSameText(String a, String b) {
+  String whole(String text) =>
+      text.trim().replaceFirst(RegExp(r'\s*(…|\.\.\.)$'), '');
+  final x = whole(a), y = whole(b);
+  final (short, long) = x.length < y.length ? (x, y) : (y, x);
+  return short == long || short.length >= 20 && long.startsWith(short);
+}
+
 RegExp _words(String pattern) => RegExp(pattern);
 
 // All patterns below run on text in `normaliseKeyword` form: lower case, no

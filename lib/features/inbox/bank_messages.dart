@@ -62,7 +62,8 @@ class BankMessages {
   final Ref _ref;
   static const _readUntil = 'bankSmsReadUntil';
 
-  /// The same text from the same sender this close together is one message.
+  /// The same text from the same sender this close together is one message
+  /// (ADR 0033).
   static const _sameMessage = Duration(minutes: 2);
 
   Future<void>? _running;
@@ -134,14 +135,16 @@ class BankMessages {
     for (final (i, m) in messages.indexed) {
       final done = m.done;
       if (done == null) continue;
-      final again = messages
-          .take(i)
-          .any(
-            (o) =>
-                o.sms.sender == m.sms.sender &&
-                o.sms.text == m.sms.text &&
-                m.sms.at.difference(o.sms.at) <= _sameMessage,
-          );
+      // Of two copies the longer is read; of two alike, the first.
+      final again = messages.indexed.any(
+        (o) =>
+            o.$1 != i &&
+            o.$2.sms.sender == m.sms.sender &&
+            m.sms.at.difference(o.$2.sms.at).abs() <= _sameMessage &&
+            isSameText(m.sms.text, o.$2.sms.text) &&
+            (o.$2.sms.text.length > m.sms.text.length ||
+                o.$2.sms.text.length == m.sms.text.length && o.$1 < i),
+      );
       if (!again && (watched.isEmpty || watched.contains(m.watched))) {
         final result = await importer.importMessage(
           m.sms.text,
