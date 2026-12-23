@@ -95,9 +95,15 @@ abstract interface class MessageReader {
 bool isBankMessage(String text) {
   final m = _Message(text);
   final done = m.has(_done), card = m.tails.isNotEmpty;
-  return _code.hasMatch(m.all) ||
-      done && card ||
-      (done || card) && (m.amounts.isNotEmpty || m.hasBalance);
+  final money = m.amounts.isNotEmpty || m.hasBalance;
+  return m.isCode ||
+      done && (card || money) ||
+      // "85 EGP coffee card 1111" is a typed line.
+      card &&
+          money &&
+          (m.has(_rejected) ||
+              m.has(_reversal) ||
+              RuleMessageReader._kind(m) != null);
 }
 
 RegExp _words(String pattern) => RegExp(pattern);
@@ -107,18 +113,20 @@ RegExp _words(String pattern) => RegExp(pattern);
 
 /// A one-time code next to its number.
 final _code = _words(
-  r'(\botp|\bpasscode|\bpassword|(?<!approval |auth |authorization |reference |transaction )\bcode|رمز|كود(?! العمليه)|كلمه السر|كلمه المرور|الرقم السري|لمره واحده)'
+  r'(\botp|\bpasscode|\bpassword|\bcode|(رمز|كود)(\s(الموافقه|العمليه|المرجع))?|كلمه السر|كلمه المرور|الرقم السري|لمره واحده)'
   r'([\s:#.-]*|[^\d.]{0,60}(\bis|هو|:)\s*)\d{4,8}\b'
   r'|\b\d{4,8}\b\s*(is|as|هو)\s[^\d.]{0,30}(otp|code|password|رمز|كود)',
 );
 
-/// A code a real payment can carry too. Without a payment, it is one to type in.
+/// A code a real payment carries, after what was paid. Before it, it is one to
+/// type in: "authorization code 482913 for a purchase of EGP 500".
 final _paymentCode = _words(
-  r'\b(approval|auth|authorization)\s(code|no)[^\d.]{0,20}\d{4,8}\b',
+  r'(\b(approval|auth|authorization|ref|reference|transaction)\s(code|no|number)|(رمز|كود)\s(الموافقه|العمليه|المرجع))'
+  r'[\s:#.-]*\d{4,}',
 );
 
 final _advert = _words(
-  r'\d\s?[%٪]|\boff\b|\boffers?\b|\bpromo|\bwin\b|\bapply now\b|عرض|عروض|اربح|خصومات',
+  r'\d\s?[%٪]|\boff\b|\boffers?\b|\bpromo|\bwin\b|\bapply now\b|\bdiscount|\benjoy\b|\bup to\b|\byou can\b|\bsave\b|عرض|عروض|اربح|خصومات|وفر|استمتع|حتي|مشترياتك|عند الدفع',
 );
 
 final _statement = _words(
@@ -141,13 +149,13 @@ final _reversal = _words(
 
 final _rejected = _words(
   r'\b(declined|rejected|failed|unsuccessful|refused|insufficient)\b'
-  r'|\bnot\s(been\s)?(completed|processed|approved|successful)\b'
+  r'|\b(not|unable to|could ?n.t)\s(been\s|be\s)?(complete|process|approve|authori[sz]e|successful)'
   r'|رفض|مرفوض|فشل|تعذر|غير كاف|(?<!\S)لم\s(تتم|يتم|تنجح)',
 );
 
 final _taken = _words(r'\b(debited|charged|deducted|taken)\b|خصم');
 final _notTaken = _words(
-  r"(\b(not|no|nothing|never|without)\b|n't\b)((?!\bbut\b)[^.,]){0,25}\b(debited|charged|deducted|taken)\b"
+  r"(\b(not|no|nothing|never|without)\b|n't\b)((?!\b(but|and)\b)[^.,]){0,25}\b(debited|charged|deducted|taken)\b"
   r'|(لم|لن)\s(يتم\s)?(ال)?(يخصم|خصم)|(دون|بدون)\s(اي\s)?(ال)?خصم',
 );
 
@@ -164,7 +172,9 @@ final _withdrawal = _words(r'\bwithdr[ae]w|سحب');
 final _otherMove = _words(
   r'\bdeposit|\bfees?\b|\bcommission\b|\binterest\b|ايداع|رسوم|مصاريف|عموله|فوائد',
 );
-final _refund = _words(r'\brefund|استرداد|استرجاع|مرتجع');
+final _refund = _words(
+  r'\brefund(?!s?\s(within|policy))|استرداد|استرجاع|مرتجع',
+);
 final _cardPayment = _words(
   r'\bcredit card payment\b|\bpayment\b.{0,40}\b(received|towards|to)\b.{0,30}\bcredit card\b'
   r'|\bfor your payment\b'
@@ -174,7 +184,7 @@ final _cardPayment = _words(
 );
 final _transfer = _words(r'\btransfer|\binstapay\b|تحويل|حواله');
 final _moneyIn = _words(
-  r'\breceived\b|\bincoming\b|\bcredited\b|\bpaid you\b|\bwere paid\b|(?<!charged )(?<!debited )\b(in)?to (your )?(account|card|a/c)\b|الي\s(حسابك|بطاقتك)|وارد|استلام|استقبال|اضاف',
+  r'\breceived\b|\bincoming\b|\bcredited\b|\bpaid you\b|\bwere paid\b|(?<!charged )(?<!debited )\b(in)?to (your )?(bank |debit )?(account|card|a/c)\b|\btransfer in\b|الي\s(حسابك|بطاقتك)|وارد|استلام|استقبال|اضاف',
 );
 final _moneyOut = _words(
   r'\bfrom your\b|\bsent\b|\bdebited\b|\boutgoing\b|من\s(حسابك|بطاقتك)|صادر|خصم',
@@ -229,12 +239,16 @@ final _amount = RegExp(
 );
 
 /// Words before an amount that is a balance or a limit, not the payment.
-final _balance = _words(r'balance|available|limit|رصيد|متاح|الحد');
+final _balance = _words(
+  r'balance|available|limit|\b(avl|bal)\b|رصيد|متاح|الحد',
+);
 
 /// Between a balance's word and an amount, these make it unsure which it is:
 /// "balance after purchase EGP 90".
 final _movement = _words(
-  r'purchase|withdraw|payment|transfer|شراء|خصم|سحب|تحويل|عمليه',
+  r'purchase|withdraw|payment|transfer|شراء|خصم|سحب|تحويل'
+  // "Balance after the transaction EGP 500" is only a balance.
+  r'|transaction\s(of|for)|عمليه\s\S',
 );
 
 final _date = RegExp(
@@ -250,20 +264,20 @@ final _tail = _words(
 
 /// "If this wasn't you, call us": advice, not what happened.
 final _advice = _words(
-  r"(\bif\b|\b(not|didn't)\b[^.]{0,20}\b(by you|you\?|this)|(?<!\S)(و?اذا|و?في حاله?|لو|و?ان (لم|كنت))(?!\S))"
+  r"(\bif\b|\b(not|didn't)\b[^.]{0,20}(\bby you\b|\byou\?)|\bdidn't\b[^.]{0,20}\bthis|(?<!\S)(و?اذا|و?في حاله?|لو|و?ان (لم|كنت))(?!\S))"
   r'([^.]|\.(?=\d))*',
 );
 
 final _shop = [
   _words(
-    r'\bat\s+(?!(?:your|the|any)\b)(?=[^\d¤])(.+?)(?=\s+(?:on|using|with|via|for|from|was|is|has|by|and|at|ref|reference|auth|approval|code|call|txn|trx|avl|available|balance)\b|\s*[.,;¤](?:\s|$)|\s*$)',
+    r'\bat\s+(?!(?:your|the|any)\b)(?=[^\d¤])(.+?)(?=\s+(?:on|using|with|via|for|from|was|is|has|by|and|at|ref|reference|auth|approval|code|trace|call|txn|trx|avl|available|balance)\b|\s*[.,;¤](?:\s|$)|\s*$)',
   ),
   _words(
     r'(?:^|\s)(?:عند|لدي)\s+(?=[^\d¤])(.+?)(?=\s+(?:بتاريخ|في|يوم|الساعه|باستخدام|من|ب|بمبلغ|ببطاق[ء-ي]*|رقم|كود|رمز|مرجع|اتصل|للاستفسار|الرصيد|رصيدك|المتاح)(?:\s|$)|\s*[.,،¤](?:\s|$)|\s*$)',
   ),
   // A Refund comes from its shop.
   _words(
-    r'\bfrom\s+(?!(?:your|the|account|card|a/c)\b)(?=[^\d¤])(.+?)(?=\s+(?:to|on|was|is|has)\b|\s*[.,;¤]|\s*$)',
+    r'\bfrom\s+(?!(?:your|the|account|card|a/c)\b)(?=[^\d¤])(.+?)(?=\s+(?:to|on|of|for|was|is|has)\b|\s*[.,;¤]|\s*$)',
   ),
 ];
 
@@ -319,6 +333,17 @@ class _Message {
   final dates = <Match>[];
   final tails = <String>{};
   bool hasBalance = false;
+
+  /// A one-time code, and not a payment that carries its own code.
+  bool get isCode {
+    final paid = all.indexOf(_amount);
+    return _code.hasMatch(
+      all.replaceAllMapped(
+        _paymentCode,
+        (m) => paid >= 0 && m.start > paid ? ' ' : m[0]!,
+      ),
+    );
+  }
 
   bool has(RegExp pattern) => pattern.hasMatch(words);
 
@@ -392,9 +417,7 @@ final class RuleMessageReader implements MessageReader {
       return const NotMoney();
     }
     final done = m.has(_done);
-    if (_code.hasMatch(m.all) || !done && _paymentCode.hasMatch(m.all)) {
-      return const NotMoney();
-    }
+    if (m.isCode) return const NotMoney();
     if (!done &&
         (_advert.hasMatch(m.all) && m.tails.isEmpty || m.has(_statement))) {
       return const NotMoney();
@@ -403,7 +426,12 @@ final class RuleMessageReader implements MessageReader {
     if (!done &&
         m.tails.isEmpty &&
         !m.has(_bankWord) &&
-        !((sender ?? '').contains(RegExp('[$_letter]')) && _kind(m) != null)) {
+        !((sender ?? '').contains(RegExp('[$_letter]')) &&
+            (_kind(m) != null ||
+                m.has(_otherMove) ||
+                m.has(_transfer) ||
+                m.has(_rejected) ||
+                m.has(_reversal)))) {
       return const NotMoney();
     }
 
@@ -419,12 +447,16 @@ final class RuleMessageReader implements MessageReader {
           accountId: account?.id,
         );
 
+    if (m.has(_reversal)) return ask(ReviewReason.reversal);
     if (m.has(_rejected)) {
-      return _taken.hasMatch(m.words.replaceAll(_notTaken, ''))
-          ? ask(ReviewReason.rejectedButTaken)
+      if (_taken.hasMatch(m.words.replaceAll(_notTaken, ''))) {
+        return ask(ReviewReason.rejectedButTaken);
+      }
+      // Money that came back after a failed payment.
+      return m.has(_refund) && m.has(_moneyIn)
+          ? ask(ReviewReason.kind)
           : const NotMoney();
     }
-    if (m.has(_reversal)) return ask(ReviewReason.reversal);
     final kind = m.has(_future) || m.has(_doubt) ? null : _kind(m);
     // Only a balance or a limit: nothing moved.
     if (m.amounts.isEmpty && m.hasBalance && kind == null) {

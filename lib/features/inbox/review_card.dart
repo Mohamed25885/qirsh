@@ -27,13 +27,22 @@ import 'inbox_providers.dart';
 /// One Review Item (ADR 0052): what its message said for certain, why it needs
 /// the user, and what to do. A reversal shows the payment it seems to cancel;
 /// any other opens the Add form, filled in with what was read.
-class ReviewCard extends ConsumerWidget {
+class ReviewCard extends ConsumerStatefulWidget {
   const ReviewCard(this.item, {super.key});
 
   final ReviewItem item;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ReviewCard> createState() => _ReviewCardState();
+}
+
+class _ReviewCardState extends ConsumerState<ReviewCard> {
+  /// Once tapped, a second tap must not cancel the next payment like it.
+  bool _cancelling = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final item = widget.item;
     final theme = Theme.of(context);
     final locale = Localizations.localeOf(context).toString();
     final balances = ref.watch(balancesProvider).value ?? [];
@@ -107,8 +116,7 @@ class ReviewCard extends ConsumerWidget {
               subtitle: [
                 if (amount != null) money(amount),
                 day(about),
-                if (item.localTime case final time?)
-                  isolate(ref.digits(time)),
+                if (item.localTime case final time?) isolate(ref.digits(time)),
                 if (account != null) accountPickerName(context, account),
               ].join(' · '),
               chevron: false,
@@ -152,16 +160,22 @@ class ReviewCard extends ConsumerWidget {
                       key: const Key('cancelPayment'),
                       label: context.tr('cancelPayment'),
                       compact: true,
-                      onPressed: () async {
-                        final repo = ref.read(reviewItemsRepositoryProvider);
-                        if (await deleteEntryWithUndo(
-                          context,
-                          ref,
-                          cancels.id,
-                        )) {
-                          await repo.remove(item.id);
-                        }
-                      },
+                      onPressed: _cancelling
+                          ? null
+                          : () async {
+                              final repo = ref.read(
+                                reviewItemsRepositoryProvider,
+                              );
+                              setState(() => _cancelling = true);
+                              if (await deleteEntryWithUndo(
+                                context,
+                                ref,
+                                cancels.id,
+                              )) {
+                                await repo.remove(item.id);
+                              }
+                              if (mounted) setState(() => _cancelling = false);
+                            },
                     )
                   else if (!reversal && start != null)
                     PillButton(

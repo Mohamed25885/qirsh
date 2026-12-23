@@ -145,6 +145,27 @@ void main() {
     'تم خصم 50 درهم من بطاقة 2222 عند نون': 'expense AED 5000 card',
     'تم خصم 50 ريال من بطاقة 2222 عند نون': '? amount expense null card',
     'You paid £50 at Noon with card 2222': 'expense GBP 5000 card',
+    'Purchase EGP 90 at Noon card 2222 approval code 123456': 'expense EGP 9000 card',
+    'Card 2222 was charged EGP 90 at Noon. Ref code: 123456': 'expense EGP 9000 card',
+    'تم خصم 90 جنيه من بطاقة 2222 عند نون. كود الموافقة: 123456': 'expense EGP 9000 card',
+    'تم خصم 90 جنيه من بطاقة 2222 عند نون. رمز العملية: 123456': 'expense EGP 9000 card',
+    'Use transaction code 482913 to pay EGP 500 at Noon with card 2222': 'drop',
+    'رمز العملية 482913 لشراء بمبلغ 500 جنيه ببطاقة 2222': 'drop',
+    // Declined in other words.
+    'Your purchase of EGP 90 at Noon with card 2222 was not approved by your bank': 'drop',
+    'Purchase of EGP 90 with card 2222 was not completed, this may be due to low balance': 'drop',
+    'Payment of EGP 90 at Noon with card 2222 could not be completed': 'drop',
+    'Payment of EGP 90 at Noon with card 2222 was not authorized': 'drop',
+    'Your payment was not completed and EGP 90 was debited from card 2222':
+        '? rejectedButTaken null EGP 9000 card',
+    'Refund for failed payment of EGP 90 credited to card 2222': '? kind null EGP 9000 card',
+    'Your failed payment of EGP 90 on card 2222 was reversed': '? reversal null EGP 9000 card',
+    'Ahmed has paid EGP 200 into your bank account ending 1111': '? kind null EGP 20000 bank',
+    'Purchase EGP 90 at Noon card 2222. Refund within 14 days': 'expense EGP 9000 card',
+    'Balance after transaction of EGP 90 at Noon on card 2222: EGP 500':
+        '? amount expense null card',
+    'Card 2222 was charged EGP 90 at Noon. Avl Bal EGP 500': 'expense EGP 9000 card',
+    'تم خصم 90 جنيه من بطاقة 2222 عند نون. الرصيد بعد العملية 500 جنيه': 'expense EGP 9000 card',
     // Reversals, however they start.
     'Transaction reversed: EGP 90 card 2222 at Noon': '? reversal null EGP 9000 card',
     'Cancelled: purchase of EGP 90 at Noon with card 2222': '? reversal null EGP 9000 card',
@@ -210,6 +231,13 @@ void main() {
       ('شراء 90 جنيه من نون', 'expense EGP 9000 bank'),
       ('حوالة واردة بمبلغ 500 جنيه من أحمد', 'transferIn EGP 50000 bank'),
       ('خصم 200 جنيه عند نون ببطاقات البنك', '? kind null EGP 20000 bank'),
+      ('Deposit EGP 500', '? kind null EGP 50000 bank'),
+      ('رسوم 5 جنيه', '? kind null EGP 500 bank'),
+      ('Transfer in EGP 500 from Ahmed', 'transferIn EGP 50000 bank'),
+      ('You can withdraw up to EGP 20,000 daily', 'drop'),
+      ('Enjoy EGP 100 discount on your purchase at Noon', 'drop'),
+      ('خصم 100 جنيه على مشترياتك من نون', 'drop'),
+      ('وفر 100 جنيه عند الدفع ببطاقتك لدى كارفور', 'drop'),
     ]) {
       expect(say(read(text, sender: 'Nile')), want, reason: text);
       // The same words from a friend's number.
@@ -224,6 +252,8 @@ void main() {
       ('Card 2222 was charged EGP 5 at Noon Ref 123456789 Call 19666', 'Noon'),
       ('تم خصم 5 جنيه من بطاقة 2222 عند كارفور كود العملية 482913', 'كارفور'),
       ('Card 2222 was charged EGP 5 at Shop 99887766', ''),
+      ('Card 2222 was charged EGP 5 at Noon trace 482 913', 'Noon'),
+      ('Refund from Noon of EGP 90 credited to card 2222', 'Noon'),
     ]) {
       expect((read(text) as MessageDraft).title, title, reason: text);
     }
@@ -248,6 +278,7 @@ void main() {
       '٨٥ قهوة كاش',
       'حساب المطعم 1500',
       '85 coffee card 1111',
+      '85 EGP coffee card 1111',
       'تم دفع 200 قهوة كاش',
     ]) {
       expect(isBankMessage(line), isFalse, reason: line);
