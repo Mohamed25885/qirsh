@@ -1,0 +1,33 @@
+# An unfinished Bill Split is kept as a draft, not as a record
+
+ADR 0034 says how a bill is split and that an unfinished one is kept. This one records how that is stored and what the first version does (#83), on 2026-12-22.
+
+## Three parts
+
+- **The draft** (`BillSplit`, in the domain) is plain data: the dishes with a name, a price and a quantity, the People, and what comes on top. Its amounts are whole minor units.
+- **The sums** (`BillSplit.shares`) are worked out from the draft alone.
+- **The screens** open on a draft and don't know where it came from. For now it starts empty. A scanned receipt will later fill the same draft (#85), and every dish stays editable, because no reader gets a whole receipt right.
+
+## Stored
+
+- The draft is one row of JSON in the encrypted database (`bill_drafts`, schema 34), written at every change. There is one at most: starting another asks to continue or start over.
+- It is in a Backup, which is the whole database, but a Merge leaves it alone: it isn't a record, and two half-typed bills can't be put together.
+- A draft this version can't read counts as none.
+- **People** are records (`people`): only a name. They are in a Backup and a Merge. A Merge never asks about one, the newest name wins. Finishing a split stamps its People again, so the list by newest stamp is "Recent". The same name typed on two phones makes two People.
+
+## The sums
+
+- A dish is priced as a line, as on the bill: "Mango ×2, 120". The quantity is only shown.
+- Service is a percentage of the dishes. Tax is a percentage of the dishes, and of the service too when its switch is on. Each is rounded half up once, for the whole bill, and then shared out.
+- Everything is shared out as a Spread is (ADR 0020): rounded down, then one minor unit at a time to the first people. The user comes first.
+- A **deposit** doesn't change anyone's share. It lowers what the person who paid it still has to pay. When it was more than their share, they get the difference back.
+- A Partial Split is in whole percent. Taking someone out of the bill turns their Partial Splits into equal ones, since the parts no longer reach 100%.
+- Changing the currency keeps the typed numbers, as far as the new one has decimals. The usual tax and service follow the currency unless the user changed them.
+
+## Where it starts
+
+From "Split a bill" in the Add menu. The Split button on the Add Expense form that ADR 0034 names is not here yet; it comes with "Split this bill" on a receipt (#85).
+
+## Contacts
+
+The phone's own contact picker gives one name, through a small channel of our own (`qirsh/contacts`): Android lets an app read the one contact that was picked, and iOS hands it over, so neither asks for a permission. The iOS side has not been built or run yet (`docs/platform/ios-mac-todo.md`).

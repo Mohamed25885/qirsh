@@ -118,6 +118,7 @@ void main() {
           keptIn: 'EGP',
           parentId: wallet,
         );
+    await c.read(peopleRepositoryProvider).named('Omar');
     return c;
   }
 
@@ -133,6 +134,7 @@ void main() {
     expect(await dump(a), before, reason: 'exporting changes nothing');
     expect(before['delete_markers'], isNotEmpty);
     expect(before['goals'], isNotEmpty);
+    expect(before['people'], isNotEmpty);
 
     for (final secret in [
       const PassphraseSecret(passphrase),

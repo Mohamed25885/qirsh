@@ -19,7 +19,7 @@ class AddChip extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
         child: CustomPaint(
-          painter: _DashedPill(scheme.outline),
+          painter: _Dashes(scheme.outline),
           child: Container(
             constraints: const BoxConstraints(minHeight: 36),
             padding: const EdgeInsets.symmetric(horizontal: 14),
@@ -48,10 +48,57 @@ class AddChip extends StatelessWidget {
   }
 }
 
-class _DashedPill extends CustomPainter {
-  _DashedPill(this.colour);
+/// The same as a 56-high box as wide as its parent, for a list of cards:
+/// "+ Add a dish".
+class AddBox extends StatelessWidget {
+  const AddBox({super.key, required this.label, required this.onTap});
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Semantics(
+      button: true,
+      child: CustomPaint(
+        painter: _Dashes(scheme.outline, radius: 16),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(16),
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 56),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              spacing: 8,
+              children: [
+                Icon(Icons.add, size: 20, color: scheme.primary),
+                Flexible(
+                  child: Text(
+                    label,
+                    style: theme.textTheme.bodyLarge!.copyWith(
+                      color: scheme.primary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A dashed outline: a pill, or a box with [radius].
+class _Dashes extends CustomPainter {
+  _Dashes(this.colour, {this.radius});
 
   final Color colour;
+  final double? radius;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -63,7 +110,7 @@ class _DashedPill extends CustomPainter {
       ..addRRect(
         RRect.fromRectAndRadius(
           Offset.zero & size,
-          Radius.circular(size.height / 2),
+          Radius.circular(radius ?? size.height / 2),
         ).deflate(0.75),
       );
     for (final PathMetric m in path.computeMetrics()) {
@@ -74,5 +121,5 @@ class _DashedPill extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_DashedPill old) => old.colour != colour;
+  bool shouldRepaint(_Dashes old) => old.colour != colour;
 }

@@ -278,6 +278,24 @@ class CategoryRules extends Table with SyncRecord {
   TextColumn get categoryId => text().references(Categories, #id)();
 }
 
+/// Someone the user splits bills with (ADR 0034): only a name, never a contact.
+/// Splitting a bill with them stamps the row again, so the newest stamp is who
+/// was split with last.
+@DataClassName('PersonRow')
+class People extends Table with SyncRecord {
+  TextColumn get name => text()();
+}
+
+/// The Bill Split the user hasn't finished, as `BillSplit` writes it in JSON
+/// (ADR 0055). One at most. Not a record: a Merge never passes it on.
+class BillDrafts extends Table {
+  IntColumn get id => integer().withDefault(const Constant(0))();
+  TextColumn get draft => text()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
 /// A free label an Entry can carry, such as `work`. A new Tag has a random
 /// UUID; older ones keep their `tag/<name>` ids (ADR 0018). A Tag has no icon.
 class Tags extends Table with SyncRecord {

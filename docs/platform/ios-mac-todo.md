@@ -27,4 +27,8 @@ Everything so far was built and tested on Windows, which can't build iOS. The it
 - Location-Based Currency (#21): no GPS in v1, so check that no location permission string is needed.
 - Backup export (#18): the share sheet and Files app export path.
 
+## 5. Contact picker (#83)
+
+- `ContactPicker` in `ios/Runner/AppDelegate.swift` has never been compiled. In Split a bill, tap the contacts button: the phone's picker opens without a permission question, a pick adds that name, and Cancel adds nothing.
+
 When an item is verified, tick it here and remove the matching "unverified" note from the ADR or code comment.

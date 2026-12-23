@@ -29,6 +29,7 @@ import 'package:qirsh/data/providers.dart';
 import 'package:qirsh/domain/account.dart';
 import 'package:qirsh/domain/budget.dart';
 import 'package:qirsh/data/tables.dart' show stableId;
+import 'package:qirsh/domain/bill_split.dart';
 import 'package:qirsh/domain/calendar_day.dart';
 import 'package:qirsh/domain/coverage.dart';
 import 'package:qirsh/domain/local_time.dart';
@@ -981,6 +982,93 @@ void main() {
         await tester.drag(find.byType(ListView).first, const Offset(0, -2000));
         await _drain(tester);
         await shoot(tester, '36_reports_end');
+      }, timeout: const Timeout(Duration(seconds: 60)));
+
+      testWidgets('split $variant', (tester) async {
+        final names = arabic
+            ? ['عمر', 'سارة', 'منى', 'كريم', 'نور']
+            : ['Omar', 'Sara', 'Mona', 'Karim', 'Nour'];
+        await start(
+          tester,
+          seeded: false,
+          prepare: (c) async {
+            await c
+                .read(settingsRepositoryProvider)
+                .completeOnboarding(defaultCurrency: 'EGP');
+            final people = [
+              for (final name in names)
+                await c.read(peopleRepositoryProvider).named(name),
+            ];
+            final [omar, sara, mona, ...] = people;
+            await c
+                .read(billDraftRepositoryProvider)
+                .save(
+                  BillSplit.start(
+                    currency: 'EGP',
+                    day: CalendarDay(2026, 12, 19),
+                  ).copyWith(
+                    title: arabic ? 'أبو طارق' : 'Abou Tarek',
+                    people: [omar, sara, mona],
+                    dishes: [
+                      SplitDish(
+                        name: arabic ? 'كشري كبير' : 'Koshary, large',
+                        price: 18000,
+                        quantity: 2,
+                        eaters: [splitMe, omar.id],
+                      ),
+                      SplitDish(
+                        name: arabic ? 'فطير مشلتت' : 'Feteer meshaltet',
+                        price: 16000,
+                        eaters: [splitMe, omar.id, sara.id, mona.id],
+                      ),
+                      SplitDish(
+                        name: arabic ? 'أرز باللبن' : 'Rice pudding',
+                        price: 13500,
+                        quantity: 3,
+                        eaters: [sara.id, mona.id],
+                        percents: {sara.id: 60, mona.id: 40},
+                      ),
+                    ],
+                    tip: 4000,
+                    delivery: 3000,
+                    deliveredTo: () => {splitMe, omar.id},
+                    deposit: 10000,
+                    depositBy: () => omar.id,
+                  ),
+                );
+          },
+        );
+        Future<void> tapKey(String key) async {
+          await tester.ensureVisible(find.byKey(Key(key)));
+          await _drain(tester);
+          await tester.tap(find.byKey(Key(key)));
+          await _drain(tester);
+        }
+
+        await tapKey('quickEntryAdd');
+        await tapKey('addMenu.split');
+        await shoot(tester, '43_split_unfinished');
+        await tapKey('continueSplit');
+        await shoot(tester, '43_split_people');
+        await tapKey('splitNext');
+        await shoot(tester, '43_split_dishes');
+        await tapKey('editDish.0');
+        await shoot(tester, '43_split_dish');
+        await tapKey('saveDish');
+        await tapKey('partial.2');
+        await shoot(tester, '43_split_partial');
+        await tapKey('partialDone');
+        await tapKey('splitNext');
+        await shoot(tester, '43_split_extras');
+        await tester.ensureVisible(find.byKey(const Key('extra.deposit')));
+        await tester.drag(
+          find.byKey(const Key('extra.deposit')),
+          const Offset(0, -300),
+        );
+        await _drain(tester);
+        await shoot(tester, '43_split_extras_end');
+        await tapKey('splitNext');
+        await shoot(tester, '43_split_share');
       }, timeout: const Timeout(Duration(seconds: 60)));
 
       testWidgets('goals $variant', (tester) async {

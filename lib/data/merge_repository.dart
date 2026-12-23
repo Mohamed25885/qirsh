@@ -113,6 +113,7 @@ class MergeRepository {
   /// The records the user never sees as such: these never ask.
   static const _quiet = {
     'category_rules',
+    'people',
     'installment_payments',
     'installment_fee_payments',
   };
