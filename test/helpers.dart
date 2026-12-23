@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -84,6 +85,8 @@ class SilentIncoming implements IncomingSource {
   Stream<String> get sharedText => const Stream.empty();
   @override
   Stream<Uri> get links => const Stream.empty();
+  @override
+  Stream<Uint8List?> get openedFiles => const Stream.empty();
 }
 
 /// A phone without SMS, or without the permission.
@@ -293,6 +296,9 @@ class FakePhoneFiles implements PhoneFiles {
   Uint8List? picks;
   bool cancels = false;
 
+  /// The picker stays open until this completes.
+  Completer<void>? picking;
+
   @override
   Future<bool> save(String name, Uint8List bytes, String mimeType) async {
     if (cancels) return false;
@@ -301,7 +307,10 @@ class FakePhoneFiles implements PhoneFiles {
   }
 
   @override
-  Future<Uint8List?> pick() async => picks;
+  Future<Uint8List?> pick() async {
+    await picking?.future;
+    return picks;
+  }
 }
 
 /// No isolate, so widget tests can wait for it.

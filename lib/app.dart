@@ -43,6 +43,9 @@ class QirshApp extends StatelessWidget {
   }
 }
 
+/// For what has to open a sheet from above the screens.
+final _navigatorKey = GlobalKey<NavigatorState>();
+
 /// The country the phone is in and its currency, for onboarding's suggestion.
 final _homeProvider = FutureProvider((ref) async {
   final country = await ref.watch(locationSourceProvider).country();
@@ -59,6 +62,7 @@ class _App extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(settingsProvider);
     return MaterialApp(
+      navigatorKey: _navigatorKey,
       onGenerateTitle: (context) => context.tr('appTitle'),
       // Arabic switches every screen to right-to-left.
       locale: context.locale,
@@ -78,6 +82,7 @@ class _App extends ConsumerWidget {
       // The lock lies over every screen and dialog, and the splash over
       // everything on a cold start (never on resume).
       builder: (context, child) => ImportListener(
+        navigator: _navigatorKey,
         child: ColdStartSplash(
           child: AppLockGate(child: child ?? const SizedBox.shrink()),
         ),

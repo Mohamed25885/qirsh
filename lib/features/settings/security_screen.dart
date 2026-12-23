@@ -4,21 +4,18 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/backup_crypto.dart';
 import '../../core/digits.dart';
-import '../../core/format_day.dart';
 import '../../core/motion/page_route.dart';
 import '../../core/save_or_show_error.dart';
 import '../../core/widgets/rows.dart';
-import '../../core/widgets/segmented_control.dart';
 import '../../core/widgets/snackbars.dart';
-import '../../data/merge_repository.dart';
-import '../../domain/merge.dart';
 import '../../core/widgets/widgets.dart';
 import '../app_lock/app_lock_providers.dart';
 import '../app_lock/pin_entry.dart';
 import '../app_lock/pin_flow_screen.dart';
 import '../backup/backup_providers.dart';
+import '../backup/conflict_policy_control.dart';
 import '../backup/conflicts_screen.dart';
-import '../backup/import_sheet.dart';
+import '../backup/import_flow.dart';
 import '../backup/passphrase_screen.dart';
 import '../backup/recovery_code_screen.dart';
 
@@ -129,35 +126,13 @@ class _BackupRowsState extends ConsumerState<_BackupRows> {
     if (await backup.export()) _say('backupSaved');
   }
 
-  Future<void> _import({required bool replace}) async {
-    final file = await ref.read(phoneFilesProvider).pick();
-    if (file == null) return;
-    final repo = ref.read(backupRepositoryProvider);
-    final header = repo.readHeader(file);
-    final here = await repo.countRecords();
-    if (!mounted) return;
-    final backup = ref.read(backupProvider.notifier);
-    MergeResult? merged;
-    final done = await showImportSheet(
-      context,
-      replace: replace,
-      header: header,
-      recordsHere: here,
-      import: (secret) async => replace
-          ? await backup.replaceWith(file, secret)
-          : merged = await backup.mergeWith(file, secret),
-    );
-    if (!done || !mounted) return;
-    final result = merged;
-    if (result == null) return _say('backupRestored');
-    showInfoSnackbar(
-      ScaffoldMessenger.of(context),
-      result.changed == 0
-          ? context.tr('mergedNothing')
-          : ref.digits(context.plural('mergedCount', result.changed)),
-    );
-    if (result.conflicts > 0) await _open<void>(const ConflictsScreen());
-  }
+  Future<void> _import({required bool replace}) =>
+      // From the file picker on: a Backup opened meanwhile waits.
+      ref.read(importingProvider.notifier).during(() async {
+        final file = await ref.read(phoneFilesProvider).pick();
+        if (file == null || !mounted) return;
+        await importBackup(context, ref, file, replace: replace);
+      });
 
   void _say(String key) {
     if (!mounted) return;
@@ -169,8 +144,6 @@ class _BackupRowsState extends ConsumerState<_BackupRows> {
     final (:keys, :last) =
         ref.watch(backupProvider).value ?? (keys: null, last: null);
     final conflicts = ref.watch(conflictsProvider).value?.length ?? 0;
-    final policy =
-        ref.watch(conflictPolicyProvider).value ?? ConflictPolicy.newerWins;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -188,12 +161,7 @@ class _BackupRowsState extends ConsumerState<_BackupRows> {
                   : context.tr(
                       'lastBackup',
                       args: [
-                        formatDay(
-                          last.made.toLocal(),
-                          Localizations.localeOf(context).toString(),
-                          year: true,
-                          arabicIndicDigits: ref.arabicIndic,
-                        ),
+                        backupDay(context, ref, last.made),
                         recordCount(context, ref, last.records),
                       ],
                     ),
@@ -255,28 +223,7 @@ class _BackupRowsState extends ConsumerState<_BackupRows> {
           ],
         ),
         const SizedBox(height: 16),
-        SectionCaption(context.tr('conflictPolicy')),
-        SegmentedControl<ConflictPolicy>(
-          options: [
-            SegmentedOption(ConflictPolicy.newerWins, context.tr('newerWins')),
-            SegmentedOption(ConflictPolicy.askMe, context.tr('askMe')),
-          ],
-          selected: policy,
-          onChanged: ref.read(conflictPolicyProvider.notifier).set,
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
-          child: Text(
-            context.tr(
-              policy == ConflictPolicy.newerWins
-                  ? 'newerWinsHint'
-                  : 'askMeHint',
-            ),
-            style: Theme.of(context).textTheme.bodySmall!.copyWith(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ),
+        const ConflictPolicyControl(),
       ],
     );
   }

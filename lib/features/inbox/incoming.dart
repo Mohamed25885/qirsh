@@ -1,53 +1,155 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:app_links/app_links.dart';
 import 'package:flutter/foundation.dart' show debugPrint;
+import 'package:flutter/services.dart' show PlatformException, Uint8List;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:receive_sharing_intent/receive_sharing_intent.dart';
+import 'package:flutter_sharing_intent/flutter_sharing_intent.dart';
+import 'package:flutter_sharing_intent/model/sharing_file.dart';
+import 'package:path_provider/path_provider.dart';
 
-/// Where text from other apps arrives (ADR 0022). Both streams include what
-/// started the app. Nothing here is trusted: every item goes through
-/// `cleanImportText` or `importTextFromLink` before it is read.
+import '../backup/backup_providers.dart' show maxBackupBytes;
+
+/// Where text and files from other apps arrive (ADR 0022, 0043). The streams
+/// include what started the app. Nothing here is trusted: every text goes
+/// through `cleanImportText` or `importTextFromLink` before it is read, and a
+/// file must prove that it is a Backup.
 abstract interface class IncomingSource {
   /// Text shared to Qirsh from another app.
   Stream<String> get sharedText;
 
   /// `qirsh://` links opened, by an iOS Shortcut or anything else.
   Stream<Uri> get links;
+
+  /// What is in each file opened with Qirsh. Null: it couldn't be read, or is
+  /// larger than any Backup.
+  Stream<Uint8List?> get openedFiles;
 }
 
 /// The plugins, behind [IncomingSource]: the one file that names them. A
 /// plugin that fails (no platform support, a platform error) is logged and
-/// gives nothing; it never takes the app down.
+/// gives nothing; it never takes the app down. An error is logged by its type
+/// only, as it may quote what was shared.
+///
+/// It listens as soon as it is made and keeps what arrives, so `main` makes it
+/// first: the sharing plugin writes a share that nobody listens for to the
+/// system log.
 class PluginIncomingSource implements IncomingSource {
+  PluginIncomingSource({
+    FlutterSharingIntent? plugin,
+    this._tempDir = getTemporaryDirectory,
+    this._maxBytes = maxBackupBytes,
+  }) : _plugin = plugin ?? FlutterSharingIntent.instance {
+    _plugin.getMediaStream().listen(_receive, onError: _failed);
+    _plugin.getInitialSharing().then(_receive, onError: _failed);
+  }
+
+  final FlutterSharingIntent _plugin;
+  final Future<Directory> Function() _tempDir;
+  final int _maxBytes;
+
+  // Not broadcast: these keep what arrives before their listener.
+  final _text = StreamController<String>();
+  final _files = StreamController<Uint8List?>();
+
+  /// The copies seen: an iPhone can report one twice.
+  final _seen = <String>{};
+
   @override
-  Stream<String> get sharedText async* {
-    try {
-      final share = ReceiveSharingIntent.instance;
-      final first = await share.getInitialMedia();
-      // Said once: the same share must not import again on the next start.
-      await share.reset();
-      yield* Stream.fromIterable(_texts(first));
-      await for (final batch in share.getMediaStream()) {
-        yield* Stream.fromIterable(_texts(batch));
+  Stream<String> get sharedText => _text.stream;
+
+  @override
+  Stream<Uint8List?> get openedFiles => _files.stream;
+
+  @override
+  Stream<Uri> get links => AppLinks().uriLinkStream
+      // Opened files come through the sharing plugin.
+      .where((link) => link.scheme != 'content' && link.scheme != 'file')
+      .map((link) {
+        // On an iPhone the sharing plugin logs links too.
+        unawaited(_clearLog());
+        return link;
+      })
+      .handleError(
+        (Object error) =>
+            debugPrint('Link receiver failed: ${error.runtimeType}'),
+      );
+
+  Future<void> _receive(List<SharedFile> items) async {
+    if (items.isEmpty) return;
+    for (final item in items) {
+      final value = item.value;
+      if (value == null) continue;
+      if (item.isFile) {
+        if (!_seen.add(value)) continue;
+        final bytes = await _take(value, read: item.isViewAction);
+        if (item.thumbnail case final path?) await _take(path, read: false);
+        // A file that was shared, not opened, is no import.
+        if (item.isViewAction) _files.add(bytes);
+      } else if (!item.isViewAction &&
+          (item.type == SharedMediaType.TEXT ||
+              item.type == SharedMediaType.URL)) {
+        // An opened link is app_links' to report.
+        _text.add(value);
       }
+    }
+    await _clearLog();
+  }
+
+  void _failed(Object error) {
+    if (error is PlatformException && error.code == 'UNREADABLE_SHARE') {
+      _files.add(null);
+    } else {
+      debugPrint('Share receiver failed: ${error.runtimeType}');
+    }
+    unawaited(_clearLog());
+  }
+
+  /// What is in the plugin's copy at [value], if it is to be [read] and isn't
+  /// too large. The copy and its folder are deleted either way. A path outside
+  /// the plugin's own folders is somebody's file: it isn't touched.
+  Future<Uint8List?> _take(String value, {required bool read}) async {
+    Directory? folder;
+    try {
+      final file = File(
+        await File(
+          value.startsWith('file:') ? Uri.parse(value).toFilePath() : value,
+        ).resolveSymbolicLinks(),
+      );
+      final root = file.parent.parent;
+      final cache = await (await _tempDir()).resolveSymbolicLinks();
+      final name = root.uri.pathSegments.where((s) => s.isNotEmpty).last;
+      if (root.parent.path != cache ||
+          // Android's name for it, then iOS's.
+          !const {'fsi', 'FSIShares'}.contains(name)) {
+        return null;
+      }
+      folder = file.parent;
+      if (!read || await file.length() > _maxBytes) return null;
+      return await file.readAsBytes();
     } on Object catch (error) {
-      debugPrint('Share receiver unavailable: $error');
+      debugPrint('Opened file failed: ${error.runtimeType}');
+      return null;
+    } finally {
+      try {
+        await folder?.delete(recursive: true);
+      } on FileSystemException {
+        debugPrint('Could not delete the copy of an opened file');
+      }
     }
   }
 
-  static Iterable<String> _texts(List<SharedMediaFile> files) => [
-    for (final f in files)
-      if (f.type == SharedMediaType.text) f.path,
-  ];
-
-  @override
-  Stream<Uri> get links => AppLinks().uriLinkStream.handleError(
-    (Object error) => debugPrint('Link receiver failed: $error'),
-  );
+  Future<void> _clearLog() async {
+    try {
+      await _plugin.clearDebugLogs();
+    } on Object catch (error) {
+      debugPrint('Could not clear the share log: ${error.runtimeType}');
+    }
+  }
 }
 
-/// Tests override this with a fake that never touches a plugin.
+/// `main` makes the real one; tests use a fake that never touches a plugin.
 final incomingSourceProvider = Provider<IncomingSource>(
-  (ref) => PluginIncomingSource(),
+  (ref) => throw UnimplementedError('incomingSourceProvider is set in main'),
 );

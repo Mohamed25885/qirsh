@@ -12,9 +12,12 @@ import 'data/backup_repository.dart';
 import 'data/database.dart';
 import 'data/providers.dart';
 import 'features/app_lock/app_lock_providers.dart';
+import 'features/inbox/incoming.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // First: a share nobody listens for ends up in the system log.
+  final incoming = PluginIncomingSource();
   await EasyLocalization.ensureInitialized();
   // Western digits in Arabic dates too, the date picker's included
   // (docs/design/theme.md). Set before Material loads its date formats, which
@@ -39,6 +42,7 @@ Future<void> main() async {
         databaseProvider.overrideWithValue(db),
         hlcNodeProvider.overrideWithValue(secrets.hlcNode),
         initialAppLockProvider.overrideWithValue(lock),
+        incomingSourceProvider.overrideWithValue(incoming),
       ],
       child: const QirshApp(),
     ),

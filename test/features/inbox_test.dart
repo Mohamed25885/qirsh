@@ -28,6 +28,8 @@ class FakeIncoming implements IncomingSource {
   Stream<String> get sharedText => text.stream;
   @override
   Stream<Uri> get links => link.stream;
+  @override
+  Stream<Uint8List?> get openedFiles => const Stream.empty();
 }
 
 Future<(ProviderContainer, FakeIncoming)> start(

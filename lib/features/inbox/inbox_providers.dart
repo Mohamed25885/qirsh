@@ -179,7 +179,8 @@ class TextImporter {
           );
       return ImportResult.added;
     } on Object catch (error) {
-      debugPrint('Import failed: $error');
+      // Its type only: it may quote the text.
+      debugPrint('Import failed: ${error.runtimeType}');
       return ImportResult.failed;
     }
   }
