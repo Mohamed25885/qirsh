@@ -137,7 +137,6 @@ void main() {
     expect(find.byKey(const Key('settingsPeople')), findsOneWidget);
     // No entry points to what isn't built.
     expect(find.text('On-device models'), findsNothing);
-    expect(find.text('Bank Messages'), findsNothing);
     final backup = find.byKey(const Key('settingsBackup'));
     await tester.scrollUntilVisible(backup, 150);
     expect(tester.widget<NavRow>(backup).enabled, isTrue);

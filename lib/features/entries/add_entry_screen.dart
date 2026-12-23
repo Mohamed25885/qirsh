@@ -226,8 +226,8 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
       switch (item.kind) {
         case MessageKind.withdrawal:
           final cash = others.where((b) => b.account.isDefault).firstOrNull;
-          _toAccount = cash?.account ?? _account;
-          if (cash == null) _external = _Side.from;
+          _toAccount = cash?.account;
+          if (cash == null) _external = _Side.to;
         case MessageKind.transferOut:
           _external = _Side.to;
         default:
