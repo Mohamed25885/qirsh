@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -41,7 +42,12 @@ class PhoneReceiptPhotos implements ReceiptPhotos {
     try {
       return await copy.readAsBytes();
     } finally {
-      await File(copy.path).delete();
+      try {
+        await File(copy.path).delete();
+      } on Object catch (e) {
+        // The phone clears its cache in time; the photo itself is safe.
+        debugPrint('A photo stayed in the cache: ${e.runtimeType}');
+      }
     }
   }
 }

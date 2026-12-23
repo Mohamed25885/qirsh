@@ -262,7 +262,11 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
   }
 
   void _fillRead(ReceiptDraft draft) {
-    if (draft.amount case final amount?) _fillAmount(amount);
+    if (draft.amount case final amount?) {
+      _fillAmount(amount);
+    } else if (draft.currency case final read? when read != _account.currency) {
+      _useCurrency(read);
+    }
     _title.text = draft.title ?? '';
     _description.text = draft.description ?? '';
     if (draft.day case final day?) _edited = LocalMoment(day, draft.time);

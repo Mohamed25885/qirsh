@@ -5,25 +5,20 @@ import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/background_work.dart';
-import '../../core/paddle_ocr.dart';
 import '../../data/providers.dart';
 import '../../data/reading_jobs_repository.dart';
 import '../../domain/calendar_day.dart';
 import '../../domain/default_title.dart';
 import '../../domain/entry.dart';
-import '../../domain/ocr.dart';
 import '../../domain/quick_entry_parser.dart';
 import '../../domain/receipt_reading.dart';
 import '../entries/category_display.dart';
 import '../entries/entries_providers.dart';
+import '../entries/suggested_currency.dart';
 import '../inbox/inbox_providers.dart';
 import '../quick_entry/quick_entry.dart';
 import '../reminders/reminders_providers.dart';
-
-/// What reads receipts. The one place that names it, and its OCR engine.
-final receiptReaderProvider = Provider<ReceiptReader>(
-  (_) => const OcrReceiptReader(PaddleOcr()),
-);
+import 'receipt_reader.dart';
 
 /// The receipts still being read, or that need the user, live.
 final readingJobsProvider = StreamProvider<List<ReadingJob>>(
@@ -126,7 +121,7 @@ class ReadingQueue {
             .read(receiptReaderProvider)
             .read(
               job.photo,
-              known.copyWith(today: today),
+              known.copyWith(today: today, awayCurrency: await _away()),
               onStep: (step) => now.set((id: id, step: step)),
             );
       } on Object catch (e) {
@@ -161,6 +156,17 @@ class ReadingQueue {
           );
     } on Object catch (e) {
       debugPrint('Telling of a read failed: ${e.runtimeType}');
+    }
+  }
+
+  /// What the phone's country or the Trip pays in, for a receipt that names no
+  /// currency.
+  Future<String?> _away() async {
+    try {
+      return (await _ref.readOnce(suggestedCurrencyProvider.future))?.currency;
+    } on Object catch (e) {
+      debugPrint('Finding the currency here failed: ${e.runtimeType}');
+      return null;
     }
   }
 

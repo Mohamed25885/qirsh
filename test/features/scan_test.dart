@@ -11,7 +11,7 @@ import 'package:qirsh/domain/money.dart';
 import 'package:qirsh/domain/ocr.dart';
 import 'package:qirsh/domain/receipt_reading.dart';
 import 'package:qirsh/features/entries/edit_entry_screen.dart';
-import 'package:qirsh/features/reading/reading_queue.dart';
+import 'package:qirsh/features/reading/receipt_reader.dart';
 
 import '../helpers.dart';
 import '../widget_helpers.dart';
@@ -59,10 +59,12 @@ Future<(ProviderContainer, FakeOcr)> start(
   List<String> rows = bill,
   bool arabic = false,
   double textScale = 1,
+  FakeLocationSource? location,
 }) async {
   final ocr = FakeOcr(rows);
   final c = makeContainer(
     photos: photos,
+    location: location,
     overrides: [receiptReaderProvider.overrideWithValue(OcrReceiptReader(ocr))],
   );
   await tester.runAsync(() async {
@@ -165,6 +167,32 @@ void main() {
     await tester.enterText(find.byKey(const Key('amount')), '165.50');
     await settle(tester);
     expect(find.text('No total found: type it'), findsNothing);
+  });
+
+  testWidgets('abroad, a receipt that names no currency is in the local one', (
+    tester,
+  ) async {
+    await start(
+      tester,
+      FakeReceiptPhotos()..taken = photo,
+      rows: ['QUAN PHO', 'Pho bo 150.000'],
+      location: FakeLocationSource('Asia/Ho_Chi_Minh', 'VN'),
+    );
+    await tester.tap(find.byKey(const Key('quickEntryScan')));
+    await settle(tester);
+    await tester.tap(find.byKey(const Key('scan.camera')));
+    await drain(tester);
+    await tester.tap(find.byType(InboxBanner));
+    await drain(tester);
+    await tester.tap(find.byKey(const Key('fillReading')));
+    await drain(tester);
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('currencyPill')),
+        matching: find.text('VND'),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('going back from the camera adds nothing', (tester) async {

@@ -3,6 +3,7 @@ import 'dart:math';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_onnxruntime/flutter_onnxruntime.dart';
 
@@ -15,6 +16,10 @@ import '../domain/ocr.dart';
 class PaddleOcr implements OcrEngine {
   const PaddleOcr();
 
+  /// The version is in the files' names: the plugin keeps its own copy of a
+  /// model by name, and would go on using an older one.
+  static const _files = 'assets/ocr/ppocrv5_';
+
   /// The photo's long side is brought down to this many pixels.
   static const _side = 1600;
 
@@ -25,7 +30,7 @@ class PaddleOcr implements OcrEngine {
     final open = <OrtSession>[];
     Future<OrtSession> load(String name) async {
       final session = await ort.createSessionFromAsset(
-        'assets/ocr/$name.onnx',
+        '$_files$name.onnx',
         options: options,
       );
       open.add(session);
@@ -41,24 +46,24 @@ class PaddleOcr implements OcrEngine {
           (
             session: await load('rec_$alphabet'),
             letters: (await rootBundle.loadString(
-              'assets/ocr/dict_$alphabet.txt',
+              '${_files}dict_$alphabet.txt',
             )).split('\n'),
           ),
       ];
       if (sideways(boxes)) {
-        page = await _off(page, turned);
+        page = await _inIsolate(page, turned);
         boxes = await _find(finder, page);
         // Upright or upside down: the way its widest lines read better.
         final widest = ([
           ...boxes,
         ]..sort((a, b) => b.w.compareTo(a.w))).take(8).toList();
-        final upside = await _off(page, flipped);
+        final upside = await _inIsolate(page, flipped);
         var up = 0.0, down = 0.0;
         for (final r in readers) {
-          up = max(up, _sure(await _readLines(r, page, widest)));
+          up = max(up, _confidence(await _readLines(r, page, widest)));
           down = max(
             down,
-            _sure(
+            _confidence(
               await _readLines(r, upside, [
                 for (final b in widest) flippedBox(b, page),
               ]),
@@ -90,13 +95,11 @@ class PaddleOcr implements OcrEngine {
           ],
       ];
     } finally {
-      for (final s in open) {
-        await s.close();
-      }
+      await _release([for (final s in open) s.close]);
     }
   }
 
-  static double _sure(List<(String, double)> lines) =>
+  static double _confidence(List<(String, double)> lines) =>
       lines.fold(0.0, (sum, l) => sum + l.$2);
 
   static Future<OcrPage> _decode(Uint8List photo) async {
@@ -119,8 +122,10 @@ class PaddleOcr implements OcrEngine {
     return page;
   }
 
-  static Future<OcrPage> _off(OcrPage page, OcrPage Function(OcrPage) turn) =>
-      Isolate.run(() => turn(page));
+  static Future<OcrPage> _inIsolate(
+    OcrPage page,
+    OcrPage Function(OcrPage) turn,
+  ) => Isolate.run(() => turn(page));
 
   static Future<List<OcrBox>> _find(OrtSession finder, OcrPage page) async {
     final input = await Isolate.run(() => _planes(page));
@@ -150,16 +155,27 @@ class PaddleOcr implements OcrEngine {
     List<int> shape,
   ) async {
     final input = await OrtValue.fromList(data, shape);
-    final output = await session.run({session.inputNames.first: input});
+    var output = const <String, OrtValue>{};
     try {
+      output = await session.run({session.inputNames.first: input});
       final flat = await output.values.first.asFlattenedList();
-      return Float32List.fromList([
-        for (final v in flat) (v as num).toDouble(),
-      ]);
+      // Android and iOS hand it over ready made.
+      return flat is Float32List
+          ? flat
+          : Float32List.fromList([for (final v in flat) (v as num).toDouble()]);
     } finally {
-      await input.dispose();
-      for (final v in output.values) {
-        await v.dispose();
+      await _release([input.dispose, for (final v in output.values) v.dispose]);
+    }
+  }
+
+  /// One that can't be let go of must not keep the others, nor hide what went
+  /// wrong before it.
+  static Future<void> _release(List<Future<void> Function()> all) async {
+    for (final free in all) {
+      try {
+        await free();
+      } on Object catch (e) {
+        debugPrint('Letting go of the OCR failed: ${e.runtimeType}');
       }
     }
   }

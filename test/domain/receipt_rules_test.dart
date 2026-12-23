@@ -71,7 +71,8 @@ void main() {
     )!;
     expect(r.title, 'كشري النيل');
     expect(r.amount, Money(8500, 'EGP'));
-    expect(r.description, 'كشري كبير 50.00\nعصير قصب 35,00');
+    // As printed, spelling and digits too.
+    expect(r.description, 'كشري كبير ٥٠٫٠٠\nعصير قصب ٣٥،٠٠');
   });
 
   final totals = <String, (List<String>, Money?)>{
@@ -99,6 +100,47 @@ void main() {
       ['QUAN PHO', 'Pho bo|75.000', 'Thanh toan VND|150.000'],
       Money(150000, 'VND'),
     ),
+    'a price beside a currency is still not the total': (
+      ['SHOP', 'Bread|45.00 EGP', 'Milk|30.00 EGP'],
+      null,
+    ),
+    'nor is a price printed twice': (
+      ['SHOP', 'Bread 1 x 45.00|45.00', 'Milk|30.00'],
+      null,
+    ),
+    'an item called grand is not the grand total': (
+      ['BLUE CUP', 'Grand Latte|70.00', 'Cheesecake|95.50', 'Total|165.50'],
+      Money(16550, 'EGP'),
+    ),
+    'nor does a shop called grand name the number under it': (
+      [
+        'GRAND CAFE',
+        '26 July Street',
+        'Latte|20.00',
+        'Cake|25.00',
+        'Total|45.00',
+      ],
+      Money(4500, 'EGP'),
+    ),
+    'the Arabic total with tax is the total': (
+      ['محل', '100.00|المجموع', '14.00|ضريبة', '114.00|الإجمالي شامل الضريبة'],
+      Money(11400, 'EGP'),
+    ),
+    'rupiah run into millions': (
+      ['WARUNG', 'Total Rp|1.250.000'],
+      Money(125000000, 'IDR'),
+    ),
+    'riyals': (['SHOP', 'Total SAR|45.00'], Money(4500, 'SAR')),
+    'pounds sterling': (['SHOP', 'Total|£45.00'], Money(4500, 'GBP')),
+    'dollars': (['SHOP', r'Total|$45.00'], Money(4500, 'USD')),
+    'dinars have three decimals': (
+      ['SHOP', 'Tea|1.250', 'Cake|3.250', 'Total KWD|4.500'],
+      Money(4500, 'KWD'),
+    ),
+    "the total's own currency wins over a room number": (
+      ['HOSTEL', 'RM 204', 'Total EGP|900.00'],
+      Money(90000, 'EGP'),
+    ),
     'nothing says which number is the total': (
       ['SHOP', 'Bread|45.00', 'Milk|30.00'],
       null,
@@ -121,6 +163,7 @@ void main() {
     '7 Nov 2026': CalendarDay(2026, 11, 7),
     "Nov 7, 2026": CalendarDay(2026, 11, 7),
     '٠٧/١١/٢٠٢٦': CalendarDay(2026, 11, 7),
+    '11/Dec/2026': CalendarDay(2026, 12, 11),
     '31/02/2026': null,
     '11/12/2062': null,
   };
@@ -136,6 +179,38 @@ void main() {
       read(['SHOP', 'Total EGP|45.00'], home: 'USD')!.amount,
       Money(4500, 'EGP'),
     );
+  });
+
+  test('LE in a name is not Egyptian pounds', () {
+    expect(
+      read(['CAFE LE MARAIS', 'Total|12,50€'], home: 'EUR')!.amount,
+      Money(1250, 'EUR'),
+    );
+    expect(
+      read(['SHOP', 'Total|45 LE'], home: 'EUR')!.amount,
+      Money(4500, 'EGP'),
+    );
+  });
+
+  test('an item is not a date, nor lost', () {
+    final r = read([
+      'SHOP',
+      '1 Decaf|25.00',
+      '2 Mayonnaise|15.00',
+      'Water 2 - 45.00',
+      'Total|85.00',
+    ])!;
+    expect(r.day, isNull);
+    expect(r.description, '1 Decaf 25.00\n2 Mayonnaise 15.00\nWater 2 - 45.00');
+  });
+
+  test('words inside a name do not hide the shop', () {
+    expect(read(['NILE HOTEL', 'Total|45.00'])!.title, 'NILE HOTEL');
+  });
+
+  test('without a total, its currency is still known', () {
+    final r = read(['SHOP', 'Bread|USD 45.00', 'Milk|USD 30.00'])!;
+    expect((r.amount, r.currency), (null, 'USD'));
   });
 
   test('nothing to read', () {

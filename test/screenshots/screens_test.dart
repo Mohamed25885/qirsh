@@ -58,7 +58,7 @@ import 'package:qirsh/core/sms.dart';
 import 'package:qirsh/features/inbox/bank_messages.dart';
 import 'package:qirsh/features/inbox/inbox_providers.dart';
 import 'package:qirsh/features/inbox/inbox_screen.dart';
-import 'package:qirsh/features/reading/reading_queue.dart';
+import 'package:qirsh/features/reading/receipt_reader.dart';
 import 'package:qirsh/domain/receipt_reading.dart';
 import 'package:qirsh/domain/quick_entry_parser.dart';
 import 'package:qirsh/features/settings/bank_messages_screen.dart';

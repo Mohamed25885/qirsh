@@ -6,10 +6,11 @@ import 'ocr.dart';
 import 'receipt_reading.dart';
 
 /// One row of the receipt: its lines at the same height, from left to right.
-typedef _Row = ({double y, double height, List<String> parts, String text});
+/// [text] is spelled one way, to match; [printed] is as it was read.
+typedef _Row = ({double y, double height, String text, String printed});
 
 final _strong = RegExp(
-  r'balance\s*due|final|total\s*due|grand|net\s*total|toplam|thanh\s*to|'
+  r'balance\s*due|final|total\s*due|grand\s*t[o0a]|net\s*total|toplam|thanh\s*to|'
   r'montant\s*reel|amount\s*due|الصافي|صافي|النهائي|المستحق|الكلي',
 );
 final _weak = RegExp(
@@ -25,33 +26,58 @@ final _amount = RegExp(
   r'(?<![\d/:.-])\d+[.,]\d{1,2}(?![\d/:.])|'
   r'(?<![\d/:.-])\d{1,6}(?![\d/:.])',
 );
-const _month = '(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*';
+const _month =
+    '(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|'
+    'aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)'
+    '(?![a-z])';
 const _months = [
   'jan', 'feb', 'mar', 'apr', 'may', 'jun', //
   'jul', 'aug', 'sep', 'oct', 'nov', 'dec',
 ];
 final _date = RegExp(
-  '\\d{1,2}[ ]?[ .-]?[ ]?$_month'
-  r"\.?,?[ .-]?[ ]?'?\d{2,4}\b"
+  '\\d{1,2}[ ]?[ ./-]?[ ]?$_month'
+  r"\.?,?[ ./-]?[ ]?'?\d{2,4}\b"
   '|\\b$_month'
   r"\.?[ ]?\d{1,2}(?:st|nd|rd|th)?[ ]?[,' ][ ]?'?\d{2,4}\b"
-  r'|\d{1,4}[ ]?[/.-][ ]?\d{1,2}[ ]?[/.-][ ]?\d{2,4}',
+  r'|\d{1,4}[ ]?(?<mark>[/.-])[ ]?\d{1,2}[ ]?\k<mark>[ ]?\d{2,4}',
   caseSensitive: false,
 );
+
+/// How a receipt names its currency. A code that is also a word, or part of a
+/// name, counts only beside a number.
 final _currencies = {
   for (final MapEntry(:key, :value) in {
-    'EGP': r'\bEGP\b|\bLE\b|ج\.?م|جنيه',
+    'EGP': r'\bEGP\b|\bL\.?E\b\.?\s*\d|\d\s*L\.?E\b|ج\.?م|جنيه',
     'EUR': r'\bEUR\b|€',
     'CHF': r'\bCHF\b',
-    'VND': r'\bVND\b|₫|VNĐ|thanh to|hoá đơn|hóa đơn',
-    'MYR': r'\bRM\b|\bMYR\b|ringgit|sdn bhd',
-    'TRY': r'\bTRY\b|₺|\bTL\b|toplam|topkdv',
-    'USD': r'\bUSD\b',
+    'VND': r'\bVND\b|₫|VNĐ|[Tt]hanh to|THANH TO|[Hh]o[áó]a? đơn',
+    'MYR': r'\bMYR\b|\bRM\s*\d|[Rr]inggit|(?:sdn|Sdn|SDN) (?:bhd|Bhd|BHD)',
+    'TRY': r'₺|\bT(?:RY|L)\s*\d|\d\s*T(?:RY|L)\b|[Tt]oplam|TOPLAM|TOPKDV',
     'THB': r'\bTHB\b|฿',
-    'IDR': r'\bIDR\b|\bRp\b',
+    'IDR': r'\bIDR\b|\bRp\.?\s*\d',
+    'SAR': r'\bSAR\b|ر\.س',
+    'AED': r'\bAED\b|د\.ا',
+    'KWD': r'\bKWD\b|د\.ك',
+    'BHD': r'\bBHD\b',
+    'OMR': r'\bOMR\b',
+    'JOD': r'\bJOD\b',
+    'QAR': r'\bQAR\b',
+    'GBP': r'\bGBP\b|£',
+    // Many countries write $: any other name goes first.
+    'USD': r'\bUSD\b|\$',
   }.entries)
-    key: RegExp(value, caseSensitive: false),
+    key: RegExp(value),
 };
+
+/// [home] when [text] names it or names none it knows.
+String? _named(String text, String home) {
+  final named = [
+    for (final MapEntry(:key, :value) in _currencies.entries)
+      if (value.hasMatch(text)) key,
+  ];
+  return named.contains(home) ? home : named.firstOrNull;
+}
+
 final _marked = RegExp(r'EGP|EUR|CHF|€|₫|\bRM\b');
 final _heading = RegExp(
   r'سعر|كمي|الصنف|العدد|البيان|\bqty\b|quantity|price|description|\bitems?\b',
@@ -70,8 +96,8 @@ final _arabic = RegExp('[\u0621-\u064a]');
 /// are the same photo read more than once, for its Latin and its Arabic text.
 /// What isn't clear is left out: the user fills it in.
 ///
-/// The total's rules are those of docs/research/0006, which were measured on
-/// real receipts: change them only with a new measurement.
+/// The total's weights come from the OCR research of December 2026, which
+/// measured them on real receipts: change them only with a new measurement.
 ReceiptDraft? readReceipt(
   List<List<OcrLine>> readings, {
   required String home,
@@ -81,15 +107,26 @@ ReceiptDraft? readReceipt(
   final rows = [for (final r in byReading) ...r];
   if (rows.isEmpty) return null;
   final text = rows.map((r) => r.text).join('\n');
-  final currency =
-      _currencies.entries
-          .where((c) => c.key != home && c.value.hasMatch(text))
-          .firstOrNull
-          ?.key ??
-      home;
-  final total = _total(rows, large: text.contains('VND'));
+  final guess = _named(text, home) ?? home;
+  final decimals = Money.decimalsOf(guess);
+  final total = _total(
+    rows,
+    decimals,
+    large: const {'VND', 'IDR'}.contains(guess),
+  );
+  // The total's own row knows best.
+  final currency = total == null
+      ? guess
+      : _named(
+              [
+                for (final r in rows)
+                  if (_numbers(_tidy(r.text), decimals).contains(total)) r.text,
+              ].join('\n'),
+              home,
+            ) ??
+            guess;
   // The reading that got more of the items; in Arabic only if it saw Arabic.
-  final items = [for (final r in byReading) _items(r, total)]
+  final items = [for (final r in byReading) _items(r, total, decimals)]
       .fold(<String>[], (best, i) => i.length > best.length ? i : best);
   final draft = ReceiptDraft(
     title: _shop(byReading),
@@ -101,6 +138,7 @@ ReceiptDraft? readReceipt(
             currency,
           ),
     day: _day(text, today),
+    currency: currency,
   );
   return draft.title == null &&
           draft.description == null &&
@@ -125,7 +163,7 @@ List<_Row> _rows(List<OcrLine> lines) {
         left: l.x - l.width / 2,
         y: l.y - tilt * l.x,
         height: max(8.0, l.height),
-        text: _plain(l.text),
+        text: l.text,
       ),
   ]..sort((a, b) => a.y.compareTo(b.y));
   final rows = <({double y, double height, List<(double, String)> parts})>[];
@@ -138,16 +176,26 @@ List<_Row> _rows(List<OcrLine> lines) {
       rows.add((y: l.y, height: l.height, parts: [(l.left, l.text)]));
     }
   }
-  return [
-    for (final r in rows)
-      if ([for (final p in r.parts..sort((a, b) => a.$1.compareTo(b.$1))) p.$2]
-          case final parts)
-        (y: r.y, height: r.height, parts: parts, text: parts.join(' ')),
-  ];
+  return [for (final r in rows) _row(r.y, r.height, r.parts)];
+}
+
+_Row _row(double y, double height, List<(double, String)> parts) {
+  parts.sort((a, b) => a.$1.compareTo(b.$1));
+  final texts = [for (final p in parts) p.$2];
+  final text = _plain(texts.join(' '));
+  return (
+    y: y,
+    height: height,
+    text: text,
+    // An Arabic row is read from the right.
+    printed: (_arabic.hasMatch(text) ? texts.reversed : texts).join(' ').trim(),
+  );
 }
 
 /// Western digits, and one spelling of the Arabic letters OCR mixes up.
 String _plain(String text) => Money.normaliseDigits(text)
+    // The Arabic reader also knows the Persian digits.
+    .replaceAllMapped(RegExp('[۰-۹]'), (m) => '${m[0]!.codeUnitAt(0) - 0x6f0}')
     // The Arabic decimal mark, misread.
     .replaceAll(RegExp(r'(?<=\d)،(?=\d)'), ',')
     .replaceAll(RegExp('[أإآ]'), 'ا')
@@ -164,11 +212,12 @@ String _tidy(String text) => text
     )
     .replaceAll(RegExp(r'(?<![\d.,])\d{1,3},\d{4,}(?![\d.,])'), ' ');
 
-/// Up to two digits after the last mark are cents; any other mark groups
-/// thousands.
-double _number(String text) {
+/// Up to two digits after the last mark are cents, or three in a currency that
+/// has three [decimals]; any other mark groups thousands.
+double _number(String text, int decimals) {
   final digits = text.replaceAll(RegExp(r'\s'), '');
-  final cents = RegExp(r'[.,](\d{1,2})$').firstMatch(digits);
+  final cents = RegExp(decimals == 3 ? r'[.,](\d{1,3})$' : r'[.,](\d{1,2})$')
+      .firstMatch(digits);
   final whole = (cents == null ? digits : digits.substring(0, cents.start))
       .replaceAll(RegExp('[.,]'), '');
   return _round(
@@ -177,19 +226,21 @@ double _number(String text) {
   );
 }
 
-double _round(double v) => (v * 100).round() / 100;
+double _round(double v) => (v * 1000).round() / 1000;
 
-List<double> _numbers(String tidy) => [
-  for (final m in _amount.allMatches(tidy)) _number(m[0]!),
+List<double> _numbers(String tidy, int decimals) => [
+  for (final m in _amount.allMatches(tidy)) _number(m[0]!, decimals),
 ];
 
 /// Below this nothing says the number is a total, so it isn't offered as one.
 const _sure = 3;
 
-double? _total(List<_Row> rows, {required bool large}) {
+double? _total(List<_Row> rows, int decimals, {required bool large}) {
   final scores = <double, int>{}, seen = <double, int>{};
+  // Those something calls the total. A score alone can come from a price.
+  final called = <double>{};
   for (final (i, row) in rows.indexed) {
-    final clean = _tidy(row.text), values = _numbers(clean);
+    final clean = _tidy(row.text), values = _numbers(clean, decimals);
     final lower = row.text.toLowerCase();
     final cents = RegExp(r'\d[.,]\d\d(?!\d)').hasMatch(clean);
     // A label may stand on the row above its amount.
@@ -212,7 +263,7 @@ double? _total(List<_Row> rows, {required bool large}) {
         // "Total incl. tax" is the total, not the tax.
         label = label.replaceAll(
           RegExp(
-            r'(?<=l)\s*\(?\s*(?:incl\w*|شامل)\.?\s*(?:of\s*)?'
+            r'(?<=[lيع])\s*\(?\s*(?:incl\w*|شامل)\.?\s*(?:of\s*)?'
             r'(?:tax|vat|الضريبة)\w*\)?',
           ),
           ' final ',
@@ -224,23 +275,19 @@ double? _total(List<_Row> rows, {required bool large}) {
           score -= 2;
         } else if (_strong.hasMatch(label)) {
           score += 5;
+          called.add(v);
         } else if (_weak.hasMatch(label)) {
           score += 3;
+          called.add(v);
         }
       }
-      final before = scores[v];
-      if (before == null) {
-        scores[v] = score + (RegExp(r'\d[.,]\d').hasMatch(clean) ? 1 : 0);
-      } else {
-        scores[v] = max(
-          before,
-          score + (RegExp(r'[.,]\d').hasMatch(clean) ? 1 : 0),
-        );
-      }
+      if (RegExp(r'\d[.,]\d').hasMatch(clean)) score++;
+      scores[v] = max(scores[v] ?? score, score);
     }
   }
   if (scores.isEmpty) return null;
-  final (:sums, :extras) = _sums(rows);
+  final (:sums, :extras) = _sums(rows, decimals);
+  called.addAll(sums.difference(extras));
   final biggest = scores.keys
       .where((v) => v < 1e6 && v != v.truncate())
       .fold(0.0, max);
@@ -252,6 +299,8 @@ double? _total(List<_Row> rows, {required bool large}) {
         (sums.contains(v) && !extras.contains(v) ? 4 : 0) -
         (v <= 20 && v == v.truncate() && biggest > 5 * v ? 6 : 0);
   }
+  scores.removeWhere((v, _) => !called.contains(v));
+  if (scores.isEmpty) return null;
   final best = scores.entries.reduce(
     (a, b) => b.value > a.value || b.value == a.value && b.key > a.key ? b : a,
   );
@@ -260,11 +309,11 @@ double? _total(List<_Row> rows, {required bool large}) {
 
 /// A receipt checks itself: its subtotal, plus or minus tax, service, delivery
 /// and discount, is its total.
-({Set<double> sums, Set<double> extras}) _sums(List<_Row> rows) {
+({Set<double> sums, Set<double> extras}) _sums(List<_Row> rows, int decimals) {
   final subtotals = <double>{}, extras = <double>{};
   for (final row in rows) {
     final label = row.text.toLowerCase();
-    final value = _numbers(_tidy(row.text)).lastOrNull;
+    final value = _numbers(_tidy(row.text), decimals).lastOrNull;
     if (value == null || value == 0) continue;
     if (_subtotal.hasMatch(label)) {
       subtotals.add(value);
@@ -317,15 +366,12 @@ CalendarDay? _parseDay(String text, CalendarDay today) {
 
 /// The items as printed: rows with words and an amount, above the total. Tax,
 /// totals and payment are not items.
-List<String> _items(List<_Row> rows, double? total) {
+List<String> _items(List<_Row> rows, double? total, int decimals) {
   final items = <String>[];
   for (final row in rows) {
-    // An Arabic row is read from the right.
-    final text = _arabic.hasMatch(row.text)
-        ? row.parts.reversed.join(' ')
-        : row.text;
+    final text = _plain(row.printed);
     final lower = text.toLowerCase();
-    final values = _numbers(_tidy(text));
+    final values = _numbers(_tidy(text), decimals);
     if (values.isEmpty || _date.hasMatch(text)) continue;
     if (_weak.hasMatch(lower) ||
         _strong.hasMatch(lower) ||
@@ -344,13 +390,13 @@ List<String> _items(List<_Row> rows, double? total) {
         total != null && values.last > total) {
       continue;
     }
-    items.add(text.trim());
+    items.add(row.printed);
   }
   return items;
 }
 
 final _notShop = RegExp(
-  r'receipt|invoice|welcome|tel|phone|date|order|table|cashier|www|http|'
+  r'\b(?:receipt|invoice|welcome|tel|phone|date|order|table|cashier|www|https?)\b|'
   r'فاتورة|ايصال|اهلا|مرحبا|تليفون|هاتف|تاريخ|طاولة|كاشير|ضريب|سجل',
 );
 
@@ -368,6 +414,5 @@ String? _shop(List<List<_Row>> readings) {
   final arabic = names.where((r) => _arabic.hasMatch(r.text)).toList();
   return (arabic.isEmpty ? names : arabic)
       .reduce((a, b) => b.height > a.height ? b : a)
-      .text
-      .trim();
+      .printed;
 }

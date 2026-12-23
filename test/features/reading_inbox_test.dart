@@ -15,6 +15,7 @@ import 'package:qirsh/features/entries/edit_entry_screen.dart';
 import 'package:qirsh/features/entries/entries_providers.dart';
 import 'package:qirsh/features/inbox/inbox_providers.dart';
 import 'package:qirsh/features/reading/reading_queue.dart';
+import 'package:qirsh/features/reading/receipt_reader.dart';
 
 import '../helpers.dart';
 import '../widget_helpers.dart';
