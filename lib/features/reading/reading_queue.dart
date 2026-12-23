@@ -91,7 +91,10 @@ class ReadingQueue {
           if (job == null) break;
           if (!started) {
             started = true;
-            await work.start(tr('reading.notice'));
+            await work.start(
+              tr('reading.notice'),
+              channel: tr('reading.channel'),
+            );
           }
           await _read(job, known);
         }

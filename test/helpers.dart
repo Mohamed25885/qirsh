@@ -150,7 +150,8 @@ class FakeBackgroundWork implements BackgroundWork {
   final calls = <String>[];
 
   @override
-  Future<void> start(String notice) async => calls.add('start');
+  Future<void> start(String notice, {required String channel}) async =>
+      calls.add('start');
   @override
   Future<void> stop() async => calls.add('stop');
 }
