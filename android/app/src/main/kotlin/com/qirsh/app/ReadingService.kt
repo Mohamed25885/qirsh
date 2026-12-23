@@ -21,7 +21,11 @@ class ReadingService : Service() {
         val notice = intent?.getStringExtra(NOTICE) ?: "Qirsh"
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             getSystemService(NotificationManager::class.java).createNotificationChannel(
-                NotificationChannel(CHANNEL, notice, NotificationManager.IMPORTANCE_LOW),
+                NotificationChannel(
+                    CHANNEL,
+                    intent?.getStringExtra(CHANNEL_NAME) ?: "Qirsh",
+                    NotificationManager.IMPORTANCE_LOW,
+                ),
             )
         }
         val shown = NotificationCompat.Builder(this, CHANNEL)
@@ -57,6 +61,7 @@ class ReadingService : Service() {
 
     companion object {
         const val NOTICE = "notice"
+        const val CHANNEL_NAME = "channel"
 
         /** Whether it shows its notice, and whether it was told to stop before it did. */
         var started = false

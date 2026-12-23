@@ -114,7 +114,8 @@ class MainActivity : FlutterFragmentActivity() {
                 when (call.method) {
                     "start" -> try {
                         ReadingService.stopAsked = false
-                        service.putExtra(ReadingService.NOTICE, call.arguments as String)
+                        service.putExtra(ReadingService.NOTICE, call.argument<String>("notice"))
+                        service.putExtra(ReadingService.CHANNEL_NAME, call.argument<String>("channel"))
                         ContextCompat.startForegroundService(this, service)
                         result.success(null)
                     } catch (e: IllegalStateException) {
