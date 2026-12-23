@@ -1,0 +1,188 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:qirsh/domain/calendar_day.dart';
+import 'package:qirsh/domain/message_reader.dart';
+import 'package:qirsh/domain/money.dart';
+import 'package:qirsh/domain/quick_entry_parser.dart';
+
+// Every message here is made up.
+final today = CalendarDay(2026, 12, 23);
+final known = QuickEntryContext(
+  defaultCurrency: 'EGP',
+  today: today,
+  categoryIds: const {
+    'other': 'other',
+    'food': 'food',
+    'transport': 'transport',
+  },
+  learned: const {'zahra': 'food'},
+  accounts: const [
+    ParserAccount(
+      id: 'bank',
+      currency: 'EGP',
+      names: ['Nile'],
+      last4s: ['1111'],
+    ),
+    ParserAccount(
+      id: 'card',
+      currency: 'EGP',
+      names: ['Visa'],
+      last4s: ['2222'],
+    ),
+  ],
+);
+
+String say(MessageReading r) => switch (r) {
+  NotMoney() => 'drop',
+  MessageDraft(:final kind, :final amount, :final accountId) =>
+    '${kind.name} ${amount.currency} ${amount.minorUnits} $accountId',
+  UnclearMessage(:final reason, :final kind, :final amount, :final accountId) =>
+    '? ${reason.name} ${kind?.name} '
+        '${amount == null ? null : '${amount.currency} ${amount.minorUnits}'} '
+        '$accountId',
+};
+
+void main() {
+  const reader = RuleMessageReader();
+  MessageReading read(String text, {String? sender}) =>
+      reader.read(text, known, sender: sender);
+
+  const cases = {
+    // Spending.
+    'Your card ending 2222 was charged EGP 250.75 at Zahra Market on 22/12/2026. Available balance EGP 9,100.00':
+        'expense EGP 25075 card',
+    'Purchase of USD 20.00 at Example Store using card **2222. Never share your OTP.':
+        'expense USD 2000 card',
+    'تم خصم 1,250.50 جنيه من بطاقتك المنتهية بـ 2222 عند متجر الزهرة. الرصيد المتاح 5,000.00 جنيه':
+        'expense EGP 125050 card',
+    'تمت عملية شراء بمبلغ ٣٠٠ جم ببطاقة رقم ****2222. إذا لم تتم العملية بواسطتك اتصل بنا':
+        'expense EGP 30000 card',
+    'EGP 90 was debited from account 100200301111 at Corner Shop. If you did not make this call us':
+        'expense EGP 9000 bank',
+    // Cash out of a machine.
+    'ATM withdrawal of EGP 2,000 from card ending with 1111':
+        'withdrawal EGP 200000 bank',
+    'تم سحب 500 جنيه من ماكينة الصراف بالبطاقة 1111':
+        'withdrawal EGP 50000 bank',
+    // Money in.
+    'Your salary of EGP 15,000.00 has been credited to account 1111':
+        'income EGP 1500000 bank',
+    'تم إضافة راتب بمبلغ 15000 جنيه إلى حسابك 1111': 'income EGP 1500000 bank',
+    'Refund of EGP 80.00 from Example Store to card 2222 was successful':
+        'refund EGP 8000 card',
+    'تم استرداد مبلغ 80 جنيه على بطاقتك 2222': 'refund EGP 8000 card',
+    'You received a transfer of EGP 400 to your account 1111':
+        'transferIn EGP 40000 bank',
+    'تم تحويل مبلغ 400 جنيه من حسابك 1111 إلى أحمد':
+        'transferOut EGP 40000 bank',
+    'EGP 400 was transferred from your account 1111 to Test Person':
+        'transferOut EGP 40000 bank',
+    // Codes, adverts, reminders, friends.
+    'Your OTP is 482913 for a purchase of EGP 500 at Example Store': 'drop',
+    '482913 is your verification code. Do not share it.': 'drop',
+    'رمز التحقق 482913 لعملية شراء بمبلغ 500 جنيه': 'drop',
+    'Get 20% off with your card! Spend EGP 500 at any store until Friday':
+        'drop',
+    'عرض خاص: خصم 20% على مشترياتك فوق 500 جنيه': 'drop',
+    'Your statement is ready. Minimum payment EGP 300 due date 5/1/2027':
+        'drop',
+    'See you at 7, bring 200 EGP with you': 'drop',
+    'هات معاك 200 جنيه': 'drop',
+    'Lunch tomorrow?': 'drop',
+    // A plain declined payment moves nothing.
+    'Your purchase of EGP 700 at Example Store on card 2222 was declined due to insufficient funds':
+        'drop',
+    'تم رفض عملية شراء بمبلغ 700 جنيه ببطاقة 2222': 'drop',
+    'Payment of EGP 700 failed. Your card 2222 was not charged.': 'drop',
+    // To look at.
+    'Payment of EGP 700 failed but the amount was debited from card 2222':
+        '? rejectedButTaken null EGP 70000 card',
+    'Your purchase of EGP 250 at Zahra Market on card 2222 was reversed':
+        '? reversal null EGP 25000 card',
+    'تم إلغاء عملية الشراء بمبلغ 250 جنيه على بطاقة 2222':
+        '? reversal null EGP 25000 card',
+    'Your card ending 9999 was charged EGP 60 at Corner Shop':
+        '? account expense EGP 6000 null',
+    'EGP 500 was credited to your account 1111': '? kind null EGP 50000 bank',
+    'Your card 2222 was charged EGP 60 and then EGP 70':
+        '? amount expense null card',
+    'A transaction was made on your card ending 2222':
+        '? amount null null card',
+    'EGP 300 will be debited from your account 1111 on 1/1/2027':
+        '? kind null EGP 30000 bank',
+    'Did you make a purchase of EGP 900 at Shop with card 2222? Reply YES or NO':
+        '? kind null EGP 90000 card',
+    'Purchase of EGP 90 at Shop on card 2222 is pending approval':
+        '? kind null EGP 9000 card',
+    'Your card 2222 was charged EGP 60, refund of EGP 60 is on its way':
+        '? amount null null card',
+    'You earned EGP 25 cashback on your purchase with card 2222':
+        '? kind null EGP 2500 card',
+    'تم خصم مصاريف سنوية 300 جنيه من حسابك 1111': '? kind null EGP 30000 bank',
+    'رمز المرور لمرة واحدة 5521 لإتمام شراء بمبلغ 90 جم بطاقة 2222': 'drop',
+    'لم تتم عملية الشراء بمبلغ 90 جنيه بطاقة 2222 لعدم كفاية الرصيد': 'drop',
+    'We received your credit card payment of EGP 3,000 on card 2222':
+        '? account cardPayment EGP 300000 card',
+    'تم سداد مديونية بطاقة 2222 بمبلغ 3000 جنيه':
+        '? account cardPayment EGP 300000 card',
+    'Your credit limit was changed to EGP 40,000 for card 2222': 'drop',
+    'Dear customer, transaction EGP 340.00 on card xxxx2222 at MADE UP CAFE, CAIRO on 23/12/26 14:05. Avl limit EGP 12,000':
+        'expense EGP 34000 card',
+    'Refund of USD 5.00 to card 2222': '? currency refund USD 500 card',
+  };
+  for (final MapEntry(key: text, value: expected) in cases.entries) {
+    test(text, () => expect(say(read(text)), expected));
+  }
+
+  test(
+    'the shop names it and picks the Category; the day is the message\'s',
+    () {
+      final draft = read(
+        'Your card ending 2222 was charged EGP 250.75 at Zahra Market on 22/12/2026. Available balance EGP 9,100.00',
+      ) as MessageDraft;
+      expect(draft.title, 'Zahra Market');
+      expect(draft.categoryId, 'food');
+      expect(draft.day, CalendarDay(2026, 12, 22));
+      final arabic = read(
+        'تم خصم 90 جنيه من بطاقتك 2222 لدى متجر الزهرة بتاريخ 21/12/2026',
+      ) as MessageDraft;
+      expect(
+        (arabic.title, arabic.day),
+        ('متجر الزهرة', CalendarDay(2026, 12, 21)),
+      );
+    },
+  );
+
+  test('a day far from today, or to come, is not believed', () {
+    for (final day in ['1/2/2020', '30/12/2026', '45/13/2026']) {
+      final draft =
+          read('Card 2222 was charged EGP 5 at Shop on $day') as MessageDraft;
+      expect(draft.day, today, reason: day);
+    }
+  });
+
+  test('with no card digits, the one Account the bank\'s name fits', () {
+    const text = 'You paid EGP 40.00 at Corner Shop';
+    expect(say(read(text, sender: 'NILE')), 'expense EGP 4000 bank');
+    expect(say(read(text)), '? account expense EGP 4000 null');
+  });
+
+  test('amounts are read the same whatever the Number format', () {
+    for (final (text, minor) in [
+      ('EGP 1.250,50', 125050),
+      ('EGP 1,250', 125000),
+      ('EGP 1250.5', 125050),
+      ('1,000,000 EGP', 100000000),
+    ]) {
+      final r = read('Card 2222 was charged $text at Shop') as MessageDraft;
+      expect(r.amount, Money(minor, 'EGP'), reason: text);
+    }
+  });
+
+  test('a typed line is not a bank message', () {
+    for (final line in ['85 coffee cash', 'taxi 60 yesterday', '٨٥ قهوة كاش']) {
+      expect(isBankMessage(line), isFalse, reason: line);
+    }
+    expect(isBankMessage('Card **2222 was charged EGP 5 at Shop'), isTrue);
+    expect(isBankMessage('482913 is your verification code'), isTrue);
+  });
+}

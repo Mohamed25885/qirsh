@@ -31,7 +31,7 @@ final class ParserAccount {
   /// What the user may call it: its name, and its Debit Cards' names.
   final List<String> names;
 
-  /// The last 4 digits of its Debit Cards.
+  /// The last 4 digits of its Debit Cards, or of the Credit Card itself.
   final List<String> last4s;
 }
 
@@ -414,6 +414,10 @@ final class RuleQuickEntryParser implements QuickEntryParser {
     final other = context.categoryIds['other'];
     return other == null ? null : (id: other, keyword: unread.firstOrNull);
   }
+
+  /// The Category id for a shop's [name], read as quick entry reads its words.
+  static String? categoryOf(String name, QuickEntryContext context) =>
+      _category([for (final w in _tokenise(name)) _norm(w)], context)?.id;
 
   /// The first of [words] that [lookup] knows, also trying it without a
   /// leading `ال`.

@@ -13582,6 +13582,581 @@ class BillDraftsCompanion extends UpdateCompanion<BillDraft> {
   }
 }
 
+class $ReviewItemsTable extends ReviewItems
+    with TableInfo<$ReviewItemsTable, ReviewItem> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ReviewItemsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<ReviewReason, String> reason =
+      GeneratedColumn<String>(
+        'reason',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<ReviewReason>($ReviewItemsTable.$converterreason);
+  @override
+  late final GeneratedColumnWithTypeConverter<MessageKind?, String> kind =
+      GeneratedColumn<String>(
+        'kind',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      ).withConverter<MessageKind?>($ReviewItemsTable.$converterkindn);
+  static const VerificationMeta _amountMeta = const VerificationMeta('amount');
+  @override
+  late final GeneratedColumn<int> amount = GeneratedColumn<int>(
+    'amount',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _currencyMeta = const VerificationMeta(
+    'currency',
+  );
+  @override
+  late final GeneratedColumn<String> currency = GeneratedColumn<String>(
+    'currency',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _accountIdMeta = const VerificationMeta(
+    'accountId',
+  );
+  @override
+  late final GeneratedColumn<String> accountId = GeneratedColumn<String>(
+    'account_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _dayMeta = const VerificationMeta('day');
+  @override
+  late final GeneratedColumn<String> day = GeneratedColumn<String>(
+    'day',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _localTimeMeta = const VerificationMeta(
+    'localTime',
+  );
+  @override
+  late final GeneratedColumn<String> localTime = GeneratedColumn<String>(
+    'local_time',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _timeZoneMeta = const VerificationMeta(
+    'timeZone',
+  );
+  @override
+  late final GeneratedColumn<String> timeZone = GeneratedColumn<String>(
+    'time_zone',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    reason,
+    kind,
+    amount,
+    currency,
+    accountId,
+    day,
+    localTime,
+    timeZone,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'review_items';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ReviewItem> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('amount')) {
+      context.handle(
+        _amountMeta,
+        amount.isAcceptableOrUnknown(data['amount']!, _amountMeta),
+      );
+    }
+    if (data.containsKey('currency')) {
+      context.handle(
+        _currencyMeta,
+        currency.isAcceptableOrUnknown(data['currency']!, _currencyMeta),
+      );
+    }
+    if (data.containsKey('account_id')) {
+      context.handle(
+        _accountIdMeta,
+        accountId.isAcceptableOrUnknown(data['account_id']!, _accountIdMeta),
+      );
+    }
+    if (data.containsKey('day')) {
+      context.handle(
+        _dayMeta,
+        day.isAcceptableOrUnknown(data['day']!, _dayMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dayMeta);
+    }
+    if (data.containsKey('local_time')) {
+      context.handle(
+        _localTimeMeta,
+        localTime.isAcceptableOrUnknown(data['local_time']!, _localTimeMeta),
+      );
+    }
+    if (data.containsKey('time_zone')) {
+      context.handle(
+        _timeZoneMeta,
+        timeZone.isAcceptableOrUnknown(data['time_zone']!, _timeZoneMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ReviewItem map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ReviewItem(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      reason: $ReviewItemsTable.$converterreason.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}reason'],
+        )!,
+      ),
+      kind: $ReviewItemsTable.$converterkindn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}kind'],
+        ),
+      ),
+      amount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}amount'],
+      ),
+      currency: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}currency'],
+      ),
+      accountId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}account_id'],
+      ),
+      day: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}day'],
+      )!,
+      localTime: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}local_time'],
+      ),
+      timeZone: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}time_zone'],
+      ),
+    );
+  }
+
+  @override
+  $ReviewItemsTable createAlias(String alias) {
+    return $ReviewItemsTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<ReviewReason, String, String> $converterreason =
+      const EnumNameConverter<ReviewReason>(ReviewReason.values);
+  static JsonTypeConverter2<MessageKind, String, String> $converterkind =
+      const EnumNameConverter<MessageKind>(MessageKind.values);
+  static JsonTypeConverter2<MessageKind?, String?, String?> $converterkindn =
+      JsonTypeConverter2.asNullable($converterkind);
+}
+
+class ReviewItem extends DataClass implements Insertable<ReviewItem> {
+  final String id;
+  final ReviewReason reason;
+  final MessageKind? kind;
+
+  /// What it says was paid, in the currency's smallest unit. Both or neither.
+  final int? amount;
+  final String? currency;
+  final String? accountId;
+
+  /// The day it is about, and when the message came if that is the same day.
+  final String day;
+  final String? localTime;
+  final String? timeZone;
+  const ReviewItem({
+    required this.id,
+    required this.reason,
+    this.kind,
+    this.amount,
+    this.currency,
+    this.accountId,
+    required this.day,
+    this.localTime,
+    this.timeZone,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    {
+      map['reason'] = Variable<String>(
+        $ReviewItemsTable.$converterreason.toSql(reason),
+      );
+    }
+    if (!nullToAbsent || kind != null) {
+      map['kind'] = Variable<String>(
+        $ReviewItemsTable.$converterkindn.toSql(kind),
+      );
+    }
+    if (!nullToAbsent || amount != null) {
+      map['amount'] = Variable<int>(amount);
+    }
+    if (!nullToAbsent || currency != null) {
+      map['currency'] = Variable<String>(currency);
+    }
+    if (!nullToAbsent || accountId != null) {
+      map['account_id'] = Variable<String>(accountId);
+    }
+    map['day'] = Variable<String>(day);
+    if (!nullToAbsent || localTime != null) {
+      map['local_time'] = Variable<String>(localTime);
+    }
+    if (!nullToAbsent || timeZone != null) {
+      map['time_zone'] = Variable<String>(timeZone);
+    }
+    return map;
+  }
+
+  ReviewItemsCompanion toCompanion(bool nullToAbsent) {
+    return ReviewItemsCompanion(
+      id: Value(id),
+      reason: Value(reason),
+      kind: kind == null && nullToAbsent ? const Value.absent() : Value(kind),
+      amount: amount == null && nullToAbsent
+          ? const Value.absent()
+          : Value(amount),
+      currency: currency == null && nullToAbsent
+          ? const Value.absent()
+          : Value(currency),
+      accountId: accountId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(accountId),
+      day: Value(day),
+      localTime: localTime == null && nullToAbsent
+          ? const Value.absent()
+          : Value(localTime),
+      timeZone: timeZone == null && nullToAbsent
+          ? const Value.absent()
+          : Value(timeZone),
+    );
+  }
+
+  factory ReviewItem.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ReviewItem(
+      id: serializer.fromJson<String>(json['id']),
+      reason: $ReviewItemsTable.$converterreason.fromJson(
+        serializer.fromJson<String>(json['reason']),
+      ),
+      kind: $ReviewItemsTable.$converterkindn.fromJson(
+        serializer.fromJson<String?>(json['kind']),
+      ),
+      amount: serializer.fromJson<int?>(json['amount']),
+      currency: serializer.fromJson<String?>(json['currency']),
+      accountId: serializer.fromJson<String?>(json['accountId']),
+      day: serializer.fromJson<String>(json['day']),
+      localTime: serializer.fromJson<String?>(json['localTime']),
+      timeZone: serializer.fromJson<String?>(json['timeZone']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'reason': serializer.toJson<String>(
+        $ReviewItemsTable.$converterreason.toJson(reason),
+      ),
+      'kind': serializer.toJson<String?>(
+        $ReviewItemsTable.$converterkindn.toJson(kind),
+      ),
+      'amount': serializer.toJson<int?>(amount),
+      'currency': serializer.toJson<String?>(currency),
+      'accountId': serializer.toJson<String?>(accountId),
+      'day': serializer.toJson<String>(day),
+      'localTime': serializer.toJson<String?>(localTime),
+      'timeZone': serializer.toJson<String?>(timeZone),
+    };
+  }
+
+  ReviewItem copyWith({
+    String? id,
+    ReviewReason? reason,
+    Value<MessageKind?> kind = const Value.absent(),
+    Value<int?> amount = const Value.absent(),
+    Value<String?> currency = const Value.absent(),
+    Value<String?> accountId = const Value.absent(),
+    String? day,
+    Value<String?> localTime = const Value.absent(),
+    Value<String?> timeZone = const Value.absent(),
+  }) => ReviewItem(
+    id: id ?? this.id,
+    reason: reason ?? this.reason,
+    kind: kind.present ? kind.value : this.kind,
+    amount: amount.present ? amount.value : this.amount,
+    currency: currency.present ? currency.value : this.currency,
+    accountId: accountId.present ? accountId.value : this.accountId,
+    day: day ?? this.day,
+    localTime: localTime.present ? localTime.value : this.localTime,
+    timeZone: timeZone.present ? timeZone.value : this.timeZone,
+  );
+  ReviewItem copyWithCompanion(ReviewItemsCompanion data) {
+    return ReviewItem(
+      id: data.id.present ? data.id.value : this.id,
+      reason: data.reason.present ? data.reason.value : this.reason,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      amount: data.amount.present ? data.amount.value : this.amount,
+      currency: data.currency.present ? data.currency.value : this.currency,
+      accountId: data.accountId.present ? data.accountId.value : this.accountId,
+      day: data.day.present ? data.day.value : this.day,
+      localTime: data.localTime.present ? data.localTime.value : this.localTime,
+      timeZone: data.timeZone.present ? data.timeZone.value : this.timeZone,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ReviewItem(')
+          ..write('id: $id, ')
+          ..write('reason: $reason, ')
+          ..write('kind: $kind, ')
+          ..write('amount: $amount, ')
+          ..write('currency: $currency, ')
+          ..write('accountId: $accountId, ')
+          ..write('day: $day, ')
+          ..write('localTime: $localTime, ')
+          ..write('timeZone: $timeZone')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    reason,
+    kind,
+    amount,
+    currency,
+    accountId,
+    day,
+    localTime,
+    timeZone,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ReviewItem &&
+          other.id == this.id &&
+          other.reason == this.reason &&
+          other.kind == this.kind &&
+          other.amount == this.amount &&
+          other.currency == this.currency &&
+          other.accountId == this.accountId &&
+          other.day == this.day &&
+          other.localTime == this.localTime &&
+          other.timeZone == this.timeZone);
+}
+
+class ReviewItemsCompanion extends UpdateCompanion<ReviewItem> {
+  final Value<String> id;
+  final Value<ReviewReason> reason;
+  final Value<MessageKind?> kind;
+  final Value<int?> amount;
+  final Value<String?> currency;
+  final Value<String?> accountId;
+  final Value<String> day;
+  final Value<String?> localTime;
+  final Value<String?> timeZone;
+  final Value<int> rowid;
+  const ReviewItemsCompanion({
+    this.id = const Value.absent(),
+    this.reason = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.amount = const Value.absent(),
+    this.currency = const Value.absent(),
+    this.accountId = const Value.absent(),
+    this.day = const Value.absent(),
+    this.localTime = const Value.absent(),
+    this.timeZone = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ReviewItemsCompanion.insert({
+    required String id,
+    required ReviewReason reason,
+    this.kind = const Value.absent(),
+    this.amount = const Value.absent(),
+    this.currency = const Value.absent(),
+    this.accountId = const Value.absent(),
+    required String day,
+    this.localTime = const Value.absent(),
+    this.timeZone = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       reason = Value(reason),
+       day = Value(day);
+  static Insertable<ReviewItem> custom({
+    Expression<String>? id,
+    Expression<String>? reason,
+    Expression<String>? kind,
+    Expression<int>? amount,
+    Expression<String>? currency,
+    Expression<String>? accountId,
+    Expression<String>? day,
+    Expression<String>? localTime,
+    Expression<String>? timeZone,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (reason != null) 'reason': reason,
+      if (kind != null) 'kind': kind,
+      if (amount != null) 'amount': amount,
+      if (currency != null) 'currency': currency,
+      if (accountId != null) 'account_id': accountId,
+      if (day != null) 'day': day,
+      if (localTime != null) 'local_time': localTime,
+      if (timeZone != null) 'time_zone': timeZone,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ReviewItemsCompanion copyWith({
+    Value<String>? id,
+    Value<ReviewReason>? reason,
+    Value<MessageKind?>? kind,
+    Value<int?>? amount,
+    Value<String?>? currency,
+    Value<String?>? accountId,
+    Value<String>? day,
+    Value<String?>? localTime,
+    Value<String?>? timeZone,
+    Value<int>? rowid,
+  }) {
+    return ReviewItemsCompanion(
+      id: id ?? this.id,
+      reason: reason ?? this.reason,
+      kind: kind ?? this.kind,
+      amount: amount ?? this.amount,
+      currency: currency ?? this.currency,
+      accountId: accountId ?? this.accountId,
+      day: day ?? this.day,
+      localTime: localTime ?? this.localTime,
+      timeZone: timeZone ?? this.timeZone,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (reason.present) {
+      map['reason'] = Variable<String>(
+        $ReviewItemsTable.$converterreason.toSql(reason.value),
+      );
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(
+        $ReviewItemsTable.$converterkindn.toSql(kind.value),
+      );
+    }
+    if (amount.present) {
+      map['amount'] = Variable<int>(amount.value);
+    }
+    if (currency.present) {
+      map['currency'] = Variable<String>(currency.value);
+    }
+    if (accountId.present) {
+      map['account_id'] = Variable<String>(accountId.value);
+    }
+    if (day.present) {
+      map['day'] = Variable<String>(day.value);
+    }
+    if (localTime.present) {
+      map['local_time'] = Variable<String>(localTime.value);
+    }
+    if (timeZone.present) {
+      map['time_zone'] = Variable<String>(timeZone.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ReviewItemsCompanion(')
+          ..write('id: $id, ')
+          ..write('reason: $reason, ')
+          ..write('kind: $kind, ')
+          ..write('amount: $amount, ')
+          ..write('currency: $currency, ')
+          ..write('accountId: $accountId, ')
+          ..write('day: $day, ')
+          ..write('localTime: $localTime, ')
+          ..write('timeZone: $timeZone, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -13615,6 +14190,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $MergeConflictsTable mergeConflicts = $MergeConflictsTable(this);
   late final $PeopleTable people = $PeopleTable(this);
   late final $BillDraftsTable billDrafts = $BillDraftsTable(this);
+  late final $ReviewItemsTable reviewItems = $ReviewItemsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -13644,6 +14220,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     mergeConflicts,
     people,
     billDrafts,
+    reviewItems,
   ];
 }
 
@@ -23520,6 +24097,293 @@ typedef $$BillDraftsTableProcessedTableManager =
       BillDraft,
       PrefetchHooks Function()
     >;
+typedef $$ReviewItemsTableCreateCompanionBuilder =
+    ReviewItemsCompanion Function({
+      required String id,
+      required ReviewReason reason,
+      Value<MessageKind?> kind,
+      Value<int?> amount,
+      Value<String?> currency,
+      Value<String?> accountId,
+      required String day,
+      Value<String?> localTime,
+      Value<String?> timeZone,
+      Value<int> rowid,
+    });
+typedef $$ReviewItemsTableUpdateCompanionBuilder =
+    ReviewItemsCompanion Function({
+      Value<String> id,
+      Value<ReviewReason> reason,
+      Value<MessageKind?> kind,
+      Value<int?> amount,
+      Value<String?> currency,
+      Value<String?> accountId,
+      Value<String> day,
+      Value<String?> localTime,
+      Value<String?> timeZone,
+      Value<int> rowid,
+    });
+
+class $$ReviewItemsTableFilterComposer
+    extends Composer<_$AppDatabase, $ReviewItemsTable> {
+  $$ReviewItemsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<ReviewReason, ReviewReason, String>
+  get reason => $composableBuilder(
+    column: $table.reason,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<MessageKind?, MessageKind, String> get kind =>
+      $composableBuilder(
+        column: $table.kind,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<int> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get currency => $composableBuilder(
+    column: $table.currency,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get accountId => $composableBuilder(
+    column: $table.accountId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get day => $composableBuilder(
+    column: $table.day,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get localTime => $composableBuilder(
+    column: $table.localTime,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get timeZone => $composableBuilder(
+    column: $table.timeZone,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$ReviewItemsTableOrderingComposer
+    extends Composer<_$AppDatabase, $ReviewItemsTable> {
+  $$ReviewItemsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get reason => $composableBuilder(
+    column: $table.reason,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get currency => $composableBuilder(
+    column: $table.currency,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get accountId => $composableBuilder(
+    column: $table.accountId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get day => $composableBuilder(
+    column: $table.day,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get localTime => $composableBuilder(
+    column: $table.localTime,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get timeZone => $composableBuilder(
+    column: $table.timeZone,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ReviewItemsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ReviewItemsTable> {
+  $$ReviewItemsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<ReviewReason, String> get reason =>
+      $composableBuilder(column: $table.reason, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<MessageKind?, String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<int> get amount =>
+      $composableBuilder(column: $table.amount, builder: (column) => column);
+
+  GeneratedColumn<String> get currency =>
+      $composableBuilder(column: $table.currency, builder: (column) => column);
+
+  GeneratedColumn<String> get accountId =>
+      $composableBuilder(column: $table.accountId, builder: (column) => column);
+
+  GeneratedColumn<String> get day =>
+      $composableBuilder(column: $table.day, builder: (column) => column);
+
+  GeneratedColumn<String> get localTime =>
+      $composableBuilder(column: $table.localTime, builder: (column) => column);
+
+  GeneratedColumn<String> get timeZone =>
+      $composableBuilder(column: $table.timeZone, builder: (column) => column);
+}
+
+class $$ReviewItemsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ReviewItemsTable,
+          ReviewItem,
+          $$ReviewItemsTableFilterComposer,
+          $$ReviewItemsTableOrderingComposer,
+          $$ReviewItemsTableAnnotationComposer,
+          $$ReviewItemsTableCreateCompanionBuilder,
+          $$ReviewItemsTableUpdateCompanionBuilder,
+          (
+            ReviewItem,
+            BaseReferences<_$AppDatabase, $ReviewItemsTable, ReviewItem>,
+          ),
+          ReviewItem,
+          PrefetchHooks Function()
+        > {
+  $$ReviewItemsTableTableManager(_$AppDatabase db, $ReviewItemsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ReviewItemsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ReviewItemsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ReviewItemsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<ReviewReason> reason = const Value.absent(),
+                Value<MessageKind?> kind = const Value.absent(),
+                Value<int?> amount = const Value.absent(),
+                Value<String?> currency = const Value.absent(),
+                Value<String?> accountId = const Value.absent(),
+                Value<String> day = const Value.absent(),
+                Value<String?> localTime = const Value.absent(),
+                Value<String?> timeZone = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ReviewItemsCompanion(
+                id: id,
+                reason: reason,
+                kind: kind,
+                amount: amount,
+                currency: currency,
+                accountId: accountId,
+                day: day,
+                localTime: localTime,
+                timeZone: timeZone,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required ReviewReason reason,
+                Value<MessageKind?> kind = const Value.absent(),
+                Value<int?> amount = const Value.absent(),
+                Value<String?> currency = const Value.absent(),
+                Value<String?> accountId = const Value.absent(),
+                required String day,
+                Value<String?> localTime = const Value.absent(),
+                Value<String?> timeZone = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ReviewItemsCompanion.insert(
+                id: id,
+                reason: reason,
+                kind: kind,
+                amount: amount,
+                currency: currency,
+                accountId: accountId,
+                day: day,
+                localTime: localTime,
+                timeZone: timeZone,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ReviewItemsTable, ReviewItem>(table),
+                  BaseReferences<_$AppDatabase, $ReviewItemsTable, ReviewItem>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ReviewItemsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ReviewItemsTable,
+      ReviewItem,
+      $$ReviewItemsTableFilterComposer,
+      $$ReviewItemsTableOrderingComposer,
+      $$ReviewItemsTableAnnotationComposer,
+      $$ReviewItemsTableCreateCompanionBuilder,
+      $$ReviewItemsTableUpdateCompanionBuilder,
+      (
+        ReviewItem,
+        BaseReferences<_$AppDatabase, $ReviewItemsTable, ReviewItem>,
+      ),
+      ReviewItem,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -23573,4 +24437,6 @@ class $AppDatabaseManager {
       $$PeopleTableTableManager(_db, _db.people);
   $$BillDraftsTableTableManager get billDrafts =>
       $$BillDraftsTableTableManager(_db, _db.billDrafts);
+  $$ReviewItemsTableTableManager get reviewItems =>
+      $$ReviewItemsTableTableManager(_db, _db.reviewItems);
 }
