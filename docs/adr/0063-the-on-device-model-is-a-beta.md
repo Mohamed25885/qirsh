@@ -6,7 +6,7 @@ Qirsh reads receipts with OCR and rules (ADR 0062), and Bank Messages with rules
 
 ## Decisions
 
-- **Off until the user turns it on**, in Settings, where it says it is a beta. Off, no model code runs. The switch is a Device preference (ADR 0011).
+- **Off until the user turns it on**, in Settings, where it says it is a beta. Off, no model runs and no download starts. The switch is a Device preference (ADR 0011).
 - **One model: Gemma 4 E2B** (2.5 GB, Apache-2.0), an exact version of the file on Hugging Face. Another one takes its place in `lib/domain/on_device_model.dart`, without other changes.
 - **The user starts the download.** Wi-Fi only unless they say otherwise. It can be paused, and goes on while Qirsh is closed. `background_downloader` does it (ADR 0032), and only `lib/core/model_downloader.dart` knows it.
 - **Nothing unchecked is used.** The SHA-256 is part of the app. The file gets its own name only after it matches; one that doesn't is deleted.
@@ -20,3 +20,4 @@ Qirsh reads receipts with OCR and rules (ADR 0062), and Bank Messages with rules
 - The model's file is not encrypted: it is public, and has nothing of the user in it. It is outside the database and marked to stay out of cloud backups, so no Backup has it.
 - Hugging Face sees the phone's internet address when it downloads, as any website does. Nothing about the user is sent.
 - From Android 14 the download runs without a time limit. Before that Android stops it every 9 minutes and it goes on from there.
+- Pausing, losing the connection and leaving Qirsh keep what arrived. If the phone restarts or Android kills the download itself, it starts again from nothing: the package only notes where it was when it stops in order. What is left behind is in the model's folder, where the next download, the check and Delete clear it.

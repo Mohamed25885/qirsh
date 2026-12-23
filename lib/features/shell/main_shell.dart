@@ -114,11 +114,11 @@ class _MainShellState extends ConsumerState<MainShell>
       debugPrint('Purge failed: $e');
     }
     await catchUp();
-    // Receipts the app was closed on are read now (ADR 0061).
     // A model that arrived while Qirsh was closed is checked now (ADR 0063).
     if (mounted && await ref.read(modelBetaProvider.future) && mounted) {
       ref.read(modelProvider);
     }
+    // Receipts the app was closed on are read now (ADR 0061).
     if (mounted) await _keepLostPhoto();
     if (mounted) ref.read(readingQueueProvider).run();
     if (mounted) await ref.read(bankMessagesProvider).readNew(context.tr);

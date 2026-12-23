@@ -31,6 +31,12 @@ void downloadInto(Directory phone, List<int> bytes) =>
       ..createSync(recursive: true)
       ..writeAsBytesSync(bytes);
 
+/// Half a download, where the package keeps it.
+void halfInto(Directory phone, List<int> bytes) =>
+    File('${phone.path}/$modelFolder/com.bbflight.background_downloader-7')
+      ..createSync(recursive: true)
+      ..writeAsBytesSync(bytes);
+
 /// Downloads nothing: a test says what happens with [tell].
 class FakeModelDownloader implements ModelDownloader {
   final _changes = StreamController<Transfer>.broadcast(sync: true);
@@ -41,15 +47,16 @@ class FakeModelDownloader implements ModelDownloader {
       _changes.add((step: step, part: part));
 
   @override
-  Stream<Transfer> watch(OnDeviceModel model) => _changes.stream;
+  Stream<Transfer> watch(OnDeviceModel model, {required String notice}) =>
+      _changes.stream;
 
   @override
-  Future<bool> start(
-    OnDeviceModel model, {
-    required bool wifiOnly,
-    required String notice,
-  }) async {
-    calls.add(wifiOnly ? 'start on Wi-Fi' : 'start');
+  Future<void> setWifiOnly(bool on) async =>
+      calls.add(on ? 'Wi-Fi only' : 'any connection');
+
+  @override
+  Future<bool> start(OnDeviceModel model) async {
+    calls.add('start');
     return true;
   }
 

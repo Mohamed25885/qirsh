@@ -100,7 +100,7 @@ void main() {
       await start(tester, arabic: arabic);
       if (arabic) expectRtl(tester, ModelsScreen);
       await tap(tester, find.byKey(const Key('modelDownload')));
-      expect(downloads.calls, ['start on Wi-Fi']);
+      expect(downloads.calls, ['Wi-Fi only', 'start']);
       expect(c.read(modelProvider).step, ModelStep.waiting);
 
       downloads.tell(TransferStep.running, 0.425);
@@ -129,7 +129,7 @@ void main() {
     await tap(tester, find.text('Pause'));
     expect(c.read(modelProvider), (step: ModelStep.paused, part: 0.5));
     await tap(tester, find.text('Resume'));
-    expect(downloads.calls, ['start on Wi-Fi', 'pause', 'resume']);
+    expect(downloads.calls, ['Wi-Fi only', 'start', 'pause', 'resume']);
   });
 
   testWidgets('one that can\'t go on starts over', (tester) async {
@@ -138,7 +138,7 @@ void main() {
     downloads.tell(TransferStep.failed);
     await settle(tester);
     await tap(tester, find.text('Retry'));
-    expect(downloads.calls, ['resume', 'cancel', 'start on Wi-Fi']);
+    expect(downloads.calls, ['resume', 'cancel', 'Wi-Fi only', 'start']);
   });
 
   testWidgets('a damaged file is deleted and said so', (tester) async {
@@ -147,7 +147,7 @@ void main() {
     downloads.tell(TransferStep.arrived);
     await wait(tester, ModelStep.damaged);
     await tester.scrollUntilVisible(
-      find.text("The download didn't check out"),
+      find.text("The downloaded file is damaged"),
       150,
     );
     expect(Directory('${phone.path}/$modelFolder').listSync(), isEmpty);
@@ -165,7 +165,7 @@ void main() {
     await start(tester);
     await tap(tester, find.byKey(const Key('modelWifiOnly')));
     await tap(tester, find.byKey(const Key('modelDownload')));
-    expect(downloads.calls, ['start']);
+    expect(downloads.calls, ['any connection', 'any connection', 'start']);
     expect(find.text('Waiting for a connection'), findsOneWidget);
   });
 
@@ -212,6 +212,74 @@ void main() {
     await settle(tester);
     await tap(tester, find.byKey(const Key('modelBeta')));
     expect(downloads.calls, ['pause']);
+  });
+
+  testWidgets('one paused before a restart shows what is here, and can go', (
+    tester,
+  ) async {
+    halfInto(phone, [97]);
+    await start(tester, beta: false);
+    downloads.tell(TransferStep.paused);
+    for (var i = 0; i < 50 && c.read(modelProvider).part == 0; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump();
+    }
+    expect(c.read(modelProvider).part, closeTo(1 / 3, 0.001));
+    await tap(tester, find.text('Delete'));
+    await tester.tap(find.text('Delete').last);
+    await wait(tester, ModelStep.none);
+    expect(Directory('${phone.path}/$modelFolder').existsSync(), isFalse);
+  });
+
+  testWidgets('cancelled from the notification, it can start again', (
+    tester,
+  ) async {
+    await start(tester);
+    downloads.tell(TransferStep.running, 0.5);
+    await settle(tester);
+    downloads.tell(TransferStep.cancelled);
+    await settle(tester);
+    expect(c.read(modelProvider), (step: ModelStep.none, part: 0));
+    await tap(tester, find.byKey(const Key('modelDownload')));
+    expect(downloads.calls, ['Wi-Fi only', 'start']);
+  });
+
+  testWidgets('changing the connection reaches a waiting download', (
+    tester,
+  ) async {
+    await start(tester);
+    downloads.tell(TransferStep.waiting);
+    await settle(tester);
+    await tap(tester, find.byKey(const Key('modelWifiOnly')));
+    expect(downloads.calls, ['any connection']);
+  });
+
+  testWidgets('half a download that waits outlives the beta', (tester) async {
+    await start(tester);
+    downloads.tell(TransferStep.running, 0.5);
+    downloads.tell(TransferStep.waiting);
+    await settle(tester);
+    await tap(tester, find.byKey(const Key('modelBeta')));
+    expect(downloads.calls, isEmpty);
+    expect(c.read(modelProvider).step, ModelStep.waiting);
+  });
+
+  testWidgets('a retry with no room left says so', (tester) async {
+    downloads.resumes = false;
+    await start(
+      tester,
+      room: (runsModels: true, memory: 8000000000, freeSpace: 1),
+    );
+    downloads.tell(TransferStep.failed);
+    await settle(tester);
+    await tap(tester, find.text('Retry'));
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('modelObstacle')),
+      150,
+    );
+    expect(downloads.calls, ['resume', 'cancel']);
   });
 
   testWidgets('Settings leads there and says the beta is off', (tester) async {

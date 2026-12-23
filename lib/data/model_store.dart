@@ -54,13 +54,35 @@ class ModelStore {
       await file.delete();
       return false;
     }
-    await for (final other in (await _folder()).list()) {
-      if (other is File && !other.path.endsWith(downloadName(model))) {
-        await other.delete();
-      }
-    }
+    await _keepOnly(downloadName(model));
     await file.rename('${(await _folder()).path}/${model.file}');
     return true;
+  }
+
+  Future<void> _keepOnly(String name) async {
+    final folder = await _folder();
+    if (!await folder.exists()) return;
+    await for (final file in folder.list()) {
+      if (!file.path.endsWith(name)) await file.delete(recursive: true);
+    }
+  }
+
+  /// Deletes what earlier downloads left behind, not an installed model.
+  Future<void> clearPartials(OnDeviceModel model) => _keepOnly(model.file);
+
+  /// How much of a download is here, from 0 to 1.
+  Future<double> partOf(OnDeviceModel model) async {
+    final folder = await _folder();
+    if (!await folder.exists()) return 0;
+    FileStat? latest;
+    await for (final file in folder.list()) {
+      if (file is! File || file.path.endsWith(model.file)) continue;
+      final stat = await file.stat();
+      if (latest == null || stat.modified.isAfter(latest.modified)) {
+        latest = stat;
+      }
+    }
+    return ((latest?.size ?? 0) / model.bytes).clamp(0, 1);
   }
 
   /// Takes every model off this phone, half-downloaded ones too.

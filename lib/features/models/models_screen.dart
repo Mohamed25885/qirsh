@@ -20,9 +20,9 @@ class ModelsScreen extends ConsumerWidget {
   const ModelsScreen({super.key});
 
   Future<void> _setBeta(WidgetRef ref, bool on) async {
-    final model = ref.read(modelProvider.notifier);
-    await ref.read(modelBetaProvider.notifier).set(on);
-    if (!on) await model.stop();
+    final beta = ref.read(modelBetaProvider.notifier);
+    if (!on) await ref.read(modelProvider.notifier).stop();
+    await beta.set(on);
   }
 
   @override
@@ -54,7 +54,7 @@ class ModelsScreen extends ConsumerWidget {
                 title: context.tr('models.wifiOnly'),
                 subtitle: context.tr('models.wifiOnlyHint'),
                 value: ref.watch(modelWifiOnlyProvider).value ?? true,
-                onChanged: ref.read(modelWifiOnlyProvider.notifier).set,
+                onChanged: ref.read(modelProvider.notifier).setWifiOnly,
               ),
             ],
           ),
@@ -133,12 +133,22 @@ class _ModelCard extends ConsumerWidget {
             );
     }
 
+    final retry = button(
+      'models.retry',
+      on ? control.resume : null,
+      color: scheme.error,
+      icon: Icons.refresh,
+    );
+
     final state = switch (step) {
       ModelStep.none => null,
       ModelStep.waiting => _StateRow(
         icon: wifiOnly ? Icons.wifi : Icons.cloud_outlined,
         title: context.tr(wifiOnly ? 'models.waitingWifi' : 'models.waiting'),
-        detail: context.tr('models.waitingHint', args: [size(model.bytes)]),
+        detail: context.tr(
+          'models.waitingHint',
+          args: [part > 0 ? arrived : size(model.bytes)],
+        ),
         action: button('cancel', control.remove),
       ),
       ModelStep.downloading => _StateRow(
@@ -173,23 +183,19 @@ class _ModelCard extends ConsumerWidget {
         title: context.tr('models.ready'),
         detail: context.tr('models.readyHint', args: [isolate(model.name)]),
       ),
-      ModelStep.damaged || ModelStep.failed => _StateRow(
+      ModelStep.damaged => _StateRow(
         icon: Icons.warning_amber_outlined,
         color: scheme.error,
-        title: context.tr(
-          step == ModelStep.damaged ? 'models.damaged' : 'models.failed',
-        ),
-        detail: context.tr(
-          step == ModelStep.damaged
-              ? 'models.damagedHint'
-              : 'models.failedHint',
-        ),
-        action: button(
-          'models.retry',
-          on ? control.resume : null,
-          color: scheme.error,
-          icon: Icons.refresh,
-        ),
+        title: context.tr('models.damaged'),
+        detail: context.tr('models.damagedHint'),
+        action: retry,
+      ),
+      ModelStep.failed => _StateRow(
+        icon: Icons.warning_amber_outlined,
+        color: scheme.error,
+        title: context.tr('models.failed'),
+        detail: context.tr('models.failedHint'),
+        action: retry,
       ),
     };
     final phone = ref.watch(phoneRoomProvider).value;
@@ -269,10 +275,9 @@ class _ModelCard extends ConsumerWidget {
           ),
         ),
         ?state,
-        if (part > 0 &&
-            (step == ModelStep.ready ||
-                step == ModelStep.paused ||
-                step == ModelStep.failed))
+        if (step == ModelStep.ready ||
+            step == ModelStep.paused ||
+            step == ModelStep.failed)
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
             child: Row(

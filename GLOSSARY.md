@@ -331,7 +331,7 @@ A setting that describes the user's data, such as the Default Currency, the Disp
 _Avoid_: Synced preference
 
 **Device preference**:
-A setting that describes one phone: language, digits, theme (System, Dark or Light), Reminders on or off, the upcoming Trip's card on Home on or off, reading bank SMS and banking apps' notifications on or off, the Watched Senders, and App Lock. It stays on that phone and never enters the database (ADR 0011).
+A setting that describes one phone: language, digits, theme (System, Dark or Light), Reminders on or off, the upcoming Trip's card on Home on or off, reading bank SMS and banking apps' notifications on or off, the Watched Senders, the On-device Model on or off, downloading it on Wi-Fi only, and App Lock. It stays on that phone and never enters the database (ADR 0011).
 _Avoid_: Local setting
 
 **Settings screen**:
@@ -550,7 +550,7 @@ _Avoid_: Animations off, low-motion mode
 ## On-device models (v2)
 
 **On-device Model**:
-The one language model the beta can download, off until the user turns it on. It helps where OCR and the rules can't read something; Qirsh works the same without it (ADR 0063). What it is called in the app.
+The one language model the beta can download, off until the user turns it on. It helps where OCR and the rules can't read something; Qirsh works the same without it (ADR 0063). The beta has this one model in place of the Reading Model and the Seeing Model, which were planned before OCR and the rules (ADR 0052).
 _Arabic_: نموذج على الجهاز
 _Avoid_: AI, assistant, chatbot, LLM (in the app's words)
 

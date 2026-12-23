@@ -53,7 +53,9 @@ class ModelController extends Notifier<ModelState> {
 
   @override
   ModelState build() {
-    final changes = _downloads.watch(_model).listen(_changed);
+    final changes = _downloads
+        .watch(_model, notice: tr('models.notice'))
+        .listen(_changed);
     ref.onDispose(changes.cancel);
     unawaited(_takeUp());
     return (step: ModelStep.none, part: 0);
@@ -78,14 +80,29 @@ class ModelController extends Notifier<ModelState> {
     switch (t.step) {
       case TransferStep.waiting:
         _set(ModelStep.waiting, t.part);
+        unawaited(_recall());
       case TransferStep.running:
         _set(ModelStep.downloading, t.part);
       case TransferStep.paused:
         _set(ModelStep.paused, t.part);
+        unawaited(_recall());
       case TransferStep.failed:
         _set(ModelStep.failed);
+        unawaited(_recall());
+      case TransferStep.cancelled:
+        _set(ModelStep.none, 0);
+        unawaited(_store.clearPartials(_model));
       case TransferStep.arrived:
         unawaited(_check());
+    }
+  }
+
+  /// How much arrived before Qirsh was opened: the download doesn't say.
+  Future<void> _recall() async {
+    if (state.part > 0) return;
+    final part = await _store.partOf(_model);
+    if (ref.mounted && state.part == 0 && state.step != ModelStep.none) {
+      _set(state.step, part);
     }
   }
 
@@ -95,11 +112,13 @@ class ModelController extends Notifier<ModelState> {
   Future<void> _checkOnce() async {
     if (await _store.installed(_model) != null) return _set(ModelStep.ready, 1);
     _set(ModelStep.checking, 1);
-    var right = false;
+    final bool right;
     try {
       right = await _store.check(_model);
     } on Object catch (e) {
+      // The file is still there, and Retry checks it again.
       debugPrint('Checking the model failed: ${e.runtimeType}');
+      return _set(ModelStep.failed);
     }
     // The next download starts from nothing.
     await _downloads.cancel(_model);
@@ -115,29 +134,33 @@ class ModelController extends Notifier<ModelState> {
     );
     if (obstacle != null) return obstacle;
     _set(ModelStep.waiting, 0);
-    final started = await _downloads.start(
-      _model,
-      wifiOnly: await ref.read(modelWifiOnlyProvider.future),
-      notice: tr('models.notice'),
-    );
-    if (!started) _set(ModelStep.failed);
+    await _store.clearPartials(_model);
+    await _downloads.setWifiOnly(await ref.read(modelWifiOnlyProvider.future));
+    if (!await _downloads.start(_model)) _set(ModelStep.failed);
     return null;
+  }
+
+  Future<void> setWifiOnly(bool on) async {
+    await ref.read(modelWifiOnlyProvider.notifier).set(on);
+    await _downloads.setWifiOnly(on);
   }
 
   Future<void> pause() => _downloads.pause(_model);
 
   /// Goes on from where it stopped, or starts over when it can't.
-  Future<ModelObstacle?> resume() async {
-    if (await _downloads.resume(_model)) return null;
+  Future<void> resume() async {
+    if (await _store.arrived(_model)) return _check();
+    if (await _downloads.resume(_model)) return;
     await _downloads.cancel(_model);
-    return download();
+    // Then the card says why, over its Download button.
+    if (await download() != null) _set(ModelStep.none, 0);
   }
 
-  /// Stops a download that is going on, for when the beta is turned off. What
-  /// has arrived stays.
+  /// Stops a download, for when the beta is turned off. What has arrived is
+  /// never dropped: one that waits half-way goes on, and can be cancelled.
   Future<void> stop() => switch (state.step) {
     ModelStep.downloading => pause(),
-    ModelStep.waiting => remove(),
+    ModelStep.waiting when state.part == 0 => remove(),
     _ => Future.value(),
   };
 

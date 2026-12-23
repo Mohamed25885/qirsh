@@ -32,6 +32,7 @@ import UIKit
       name: "qirsh/phone",
       binaryMessenger: engineBridge.applicationRegistrar.messenger()
     ).setMethodCallHandler { call, result in
+      if call.method == "longDownloads" { return result(true) }
       guard call.method == "room" else { return result(FlutterMethodNotImplemented) }
       let home = URL(fileURLWithPath: NSHomeDirectory())
       let free = try? home.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
