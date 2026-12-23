@@ -112,6 +112,21 @@ void main() {
       );
     });
 
+    test('the currency next to the number, and the one it names', () {
+      Money? amount(String json, [String message = text]) =>
+          messageAnswer(json, message)?.amount;
+      expect(amount('{"amount":"EGP 640.00"}'), Money(64000, 'EGP'));
+      const both = 'Nile Bank: USD 20.00 or EGP 20.00 at Shop';
+      expect(
+        amount('{"amount":"20.00","currency":"EGP"}', both),
+        Money(2000, 'EGP'),
+      );
+      expect(
+        amount('{"amount":"20.00","currency":"USD"}', both),
+        Money(2000, 'USD'),
+      );
+    });
+
     test('nothing to say', () {
       expect(messageAnswer('I cannot help', text), isNull);
       expect(messageAnswer('{"kind":"","amount":""}', text), isNull);

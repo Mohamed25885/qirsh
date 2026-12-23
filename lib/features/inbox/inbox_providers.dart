@@ -128,7 +128,8 @@ extension ReadOnce on Ref {
 /// Turns text from outside into a Pending Entry or a Review Item, however it arrived: shared,
 /// opened as a `qirsh://import` link, pasted (ADR 0022), or an SMS. A bank's
 /// message goes to the [MessageReader], a typed line to quick entry's parser.
-/// It never confirms, never throws, and never keeps the text.
+/// It never confirms and never throws. Only a text that waits for the on-device
+/// model is kept, until it is read (ADR 0063).
 class TextImporter {
   TextImporter(this._ref);
 

@@ -137,23 +137,25 @@ $text''';
 MessageSuggestion? messageAnswer(String answer, String text) {
   final said = jsonIn(answer);
   if (said == null) return null;
-  String field(String name) => switch (said[name]) {
-    final String s => s.trim(),
-    final num n => '$n',
-    _ => '',
-  };
+  String field(String name) => fieldOf(said, name);
   final kind = MessageKind.values
       .where((k) => k.name.toLowerCase() == field('kind').toLowerCase())
       .firstOrNull;
-  final number = Money.normaliseDigits(field('amount'));
-  final amount = _Message(text).amounts
-      .where((a) => a != null && a == _Message._money(number, a.currency))
-      .firstOrNull;
-  final shop = field('shop');
-  final title =
-      shop.isNotEmpty && text.toLowerCase().contains(shop.toLowerCase())
-      ? shop
-      : null;
+  // The number, without the currency a model may put next to it.
+  final number =
+      RegExp(
+        r'\d[\d.,]*',
+      ).firstMatch(Money.normaliseDigits(field('amount')))?[0] ??
+      '';
+  final amounts = [
+    for (final a in _Message(text).amounts)
+      if (a != null && a == _Message._money(number, a.currency)) a,
+  ];
+  final code = field('currency').toUpperCase();
+  final amount =
+      amounts.where((a) => a.currency == code).firstOrNull ??
+      amounts.firstOrNull;
+  final title = nameIn(text, field('shop'));
   return kind == null && amount == null && title == null
       ? null
       : (kind: kind, amount: amount, title: title);

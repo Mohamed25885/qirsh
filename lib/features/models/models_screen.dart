@@ -26,7 +26,7 @@ class ModelsScreen extends ConsumerWidget {
     final queue = ref.read(readingQueueProvider);
     await beta.set(on);
     // With no model, no message waits for it any longer.
-    if (!on) await queue.run();
+    if (!on) await queue.forgetMessages();
   }
 
   @override
@@ -97,7 +97,7 @@ class _ModelCard extends ConsumerWidget {
     );
     if (!sure) return;
     await model.remove();
-    await queue.run();
+    await queue.forgetMessages();
   }
 
   @override
