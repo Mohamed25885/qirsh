@@ -1071,6 +1071,9 @@ void main() {
         await shoot(tester, '43_split_who_paid');
         await tapKey('splitNext');
         await shoot(tester, '43_split_share');
+        await tester.ensureVisible(find.byKey(const Key('messagePreview')));
+        await _drain(tester);
+        await shoot(tester, '43_split_message');
         await tapKey('splitNext');
         await tester.tap(find.byType(InboxBanner));
         await _drain(tester);

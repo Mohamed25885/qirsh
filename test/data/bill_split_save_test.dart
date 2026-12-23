@@ -288,4 +288,27 @@ void main() {
       'Sara',
     });
   });
+
+  test('what was picked on Add Expense goes with the share, and a first Cash '
+      'Wallet is created', () async {
+    final db = c.read(databaseProvider);
+    final transport = stableId('category/transport');
+    final wallet = AccountsRepository.cashWalletId('USD');
+    await entries().logBill(
+      bill(
+        currency: 'USD',
+        account: wallet,
+        into: {omar.id: wallet, sara.id: wallet},
+      ).copyWith(category: transport, description: 'Taxi home', trip: ''),
+      title: 'Taxi',
+    );
+    final saved = await db.select(db.entries).get();
+    final mine = saved.singleWhere((e) => e.type == EntryType.expense);
+    expect((mine.categoryId, mine.description), (transport, 'Taxi home'));
+    final others = saved.where((e) => e.type == EntryType.transfer);
+    expect(others, isNotEmpty);
+    expect(others.map((e) => e.description).toSet(), {null});
+    final accounts = await db.select(db.accounts).get();
+    expect(accounts.where((a) => a.id == wallet), hasLength(1));
+  });
 }

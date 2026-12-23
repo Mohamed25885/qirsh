@@ -1196,5 +1196,12 @@
   "fromPerson": "من {}",
   "forPerson": "عن {}",
   "billCount": {"zero": "{} فواتير", "one": "فاتورة واحدة", "two": "فاتورتان", "few": "{} فواتير", "many": "{} فاتورة", "other": "{} فاتورة"},
-  "paybackCount": {"zero": "{} مستحقات", "one": "مستحق واحد", "two": "مستحقان", "few": "{} مستحقات", "many": "{} مستحقًا", "other": "{} مستحق"}
+  "paybackCount": {"zero": "{} مستحقات", "one": "مستحق واحد", "two": "مستحقان", "few": "{} مستحقات", "many": "{} مستحقًا", "other": "{} مستحق"},
+  "messageMe": "أنا",
+  "messagePreview": "معاينة الرسالة",
+  "messageLanguage": "لغة الرسالة",
+  "shareTheBill": "مشاركة الفاتورة",
+  "shareOneShare": "مشاركة حصة {}",
+  "shareFailed": "تعذّر فتح قائمة المشاركة. حاول مرة أخرى.",
+  "splitThisBill": "قسّم هذه الفاتورة"
 }

@@ -26,7 +26,7 @@ ADR 0034 says how a bill is split and that an unfinished one is kept. This one r
 
 ## Where it starts
 
-From "Split a bill" in the Add menu. The Split button on the Add Expense form that ADR 0034 names is not here yet; it comes with "Split this bill" on a receipt (#85).
+From "Split a bill" in the Add menu, and from "Split this bill" on Add Expense. The one on a receipt comes with receipts (#85). The unfinished split of an open Add Expense form is that form's bill: the form goes back to it without asking, saving the form instead discards it, and changing the form starts it anew.
 
 ## Contacts
 

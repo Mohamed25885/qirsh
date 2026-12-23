@@ -224,9 +224,15 @@ class EntriesRepository {
         row.id,
     };
     final category = [
+      ?split.category,
       stableId('category/food'),
       stableId('category/other'),
     ].firstWhere(live.contains, orElse: () => live.last);
+    // A Trip deleted since counts as not picked.
+    final onTrip = await _liveTrip(split.trip);
+    final trip = split.trip == '' || onTrip != null
+        ? Value(onTrip)
+        : const Value<String?>.absent();
     Future<_Draft> draft(
       EntryType type,
       String accountId,
@@ -234,12 +240,15 @@ class EntriesRepository {
       String? person,
       bool pending = false,
     }) async {
-      final to = (await _live(accountId)).currency;
+      final to = (await _liveOrNewWallet(LegDraft(accountId, amount))).currency;
       return _draft(
         type,
         [LegDraft(accountId, amount)],
         split.day,
         title: title,
+        trip: trip,
+        description: person == null ? split.description : null,
+        tagIds: person == null ? split.tags : const {},
         categoryId: person == null ? category : null,
         conversion: to == split.currency ? null : rates[(split.currency, to)],
         dayRate: to == home ? null : rates[(to, home ?? to)],

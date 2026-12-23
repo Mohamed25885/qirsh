@@ -118,17 +118,19 @@ class AccountsRepository {
     if (!Money.currencies.contains(currency)) {
       throw ArgumentError.value(currency, 'currency');
     }
-    return await _defaultWallet(currency) ??
-        Account(
-          id: cashWalletId(currency),
-          hlc: '',
-          deleted: false,
-          type: AccountType.cashWallet,
-          currency: currency,
-          openingBalance: 0,
-          isDefault: true,
-        );
+    return await _defaultWallet(currency) ?? newCashWallet(currency);
   }
+
+  /// The first Cash Wallet of [currency] as it will be once it is created.
+  static Account newCashWallet(String currency) => Account(
+    id: cashWalletId(currency),
+    hlc: '',
+    deleted: false,
+    type: AccountType.cashWallet,
+    currency: currency,
+    openingBalance: 0,
+    isDefault: true,
+  );
 
   /// The default Cash Wallet of [currency], created first if this is the
   /// first time the currency is used.

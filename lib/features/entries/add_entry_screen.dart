@@ -28,6 +28,7 @@ import '../../data/providers.dart';
 import '../../domain/default_title.dart';
 import '../../domain/entry.dart';
 import '../../domain/account.dart';
+import '../../domain/bill_split.dart';
 import '../../domain/calendar_day.dart';
 import '../../domain/coverage.dart';
 import '../../domain/money.dart';
@@ -35,6 +36,7 @@ import '../../domain/rate.dart';
 import '../../domain/trip.dart';
 import '../goals/goal_widgets.dart';
 import '../goals/goals_providers.dart';
+import '../split/split_screen.dart';
 import '../trips/trip_rows.dart';
 import '../trips/trips_providers.dart';
 import 'category_display.dart';
@@ -145,6 +147,9 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
   String? _typedFor;
 
   bool _saving = false;
+
+  /// What the split this form started was opened with; null when none was.
+  String? _splitFrom;
   late final DateTime _openedAt = ref.read(clockProvider)();
 
   /// The Paid Date and Local Time the user set; null follows the phone.
@@ -351,10 +356,63 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
     );
     if (!mounted) return;
     if (saved) {
+      // Its unfinished split is this same bill.
+      if (_splitFrom != null) {
+        await ref.read(billDraftRepositoryProvider).discard();
+        if (!mounted) return;
+      }
       Navigator.of(context).pop();
     } else {
       setState(() => _saving = false);
     }
+  }
+
+  /// Splits this Expense's bill with others (ADR 0034). A typed amount is what
+  /// was paid, so it is one Dish with nothing on top. Once the split is saved,
+  /// the form is done: saving it too would count the bill twice.
+  Future<void> _splitBill() async {
+    if (_saving) return;
+    setState(() => _saving = true);
+    final currency = _currency(null);
+    final title = _title.text.trim();
+    final paid = ref.parseMoney(_amount.text, currency)?.minorUnits ?? 0;
+    final full = paid > 0;
+    final from = BillSplit.start(currency: currency, day: _moment.day).copyWith(
+      title: title,
+      account: () => _account.id,
+      paidInFull: full,
+      taxBp: full ? 0 : null,
+      serviceBp: full ? 0 : null,
+      dishes: [
+        if (full)
+          SplitDish(
+            name: title.isEmpty ? context.tr('sharedBill') : title,
+            price: paid,
+          ),
+      ],
+      category: _categoryId,
+      description: _description.text,
+      tags: _tagIds,
+      trip: _trip.present ? _trip.value ?? '' : null,
+    );
+    final drafts = ref.read(billDraftRepositoryProvider);
+    var open = from;
+    if (_splitFrom case final before?) {
+      // Its own unfinished split goes on, unless the form has changed since.
+      if (before == from.toJson()) {
+        open = await drafts.read() ?? from;
+      } else {
+        await drafts.discard();
+      }
+      if (!mounted) return;
+    }
+    final saved = await openSplit(context, ref, from: open);
+    if (!mounted) return;
+    if (saved == true) return Navigator.of(context).pop();
+    setState(() {
+      _saving = false;
+      if (saved != null) _splitFrom = from.toJson();
+    });
   }
 
   /// A Transfer's destination: External (null), or the chosen Account, or
@@ -1252,13 +1310,29 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
               top: false,
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-                child: PillButton(
-                  label: _foreign.saveLabel(
-                    context,
-                    ref,
-                    foreign == null ? null : charged,
-                  ),
-                  onPressed: _saving ? null : _save,
+                child: Row(
+                  spacing: 10,
+                  children: [
+                    if (_kind == _Kind.expense)
+                      Expanded(
+                        child: PillButton(
+                          key: const Key('splitThisBill'),
+                          kind: PillKind.outlined,
+                          label: context.tr('splitThisBill'),
+                          onPressed: _saving ? null : _splitBill,
+                        ),
+                      ),
+                    Expanded(
+                      child: PillButton(
+                        label: _foreign.saveLabel(
+                          context,
+                          ref,
+                          foreign == null ? null : charged,
+                        ),
+                        onPressed: _saving ? null : _save,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
