@@ -21,9 +21,12 @@ import '../../core/widgets/widgets.dart';
 import '../../data/providers.dart';
 import '../../domain/bill_split.dart';
 import '../budgets/budgets_providers.dart';
+import '../entries/entries_providers.dart';
+import '../entries/foreign_spend.dart';
 import 'split_dishes.dart';
 import 'split_extras.dart';
 import 'split_text.dart';
+import 'split_who_paid.dart';
 
 /// Everyone the user split a bill with, the last ones first.
 final peopleProvider = StreamProvider<List<SplitPerson>>(
@@ -144,7 +147,15 @@ class SplitScreen extends ConsumerStatefulWidget {
 }
 
 class _SplitScreenState extends ConsumerState<SplitScreen> {
-  late BillSplit _split = widget.split;
+  /// One left at the last step opens on who paid, if it saves anything: an
+  /// Account picked then may be gone.
+  late BillSplit _split =
+      widget.split.saves && widget.split.step == SplitStep.share
+      ? widget.split.copyWith(step: SplitStep.whoPaid)
+      : widget.split;
+
+  /// The rates typed on the who-paid step.
+  final _foreign = ForeignSpend();
 
   /// The extras whose text isn't a number.
   final _invalid = <String>{};
@@ -156,6 +167,7 @@ class _SplitScreenState extends ConsumerState<SplitScreen> {
   @override
   void dispose() {
     _name.dispose();
+    _foreign.dispose();
     super.dispose();
   }
 
@@ -174,7 +186,10 @@ class _SplitScreenState extends ConsumerState<SplitScreen> {
     FocusManager.instance.primaryFocus?.unfocus();
     // The fields open again with what the bill has.
     _invalid.clear();
-    _set(_split.copyWith(step: step));
+    final split = _split.step == SplitStep.whoPaid
+        ? withAccounts(_split, ref.read(balancesProvider).value ?? const [])
+        : _split;
+    _set(split.copyWith(step: step));
   }
 
   void _next(SplitStep next) async {
@@ -226,18 +241,42 @@ class _SplitScreenState extends ConsumerState<SplitScreen> {
     );
   }
 
-  bool get _ready =>
-      _split.isDone(_split.step) &&
-      (_split.step != SplitStep.extras || _invalid.isEmpty);
-
   /// Whether every step before [step] has what it needs.
-  bool _canOpen(SplitStep step) =>
+  ///
+  /// What is saved is reached only from who paid, when that is [ready]: its
+  /// Accounts can be gone, and its rates depend on the day.
+  bool _canOpen(SplitStep step, {required bool ready}) =>
       _invalid.isEmpty &&
-      SplitStep.values.take(step.index).every(_split.isDone);
+      SplitStep.values.take(step.index).every(_split.isDone) &&
+      (step != SplitStep.share ||
+          !_split.saves ||
+          _split.step == SplitStep.share ||
+          _split.step == SplitStep.whoPaid && ready);
+
+  /// Back to who paid from the last step, for the rates of another day or
+  /// currency.
+  SplitStep get _stepForRates => _split.saves && _split.step == SplitStep.share
+      ? SplitStep.whoPaid
+      : _split.step;
 
   Future<void> _finish() async {
     setState(() => _finishing = true);
+    final split = _split;
+    final title = split.title.isEmpty ? context.tr('sharedBill') : split.title;
+    final entries = ref.read(entriesRepositoryProvider);
+    final rates = {
+      for (final key in splitRates(
+        split,
+        ref.read(balancesProvider).value ?? const [],
+        ref.read(settingsProvider).value?.defaultCurrency ?? split.currency,
+      ))
+        (key.from, key.to): ?_foreign.typed(key),
+    };
     final done = await saveOrShowError(context, () async {
+      if (split.saves) {
+        await entries.logBill(split, title: title, rates: rates);
+        return;
+      }
       await ref.read(peopleRepositoryProvider).splitWith([
         for (final p in _split.people) p.id,
       ]);
@@ -266,7 +305,9 @@ class _SplitScreenState extends ConsumerState<SplitScreen> {
 
   Future<void> _pickDay() async {
     final day = await pickDay(context, _split.day);
-    if (day != null && mounted) _set(_split.copyWith(day: day));
+    if (day != null && mounted) {
+      _set(_split.copyWith(day: day, step: _stepForRates));
+    }
   }
 
   Future<void> _pickCurrency() async {
@@ -280,10 +321,12 @@ class _SplitScreenState extends ConsumerState<SplitScreen> {
     // Less tax can leave a deposit too big: back to where that is said.
     _set(
       split.copyWith(
-        step: SplitStep.values
-            .take(split.step.index)
-            .where((s) => !split.isDone(s))
-            .firstOrNull,
+        step:
+            SplitStep.values
+                .take(split.step.index)
+                .where((s) => !split.isDone(s))
+                .firstOrNull ??
+            _stepForRates,
       ),
     );
   }
@@ -293,10 +336,23 @@ class _SplitScreenState extends ConsumerState<SplitScreen> {
     final theme = Theme.of(context);
     final say = SplitText(context, ref);
     final step = _split.step;
-    final shares = _split.shares;
+    final accounts = ref.watch(balancesProvider).value ?? const [];
+    final home = ref.watch(settingsProvider).value?.defaultCurrency;
+    final split = step == SplitStep.whoPaid
+        ? withAccounts(_split, accounts)
+        : _split;
+    final rates = step == SplitStep.whoPaid && home != null
+        ? splitRates(split, accounts, home)
+        : const <DayRateKey>[];
+    final ready =
+        split.isDone(step) &&
+        (step != SplitStep.extras || _invalid.isEmpty) &&
+        rates.every((key) => _foreign.watchRate(ref, key) != null);
+    final shares = split.shares;
     final next = SplitStep.values.elementAtOrNull(step.index + 1);
     final sum = switch (step) {
       SplitStep.people || SplitStep.dishes => shares.dishes,
+      SplitStep.whoPaid when split.saves => shares.of[splitMe]!,
       _ => shares.total,
     };
     return PopScope(
@@ -367,7 +423,7 @@ class _SplitScreenState extends ConsumerState<SplitScreen> {
               child: SplitStepper(
                 current: step,
                 onOpen: _goTo,
-                canOpen: _canOpen,
+                canOpen: (step) => _canOpen(step, ready: ready),
               ),
             ),
             Expanded(
@@ -397,7 +453,16 @@ class _SplitScreenState extends ConsumerState<SplitScreen> {
                             : _invalid.remove(field),
                       ),
                     ),
-                    SplitStep.share => _ShareStep(_split),
+                    SplitStep.whoPaid when split.saves => SplitWhoPaidStep(
+                      split,
+                      _set,
+                      accounts: accounts,
+                      rates: rates,
+                      foreign: _foreign,
+                      onRate: () => setState(() {}),
+                    ),
+                    SplitStep.whoPaid => _NotInBill(split),
+                    SplitStep.share => _ShareStep(split),
                   },
                 ),
               ),
@@ -415,7 +480,11 @@ class _SplitScreenState extends ConsumerState<SplitScreen> {
                           children: [
                             Expanded(
                               child: Text(
-                                context.tr('splitSum_${step.name}'),
+                                context.tr(
+                                  step == SplitStep.whoPaid && split.saves
+                                      ? 'yourShare'
+                                      : 'splitSum_${step.name}',
+                                ),
                                 style: theme.textTheme.bodyMedium!.copyWith(
                                   color: theme.colorScheme.onSurfaceVariant,
                                 ),
@@ -442,9 +511,9 @@ class _SplitScreenState extends ConsumerState<SplitScreen> {
                       child: PillButton(
                         key: const Key('splitNext'),
                         label: next == null
-                            ? context.tr('done')
+                            ? context.tr(split.saves ? 'save' : 'done')
                             : context.tr('splitNext', args: [say.step(next)]),
-                        onPressed: !_ready || _finishing
+                        onPressed: !ready || _finishing
                             ? null
                             : next == null
                             ? _finish
@@ -598,6 +667,7 @@ class _PeopleStepState extends ConsumerState<_PeopleStep> {
             ToggleRow(
               key: const Key('splitMe'),
               title: context.tr('includeMyself'),
+              subtitle: context.tr('includeMyselfNote'),
               value: split.includeMe,
               onChanged: (on) => widget.onChanged(
                 on ? split.copyWith(includeMe: true) : split.without(splitMe),
@@ -691,6 +761,39 @@ class _PeopleStepState extends ConsumerState<_PeopleStep> {
   }
 }
 
+/// Who paid, when the user isn't in the bill: nothing to say.
+class _NotInBill extends StatelessWidget {
+  const _NotInBill(this.split);
+
+  final BillSplit split;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: 16),
+        Text(
+          context.tr('notInBill'),
+          style: theme.textTheme.titleMedium!.copyWith(
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          context.tr('notInBillNote'),
+          style: theme.textTheme.bodyMedium!.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: 16),
+        _ShareRows(split),
+      ],
+    );
+  }
+}
+
 class _ShareStep extends ConsumerWidget {
   const _ShareStep(this.split);
 
@@ -711,65 +814,7 @@ class _ShareStep extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        InsetGroupedRows(
-          children: [
-            for (final id in split.everyone)
-              Padding(
-                key: Key('share.$id'),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 12,
-                ),
-                child: Row(
-                  spacing: 12,
-                  children: [
-                    PersonAvatar(id: id, name: say.name(split, id)),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            say.name(split, id),
-                            style: theme.textTheme.bodyLarge,
-                          ),
-                          if (id == split.depositBy && split.deposit > 0)
-                            Text(
-                              context.tr(
-                                'paidDeposit',
-                                args: [
-                                  say.money(split.deposit, split.currency),
-                                ],
-                              ),
-                              style: muted,
-                            ),
-                        ],
-                      ),
-                    ),
-                    Expanded(
-                      child: Text(
-                        shares.toPay(id).minorUnits < 0
-                            ? context.tr(
-                                'getsBack',
-                                args: [
-                                  say.money(
-                                    -shares.toPay(id).minorUnits,
-                                    split.currency,
-                                  ),
-                                ],
-                              )
-                            : say.money(
-                                shares.toPay(id).minorUnits,
-                                split.currency,
-                              ),
-                        textAlign: TextAlign.end,
-                        style: strong,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-          ],
-        ),
+        _ShareRows(split),
         Padding(
           padding: const EdgeInsets.fromLTRB(4, 14, 4, 0),
           child: Row(
@@ -795,7 +840,96 @@ class _ShareStep extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: 14),
-        Text(context.tr('splitNothingSaved'), style: muted),
+        Text(
+          [
+            if (!split.saves)
+              context.tr('splitNothingSaved')
+            else ...[
+              context.tr(
+                split.shares.toPay(splitMe).minorUnits > 0
+                    ? 'splitSavesShare'
+                    : 'splitSavesNoShare',
+              ),
+              if (split.owing.isNotEmpty) context.tr('splitOthersOwe'),
+            ],
+          ].join(' '),
+          style: muted,
+        ),
+      ],
+    );
+  }
+}
+
+/// What each one pays, or gets back.
+class _ShareRows extends ConsumerWidget {
+  const _ShareRows(this.split);
+
+  final BillSplit split;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final muted = theme.textTheme.bodyMedium!.copyWith(
+      fontSize: 13,
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    final strong = theme.textTheme.bodyLarge!.copyWith(
+      fontWeight: FontWeight.w600,
+    );
+    final say = SplitText(context, ref);
+    final shares = split.shares;
+    return InsetGroupedRows(
+      children: [
+        for (final id in split.everyone)
+          Padding(
+            key: Key('share.$id'),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            child: Row(
+              spacing: 12,
+              children: [
+                PersonAvatar(id: id, name: say.name(split, id)),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        say.name(split, id),
+                        style: theme.textTheme.bodyLarge,
+                      ),
+                      if (id == split.depositBy && split.deposit > 0)
+                        Text(
+                          context.tr(
+                            'paidDeposit',
+                            args: [say.money(split.deposit, split.currency)],
+                          ),
+                          style: muted,
+                        ),
+                    ],
+                  ),
+                ),
+                Expanded(
+                  child: Text(
+                    shares.toPay(id).minorUnits < 0
+                        ? context.tr(
+                            'getsBack',
+                            args: [
+                              say.money(
+                                -shares.toPay(id).minorUnits,
+                                split.currency,
+                              ),
+                            ],
+                          )
+                        : say.money(
+                            shares.toPay(id).minorUnits,
+                            split.currency,
+                          ),
+                    textAlign: TextAlign.end,
+                    style: strong,
+                  ),
+                ),
+              ],
+            ),
+          ),
       ],
     );
   }

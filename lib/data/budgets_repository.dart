@@ -123,8 +123,7 @@ class BudgetsRepository {
 
   Future<void> removeLimit(LimitKind kind, String targetId) =>
       (_db.update(_db.limits)..where(
-            (l) =>
-                l.id.equals(limitId(kind, targetId)) & l.deleted.not(),
+            (l) => l.id.equals(limitId(kind, targetId)) & l.deleted.not(),
           ))
           .write(
             LimitsCompanion(
@@ -171,8 +170,10 @@ class BudgetsRepository {
           // and lowers it.
           var money = Money(-net, own);
           if (row.readNullable<String>('original_currency') == currency) {
-            // Paid in this very currency: no rate comes into it.
-            money = Money(row.read<int>('original_amount'), currency);
+            // Paid in this very currency: no rate comes into it. The original
+            // has no sign, so the Legs say which way it went.
+            final original = row.read<int>('original_amount');
+            money = Money(net > 0 ? -original : original, currency);
           } else if (own != currency) {
             final rate = Rate.tryParse(
               row.readNullable<String>('day_rate') ?? '',
@@ -195,8 +196,7 @@ class BudgetsRepository {
           }
           var category = row.readNullable<String>('category_id');
           if (row.read<String>('type') == 'refund') {
-            category =
-                row.readNullable<String>('refund_category') ?? category;
+            category = row.readNullable<String>('refund_category') ?? category;
           }
           if (category != null) {
             final map = pending

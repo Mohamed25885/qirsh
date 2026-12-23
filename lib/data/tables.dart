@@ -393,6 +393,13 @@ class Entries extends Table with SyncRecord {
   /// every other Entry.
   TextColumn get installmentPlanId => text().nullable()();
   IntColumn get installmentIndex => integer().nullable()();
+
+  /// The Person a Transfer with External is for: their share of a bill the
+  /// user paid, or their Payback (ADR 0034). Never a foreign key.
+  TextColumn get personId => text().nullable()();
+
+  /// What the Entries of one Bill Split have in common.
+  TextColumn get billId => text().nullable()();
 }
 
 /// An Installment Plan: a purchase repaid in scheduled Installments, with a

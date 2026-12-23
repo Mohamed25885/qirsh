@@ -607,7 +607,7 @@ _Arabic_: تقسيم جزئي
 _Avoid_: Custom split, weights
 
 **Payback**:
-The money a Person owes the user from a Bill Split: a Pending Transfer from External into the Account the user expects it in, confirmed when it really arrives. Never Income (ADR 0034).
+The money a Person owes the user from a Bill Split: a Pending Transfer from External into the Account the user expects it in, confirmed when it really arrives, on the day it does. Never Income (ADR 0034). One that will never come is deleted like any Entry; it never becomes the user's spending by itself (ADR 0056).
 _Arabic_: مستحق (المستحقات)
 _Avoid_: Debt, IOU, loan, refund
 

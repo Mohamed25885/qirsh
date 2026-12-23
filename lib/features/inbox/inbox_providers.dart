@@ -24,6 +24,14 @@ final pendingCountProvider = StreamProvider<int>(
   (ref) => _dueNow(ref).map((items) => items.length),
 );
 
+/// How many of them are Paybacks: Home's banner says those on their own.
+final pendingPaybacksProvider = Provider<int>(
+  (ref) =>
+      (ref.watch(pendingEntriesProvider).value ?? const [])
+          .where((e) => e.isPayback)
+          .length,
+);
+
 Stream<List<EntryItem>> _dueNow(Ref ref) =>
     ref.watch(entriesRepositoryProvider).watchPending().map((items) {
       final today = CalendarDay.of(ref.read(clockProvider)());

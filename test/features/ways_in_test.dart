@@ -134,8 +134,8 @@ void main() {
     await tap(tester, plans);
     expect(find.byType(InstallmentPlansScreen), findsOneWidget);
     await pop(tester);
-    // No v2 entry points yet.
-    expect(find.text('People'), findsNothing);
+    expect(find.byKey(const Key('settingsPeople')), findsOneWidget);
+    // No entry points to what isn't built.
     expect(find.text('On-device models'), findsNothing);
     expect(find.text('Bank Messages'), findsNothing);
     final backup = find.byKey(const Key('settingsBackup'));

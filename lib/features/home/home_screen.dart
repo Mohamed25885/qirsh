@@ -125,7 +125,11 @@ class HomeScreen extends ConsumerWidget {
             ],
             if (pending > 0) ...[
               const SizedBox(height: 16),
-              InboxBanner(pending: pending, onTap: openInbox),
+              InboxBanner(
+                pending: pending,
+                paybacks: ref.watch(pendingPaybacksProvider),
+                onTap: openInbox,
+              ),
             ],
             const HomeGoals(),
             const HomeTrip(),

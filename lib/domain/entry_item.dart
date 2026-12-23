@@ -1,3 +1,4 @@
+import 'bill_split.dart' show SplitPerson;
 import 'calendar_day.dart';
 import 'coverage.dart';
 import 'entry.dart';
@@ -26,10 +27,13 @@ final class EntryItem {
     this.coverage,
     this.tripId,
     this.oneOff = false,
+    this.pending = false,
     this.estimated = false,
     this.debitCardId,
     this.installmentPlanId,
     this.installmentIndex,
+    this.person,
+    this.billId,
     this.deletedAt,
   });
 
@@ -68,6 +72,9 @@ final class EntryItem {
   /// The days an Expense is for, if more than its Paid Date.
   final Coverage? coverage;
 
+  /// Whether it still waits in the Inbox (ADR 0022).
+  final bool pending;
+
   /// A Pending Entry whose amount is a guess: Confirm asks for the real one
   /// (ADR 0023).
   final bool estimated;
@@ -80,6 +87,17 @@ final class EntryItem {
   /// (ADR 0038); null on every other Entry.
   final String? installmentPlanId;
   final int? installmentIndex;
+
+  /// Who a Transfer with External is for: their share of a bill the user
+  /// paid, or their Payback (ADR 0034); null on every other Entry.
+  final SplitPerson? person;
+
+  /// What the Entries of one Bill Split have in common.
+  final String? billId;
+
+  /// Money a Person owes the user, or has paid back.
+  bool get isPayback =>
+      person != null && legs.every((l) => l.amount.minorUnits > 0);
 
   /// When a deleted Entry was deleted (its delete marker's time); null for a
   /// live one.
@@ -116,10 +134,7 @@ final class EntryItem {
     if (original?.currency == home) return (amount: original!, original: own);
     final rate = dayRate;
     if (own.currency != home && rate != null && rate.to == home) {
-      return (
-        amount: rate.rate.convert(own, home),
-        original: original ?? own,
-      );
+      return (amount: rate.rate.convert(own, home), original: original ?? own);
     }
     return (amount: own, original: original);
   }
@@ -127,8 +142,11 @@ final class EntryItem {
   /// The Entry's type and net Legs in [home], for [CashFlow.of]. One that
   /// kept no rate into [home] stays in its own currency.
   FlowEntry flowIn(String home) {
-    if (original?.currency == home) return (type: type, net: -original!);
-    final first = legs.first.amount.currency;
+    final leg = legs.first.amount;
+    if (original?.currency == home) {
+      return (type: type, net: leg.minorUnits < 0 ? -original! : original!);
+    }
+    final first = leg.currency;
     var net = Money(
       legs
           .where((l) => l.amount.currency == first)

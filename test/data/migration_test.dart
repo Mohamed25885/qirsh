@@ -62,6 +62,9 @@ final entriesTableBeforeDebitCard = entriesTable(
   'recurring_rule_id TEXT NULL, estimated INTEGER NOT NULL DEFAULT 0',
 );
 
+/// Just enough of `entries` for a later version to add columns to it.
+const laterEntries = 'CREATE TABLE entries (id TEXT NOT NULL PRIMARY KEY)';
+
 void main() {
   test('a version 1 database upgrades and keeps its Cash Wallet', () async {
     // The accounts table as version 1 created it.
@@ -899,6 +902,7 @@ void main() {
     final db = AppDatabase(
       NativeDatabase.memory(
         setup: (raw) {
+          raw.execute(laterEntries);
           raw.execute(
             'CREATE TABLE trips (id TEXT NOT NULL PRIMARY KEY, '
             'hlc TEXT NOT NULL, deleted INTEGER NOT NULL DEFAULT 0 '
@@ -938,6 +942,7 @@ void main() {
     final db = AppDatabase(
       NativeDatabase.memory(
         setup: (raw) {
+          raw.execute(laterEntries);
           raw.execute(accountsTableV2To13);
           raw.userVersion = 29;
         },
@@ -947,10 +952,11 @@ void main() {
     expect(await db.select(db.goals).get(), isEmpty);
   });
 
-  test('a version 30 database upgrades to 34 with its Goals', () async {
+  test('a version 30 database upgrades to 35 with its Goals', () async {
     final db = AppDatabase(
       NativeDatabase.memory(
         setup: (raw) {
+          raw.execute(laterEntries);
           raw.execute(accountsTableV2To13);
           raw.execute(
             'CREATE TABLE goals (id TEXT NOT NULL PRIMARY KEY, '
@@ -980,10 +986,11 @@ void main() {
     expect((await db.select(db.goals).getSingle()).targetDate, isNull);
   });
 
-  test('a version 31 database upgrades to 34 with its Past Goals', () async {
+  test('a version 31 database upgrades to 35 with its Past Goals', () async {
     final db = AppDatabase(
       NativeDatabase.memory(
         setup: (raw) {
+          raw.execute(laterEntries);
           raw.execute(accountsTableV2To13);
           raw.execute(
             'CREATE TABLE goals (id TEXT NOT NULL PRIMARY KEY, '
@@ -1016,6 +1023,7 @@ void main() {
     final db = AppDatabase(
       NativeDatabase.memory(
         setup: (raw) {
+          raw.execute(laterEntries);
           raw.execute(
             'CREATE TABLE trips (id TEXT NOT NULL PRIMARY KEY, '
             'hlc TEXT NOT NULL, deleted INTEGER NOT NULL DEFAULT 0 '

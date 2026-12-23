@@ -78,12 +78,12 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
   bool get _exchange => _entry.type == EntryType.exchange;
   bool get _singleLeg =>
       _entry.legs.length == 1 &&
-      const [
+      (_entry.person != null || const [
         EntryType.expense,
         EntryType.income,
         EntryType.refund,
         EntryType.installment,
-      ].contains(_entry.type);
+      ].contains(_entry.type));
   bool get _expense => _entry.type == EntryType.expense;
   bool get _hasCategory =>
       _entry.type == EntryType.expense ||
@@ -215,7 +215,7 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
     String currency,
   ) async {
     final entries = [
-      for (final b in accounts)
+      for (final b in _entry.isPayback ? paybackAccounts(accounts) : accounts)
         AccountSheetEntry(
           account: b.account,
           balance: b.balance,
@@ -398,6 +398,8 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
                               ).defaultCoverageUnit,
                               onChanged: (c) => setState(() => _coverage = c),
                             ),
+                          // A Payback gets its day when it is confirmed.
+                          if (!_entry.isPayback || !_entry.pending)
                           LocalTimeRow(
                             moment: _moment,
                             // A plan's payment keeps the days Paid on has

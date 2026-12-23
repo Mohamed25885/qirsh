@@ -452,9 +452,16 @@ class _NavItem extends StatelessWidget {
 
 /// "3 Pending · Review": a full-width navy card leading to the Inbox.
 class InboxBanner extends ConsumerWidget {
-  const InboxBanner({super.key, required this.pending, required this.onTap});
+  const InboxBanner({
+    super.key,
+    required this.pending,
+    this.paybacks = 0,
+    required this.onTap,
+  });
 
+  /// All of them, with the [paybacks].
   final int pending;
+  final int paybacks;
   final VoidCallback onTap;
 
   @override
@@ -477,7 +484,15 @@ class InboxBanner extends ConsumerWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
-                  context.tr('pendingCount', args: [ref.digits('$pending')]),
+                  [
+                    if (pending > paybacks)
+                      context.tr(
+                        'pendingCount',
+                        args: [ref.digits('${pending - paybacks}')],
+                      ),
+                    if (paybacks > 0)
+                      ref.digits(context.plural('paybackCount', paybacks)),
+                  ].join(' · '),
                   style: strong,
                 ),
               ),

@@ -217,3 +217,10 @@ final homeWalletProvider = Provider<AccountBalance?>((ref) {
   return wallets.where((b) => b.account.isDefault).firstOrNull ??
       wallets.firstOrNull;
 });
+
+/// The Accounts the others' money can come into: nobody pays a friend onto
+/// their Credit Card.
+List<AccountBalance> paybackAccounts(List<AccountBalance> accounts) => [
+  for (final b in accounts)
+    if (b.account.type != AccountType.creditCard) b,
+];

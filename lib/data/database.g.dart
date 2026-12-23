@@ -5756,6 +5756,26 @@ class $EntriesTable extends Entries with TableInfo<$EntriesTable, Entry> {
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _personIdMeta = const VerificationMeta(
+    'personId',
+  );
+  @override
+  late final GeneratedColumn<String> personId = GeneratedColumn<String>(
+    'person_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _billIdMeta = const VerificationMeta('billId');
+  @override
+  late final GeneratedColumn<String> billId = GeneratedColumn<String>(
+    'bill_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -5787,6 +5807,8 @@ class $EntriesTable extends Entries with TableInfo<$EntriesTable, Entry> {
     debitCardId,
     installmentPlanId,
     installmentIndex,
+    personId,
+    billId,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -5980,6 +6002,18 @@ class $EntriesTable extends Entries with TableInfo<$EntriesTable, Entry> {
         ),
       );
     }
+    if (data.containsKey('person_id')) {
+      context.handle(
+        _personIdMeta,
+        personId.isAcceptableOrUnknown(data['person_id']!, _personIdMeta),
+      );
+    }
+    if (data.containsKey('bill_id')) {
+      context.handle(
+        _billIdMeta,
+        billId.isAcceptableOrUnknown(data['bill_id']!, _billIdMeta),
+      );
+    }
     return context;
   }
 
@@ -6115,6 +6149,14 @@ class $EntriesTable extends Entries with TableInfo<$EntriesTable, Entry> {
         DriftSqlType.int,
         data['${effectivePrefix}installment_index'],
       ),
+      personId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}person_id'],
+      ),
+      billId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}bill_id'],
+      ),
     );
   }
 
@@ -6223,6 +6265,13 @@ class Entry extends DataClass implements Insertable<Entry> {
   /// every other Entry.
   final String? installmentPlanId;
   final int? installmentIndex;
+
+  /// The Person a Transfer with External is for: their share of a bill the
+  /// user paid, or their Payback (ADR 0034). Never a foreign key.
+  final String? personId;
+
+  /// What the Entries of one Bill Split have in common.
+  final String? billId;
   const Entry({
     required this.id,
     required this.hlc,
@@ -6253,6 +6302,8 @@ class Entry extends DataClass implements Insertable<Entry> {
     this.debitCardId,
     this.installmentPlanId,
     this.installmentIndex,
+    this.personId,
+    this.billId,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -6338,6 +6389,12 @@ class Entry extends DataClass implements Insertable<Entry> {
     if (!nullToAbsent || installmentIndex != null) {
       map['installment_index'] = Variable<int>(installmentIndex);
     }
+    if (!nullToAbsent || personId != null) {
+      map['person_id'] = Variable<String>(personId);
+    }
+    if (!nullToAbsent || billId != null) {
+      map['bill_id'] = Variable<String>(billId);
+    }
     return map;
   }
 
@@ -6412,6 +6469,12 @@ class Entry extends DataClass implements Insertable<Entry> {
       installmentIndex: installmentIndex == null && nullToAbsent
           ? const Value.absent()
           : Value(installmentIndex),
+      personId: personId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(personId),
+      billId: billId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(billId),
     );
   }
 
@@ -6462,6 +6525,8 @@ class Entry extends DataClass implements Insertable<Entry> {
         json['installmentPlanId'],
       ),
       installmentIndex: serializer.fromJson<int?>(json['installmentIndex']),
+      personId: serializer.fromJson<String?>(json['personId']),
+      billId: serializer.fromJson<String?>(json['billId']),
     );
   }
   @override
@@ -6507,6 +6572,8 @@ class Entry extends DataClass implements Insertable<Entry> {
       'debitCardId': serializer.toJson<String?>(debitCardId),
       'installmentPlanId': serializer.toJson<String?>(installmentPlanId),
       'installmentIndex': serializer.toJson<int?>(installmentIndex),
+      'personId': serializer.toJson<String?>(personId),
+      'billId': serializer.toJson<String?>(billId),
     };
   }
 
@@ -6540,6 +6607,8 @@ class Entry extends DataClass implements Insertable<Entry> {
     Value<String?> debitCardId = const Value.absent(),
     Value<String?> installmentPlanId = const Value.absent(),
     Value<int?> installmentIndex = const Value.absent(),
+    Value<String?> personId = const Value.absent(),
+    Value<String?> billId = const Value.absent(),
   }) => Entry(
     id: id ?? this.id,
     hlc: hlc ?? this.hlc,
@@ -6586,6 +6655,8 @@ class Entry extends DataClass implements Insertable<Entry> {
     installmentIndex: installmentIndex.present
         ? installmentIndex.value
         : this.installmentIndex,
+    personId: personId.present ? personId.value : this.personId,
+    billId: billId.present ? billId.value : this.billId,
   );
   Entry copyWithCompanion(EntriesCompanion data) {
     return Entry(
@@ -6648,6 +6719,8 @@ class Entry extends DataClass implements Insertable<Entry> {
       installmentIndex: data.installmentIndex.present
           ? data.installmentIndex.value
           : this.installmentIndex,
+      personId: data.personId.present ? data.personId.value : this.personId,
+      billId: data.billId.present ? data.billId.value : this.billId,
     );
   }
 
@@ -6682,7 +6755,9 @@ class Entry extends DataClass implements Insertable<Entry> {
           ..write('estimated: $estimated, ')
           ..write('debitCardId: $debitCardId, ')
           ..write('installmentPlanId: $installmentPlanId, ')
-          ..write('installmentIndex: $installmentIndex')
+          ..write('installmentIndex: $installmentIndex, ')
+          ..write('personId: $personId, ')
+          ..write('billId: $billId')
           ..write(')'))
         .toString();
   }
@@ -6718,6 +6793,8 @@ class Entry extends DataClass implements Insertable<Entry> {
     debitCardId,
     installmentPlanId,
     installmentIndex,
+    personId,
+    billId,
   ]);
   @override
   bool operator ==(Object other) =>
@@ -6751,7 +6828,9 @@ class Entry extends DataClass implements Insertable<Entry> {
           other.estimated == this.estimated &&
           other.debitCardId == this.debitCardId &&
           other.installmentPlanId == this.installmentPlanId &&
-          other.installmentIndex == this.installmentIndex);
+          other.installmentIndex == this.installmentIndex &&
+          other.personId == this.personId &&
+          other.billId == this.billId);
 }
 
 class EntriesCompanion extends UpdateCompanion<Entry> {
@@ -6784,6 +6863,8 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
   final Value<String?> debitCardId;
   final Value<String?> installmentPlanId;
   final Value<int?> installmentIndex;
+  final Value<String?> personId;
+  final Value<String?> billId;
   final Value<int> rowid;
   const EntriesCompanion({
     this.id = const Value.absent(),
@@ -6815,6 +6896,8 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
     this.debitCardId = const Value.absent(),
     this.installmentPlanId = const Value.absent(),
     this.installmentIndex = const Value.absent(),
+    this.personId = const Value.absent(),
+    this.billId = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   EntriesCompanion.insert({
@@ -6847,6 +6930,8 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
     this.debitCardId = const Value.absent(),
     this.installmentPlanId = const Value.absent(),
     this.installmentIndex = const Value.absent(),
+    this.personId = const Value.absent(),
+    this.billId = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        hlc = Value(hlc),
@@ -6882,6 +6967,8 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
     Expression<String>? debitCardId,
     Expression<String>? installmentPlanId,
     Expression<int>? installmentIndex,
+    Expression<String>? personId,
+    Expression<String>? billId,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -6914,6 +7001,8 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
       if (debitCardId != null) 'debit_card_id': debitCardId,
       if (installmentPlanId != null) 'installment_plan_id': installmentPlanId,
       if (installmentIndex != null) 'installment_index': installmentIndex,
+      if (personId != null) 'person_id': personId,
+      if (billId != null) 'bill_id': billId,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -6948,6 +7037,8 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
     Value<String?>? debitCardId,
     Value<String?>? installmentPlanId,
     Value<int?>? installmentIndex,
+    Value<String?>? personId,
+    Value<String?>? billId,
     Value<int>? rowid,
   }) {
     return EntriesCompanion(
@@ -6980,6 +7071,8 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
       debitCardId: debitCardId ?? this.debitCardId,
       installmentPlanId: installmentPlanId ?? this.installmentPlanId,
       installmentIndex: installmentIndex ?? this.installmentIndex,
+      personId: personId ?? this.personId,
+      billId: billId ?? this.billId,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -7084,6 +7177,12 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
     if (installmentIndex.present) {
       map['installment_index'] = Variable<int>(installmentIndex.value);
     }
+    if (personId.present) {
+      map['person_id'] = Variable<String>(personId.value);
+    }
+    if (billId.present) {
+      map['bill_id'] = Variable<String>(billId.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -7122,6 +7221,8 @@ class EntriesCompanion extends UpdateCompanion<Entry> {
           ..write('debitCardId: $debitCardId, ')
           ..write('installmentPlanId: $installmentPlanId, ')
           ..write('installmentIndex: $installmentIndex, ')
+          ..write('personId: $personId, ')
+          ..write('billId: $billId, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -17491,6 +17592,8 @@ typedef $$EntriesTableCreateCompanionBuilder = EntriesCompanion Function({
   Value<String?> debitCardId,
   Value<String?> installmentPlanId,
   Value<int?> installmentIndex,
+  Value<String?> personId,
+  Value<String?> billId,
   Value<int> rowid,
 });
 typedef $$EntriesTableUpdateCompanionBuilder = EntriesCompanion Function({
@@ -17523,6 +17626,8 @@ typedef $$EntriesTableUpdateCompanionBuilder = EntriesCompanion Function({
   Value<String?> debitCardId,
   Value<String?> installmentPlanId,
   Value<int?> installmentIndex,
+  Value<String?> personId,
+  Value<String?> billId,
   Value<int> rowid,
 });
 
@@ -17748,6 +17853,16 @@ class $$EntriesTableFilterComposer
 
   ColumnFilters<int> get installmentIndex => $composableBuilder(
     column: $table.installmentIndex,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get personId => $composableBuilder(
+    column: $table.personId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get billId => $composableBuilder(
+    column: $table.billId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -17992,6 +18107,16 @@ class $$EntriesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get personId => $composableBuilder(
+    column: $table.personId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get billId => $composableBuilder(
+    column: $table.billId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$CategoriesTableOrderingComposer get categoryId {
     final $$CategoriesTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -18158,6 +18283,12 @@ class $$EntriesTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get personId =>
+      $composableBuilder(column: $table.personId, builder: (column) => column);
+
+  GeneratedColumn<String> get billId =>
+      $composableBuilder(column: $table.billId, builder: (column) => column);
+
   $$CategoriesTableAnnotationComposer get categoryId {
     final $$CategoriesTableAnnotationComposer composer = $composerBuilder(
       composer: this,
@@ -18317,6 +18448,8 @@ class $$EntriesTableTableManager
                 Value<String?> debitCardId = const Value.absent(),
                 Value<String?> installmentPlanId = const Value.absent(),
                 Value<int?> installmentIndex = const Value.absent(),
+                Value<String?> personId = const Value.absent(),
+                Value<String?> billId = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => EntriesCompanion(
                 id: id,
@@ -18348,6 +18481,8 @@ class $$EntriesTableTableManager
                 debitCardId: debitCardId,
                 installmentPlanId: installmentPlanId,
                 installmentIndex: installmentIndex,
+                personId: personId,
+                billId: billId,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -18381,6 +18516,8 @@ class $$EntriesTableTableManager
                 Value<String?> debitCardId = const Value.absent(),
                 Value<String?> installmentPlanId = const Value.absent(),
                 Value<int?> installmentIndex = const Value.absent(),
+                Value<String?> personId = const Value.absent(),
+                Value<String?> billId = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => EntriesCompanion.insert(
                 id: id,
@@ -18412,6 +18549,8 @@ class $$EntriesTableTableManager
                 debitCardId: debitCardId,
                 installmentPlanId: installmentPlanId,
                 installmentIndex: installmentIndex,
+                personId: personId,
+                billId: billId,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
