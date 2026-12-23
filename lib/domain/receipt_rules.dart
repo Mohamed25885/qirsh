@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'calendar_day.dart';
+import 'language_model.dart';
 import 'money.dart';
 import 'ocr.dart';
 import 'receipt_reading.dart';
@@ -140,12 +141,7 @@ ReceiptDraft? readReceipt(
     day: _day(text, today),
     currency: currency,
   );
-  return draft.title == null &&
-          draft.description == null &&
-          draft.amount == null &&
-          draft.day == null
-      ? null
-      : draft;
+  return draft.isEmpty ? null : draft;
 }
 
 /// Lines at one height make a row. The photo is straightened first: on a
@@ -416,3 +412,88 @@ String? _shop(List<List<_Row>> readings) {
       .reduce((a, b) => b.height > a.height ? b : a)
       .printed;
 }
+
+/// The receipt as text for a language model: one line per row. Where both
+/// readers saw the same line, the Arabic one's is kept if it has Arabic.
+String receiptText(List<List<OcrLine>> readings) {
+  final lines = <OcrLine>[];
+  for (final line in [for (final r in readings) ...r]) {
+    final same = lines.indexWhere(
+      (l) => (l.x - line.x).abs() < 4 && (l.y - line.y).abs() < 4,
+    );
+    if (same < 0) {
+      lines.add(line);
+    } else if (_arabic.hasMatch(line.text)) {
+      lines[same] = line;
+    }
+  }
+  return [for (final r in _rows(lines)) r.printed].join('\n');
+}
+
+/// What the research of December 2026 asked, with its example.
+String receiptQuestion(String text) => '''
+This is the text of one receipt, read by OCR and laid out as on the paper. The OCR makes mistakes. A label and its amount can be one line apart. Arabic is read from right to left.
+Find the final amount to pay (not a subtotal, tax, service, cash or change), the date, the currency and the name of the shop. Copy them exactly from the text. Use "" for anything that is not there.
+Reply with only this JSON: {"total":"","date":"","currency":"","shop":""}
+
+Example receipt:
+Green Corner
+فاتورة رقم 118 04/02/2025
+شاي 2 30.00
+كيك 1 45.00
+المجموع 75.00
+خدمة 12% 9.00
+الاجمالي النهائي 84.00 جنيه
+Answer: {"total":"84.00","date":"04/02/2025","currency":"EGP","shop":"Green Corner"}
+
+Receipt:
+$text''';
+
+/// What a language model's [answer] says about the receipt in [text]. Only
+/// what is printed there counts: a model can make things up. [currency] is
+/// what the rules found.
+ReceiptDraft? receiptAnswer(
+  String answer,
+  String text, {
+  required String currency,
+  required CalendarDay today,
+}) {
+  final said = jsonIn(answer);
+  if (said == null) return null;
+  String field(String name) => switch (said[name]) {
+    final String s => s.trim(),
+    final num n => '$n',
+    _ => '',
+  };
+  final rows = [for (final r in text.split('\n')) _plain(r)];
+  final code = field('currency').toUpperCase();
+  final paidIn =
+      _currencies.containsKey(code) &&
+          _currencies[code]!.hasMatch(rows.join('\n'))
+      ? code
+      : currency;
+  final decimals = Money.decimalsOf(paidIn);
+  final total = _numbers(_tidy(_plain(field('total'))), decimals).singleOrNull;
+  final printed =
+      total != null &&
+      total > 0 &&
+      rows.any((r) => _numbers(_tidy(r), decimals).contains(total));
+  final date = _day(_plain(field('date')), today);
+  final shop = field('shop');
+  final draft = ReceiptDraft(
+    amount: printed ? Money((total * pow(10, decimals)).round(), paidIn) : null,
+    // The same day must be readable on the receipt.
+    day: date != null && rows.any((r) => _allDays(r, today).contains(date))
+        ? date
+        : null,
+    title: shop.isNotEmpty && text.toLowerCase().contains(shop.toLowerCase())
+        ? shop
+        : null,
+  );
+  return draft.isEmpty ? null : draft;
+}
+
+Set<CalendarDay> _allDays(String text, CalendarDay today) => {
+  for (final m in _date.allMatches(text))
+    ?_parseDay(m[0]!.toLowerCase(), today),
+};

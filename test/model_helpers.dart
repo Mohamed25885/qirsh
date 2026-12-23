@@ -1,9 +1,12 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter_riverpod/misc.dart';
 import 'package:qirsh/core/model_downloader.dart';
 import 'package:qirsh/data/model_store.dart';
+import 'package:qirsh/domain/language_model.dart';
 import 'package:qirsh/domain/on_device_model.dart';
+import 'package:qirsh/features/models/model_controller.dart';
 
 const smallModelBytes = [97, 98, 99];
 
@@ -36,6 +39,42 @@ void halfInto(Directory phone, List<int> bytes) =>
     File('${phone.path}/$modelFolder/com.bbflight.background_downloader-7')
       ..createSync(recursive: true)
       ..writeAsBytesSync(bytes);
+
+/// Puts the small model in [phone], checked and ready.
+void installInto(Directory phone) =>
+    File('${phone.path}/$modelFolder/${smallModel.file}')
+      ..createSync(recursive: true)
+      ..writeAsBytesSync(smallModelBytes);
+
+/// Says [answer] to everything, or fails with none.
+class FakeLanguageModel implements LanguageModel {
+  FakeLanguageModel([this.answer]);
+
+  String? answer;
+  final asked = <String>[];
+  int unloads = 0;
+
+  /// Runs before each answer.
+  Future<void> Function()? meanwhile;
+
+  @override
+  Future<String> ask(String question, {required int longest}) async {
+    asked.add(question);
+    await meanwhile?.call();
+    return answer ?? (throw StateError('no answer'));
+  }
+
+  @override
+  Future<void> unload() async => unloads++;
+}
+
+/// A phone with the small model on it, run by [model]. The beta still has to
+/// be turned on.
+List<Override> modelOn(Directory phone, LanguageModel model) => [
+  offeredModelProvider.overrideWithValue(smallModel),
+  modelStoreProvider.overrideWithValue(ModelStore(() async => phone)),
+  languageModelProvider.overrideWithValue((_) => model),
+];
 
 /// Downloads nothing: a test says what happens with [tell].
 class FakeModelDownloader implements ModelDownloader {

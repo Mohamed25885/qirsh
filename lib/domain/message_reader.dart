@@ -1,4 +1,5 @@
 import 'calendar_day.dart';
+import 'language_model.dart';
 import 'money.dart';
 import 'quick_entry_parser.dart';
 
@@ -115,6 +116,47 @@ bool isSameText(String a, String b) {
   final start = short.replaceFirst(RegExp(r'\s*(…|\.\.\.)$'), '');
   return short == long ||
       start != short && start.length >= 20 && long.startsWith(start);
+}
+
+/// What the on-device model makes of a message the rules couldn't settle
+/// (ADR 0063). The user decides.
+typedef MessageSuggestion = ({MessageKind? kind, Money? amount, String? title});
+
+String messageQuestion(String text) =>
+    '''
+This is one message from a bank to its customer. It can be English or Arabic.
+Say what happened to the customer's money. kind is one of: ${[for (final k in MessageKind.values) k.name].join(', ')}. Use "" when no money moved.
+amount is what was paid or received, not a balance or a limit. currency is its 3 letter code. shop is where it was paid. Copy them exactly from the message. Use "" for anything that is not there.
+Reply with only this JSON: {"kind":"","amount":"","currency":"","shop":""}
+
+Message:
+$text''';
+
+/// What a language model's [answer] says about [text]. An amount or a shop
+/// counts only when the message has it: a model can make things up.
+MessageSuggestion? messageAnswer(String answer, String text) {
+  final said = jsonIn(answer);
+  if (said == null) return null;
+  String field(String name) => switch (said[name]) {
+    final String s => s.trim(),
+    final num n => '$n',
+    _ => '',
+  };
+  final kind = MessageKind.values
+      .where((k) => k.name.toLowerCase() == field('kind').toLowerCase())
+      .firstOrNull;
+  final number = Money.normaliseDigits(field('amount'));
+  final amount = _Message(text).amounts
+      .where((a) => a != null && a == _Message._money(number, a.currency))
+      .firstOrNull;
+  final shop = field('shop');
+  final title =
+      shop.isNotEmpty && text.toLowerCase().contains(shop.toLowerCase())
+      ? shop
+      : null;
+  return kind == null && amount == null && title == null
+      ? null
+      : (kind: kind, amount: amount, title: title);
 }
 
 RegExp _words(String pattern) => RegExp(pattern);

@@ -13677,6 +13677,70 @@ class $ReviewItemsTable extends ReviewItems
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _messageMeta = const VerificationMeta(
+    'message',
+  );
+  @override
+  late final GeneratedColumn<String> message = GeneratedColumn<String>(
+    'message',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _triesMeta = const VerificationMeta('tries');
+  @override
+  late final GeneratedColumn<int> tries = GeneratedColumn<int>(
+    'tries',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<MessageKind?, String>
+  suggestedKind = GeneratedColumn<String>(
+    'suggested_kind',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  ).withConverter<MessageKind?>($ReviewItemsTable.$convertersuggestedKindn);
+  static const VerificationMeta _suggestedAmountMeta = const VerificationMeta(
+    'suggestedAmount',
+  );
+  @override
+  late final GeneratedColumn<int> suggestedAmount = GeneratedColumn<int>(
+    'suggested_amount',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _suggestedCurrencyMeta = const VerificationMeta(
+    'suggestedCurrency',
+  );
+  @override
+  late final GeneratedColumn<String> suggestedCurrency =
+      GeneratedColumn<String>(
+        'suggested_currency',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _suggestedTitleMeta = const VerificationMeta(
+    'suggestedTitle',
+  );
+  @override
+  late final GeneratedColumn<String> suggestedTitle = GeneratedColumn<String>(
+    'suggested_title',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -13688,6 +13752,12 @@ class $ReviewItemsTable extends ReviewItems
     day,
     localTime,
     timeZone,
+    message,
+    tries,
+    suggestedKind,
+    suggestedAmount,
+    suggestedCurrency,
+    suggestedTitle,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -13744,6 +13814,45 @@ class $ReviewItemsTable extends ReviewItems
         timeZone.isAcceptableOrUnknown(data['time_zone']!, _timeZoneMeta),
       );
     }
+    if (data.containsKey('message')) {
+      context.handle(
+        _messageMeta,
+        message.isAcceptableOrUnknown(data['message']!, _messageMeta),
+      );
+    }
+    if (data.containsKey('tries')) {
+      context.handle(
+        _triesMeta,
+        tries.isAcceptableOrUnknown(data['tries']!, _triesMeta),
+      );
+    }
+    if (data.containsKey('suggested_amount')) {
+      context.handle(
+        _suggestedAmountMeta,
+        suggestedAmount.isAcceptableOrUnknown(
+          data['suggested_amount']!,
+          _suggestedAmountMeta,
+        ),
+      );
+    }
+    if (data.containsKey('suggested_currency')) {
+      context.handle(
+        _suggestedCurrencyMeta,
+        suggestedCurrency.isAcceptableOrUnknown(
+          data['suggested_currency']!,
+          _suggestedCurrencyMeta,
+        ),
+      );
+    }
+    if (data.containsKey('suggested_title')) {
+      context.handle(
+        _suggestedTitleMeta,
+        suggestedTitle.isAcceptableOrUnknown(
+          data['suggested_title']!,
+          _suggestedTitleMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -13793,6 +13902,32 @@ class $ReviewItemsTable extends ReviewItems
         DriftSqlType.string,
         data['${effectivePrefix}time_zone'],
       ),
+      message: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}message'],
+      ),
+      tries: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}tries'],
+      )!,
+      suggestedKind: $ReviewItemsTable.$convertersuggestedKindn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}suggested_kind'],
+        ),
+      ),
+      suggestedAmount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}suggested_amount'],
+      ),
+      suggestedCurrency: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}suggested_currency'],
+      ),
+      suggestedTitle: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}suggested_title'],
+      ),
     );
   }
 
@@ -13807,6 +13942,14 @@ class $ReviewItemsTable extends ReviewItems
       const EnumNameConverter<MessageKind>(MessageKind.values);
   static JsonTypeConverter2<MessageKind?, String?, String?> $converterkindn =
       JsonTypeConverter2.asNullable($converterkind);
+  static JsonTypeConverter2<MessageKind, String, String>
+  $convertersuggestedKind = const EnumNameConverter<MessageKind>(
+    MessageKind.values,
+  );
+  static JsonTypeConverter2<MessageKind?, String?, String?>
+  $convertersuggestedKindn = JsonTypeConverter2.asNullable(
+    $convertersuggestedKind,
+  );
 }
 
 class ReviewItem extends DataClass implements Insertable<ReviewItem> {
@@ -13823,6 +13966,19 @@ class ReviewItem extends DataClass implements Insertable<ReviewItem> {
   final String day;
   final String? localTime;
   final String? timeZone;
+
+  /// Its text, only while it waits for the on-device model (ADR 0063). Never in
+  /// a Backup.
+  final String? message;
+
+  /// How often the model was asked: one that keeps closing the app is given up.
+  final int tries;
+
+  /// What the model made of it, for the user to judge.
+  final MessageKind? suggestedKind;
+  final int? suggestedAmount;
+  final String? suggestedCurrency;
+  final String? suggestedTitle;
   const ReviewItem({
     required this.id,
     required this.reason,
@@ -13833,6 +13989,12 @@ class ReviewItem extends DataClass implements Insertable<ReviewItem> {
     required this.day,
     this.localTime,
     this.timeZone,
+    this.message,
+    required this.tries,
+    this.suggestedKind,
+    this.suggestedAmount,
+    this.suggestedCurrency,
+    this.suggestedTitle,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -13864,6 +14026,24 @@ class ReviewItem extends DataClass implements Insertable<ReviewItem> {
     if (!nullToAbsent || timeZone != null) {
       map['time_zone'] = Variable<String>(timeZone);
     }
+    if (!nullToAbsent || message != null) {
+      map['message'] = Variable<String>(message);
+    }
+    map['tries'] = Variable<int>(tries);
+    if (!nullToAbsent || suggestedKind != null) {
+      map['suggested_kind'] = Variable<String>(
+        $ReviewItemsTable.$convertersuggestedKindn.toSql(suggestedKind),
+      );
+    }
+    if (!nullToAbsent || suggestedAmount != null) {
+      map['suggested_amount'] = Variable<int>(suggestedAmount);
+    }
+    if (!nullToAbsent || suggestedCurrency != null) {
+      map['suggested_currency'] = Variable<String>(suggestedCurrency);
+    }
+    if (!nullToAbsent || suggestedTitle != null) {
+      map['suggested_title'] = Variable<String>(suggestedTitle);
+    }
     return map;
   }
 
@@ -13888,6 +14068,22 @@ class ReviewItem extends DataClass implements Insertable<ReviewItem> {
       timeZone: timeZone == null && nullToAbsent
           ? const Value.absent()
           : Value(timeZone),
+      message: message == null && nullToAbsent
+          ? const Value.absent()
+          : Value(message),
+      tries: Value(tries),
+      suggestedKind: suggestedKind == null && nullToAbsent
+          ? const Value.absent()
+          : Value(suggestedKind),
+      suggestedAmount: suggestedAmount == null && nullToAbsent
+          ? const Value.absent()
+          : Value(suggestedAmount),
+      suggestedCurrency: suggestedCurrency == null && nullToAbsent
+          ? const Value.absent()
+          : Value(suggestedCurrency),
+      suggestedTitle: suggestedTitle == null && nullToAbsent
+          ? const Value.absent()
+          : Value(suggestedTitle),
     );
   }
 
@@ -13910,6 +14106,16 @@ class ReviewItem extends DataClass implements Insertable<ReviewItem> {
       day: serializer.fromJson<String>(json['day']),
       localTime: serializer.fromJson<String?>(json['localTime']),
       timeZone: serializer.fromJson<String?>(json['timeZone']),
+      message: serializer.fromJson<String?>(json['message']),
+      tries: serializer.fromJson<int>(json['tries']),
+      suggestedKind: $ReviewItemsTable.$convertersuggestedKindn.fromJson(
+        serializer.fromJson<String?>(json['suggestedKind']),
+      ),
+      suggestedAmount: serializer.fromJson<int?>(json['suggestedAmount']),
+      suggestedCurrency: serializer.fromJson<String?>(
+        json['suggestedCurrency'],
+      ),
+      suggestedTitle: serializer.fromJson<String?>(json['suggestedTitle']),
     );
   }
   @override
@@ -13929,6 +14135,14 @@ class ReviewItem extends DataClass implements Insertable<ReviewItem> {
       'day': serializer.toJson<String>(day),
       'localTime': serializer.toJson<String?>(localTime),
       'timeZone': serializer.toJson<String?>(timeZone),
+      'message': serializer.toJson<String?>(message),
+      'tries': serializer.toJson<int>(tries),
+      'suggestedKind': serializer.toJson<String?>(
+        $ReviewItemsTable.$convertersuggestedKindn.toJson(suggestedKind),
+      ),
+      'suggestedAmount': serializer.toJson<int?>(suggestedAmount),
+      'suggestedCurrency': serializer.toJson<String?>(suggestedCurrency),
+      'suggestedTitle': serializer.toJson<String?>(suggestedTitle),
     };
   }
 
@@ -13942,6 +14156,12 @@ class ReviewItem extends DataClass implements Insertable<ReviewItem> {
     String? day,
     Value<String?> localTime = const Value.absent(),
     Value<String?> timeZone = const Value.absent(),
+    Value<String?> message = const Value.absent(),
+    int? tries,
+    Value<MessageKind?> suggestedKind = const Value.absent(),
+    Value<int?> suggestedAmount = const Value.absent(),
+    Value<String?> suggestedCurrency = const Value.absent(),
+    Value<String?> suggestedTitle = const Value.absent(),
   }) => ReviewItem(
     id: id ?? this.id,
     reason: reason ?? this.reason,
@@ -13952,6 +14172,20 @@ class ReviewItem extends DataClass implements Insertable<ReviewItem> {
     day: day ?? this.day,
     localTime: localTime.present ? localTime.value : this.localTime,
     timeZone: timeZone.present ? timeZone.value : this.timeZone,
+    message: message.present ? message.value : this.message,
+    tries: tries ?? this.tries,
+    suggestedKind: suggestedKind.present
+        ? suggestedKind.value
+        : this.suggestedKind,
+    suggestedAmount: suggestedAmount.present
+        ? suggestedAmount.value
+        : this.suggestedAmount,
+    suggestedCurrency: suggestedCurrency.present
+        ? suggestedCurrency.value
+        : this.suggestedCurrency,
+    suggestedTitle: suggestedTitle.present
+        ? suggestedTitle.value
+        : this.suggestedTitle,
   );
   ReviewItem copyWithCompanion(ReviewItemsCompanion data) {
     return ReviewItem(
@@ -13964,6 +14198,20 @@ class ReviewItem extends DataClass implements Insertable<ReviewItem> {
       day: data.day.present ? data.day.value : this.day,
       localTime: data.localTime.present ? data.localTime.value : this.localTime,
       timeZone: data.timeZone.present ? data.timeZone.value : this.timeZone,
+      message: data.message.present ? data.message.value : this.message,
+      tries: data.tries.present ? data.tries.value : this.tries,
+      suggestedKind: data.suggestedKind.present
+          ? data.suggestedKind.value
+          : this.suggestedKind,
+      suggestedAmount: data.suggestedAmount.present
+          ? data.suggestedAmount.value
+          : this.suggestedAmount,
+      suggestedCurrency: data.suggestedCurrency.present
+          ? data.suggestedCurrency.value
+          : this.suggestedCurrency,
+      suggestedTitle: data.suggestedTitle.present
+          ? data.suggestedTitle.value
+          : this.suggestedTitle,
     );
   }
 
@@ -13978,7 +14226,13 @@ class ReviewItem extends DataClass implements Insertable<ReviewItem> {
           ..write('accountId: $accountId, ')
           ..write('day: $day, ')
           ..write('localTime: $localTime, ')
-          ..write('timeZone: $timeZone')
+          ..write('timeZone: $timeZone, ')
+          ..write('message: $message, ')
+          ..write('tries: $tries, ')
+          ..write('suggestedKind: $suggestedKind, ')
+          ..write('suggestedAmount: $suggestedAmount, ')
+          ..write('suggestedCurrency: $suggestedCurrency, ')
+          ..write('suggestedTitle: $suggestedTitle')
           ..write(')'))
         .toString();
   }
@@ -13994,6 +14248,12 @@ class ReviewItem extends DataClass implements Insertable<ReviewItem> {
     day,
     localTime,
     timeZone,
+    message,
+    tries,
+    suggestedKind,
+    suggestedAmount,
+    suggestedCurrency,
+    suggestedTitle,
   );
   @override
   bool operator ==(Object other) =>
@@ -14007,7 +14267,13 @@ class ReviewItem extends DataClass implements Insertable<ReviewItem> {
           other.accountId == this.accountId &&
           other.day == this.day &&
           other.localTime == this.localTime &&
-          other.timeZone == this.timeZone);
+          other.timeZone == this.timeZone &&
+          other.message == this.message &&
+          other.tries == this.tries &&
+          other.suggestedKind == this.suggestedKind &&
+          other.suggestedAmount == this.suggestedAmount &&
+          other.suggestedCurrency == this.suggestedCurrency &&
+          other.suggestedTitle == this.suggestedTitle);
 }
 
 class ReviewItemsCompanion extends UpdateCompanion<ReviewItem> {
@@ -14020,6 +14286,12 @@ class ReviewItemsCompanion extends UpdateCompanion<ReviewItem> {
   final Value<String> day;
   final Value<String?> localTime;
   final Value<String?> timeZone;
+  final Value<String?> message;
+  final Value<int> tries;
+  final Value<MessageKind?> suggestedKind;
+  final Value<int?> suggestedAmount;
+  final Value<String?> suggestedCurrency;
+  final Value<String?> suggestedTitle;
   final Value<int> rowid;
   const ReviewItemsCompanion({
     this.id = const Value.absent(),
@@ -14031,6 +14303,12 @@ class ReviewItemsCompanion extends UpdateCompanion<ReviewItem> {
     this.day = const Value.absent(),
     this.localTime = const Value.absent(),
     this.timeZone = const Value.absent(),
+    this.message = const Value.absent(),
+    this.tries = const Value.absent(),
+    this.suggestedKind = const Value.absent(),
+    this.suggestedAmount = const Value.absent(),
+    this.suggestedCurrency = const Value.absent(),
+    this.suggestedTitle = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   ReviewItemsCompanion.insert({
@@ -14043,6 +14321,12 @@ class ReviewItemsCompanion extends UpdateCompanion<ReviewItem> {
     required String day,
     this.localTime = const Value.absent(),
     this.timeZone = const Value.absent(),
+    this.message = const Value.absent(),
+    this.tries = const Value.absent(),
+    this.suggestedKind = const Value.absent(),
+    this.suggestedAmount = const Value.absent(),
+    this.suggestedCurrency = const Value.absent(),
+    this.suggestedTitle = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        reason = Value(reason),
@@ -14057,6 +14341,12 @@ class ReviewItemsCompanion extends UpdateCompanion<ReviewItem> {
     Expression<String>? day,
     Expression<String>? localTime,
     Expression<String>? timeZone,
+    Expression<String>? message,
+    Expression<int>? tries,
+    Expression<String>? suggestedKind,
+    Expression<int>? suggestedAmount,
+    Expression<String>? suggestedCurrency,
+    Expression<String>? suggestedTitle,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -14069,6 +14359,12 @@ class ReviewItemsCompanion extends UpdateCompanion<ReviewItem> {
       if (day != null) 'day': day,
       if (localTime != null) 'local_time': localTime,
       if (timeZone != null) 'time_zone': timeZone,
+      if (message != null) 'message': message,
+      if (tries != null) 'tries': tries,
+      if (suggestedKind != null) 'suggested_kind': suggestedKind,
+      if (suggestedAmount != null) 'suggested_amount': suggestedAmount,
+      if (suggestedCurrency != null) 'suggested_currency': suggestedCurrency,
+      if (suggestedTitle != null) 'suggested_title': suggestedTitle,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -14083,6 +14379,12 @@ class ReviewItemsCompanion extends UpdateCompanion<ReviewItem> {
     Value<String>? day,
     Value<String?>? localTime,
     Value<String?>? timeZone,
+    Value<String?>? message,
+    Value<int>? tries,
+    Value<MessageKind?>? suggestedKind,
+    Value<int?>? suggestedAmount,
+    Value<String?>? suggestedCurrency,
+    Value<String?>? suggestedTitle,
     Value<int>? rowid,
   }) {
     return ReviewItemsCompanion(
@@ -14095,6 +14397,12 @@ class ReviewItemsCompanion extends UpdateCompanion<ReviewItem> {
       day: day ?? this.day,
       localTime: localTime ?? this.localTime,
       timeZone: timeZone ?? this.timeZone,
+      message: message ?? this.message,
+      tries: tries ?? this.tries,
+      suggestedKind: suggestedKind ?? this.suggestedKind,
+      suggestedAmount: suggestedAmount ?? this.suggestedAmount,
+      suggestedCurrency: suggestedCurrency ?? this.suggestedCurrency,
+      suggestedTitle: suggestedTitle ?? this.suggestedTitle,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -14133,6 +14441,26 @@ class ReviewItemsCompanion extends UpdateCompanion<ReviewItem> {
     if (timeZone.present) {
       map['time_zone'] = Variable<String>(timeZone.value);
     }
+    if (message.present) {
+      map['message'] = Variable<String>(message.value);
+    }
+    if (tries.present) {
+      map['tries'] = Variable<int>(tries.value);
+    }
+    if (suggestedKind.present) {
+      map['suggested_kind'] = Variable<String>(
+        $ReviewItemsTable.$convertersuggestedKindn.toSql(suggestedKind.value),
+      );
+    }
+    if (suggestedAmount.present) {
+      map['suggested_amount'] = Variable<int>(suggestedAmount.value);
+    }
+    if (suggestedCurrency.present) {
+      map['suggested_currency'] = Variable<String>(suggestedCurrency.value);
+    }
+    if (suggestedTitle.present) {
+      map['suggested_title'] = Variable<String>(suggestedTitle.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -14151,6 +14479,12 @@ class ReviewItemsCompanion extends UpdateCompanion<ReviewItem> {
           ..write('day: $day, ')
           ..write('localTime: $localTime, ')
           ..write('timeZone: $timeZone, ')
+          ..write('message: $message, ')
+          ..write('tries: $tries, ')
+          ..write('suggestedKind: $suggestedKind, ')
+          ..write('suggestedAmount: $suggestedAmount, ')
+          ..write('suggestedCurrency: $suggestedCurrency, ')
+          ..write('suggestedTitle: $suggestedTitle, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -14282,6 +14616,50 @@ class $ReadingJobsTable extends ReadingJobs
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _otherTitleMeta = const VerificationMeta(
+    'otherTitle',
+  );
+  @override
+  late final GeneratedColumn<String> otherTitle = GeneratedColumn<String>(
+    'other_title',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _otherAmountMeta = const VerificationMeta(
+    'otherAmount',
+  );
+  @override
+  late final GeneratedColumn<int> otherAmount = GeneratedColumn<int>(
+    'other_amount',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _otherCurrencyMeta = const VerificationMeta(
+    'otherCurrency',
+  );
+  @override
+  late final GeneratedColumn<String> otherCurrency = GeneratedColumn<String>(
+    'other_currency',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _otherDayMeta = const VerificationMeta(
+    'otherDay',
+  );
+  @override
+  late final GeneratedColumn<String> otherDay = GeneratedColumn<String>(
+    'other_day',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -14296,6 +14674,10 @@ class $ReadingJobsTable extends ReadingJobs
     day,
     localTime,
     timeZone,
+    otherTitle,
+    otherAmount,
+    otherCurrency,
+    otherDay,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -14381,6 +14763,36 @@ class $ReadingJobsTable extends ReadingJobs
         timeZone.isAcceptableOrUnknown(data['time_zone']!, _timeZoneMeta),
       );
     }
+    if (data.containsKey('other_title')) {
+      context.handle(
+        _otherTitleMeta,
+        otherTitle.isAcceptableOrUnknown(data['other_title']!, _otherTitleMeta),
+      );
+    }
+    if (data.containsKey('other_amount')) {
+      context.handle(
+        _otherAmountMeta,
+        otherAmount.isAcceptableOrUnknown(
+          data['other_amount']!,
+          _otherAmountMeta,
+        ),
+      );
+    }
+    if (data.containsKey('other_currency')) {
+      context.handle(
+        _otherCurrencyMeta,
+        otherCurrency.isAcceptableOrUnknown(
+          data['other_currency']!,
+          _otherCurrencyMeta,
+        ),
+      );
+    }
+    if (data.containsKey('other_day')) {
+      context.handle(
+        _otherDayMeta,
+        otherDay.isAcceptableOrUnknown(data['other_day']!, _otherDayMeta),
+      );
+    }
     return context;
   }
 
@@ -14440,6 +14852,22 @@ class $ReadingJobsTable extends ReadingJobs
         DriftSqlType.string,
         data['${effectivePrefix}time_zone'],
       ),
+      otherTitle: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}other_title'],
+      ),
+      otherAmount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}other_amount'],
+      ),
+      otherCurrency: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}other_currency'],
+      ),
+      otherDay: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}other_day'],
+      ),
     );
   }
 
@@ -14472,6 +14900,12 @@ class ReadingJobRow extends DataClass implements Insertable<ReadingJobRow> {
   final String? day;
   final String? localTime;
   final String? timeZone;
+
+  /// Where the on-device model read something else (ADR 0063).
+  final String? otherTitle;
+  final int? otherAmount;
+  final String? otherCurrency;
+  final String? otherDay;
   const ReadingJobRow({
     required this.id,
     required this.createdAt,
@@ -14485,6 +14919,10 @@ class ReadingJobRow extends DataClass implements Insertable<ReadingJobRow> {
     this.day,
     this.localTime,
     this.timeZone,
+    this.otherTitle,
+    this.otherAmount,
+    this.otherCurrency,
+    this.otherDay,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -14519,6 +14957,18 @@ class ReadingJobRow extends DataClass implements Insertable<ReadingJobRow> {
     if (!nullToAbsent || timeZone != null) {
       map['time_zone'] = Variable<String>(timeZone);
     }
+    if (!nullToAbsent || otherTitle != null) {
+      map['other_title'] = Variable<String>(otherTitle);
+    }
+    if (!nullToAbsent || otherAmount != null) {
+      map['other_amount'] = Variable<int>(otherAmount);
+    }
+    if (!nullToAbsent || otherCurrency != null) {
+      map['other_currency'] = Variable<String>(otherCurrency);
+    }
+    if (!nullToAbsent || otherDay != null) {
+      map['other_day'] = Variable<String>(otherDay);
+    }
     return map;
   }
 
@@ -14548,6 +14998,18 @@ class ReadingJobRow extends DataClass implements Insertable<ReadingJobRow> {
       timeZone: timeZone == null && nullToAbsent
           ? const Value.absent()
           : Value(timeZone),
+      otherTitle: otherTitle == null && nullToAbsent
+          ? const Value.absent()
+          : Value(otherTitle),
+      otherAmount: otherAmount == null && nullToAbsent
+          ? const Value.absent()
+          : Value(otherAmount),
+      otherCurrency: otherCurrency == null && nullToAbsent
+          ? const Value.absent()
+          : Value(otherCurrency),
+      otherDay: otherDay == null && nullToAbsent
+          ? const Value.absent()
+          : Value(otherDay),
     );
   }
 
@@ -14571,6 +15033,10 @@ class ReadingJobRow extends DataClass implements Insertable<ReadingJobRow> {
       day: serializer.fromJson<String?>(json['day']),
       localTime: serializer.fromJson<String?>(json['localTime']),
       timeZone: serializer.fromJson<String?>(json['timeZone']),
+      otherTitle: serializer.fromJson<String?>(json['otherTitle']),
+      otherAmount: serializer.fromJson<int?>(json['otherAmount']),
+      otherCurrency: serializer.fromJson<String?>(json['otherCurrency']),
+      otherDay: serializer.fromJson<String?>(json['otherDay']),
     );
   }
   @override
@@ -14591,6 +15057,10 @@ class ReadingJobRow extends DataClass implements Insertable<ReadingJobRow> {
       'day': serializer.toJson<String?>(day),
       'localTime': serializer.toJson<String?>(localTime),
       'timeZone': serializer.toJson<String?>(timeZone),
+      'otherTitle': serializer.toJson<String?>(otherTitle),
+      'otherAmount': serializer.toJson<int?>(otherAmount),
+      'otherCurrency': serializer.toJson<String?>(otherCurrency),
+      'otherDay': serializer.toJson<String?>(otherDay),
     };
   }
 
@@ -14607,6 +15077,10 @@ class ReadingJobRow extends DataClass implements Insertable<ReadingJobRow> {
     Value<String?> day = const Value.absent(),
     Value<String?> localTime = const Value.absent(),
     Value<String?> timeZone = const Value.absent(),
+    Value<String?> otherTitle = const Value.absent(),
+    Value<int?> otherAmount = const Value.absent(),
+    Value<String?> otherCurrency = const Value.absent(),
+    Value<String?> otherDay = const Value.absent(),
   }) => ReadingJobRow(
     id: id ?? this.id,
     createdAt: createdAt ?? this.createdAt,
@@ -14620,6 +15094,12 @@ class ReadingJobRow extends DataClass implements Insertable<ReadingJobRow> {
     day: day.present ? day.value : this.day,
     localTime: localTime.present ? localTime.value : this.localTime,
     timeZone: timeZone.present ? timeZone.value : this.timeZone,
+    otherTitle: otherTitle.present ? otherTitle.value : this.otherTitle,
+    otherAmount: otherAmount.present ? otherAmount.value : this.otherAmount,
+    otherCurrency: otherCurrency.present
+        ? otherCurrency.value
+        : this.otherCurrency,
+    otherDay: otherDay.present ? otherDay.value : this.otherDay,
   );
   ReadingJobRow copyWithCompanion(ReadingJobsCompanion data) {
     return ReadingJobRow(
@@ -14637,6 +15117,16 @@ class ReadingJobRow extends DataClass implements Insertable<ReadingJobRow> {
       day: data.day.present ? data.day.value : this.day,
       localTime: data.localTime.present ? data.localTime.value : this.localTime,
       timeZone: data.timeZone.present ? data.timeZone.value : this.timeZone,
+      otherTitle: data.otherTitle.present
+          ? data.otherTitle.value
+          : this.otherTitle,
+      otherAmount: data.otherAmount.present
+          ? data.otherAmount.value
+          : this.otherAmount,
+      otherCurrency: data.otherCurrency.present
+          ? data.otherCurrency.value
+          : this.otherCurrency,
+      otherDay: data.otherDay.present ? data.otherDay.value : this.otherDay,
     );
   }
 
@@ -14654,7 +15144,11 @@ class ReadingJobRow extends DataClass implements Insertable<ReadingJobRow> {
           ..write('currency: $currency, ')
           ..write('day: $day, ')
           ..write('localTime: $localTime, ')
-          ..write('timeZone: $timeZone')
+          ..write('timeZone: $timeZone, ')
+          ..write('otherTitle: $otherTitle, ')
+          ..write('otherAmount: $otherAmount, ')
+          ..write('otherCurrency: $otherCurrency, ')
+          ..write('otherDay: $otherDay')
           ..write(')'))
         .toString();
   }
@@ -14673,6 +15167,10 @@ class ReadingJobRow extends DataClass implements Insertable<ReadingJobRow> {
     day,
     localTime,
     timeZone,
+    otherTitle,
+    otherAmount,
+    otherCurrency,
+    otherDay,
   );
   @override
   bool operator ==(Object other) =>
@@ -14689,7 +15187,11 @@ class ReadingJobRow extends DataClass implements Insertable<ReadingJobRow> {
           other.currency == this.currency &&
           other.day == this.day &&
           other.localTime == this.localTime &&
-          other.timeZone == this.timeZone);
+          other.timeZone == this.timeZone &&
+          other.otherTitle == this.otherTitle &&
+          other.otherAmount == this.otherAmount &&
+          other.otherCurrency == this.otherCurrency &&
+          other.otherDay == this.otherDay);
 }
 
 class ReadingJobsCompanion extends UpdateCompanion<ReadingJobRow> {
@@ -14705,6 +15207,10 @@ class ReadingJobsCompanion extends UpdateCompanion<ReadingJobRow> {
   final Value<String?> day;
   final Value<String?> localTime;
   final Value<String?> timeZone;
+  final Value<String?> otherTitle;
+  final Value<int?> otherAmount;
+  final Value<String?> otherCurrency;
+  final Value<String?> otherDay;
   final Value<int> rowid;
   const ReadingJobsCompanion({
     this.id = const Value.absent(),
@@ -14719,6 +15225,10 @@ class ReadingJobsCompanion extends UpdateCompanion<ReadingJobRow> {
     this.day = const Value.absent(),
     this.localTime = const Value.absent(),
     this.timeZone = const Value.absent(),
+    this.otherTitle = const Value.absent(),
+    this.otherAmount = const Value.absent(),
+    this.otherCurrency = const Value.absent(),
+    this.otherDay = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   ReadingJobsCompanion.insert({
@@ -14734,6 +15244,10 @@ class ReadingJobsCompanion extends UpdateCompanion<ReadingJobRow> {
     this.day = const Value.absent(),
     this.localTime = const Value.absent(),
     this.timeZone = const Value.absent(),
+    this.otherTitle = const Value.absent(),
+    this.otherAmount = const Value.absent(),
+    this.otherCurrency = const Value.absent(),
+    this.otherDay = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        createdAt = Value(createdAt),
@@ -14752,6 +15266,10 @@ class ReadingJobsCompanion extends UpdateCompanion<ReadingJobRow> {
     Expression<String>? day,
     Expression<String>? localTime,
     Expression<String>? timeZone,
+    Expression<String>? otherTitle,
+    Expression<int>? otherAmount,
+    Expression<String>? otherCurrency,
+    Expression<String>? otherDay,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -14767,6 +15285,10 @@ class ReadingJobsCompanion extends UpdateCompanion<ReadingJobRow> {
       if (day != null) 'day': day,
       if (localTime != null) 'local_time': localTime,
       if (timeZone != null) 'time_zone': timeZone,
+      if (otherTitle != null) 'other_title': otherTitle,
+      if (otherAmount != null) 'other_amount': otherAmount,
+      if (otherCurrency != null) 'other_currency': otherCurrency,
+      if (otherDay != null) 'other_day': otherDay,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -14784,6 +15306,10 @@ class ReadingJobsCompanion extends UpdateCompanion<ReadingJobRow> {
     Value<String?>? day,
     Value<String?>? localTime,
     Value<String?>? timeZone,
+    Value<String?>? otherTitle,
+    Value<int?>? otherAmount,
+    Value<String?>? otherCurrency,
+    Value<String?>? otherDay,
     Value<int>? rowid,
   }) {
     return ReadingJobsCompanion(
@@ -14799,6 +15325,10 @@ class ReadingJobsCompanion extends UpdateCompanion<ReadingJobRow> {
       day: day ?? this.day,
       localTime: localTime ?? this.localTime,
       timeZone: timeZone ?? this.timeZone,
+      otherTitle: otherTitle ?? this.otherTitle,
+      otherAmount: otherAmount ?? this.otherAmount,
+      otherCurrency: otherCurrency ?? this.otherCurrency,
+      otherDay: otherDay ?? this.otherDay,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -14844,6 +15374,18 @@ class ReadingJobsCompanion extends UpdateCompanion<ReadingJobRow> {
     if (timeZone.present) {
       map['time_zone'] = Variable<String>(timeZone.value);
     }
+    if (otherTitle.present) {
+      map['other_title'] = Variable<String>(otherTitle.value);
+    }
+    if (otherAmount.present) {
+      map['other_amount'] = Variable<int>(otherAmount.value);
+    }
+    if (otherCurrency.present) {
+      map['other_currency'] = Variable<String>(otherCurrency.value);
+    }
+    if (otherDay.present) {
+      map['other_day'] = Variable<String>(otherDay.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -14865,6 +15407,10 @@ class ReadingJobsCompanion extends UpdateCompanion<ReadingJobRow> {
           ..write('day: $day, ')
           ..write('localTime: $localTime, ')
           ..write('timeZone: $timeZone, ')
+          ..write('otherTitle: $otherTitle, ')
+          ..write('otherAmount: $otherAmount, ')
+          ..write('otherCurrency: $otherCurrency, ')
+          ..write('otherDay: $otherDay, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -24824,6 +25370,12 @@ typedef $$ReviewItemsTableCreateCompanionBuilder =
       required String day,
       Value<String?> localTime,
       Value<String?> timeZone,
+      Value<String?> message,
+      Value<int> tries,
+      Value<MessageKind?> suggestedKind,
+      Value<int?> suggestedAmount,
+      Value<String?> suggestedCurrency,
+      Value<String?> suggestedTitle,
       Value<int> rowid,
     });
 typedef $$ReviewItemsTableUpdateCompanionBuilder =
@@ -24837,6 +25389,12 @@ typedef $$ReviewItemsTableUpdateCompanionBuilder =
       Value<String> day,
       Value<String?> localTime,
       Value<String?> timeZone,
+      Value<String?> message,
+      Value<int> tries,
+      Value<MessageKind?> suggestedKind,
+      Value<int?> suggestedAmount,
+      Value<String?> suggestedCurrency,
+      Value<String?> suggestedTitle,
       Value<int> rowid,
     });
 
@@ -24895,6 +25453,37 @@ class $$ReviewItemsTableFilterComposer
     column: $table.timeZone,
     builder: (column) => ColumnFilters(column),
   );
+
+  ColumnFilters<String> get message => $composableBuilder(
+    column: $table.message,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get tries => $composableBuilder(
+    column: $table.tries,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<MessageKind?, MessageKind, String>
+  get suggestedKind => $composableBuilder(
+    column: $table.suggestedKind,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnFilters<int> get suggestedAmount => $composableBuilder(
+    column: $table.suggestedAmount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get suggestedCurrency => $composableBuilder(
+    column: $table.suggestedCurrency,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get suggestedTitle => $composableBuilder(
+    column: $table.suggestedTitle,
+    builder: (column) => ColumnFilters(column),
+  );
 }
 
 class $$ReviewItemsTableOrderingComposer
@@ -24950,6 +25539,36 @@ class $$ReviewItemsTableOrderingComposer
     column: $table.timeZone,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get message => $composableBuilder(
+    column: $table.message,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get tries => $composableBuilder(
+    column: $table.tries,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get suggestedKind => $composableBuilder(
+    column: $table.suggestedKind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get suggestedAmount => $composableBuilder(
+    column: $table.suggestedAmount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get suggestedCurrency => $composableBuilder(
+    column: $table.suggestedCurrency,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get suggestedTitle => $composableBuilder(
+    column: $table.suggestedTitle,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$ReviewItemsTableAnnotationComposer
@@ -24987,6 +25606,33 @@ class $$ReviewItemsTableAnnotationComposer
 
   GeneratedColumn<String> get timeZone =>
       $composableBuilder(column: $table.timeZone, builder: (column) => column);
+
+  GeneratedColumn<String> get message =>
+      $composableBuilder(column: $table.message, builder: (column) => column);
+
+  GeneratedColumn<int> get tries =>
+      $composableBuilder(column: $table.tries, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<MessageKind?, String> get suggestedKind =>
+      $composableBuilder(
+        column: $table.suggestedKind,
+        builder: (column) => column,
+      );
+
+  GeneratedColumn<int> get suggestedAmount => $composableBuilder(
+    column: $table.suggestedAmount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get suggestedCurrency => $composableBuilder(
+    column: $table.suggestedCurrency,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get suggestedTitle => $composableBuilder(
+    column: $table.suggestedTitle,
+    builder: (column) => column,
+  );
 }
 
 class $$ReviewItemsTableTableManager
@@ -25029,6 +25675,12 @@ class $$ReviewItemsTableTableManager
                 Value<String> day = const Value.absent(),
                 Value<String?> localTime = const Value.absent(),
                 Value<String?> timeZone = const Value.absent(),
+                Value<String?> message = const Value.absent(),
+                Value<int> tries = const Value.absent(),
+                Value<MessageKind?> suggestedKind = const Value.absent(),
+                Value<int?> suggestedAmount = const Value.absent(),
+                Value<String?> suggestedCurrency = const Value.absent(),
+                Value<String?> suggestedTitle = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ReviewItemsCompanion(
                 id: id,
@@ -25040,6 +25692,12 @@ class $$ReviewItemsTableTableManager
                 day: day,
                 localTime: localTime,
                 timeZone: timeZone,
+                message: message,
+                tries: tries,
+                suggestedKind: suggestedKind,
+                suggestedAmount: suggestedAmount,
+                suggestedCurrency: suggestedCurrency,
+                suggestedTitle: suggestedTitle,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -25053,6 +25711,12 @@ class $$ReviewItemsTableTableManager
                 required String day,
                 Value<String?> localTime = const Value.absent(),
                 Value<String?> timeZone = const Value.absent(),
+                Value<String?> message = const Value.absent(),
+                Value<int> tries = const Value.absent(),
+                Value<MessageKind?> suggestedKind = const Value.absent(),
+                Value<int?> suggestedAmount = const Value.absent(),
+                Value<String?> suggestedCurrency = const Value.absent(),
+                Value<String?> suggestedTitle = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ReviewItemsCompanion.insert(
                 id: id,
@@ -25064,6 +25728,12 @@ class $$ReviewItemsTableTableManager
                 day: day,
                 localTime: localTime,
                 timeZone: timeZone,
+                message: message,
+                tries: tries,
+                suggestedKind: suggestedKind,
+                suggestedAmount: suggestedAmount,
+                suggestedCurrency: suggestedCurrency,
+                suggestedTitle: suggestedTitle,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -25114,6 +25784,10 @@ typedef $$ReadingJobsTableCreateCompanionBuilder =
       Value<String?> day,
       Value<String?> localTime,
       Value<String?> timeZone,
+      Value<String?> otherTitle,
+      Value<int?> otherAmount,
+      Value<String?> otherCurrency,
+      Value<String?> otherDay,
       Value<int> rowid,
     });
 typedef $$ReadingJobsTableUpdateCompanionBuilder =
@@ -25130,6 +25804,10 @@ typedef $$ReadingJobsTableUpdateCompanionBuilder =
       Value<String?> day,
       Value<String?> localTime,
       Value<String?> timeZone,
+      Value<String?> otherTitle,
+      Value<int?> otherAmount,
+      Value<String?> otherCurrency,
+      Value<String?> otherDay,
       Value<int> rowid,
     });
 
@@ -25202,6 +25880,26 @@ class $$ReadingJobsTableFilterComposer
     column: $table.timeZone,
     builder: (column) => ColumnFilters(column),
   );
+
+  ColumnFilters<String> get otherTitle => $composableBuilder(
+    column: $table.otherTitle,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get otherAmount => $composableBuilder(
+    column: $table.otherAmount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get otherCurrency => $composableBuilder(
+    column: $table.otherCurrency,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get otherDay => $composableBuilder(
+    column: $table.otherDay,
+    builder: (column) => ColumnFilters(column),
+  );
 }
 
 class $$ReadingJobsTableOrderingComposer
@@ -25272,6 +25970,26 @@ class $$ReadingJobsTableOrderingComposer
     column: $table.timeZone,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get otherTitle => $composableBuilder(
+    column: $table.otherTitle,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get otherAmount => $composableBuilder(
+    column: $table.otherAmount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get otherCurrency => $composableBuilder(
+    column: $table.otherCurrency,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get otherDay => $composableBuilder(
+    column: $table.otherDay,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$ReadingJobsTableAnnotationComposer
@@ -25320,6 +26038,24 @@ class $$ReadingJobsTableAnnotationComposer
 
   GeneratedColumn<String> get timeZone =>
       $composableBuilder(column: $table.timeZone, builder: (column) => column);
+
+  GeneratedColumn<String> get otherTitle => $composableBuilder(
+    column: $table.otherTitle,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get otherAmount => $composableBuilder(
+    column: $table.otherAmount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get otherCurrency => $composableBuilder(
+    column: $table.otherCurrency,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get otherDay =>
+      $composableBuilder(column: $table.otherDay, builder: (column) => column);
 }
 
 class $$ReadingJobsTableTableManager
@@ -25365,6 +26101,10 @@ class $$ReadingJobsTableTableManager
                 Value<String?> day = const Value.absent(),
                 Value<String?> localTime = const Value.absent(),
                 Value<String?> timeZone = const Value.absent(),
+                Value<String?> otherTitle = const Value.absent(),
+                Value<int?> otherAmount = const Value.absent(),
+                Value<String?> otherCurrency = const Value.absent(),
+                Value<String?> otherDay = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ReadingJobsCompanion(
                 id: id,
@@ -25379,6 +26119,10 @@ class $$ReadingJobsTableTableManager
                 day: day,
                 localTime: localTime,
                 timeZone: timeZone,
+                otherTitle: otherTitle,
+                otherAmount: otherAmount,
+                otherCurrency: otherCurrency,
+                otherDay: otherDay,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -25395,6 +26139,10 @@ class $$ReadingJobsTableTableManager
                 Value<String?> day = const Value.absent(),
                 Value<String?> localTime = const Value.absent(),
                 Value<String?> timeZone = const Value.absent(),
+                Value<String?> otherTitle = const Value.absent(),
+                Value<int?> otherAmount = const Value.absent(),
+                Value<String?> otherCurrency = const Value.absent(),
+                Value<String?> otherDay = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ReadingJobsCompanion.insert(
                 id: id,
@@ -25409,6 +26157,10 @@ class $$ReadingJobsTableTableManager
                 day: day,
                 localTime: localTime,
                 timeZone: timeZone,
+                otherTitle: otherTitle,
+                otherAmount: otherAmount,
+                otherCurrency: otherCurrency,
+                otherDay: otherDay,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

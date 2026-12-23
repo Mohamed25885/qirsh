@@ -50,3 +50,9 @@ When an item is verified, tick it here and remove the matching "unverified" note
 - `qirsh/phone` in `ios/Runner/AppDelegate.swift` has never been compiled. Check the memory and free space it gives.
 - Download the model, leave Qirsh, lock the phone, and lose Wi-Fi for a while: it goes on by itself and is checked the next time Qirsh opens. Pause and resume keep what arrived.
 - Check that the file is excluded from iCloud backup.
+
+## 9. Running the on-device model (#70)
+
+- `flutter_edge_ai_litertlm` needs static pods (`use_frameworks! :linkage => :static`) and iOS 15 or later.
+- Add `Runner.entitlements` with `com.apple.developer.kernel.extended-virtual-addressing` and `com.apple.developer.kernel.increased-memory-limit`, both true, and set `CODE_SIGN_ENTITLEMENTS`. Without them iOS closes Qirsh when the model loads. The identifier needs the same capabilities.
+- Scan a receipt with the beta on, and time it. Leave Qirsh while it reads: iOS stops it after about 30 seconds, and the next try uses the rules alone.

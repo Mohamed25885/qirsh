@@ -42,6 +42,8 @@ import 'package:qirsh/domain/local_time.dart';
 import 'package:qirsh/domain/entry.dart';
 import 'package:qirsh/domain/installment.dart';
 import 'package:qirsh/domain/merge.dart';
+import 'package:qirsh/core/time_zones.dart';
+import 'package:qirsh/domain/message_reader.dart';
 import 'package:qirsh/domain/money.dart';
 import 'package:qirsh/domain/recurrence.dart';
 import 'package:qirsh/domain/recurring_rule.dart';
@@ -65,6 +67,7 @@ import 'package:qirsh/features/inbox/bank_messages.dart';
 import 'package:qirsh/features/inbox/inbox_providers.dart';
 import 'package:qirsh/features/inbox/inbox_screen.dart';
 import 'package:qirsh/features/reading/receipt_reader.dart';
+import 'package:qirsh/domain/language_model.dart';
 import 'package:qirsh/domain/receipt_reading.dart';
 import 'package:qirsh/domain/quick_entry_parser.dart';
 import 'package:qirsh/features/settings/bank_messages_screen.dart';
@@ -376,6 +379,7 @@ class _NeverDone implements ReceiptReader {
     Uint8List photo,
     QuickEntryContext known, {
     required void Function(ReadingStep step) onStep,
+    LanguageModel? model,
   }) {
     onStep(ReadingStep.readingTotal);
     return Completer<ReceiptDraft?>().future;
@@ -1173,6 +1177,47 @@ void main() {
         await tester.tap(find.byKey(const Key('fillReading')));
         await _drain(tester);
         await shoot(tester, '47_receipt_partial');
+      });
+
+      testWidgets('the model read it otherwise $variant', (tester) async {
+        final day = CalendarDay(2026, 12, 13);
+        await start(
+          tester,
+          seeded: false,
+          prepare: (c) async {
+            await c
+                .read(settingsRepositoryProvider)
+                .completeOnboarding(defaultCurrency: 'EGP');
+            final jobs = c.read(readingJobsRepositoryProvider);
+            await jobs.finish(
+              await jobs.add(Uint8List(1), DateTime(2026, 12, 13)),
+              ReadingState.partial,
+              ReceiptDraft(
+                title: 'Blue Cup',
+                description: 'Latte 70.00\nCheesecake 95.50',
+                amount: Money(16550, 'EGP'),
+                other: ReceiptDraft(amount: Money(18867, 'EGP'), day: day),
+              ),
+            );
+            final items = c.read(reviewItemsRepositoryProvider);
+            await items.add(
+              UnclearMessage(reason: ReviewReason.kind, day: day),
+              LocalMoment(day, null),
+              text: '-',
+            );
+            await items.settle((await items.takeMessage())!.id, (
+              kind: MessageKind.expense,
+              amount: Money(64000, 'EGP'),
+              title: 'Green Market',
+            ));
+          },
+        );
+        await _drain(tester);
+        await open(tester, const InboxScreen());
+        await shoot(tester, '49_inbox_model');
+        await tester.tap(find.byKey(const Key('fillReading')));
+        await _drain(tester);
+        await shoot(tester, '49_receipt_differs');
       });
 
       testWidgets('scan a receipt $variant', (tester) async {

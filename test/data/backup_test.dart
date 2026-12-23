@@ -9,9 +9,11 @@ import 'package:qirsh/core/backup_crypto.dart';
 import 'package:qirsh/data/accounts_repository.dart';
 import 'package:qirsh/data/backup_repository.dart';
 import 'package:qirsh/data/database.dart';
+import 'package:qirsh/core/time_zones.dart';
 import 'package:qirsh/data/providers.dart';
 import 'package:qirsh/domain/calendar_day.dart';
 import 'package:qirsh/domain/installment.dart';
+import 'package:qirsh/domain/message_reader.dart';
 import 'package:qirsh/domain/money.dart';
 import 'package:qirsh/features/entries/entries_providers.dart';
 
@@ -180,6 +182,25 @@ void main() {
     await b.read(readingJobsRepositoryProvider).add(Uint8List(1), DateTime(2026));
     await backups(b).replaceWith(file, const PassphraseSecret(passphrase));
     expect(await b.read(readingJobsRepositoryProvider).watch().first, isEmpty);
+  });
+
+  test('a Bank Message that waits for the model stays on the phone', () async {
+    final a = await usedPhone();
+    final items = a.read(reviewItemsRepositoryProvider);
+    final day = CalendarDay(2026, 12, 12);
+    await items.add(
+      UnclearMessage(reason: ReviewReason.kind, day: day),
+      LocalMoment(day, null),
+      text: 'Secretword',
+    );
+    final (:file, summary: _) = await backups(a).export(keys);
+    expect((await items.watch().first).single.message, 'Secretword');
+
+    final b = makeContainer();
+    await backups(b).replaceWith(file, const PassphraseSecret(passphrase));
+    final item =
+        (await b.read(reviewItemsRepositoryProvider).watch().first).single;
+    expect(item.message, isNull);
   });
 
   test('a Backup from an older Qirsh is brought up to date', () async {

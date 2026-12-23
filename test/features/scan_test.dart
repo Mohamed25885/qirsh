@@ -1,7 +1,9 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qirsh/core/widgets/widgets.dart';
@@ -11,9 +13,11 @@ import 'package:qirsh/domain/money.dart';
 import 'package:qirsh/domain/ocr.dart';
 import 'package:qirsh/domain/receipt_reading.dart';
 import 'package:qirsh/features/entries/edit_entry_screen.dart';
+import 'package:qirsh/features/models/model_controller.dart';
 import 'package:qirsh/features/reading/receipt_reader.dart';
 
 import '../helpers.dart';
+import '../model_helpers.dart';
 import '../widget_helpers.dart';
 
 /// One white pixel.
@@ -60,12 +64,16 @@ Future<(ProviderContainer, FakeOcr)> start(
   bool arabic = false,
   double textScale = 1,
   FakeLocationSource? location,
+  List<Override> model = const [],
 }) async {
   final ocr = FakeOcr(rows);
   final c = makeContainer(
     photos: photos,
     location: location,
-    overrides: [receiptReaderProvider.overrideWithValue(OcrReceiptReader(ocr))],
+    overrides: [
+      receiptReaderProvider.overrideWithValue(OcrReceiptReader(ocr)),
+      ...model,
+    ],
   );
   await tester.runAsync(() async {
     await c
@@ -141,6 +149,51 @@ void main() {
       isNull,
     );
   });
+
+  for (final arabic in [false, true]) {
+    testWidgets('where the model read another total, a tap takes it '
+        '(${arabic ? 'RTL' : 'LTR'})', (tester) async {
+      final phone = Directory.systemTemp.createTempSync('qirsh_scan_model');
+      addTearDown(() => phone.deleteSync(recursive: true));
+      installInto(phone);
+      final (c, _) = await start(
+        tester,
+        FakeReceiptPhotos()..taken = photo,
+        arabic: arabic,
+        textScale: 1.3,
+        model: modelOn(phone, FakeLanguageModel('{"total":"95.50"}')),
+      );
+      await tester.runAsync(() async {
+        await c.read(modelBetaProvider.future);
+        await c.read(modelBetaProvider.notifier).set(true);
+      });
+      await tester.tap(find.byKey(const Key('quickEntryScan')));
+      await settle(tester);
+      await tester.tap(find.byKey(const Key('scan.camera')));
+      await drain(tester);
+      expect(await states(tester, c), [ReadingState.partial]);
+      await tester.tap(find.byType(InboxBanner));
+      await drain(tester);
+      await tester.ensureVisible(find.byKey(const Key('fillReading')));
+      await settle(tester);
+      await tester.tap(find.byKey(const Key('fillReading')));
+      await drain(tester);
+      String amount() => tester
+          .widget<TextField>(
+            find.descendant(
+              of: find.byKey(const Key('amount')),
+              matching: find.byType(TextField),
+            ),
+          )
+          .controller!
+          .text;
+      expect(amount(), '165.50');
+      await tester.tap(find.byKey(const Key('modelRead.amount')));
+      await settle(tester);
+      expect(amount(), '95.50');
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   testWidgets('without a total the form says so, and the photo is there', (
     tester,

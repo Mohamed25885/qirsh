@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:easy_localization/easy_localization.dart' show tr;
@@ -7,6 +8,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/background_work.dart';
 import '../../data/providers.dart';
 import '../../data/reading_jobs_repository.dart';
+import '../../domain/language_model.dart';
+import '../../domain/message_reader.dart';
 import '../../domain/calendar_day.dart';
 import '../../domain/default_title.dart';
 import '../../domain/entry.dart';
@@ -18,6 +21,7 @@ import '../entries/suggested_currency.dart';
 import '../inbox/inbox_providers.dart';
 import '../quick_entry/quick_entry.dart';
 import '../reminders/reminders_providers.dart';
+import '../models/model_controller.dart';
 import 'receipt_reader.dart';
 
 /// The receipts still being read, or that need the user, live.
@@ -41,6 +45,9 @@ class ReadingNow extends Notifier<({String id, ReadingStep? step})?> {
 /// A job the app didn't survive this many times is given up: reading it again
 /// would close the app at every start.
 const _maxTries = 3;
+
+/// A message is asked about again only when the first time was cut off.
+const _maxAsks = 2;
 
 /// Reads the receipts handed over, one at a time and in order (ADR 0061). The
 /// user never waits for it. Its words come from `tr`, not from a screen's
@@ -81,6 +88,12 @@ class ReadingQueue {
   Future<void> _run() async {
     final work = _ref.read(backgroundWorkProvider);
     var started = false;
+    Future<void> goOnBehind() async {
+      if (started) return;
+      started = true;
+      await work.start(tr('reading.notice'), channel: tr('reading.channel'));
+    }
+
     try {
       while (_again) {
         _again = false;
@@ -89,24 +102,78 @@ class ReadingQueue {
           if (known == null) return;
           final job = await _jobs.takeNext();
           if (job == null) break;
-          if (!started) {
-            started = true;
-            await work.start(
-              tr('reading.notice'),
-              channel: tr('reading.channel'),
-            );
-          }
+          await goOnBehind();
           await _read(job, known);
         }
+        await _askAboutMessages(goOnBehind);
+        // Before the next run can start and load it a second time.
+        if (!_again) await _unload();
       }
     } on Object catch (e) {
       // Its type only: it may quote what was read.
       debugPrint('Reading failed: ${e.runtimeType}');
+      await _unload();
     } finally {
       _running = null;
       final stopped = started ? work.stop() : null;
       if (_ref.mounted) _ref.read(readingNowProvider.notifier).set(null);
       await stopped;
+    }
+  }
+
+  LanguageModel? _model;
+
+  Future<void> _unload() async {
+    final model = _model;
+    _model = null;
+    try {
+      await model?.unload();
+    } on Object catch (e) {
+      debugPrint('Unloading the model failed: ${e.runtimeType}');
+    }
+  }
+
+  Future<bool> hasModel() async => await _modelFile() != null;
+
+  /// The on-device model, loaded by its first question and unloaded once
+  /// nothing waits. Null with the beta off, and with no model on this phone.
+  Future<LanguageModel?> _usable() async {
+    final file = await _modelFile();
+    return file == null
+        ? null
+        : _model ??= _ref.read(languageModelProvider)(file.path);
+  }
+
+  Future<File?> _modelFile() async => await _ref.read(modelBetaProvider.future)
+      ? await _ref
+            .read(modelStoreProvider)
+            .installed(_ref.read(offeredModelProvider))
+      : null;
+
+  /// The Bank Messages the rules couldn't settle. What the model makes of one
+  /// only ever joins its Review Item (ADR 0063). It stops for whatever came in
+  /// meanwhile: a receipt goes first.
+  Future<void> _askAboutMessages(Future<void> Function() goOnBehind) async {
+    final items = _ref.read(reviewItemsRepositoryProvider);
+    while (!_again) {
+      final item = await items.takeMessage();
+      if (item == null) return;
+      final model = await _usable();
+      if (model == null) return items.dropMessages();
+      await goOnBehind();
+      MessageSuggestion? suggestion;
+      if (item.tries <= _maxAsks) {
+        try {
+          suggestion = messageAnswer(
+            await model.ask(messageQuestion(item.text), longest: 120),
+            item.text,
+          );
+        } on Object catch (e) {
+          // Its type only: it may quote the message.
+          debugPrint('Asking the model failed: ${e.runtimeType}');
+        }
+      }
+      await items.settle(item.id, suggestion);
     }
   }
 
@@ -126,6 +193,8 @@ class ReadingQueue {
               job.photo,
               known.copyWith(today: today, awayCurrency: await _away()),
               onStep: (step) => now.set((id: id, step: step)),
+              // Cut off once, perhaps by the model: the rules do it alone.
+              model: job.tries == 1 ? await _usable() : null,
             );
       } on Object catch (e) {
         debugPrint('Reading a receipt failed: ${e.runtimeType}');
@@ -136,7 +205,8 @@ class ReadingQueue {
       draft = draft!.withoutDay();
     }
     var state = draft == null ? ReadingState.nothing : ReadingState.partial;
-    if (draft?.amount != null) {
+    // Where the model read something else, the user picks.
+    if (draft?.amount != null && draft?.other == null) {
       try {
         if (!await _savePending(id, draft!, known, today)) return;
         state = ReadingState.done;
@@ -154,8 +224,8 @@ class ReadingQueue {
           .read(reminderSchedulerProvider)
           .showReading(
             id,
-            title: tr('reading.${state.name}Title'),
-            body: tr('reading.${state.name}Body'),
+            title: tr('reading.${readingWords(state, draft)}Title'),
+            body: tr('reading.${readingWords(state, draft)}Body'),
           );
     } on Object catch (e) {
       debugPrint('Telling of a read failed: ${e.runtimeType}');
@@ -209,6 +279,12 @@ class ReadingQueue {
         );
   }
 }
+
+/// The words for how a receipt stands, under `reading.`.
+String readingWords(ReadingState state, ReceiptDraft? draft) =>
+    state == ReadingState.partial && draft?.other != null
+    ? 'differs'
+    : state.name;
 
 final readingQueueProvider = Provider(ReadingQueue.new);
 

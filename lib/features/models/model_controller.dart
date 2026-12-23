@@ -6,9 +6,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../../core/device_preferences.dart';
+import '../../core/litert_model.dart';
 import '../../core/model_downloader.dart';
 import '../../core/phone_room.dart';
 import '../../data/model_store.dart';
+import '../../domain/language_model.dart';
 import '../../domain/on_device_model.dart';
 
 /// Whether the on-device model beta is on. Off until the user turns it on, and
@@ -23,6 +25,11 @@ final offeredModelProvider = Provider<OnDeviceModel>((_) => betaModel);
 
 final modelStoreProvider = Provider<ModelStore>(
   (_) => const ModelStore(getApplicationSupportDirectory),
+);
+
+/// What runs a model's file. The one place that names the engine.
+final languageModelProvider = Provider<LanguageModel Function(String path)>(
+  (_) => LiteRtModel.new,
 );
 
 enum ModelStep {

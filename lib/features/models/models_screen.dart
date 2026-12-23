@@ -12,6 +12,7 @@ import '../../core/widgets/projected_bar.dart';
 import '../../core/widgets/rows.dart';
 import '../../core/widgets/widgets.dart';
 import '../../domain/on_device_model.dart';
+import '../reading/reading_queue.dart';
 import 'model_controller.dart';
 
 /// On-device models (canvas `Models`, `ModelStates`): the beta's switch, and
@@ -22,7 +23,10 @@ class ModelsScreen extends ConsumerWidget {
   Future<void> _setBeta(WidgetRef ref, bool on) async {
     final beta = ref.read(modelBetaProvider.notifier);
     if (!on) await ref.read(modelProvider.notifier).stop();
+    final queue = ref.read(readingQueueProvider);
     await beta.set(on);
+    // With no model, no message waits for it any longer.
+    if (!on) await queue.run();
   }
 
   @override
@@ -83,6 +87,7 @@ class _ModelCard extends ConsumerWidget {
 
   Future<void> _delete(BuildContext context, WidgetRef ref) async {
     final model = ref.read(modelProvider.notifier);
+    final queue = ref.read(readingQueueProvider);
     final sure = await showConfirmSheet(
       context,
       title: context.tr('models.deleteTitle'),
@@ -90,7 +95,9 @@ class _ModelCard extends ConsumerWidget {
       confirmLabel: context.tr('delete'),
       cancelLabel: context.tr('cancel'),
     );
-    if (sure) await model.remove();
+    if (!sure) return;
+    await model.remove();
+    await queue.run();
   }
 
   @override

@@ -62,13 +62,15 @@ class ReadingCard extends ConsumerWidget {
               liveRegion: waiting,
               child: NavRow(
                 icon: Icons.receipt_long_outlined,
-                title: context.tr('reading.${job.state.name}Title'),
+                title: context.tr(
+                  'reading.${readingWords(job.state, job.draft)}Title',
+                ),
                 subtitle: context.tr(
                   waiting
                       ? now?.id == job.id
                             ? 'reading.step.${now?.step?.name ?? 'starting'}'
                             : 'reading.step.queued'
-                      : 'reading.${job.state.name}Body',
+                      : 'reading.${readingWords(job.state, job.draft)}Body',
                 ),
                 chevron: false,
               ),
@@ -104,7 +106,11 @@ class ReadingCard extends ConsumerWidget {
                   if (job.state == ReadingState.partial)
                     PillButton(
                       key: const Key('fillReading'),
-                      label: context.tr('reading.fillIn'),
+                      label: context.tr(
+                        job.draft.other == null
+                            ? 'reading.fillIn'
+                            : 'reading.check',
+                      ),
                       compact: true,
                       onPressed: type,
                     ),

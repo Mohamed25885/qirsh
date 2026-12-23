@@ -98,7 +98,7 @@ class AppDatabase extends _$AppDatabase {
       notifyUpdates({for (final t in allTables) TableUpdate.onTable(t)});
 
   @override
-  int get schemaVersion => 37;
+  int get schemaVersion => 38;
 
   /// Gives each Entry saved before Titles existed its Category's name, else
   /// its type's. A built-in Category's or a type's name is fixed English text,
@@ -403,6 +403,29 @@ class AppDatabase extends _$AppDatabase {
       if (from < 36) await m.createTable(reviewItems);
       // v37 (#153, ADR 0061).
       if (from < 37) await m.createTable(readingJobs);
+      // v38 (#70, ADR 0063). A table made just above has them already.
+      if (from == 36 || from == 37) {
+        for (final c in [
+          reviewItems.message,
+          reviewItems.tries,
+          reviewItems.suggestedKind,
+          reviewItems.suggestedAmount,
+          reviewItems.suggestedCurrency,
+          reviewItems.suggestedTitle,
+        ]) {
+          await m.addColumn(reviewItems, c);
+        }
+      }
+      if (from == 37) {
+        for (final c in [
+          readingJobs.otherTitle,
+          readingJobs.otherAmount,
+          readingJobs.otherCurrency,
+          readingJobs.otherDay,
+        ]) {
+          await m.addColumn(readingJobs, c);
+        }
+      }
     },
     onCreate: (m) async {
       await m.createAll();

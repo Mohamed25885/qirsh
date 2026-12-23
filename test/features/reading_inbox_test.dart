@@ -9,6 +9,7 @@ import 'package:qirsh/data/providers.dart';
 import 'package:qirsh/domain/entry_item.dart';
 import 'package:qirsh/domain/money.dart';
 import 'package:qirsh/domain/quick_entry_parser.dart';
+import 'package:qirsh/domain/language_model.dart';
 import 'package:qirsh/domain/receipt_reading.dart';
 import 'package:qirsh/features/entries/add_entry_screen.dart';
 import 'package:qirsh/features/entries/edit_entry_screen.dart';
@@ -29,6 +30,7 @@ class SlowReader implements ReceiptReader {
     Uint8List photo,
     QuickEntryContext known, {
     required void Function(ReadingStep step) onStep,
+    LanguageModel? model,
   }) {
     onStep(ReadingStep.readingTotal);
     return answer.future;

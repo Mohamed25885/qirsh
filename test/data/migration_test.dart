@@ -986,7 +986,7 @@ void main() {
     expect((await db.select(db.goals).getSingle()).targetDate, isNull);
   });
 
-  test('a version 31 database upgrades to 37 with its Past Goals', () async {
+  test('a version 31 database upgrades to 38 with its Past Goals', () async {
     final db = AppDatabase(
       NativeDatabase.memory(
         setup: (raw) {
@@ -1019,6 +1019,43 @@ void main() {
     expect(await db.select(db.reviewItems).get(), isEmpty);
     expect(await db.select(db.readingJobs).get(), isEmpty);
     expect((goal.forTrip, goal.tripId, goal.askedTripId), (false, null, null));
+  });
+
+  test('a version 37 database upgrades to 38 with what waits in it', () async {
+    final db = AppDatabase(
+      NativeDatabase.memory(
+        setup: (raw) {
+          raw.execute(laterEntries);
+          raw.execute(accountsTableV2To13);
+          raw.execute(
+            'CREATE TABLE review_items (id TEXT NOT NULL PRIMARY KEY, '
+            'reason TEXT NOT NULL, kind TEXT, amount INTEGER, currency TEXT, '
+            'account_id TEXT, day TEXT NOT NULL, local_time TEXT, '
+            'time_zone TEXT)',
+          );
+          raw.execute(
+            "INSERT INTO review_items (id, reason, amount, currency, day) "
+            "VALUES ('r', 'kind', 5000, 'EGP', '2026-12-20')",
+          );
+          raw.execute(
+            'CREATE TABLE reading_jobs (id TEXT NOT NULL PRIMARY KEY, '
+            'photo BLOB NOT NULL, state TEXT NOT NULL, '
+            'tries INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL, '
+            'title TEXT, description TEXT, amount INTEGER, currency TEXT, '
+            'day TEXT, local_time TEXT, time_zone TEXT)',
+          );
+          raw.execute(
+            "INSERT INTO reading_jobs (id, photo, state, created_at) "
+            "VALUES ('j', x'01', 'waiting', 0)",
+          );
+          raw.userVersion = 37;
+        },
+      ),
+    );
+    addTearDown(db.close);
+    final item = await db.select(db.reviewItems).getSingle();
+    expect((item.amount, item.message, item.tries), (5000, null, 0));
+    expect((await db.select(db.readingJobs).getSingle()).otherAmount, isNull);
   });
 
   test('a version 28 database upgrades to 29 with its ended Trips', () async {

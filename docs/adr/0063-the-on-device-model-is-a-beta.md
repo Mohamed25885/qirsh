@@ -14,9 +14,14 @@ Qirsh reads receipts with OCR and rules (ADR 0062), and Bank Messages with rules
 - **Room is looked at first.** The phone needs about 5 GB of usable memory (it is sold as 6 GB or more), since the model takes about 2.2 GB while it runs, and room for the file plus 500 MB. It also needs 64-bit ARM. What a phone doesn't tell is no reason to refuse.
 - **Android 11 is the least Qirsh runs on**, for everyone, because the engine needs it. Older phones get no more updates.
 - **What the model says about a Bank Message always waits for the user under "To check"**, never as a Pending Entry straight away. A Bank Message that waits for the model is kept encrypted until it was read, then deleted (#70).
+- **The rules come first, and the model never overrules them.** The order is OCR, rules, model, checks, user. The model gets the text OCR found, not the photo. An amount, day or name counts only when it is on the receipt or in the message, because a model can make things up. Where it read something else than the rules, both are shown and the user picks.
+- **Only what it can help with is asked.** Every receipt, and a Bank Message whose kind or amount isn't clear. When only the Account or the currency is missing, the text isn't kept.
+- **It never blocks a read.** If it fails, or closes Qirsh, the rules do that receipt alone the next time. A message is asked about twice at most, then its text is deleted. Turning the beta off or deleting the model deletes every text that waits.
+- **The engine and the model can be swapped.** `LanguageModel` (`lib/domain/language_model.dart`) is all that Qirsh knows of one: ask and unload. `lib/core/litert_model.dart` is the only file that knows `flutter_edge_ai`. It loads at the first question, is unloaded once nothing waits, and has its log turned off, because it would write questions to the phone's log.
 
 ## Consequences
 
+- It is slow: about 50 seconds a message and 70 a receipt on the test phone. Android lets work go on for about 3 minutes after the user leaves, and an iPhone about 30 seconds, so a read may be cut off and fall back to the rules.
 - The model's file is not encrypted: it is public, and has nothing of the user in it. It is outside the database and marked to stay out of cloud backups, so no Backup has it.
 - Hugging Face sees the phone's internet address when it downloads, as any website does. Nothing about the user is sent.
 - From Android 14 the download runs without a time limit. Before that Android stops it every 9 minutes and it goes on from there.
