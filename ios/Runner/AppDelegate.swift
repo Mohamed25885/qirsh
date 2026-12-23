@@ -2,6 +2,7 @@ import AppIntents
 import ContactsUI
 import Flutter
 import UIKit
+import UserNotifications
 
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
@@ -12,7 +13,22 @@ import UIKit
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
+    // Reminders show while Qirsh is open, and a tap on one reaches it.
+    UNUserNotificationCenter.current().delegate = self as? UNUserNotificationCenterDelegate
+    keepOutOfICloud()
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+  }
+
+  /// The database and the model stay off iCloud, as on
+  /// Android (ADR 0008): a restored database couldn't be opened without its key.
+  private func keepOutOfICloud() {
+    guard
+      var folder = try? FileManager.default.url(
+        for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
+    else { return }
+    var values = URLResourceValues()
+    values.isExcludedFromBackup = true
+    try? folder.setResourceValues(values)
   }
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
@@ -108,11 +124,10 @@ class ContactPicker: NSObject, CNContactPickerDelegate {
   }
 }
 
-/// "Import to Qirsh" in Shortcuts: hands a bank's message over as the
-/// `qirsh://import` link, so it is as untrusted as any other (ADR 0022, ADR
-/// 0033). It opens Qirsh, because only the app can write its encrypted data.
+/// "Import to Qirsh" in Shortcuts: hands a bank's message over as a
+/// `qirsh://bank` link, so it is as untrusted as any other (ADR 0022, ADR 0033).
+/// It opens Qirsh, because only the app can write its encrypted data.
 /// Unverified: never built on a Mac.
-@available(iOS 16.0, *)
 struct ImportToQirsh: AppIntent {
   static let title: LocalizedStringResource = "Import to Qirsh"
   static let description = IntentDescription("Hands a bank's message to Qirsh, to check in the Inbox.")
@@ -124,10 +139,15 @@ struct ImportToQirsh: AppIntent {
   @MainActor
   func perform() async throws -> some IntentResult {
     // Everything but letters and digits is escaped: a plus would arrive as a space.
-    let escaped = text.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? ""
-    if let link = URL(string: "qirsh://import?text=" + escaped) {
+    guard let escaped = text.addingPercentEncoding(withAllowedCharacters: .alphanumerics),
+      let link = URL(string: "qirsh://bank?text=" + escaped),
       await UIApplication.shared.open(link)
-    }
+    else { throw NotHandedOver() }
     return .result()
   }
+}
+
+/// Shortcuts says so: a message must not get lost without a word.
+struct NotHandedOver: Error, CustomLocalizedStringResourceConvertible {
+  var localizedStringResource: LocalizedStringResource { "Qirsh couldn't take the message." }
 }

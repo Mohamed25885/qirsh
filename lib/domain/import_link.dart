@@ -18,24 +18,38 @@ String? cleanImportText(String raw) {
 }
 
 /// The text a `qirsh://import?text=...` link carries, or null if the link
-/// isn't exactly that: scheme `qirsh`, host `import`, no other path, port,
-/// user or fragment, and one `text` parameter and no other. Never throws:
-/// the link comes from any app on the phone (ADR 0022).
-String? importTextFromLink(Uri uri) {
+/// isn't exactly that.
+String? importTextFromLink(Uri uri) =>
+    switch (_textOf(uri, 'import', maxImportText * 12)) {
+      final text? => cleanImportText(text),
+      null => null,
+    };
+
+/// The Bank Message a `qirsh://bank?text=...` link carries, as it came, or null
+/// if the link isn't exactly that. The iPhone's "Import to Qirsh" action sends
+/// it (ADR 0033). One over [maxImportText] is still told apart from a typed
+/// line: it is asked about, not refused.
+String? bankMessageFromLink(Uri uri) =>
+    _textOf(uri, 'bank', maxImportText * 12 * 4);
+
+/// The one `text` parameter of a link of scheme `qirsh` to [host], with no
+/// other parameter, path, port, user or fragment, and no longer than [longest].
+/// Never throws: the link comes from any app on the phone (ADR 0022).
+String? _textOf(Uri uri, String host, int longest) {
   try {
     if (uri.scheme != 'qirsh' ||
-        uri.host != 'import' ||
+        uri.host != host ||
         uri.hasPort ||
         uri.userInfo.isNotEmpty ||
         uri.hasFragment ||
         (uri.path != '' && uri.path != '/') ||
-        uri.toString().length > maxImportText * 12) {
+        uri.toString().length > longest) {
       return null;
     }
     final all = uri.queryParametersAll;
     final values = all['text'];
     if (all.length != 1 || values == null || values.length != 1) return null;
-    return cleanImportText(values.single);
+    return values.single;
   } on Object {
     // A bad percent escape or bytes that aren't UTF-8.
     return null;

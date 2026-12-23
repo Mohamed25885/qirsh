@@ -162,6 +162,8 @@ class SettingsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // It lets no app read SMS: Shortcuts hands them over (ADR 0033).
+    final iPhone = Theme.of(context).platform == TargetPlatform.iOS;
     final settings = ref.watch(settingsProvider).value;
     final theme = ref.watch(themeModeProvider).value ?? ThemeMode.system;
     final reminders = ref.watch(remindersEnabledProvider).value ?? true;
@@ -303,26 +305,24 @@ class SettingsScreen extends ConsumerWidget {
                 ),
                 onTap: () => _open(context, const ModelsScreen()),
               ),
-              // An iPhone lets no app read SMS: Shortcuts hands them over.
-              if (Theme.of(context).platform == TargetPlatform.iOS)
-                NavRow(
-                  key: const Key('settingsBankMessages'),
-                  icon: Icons.sms_outlined,
-                  title: context.tr('bankMessages'),
-                  onTap: () => _open(context, const IphoneBankSetupScreen()),
-                )
-              else
-                NavRow(
-                  key: const Key('settingsBankMessages'),
-                  icon: Icons.sms_outlined,
-                  title: context.tr('bankMessages'),
-                  value: context.tr(
-                    ref.watch(bankMessagesWorkProvider)
-                        ? 'appLockOn'
-                        : 'appLockOff',
-                  ),
-                  onTap: () => _open(context, const BankMessagesScreen()),
+              NavRow(
+                key: const Key('settingsBankMessages'),
+                icon: Icons.sms_outlined,
+                title: context.tr('bankMessages'),
+                value: iPhone
+                    ? null
+                    : context.tr(
+                        ref.watch(bankMessagesWorkProvider)
+                            ? 'appLockOn'
+                            : 'appLockOff',
+                      ),
+                onTap: () => _open(
+                  context,
+                  iPhone
+                      ? const IphoneBankSetupScreen()
+                      : const BankMessagesScreen(),
                 ),
+              ),
             ],
           ),
           _caption(

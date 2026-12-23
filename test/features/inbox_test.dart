@@ -153,6 +153,37 @@ void main() {
     expect(await pendingAmounts(tester, c), [Money(15000, 'EGP')]);
   });
 
+  testWidgets('a bank message by link is read as one, not as a typed line', (
+    tester,
+  ) async {
+    final (c, incoming) = await start(tester);
+    for (final text in [
+      'Your payment of EGP 500 at Green Shop failed',
+      'Get EGP 100 off at Green Shop',
+      'Your code is 123456. Do not share it.',
+    ]) {
+      incoming.link.add(
+        Uri.parse('qirsh://bank?text=${Uri.encodeComponent(text)}'),
+      );
+    }
+    await drain(tester);
+    expect(await pendingAmounts(tester, c), isEmpty);
+    // Nothing is said about them either.
+    expect(find.byType(SnackBar), findsNothing);
+    // Too long to trust, but not lost.
+    incoming.link.add(
+      Uri.parse(
+        'qirsh://bank?text=${Uri.encodeComponent('Your card was charged EGP 640.00 at Green Shop. ${'More. ' * 100}')}',
+      ),
+    );
+    await drain(tester);
+    expect(await pendingAmounts(tester, c), isEmpty);
+    expect(
+      await tester.runAsync(() => latest(c, reviewItemsProvider.future)),
+      hasLength(1),
+    );
+  });
+
   testWidgets('garbage in either way saves nothing and does not crash', (
     tester,
   ) async {

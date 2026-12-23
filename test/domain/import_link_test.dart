@@ -64,6 +64,27 @@ void main() {
     });
   });
 
+  group('bankMessageFromLink', () {
+    String? read(String link) => bankMessageFromLink(Uri.parse(link));
+
+    test('reads its own link only, whole', () {
+      expect(read('qirsh://bank?text=Paid%2B%26%25%0AEGP%205'), 'Paid+&%\nEGP 5');
+      expect(read('qirsh://bank?text=${'a' * 900}'), 'a' * 900);
+      for (final link in [
+        'qirsh://import?text=a',
+        'qirsh://bank',
+        'qirsh://bank?text=a&text=b',
+        'qirsh://bank?text=a&x=1',
+        'qirsh://bank/extra?text=a',
+        'qirsh://bank?text=%FF%FE',
+        'qirsh://bank?text=${'a' * 100000}',
+      ]) {
+        expect(read(link), isNull, reason: link);
+      }
+      expect(importTextFromLink(Uri.parse('qirsh://bank?text=a')), isNull);
+    });
+  });
+
   group('cleanImportText', () {
     test('is the same check for shared and pasted text', () {
       expect(cleanImportText('  85 coffee \n'), '85 coffee');

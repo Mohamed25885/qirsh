@@ -98,8 +98,9 @@ Stream<List<EntryItem>> _dueNow(Ref ref) =>
     });
 
 /// What came of an import: a Pending Entry ([added]), a Review Item
-/// ([review]), or nothing.
-enum ImportResult { added, review, unreadable, notReady, failed }
+/// ([review]), or nothing. [ignored] is a Bank Message about no money, such as
+/// a code or an advert, which nothing is said about (ADR 0033).
+enum ImportResult { added, review, ignored, unreadable, notReady, failed }
 
 /// The Review Items waiting in the Inbox (ADR 0052), live.
 final reviewItemsProvider = StreamProvider<List<ReviewItem>>(
@@ -126,7 +127,7 @@ extension ReadOnce on Ref {
 }
 
 /// Turns text from outside into a Pending Entry or a Review Item, however it arrived: shared,
-/// opened as a `qirsh://import` link, pasted (ADR 0022), or an SMS. A bank's
+/// opened as a `qirsh://` link, pasted (ADR 0022), or an SMS. A bank's
 /// message goes to the [MessageReader], a typed line to quick entry's parser.
 /// It never confirms and never throws. Only a text that waits for the on-device
 /// model is kept, until it is read (ADR 0063).
@@ -136,11 +137,15 @@ class TextImporter {
   final Ref _ref;
 
   /// [tr] names a default Title in the user's language.
-  Future<ImportResult> importLink(Uri link, Translate tr) {
+  Future<ImportResult> importLink(Uri link, Translate tr) async {
+    if (bankMessageFromLink(link) case final message?) {
+      final result = await importMessage(message, tr);
+      return result == ImportResult.unreadable ? ImportResult.ignored : result;
+    }
     final text = importTextFromLink(link);
     return text == null
-        ? Future.value(ImportResult.unreadable)
-        : importText(text, tr);
+        ? ImportResult.unreadable
+        : await importText(text, tr);
   }
 
   Future<ImportResult> importText(String raw, Translate tr) async {

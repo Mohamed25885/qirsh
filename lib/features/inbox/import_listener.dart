@@ -14,11 +14,14 @@ import '../splash/splash_screen.dart';
 import 'incoming.dart';
 import 'inbox_providers.dart';
 
-/// Says what an import did. Text is never dropped without a word.
+/// Says what an import did. Text is never dropped without a word, but for a Bank
+/// Message about no money.
 void showImportResult(BuildContext context, ImportResult result) {
+  if (result == ImportResult.ignored) return;
   final key = switch (result) {
     ImportResult.added => 'importAdded',
     ImportResult.review => 'importReview',
+    ImportResult.ignored ||
     ImportResult.unreadable => 'quickEntryUnreadable',
     ImportResult.failed => 'saveFailed',
     ImportResult.notReady => 'saveFailed',

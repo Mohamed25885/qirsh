@@ -93,10 +93,7 @@ class IphoneBankSetupScreen extends ConsumerWidget {
                                     ),
                                     child: Text(
                                       context.tr('iphoneBank.step${i}Shown'),
-                                      style: const TextStyle(
-                                        fontFamily: 'monospace',
-                                        fontFamilyFallback: ['Menlo'],
-                                      ),
+                                      style: theme.textTheme.bodyLarge,
                                     ),
                                   ),
                               ],

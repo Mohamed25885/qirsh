@@ -31,3 +31,5 @@ Three ways in, one path: **share to Qirsh**, the **`qirsh://import?text=...` lin
 - Schema version 9 adds `entries.status`, with a migration and a migration test.
 - Only quick-entry imports are Pending today. Recurring Rules and Installments (later tickets) create Pending Entries through the same repository call and show in the same Inbox.
 - A `qirsh://` link is public to every app on the phone. That is why it can only add a Pending Entry.
+
+**Added 2026-12-23 (#81):** `qirsh://bank?text=...` is a second link, with the same strict form, for a bank's message from an iPhone's Shortcuts (ADR 0033). It can also make no more than a Pending Entry or a Review Item.

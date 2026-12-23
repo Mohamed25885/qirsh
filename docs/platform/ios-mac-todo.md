@@ -4,9 +4,28 @@ Everything so far was built and tested on Windows, which can't build iOS. The it
 
 ## 1. Build and run at all
 
-- `fvm flutter build ios --debug` and run on a device. Fix signing (team, bundle id `com.qirsh.app`).
-- Check that native libraries link: SQLCipher (via the sqlite3 build hook) and `sodium` (the Sumo build is needed for Argon2id later).
-- Open an existing database and confirm the key is read from the **Keychain** (ADR 0008). Confirm the database file is excluded from iCloud backup, matching Android, where Auto Backup is off.
+What is set up already: the bundle id (`com.qirsh.app`), iOS 16.4 as the minimum (ADR 0032), the icon and launch screen, every permission text in `Info.plist`, the `qirsh://` links, the `.qirsh` file type, notifications, the memory entitlements for the on-device model, and keeping the data out of iCloud. There is **no Podfile, on purpose**: every plugin supports Swift Package Manager, which Flutter uses by default. If Flutter does ask for CocoaPods, a plugin changed.
+
+1. Install Xcode from the App Store, open it once, and let it add the iOS platform. Then `sudo xcodebuild -license accept`.
+2. Install Homebrew (brew.sh), then `brew tap leoafarias/fvm` and `brew install fvm`.
+3. Clone the repository. In its folder: `fvm install`, then `fvm flutter doctor`, then `fvm flutter pub get`.
+4. Try the simulator first, which needs no signing: `open -a Simulator`, then `fvm flutter run`. The camera and the on-device model don't work well there.
+5. For the iPhone: `open ios/Runner.xcworkspace`. Under Runner > Signing & Capabilities pick your **Team** (add your Apple ID under Xcode > Settings > Accounts).
+6. Plug the iPhone in and trust the Mac. Turn on Settings > Privacy & Security > Developer Mode on it.
+7. `fvm flutter run --release`, and pick the iPhone. The first build downloads native libraries, so it needs the internet and takes long. If iOS doesn't trust the app yet: Settings > General > VPN & Device Management.
+
+If it doesn't build:
+
+- **"Personal development team doesn't support ..." or a provisioning error naming memory or virtual addressing:** delete the `CODE_SIGN_ENTITLEMENTS` line in `ios/Flutter/Debug.xcconfig` and `Release.xcconfig`. Everything but the on-device model works without it. It isn't known whether a free Apple ID may use them.
+- **The bundle id is taken:** change `com.qirsh.app` under Signing & Capabilities.
+- **An error in `AppDelegate.swift`:** it was never compiled. Each feature is on its own there. If one stops the build, comment it out and go on.
+
+With a free Apple ID the app stops opening after 7 days, until it is installed again.
+
+Then check:
+
+- Native libraries load: SQLCipher (the sqlite3 build hook), `sodium`, ONNX Runtime and LiteRT-LM.
+- Open an existing database and confirm the key is read from the **Keychain** (ADR 0008). `AppDelegate` marks the whole Application Support folder, with the database and the model, as not for iCloud: confirm it.
 - Fonts: confirm IBM Plex Sans and IBM Plex Sans Arabic load from the bundled assets (ADR 0014) with no network.
 
 ## 2. Text import (#9; ticket stays open)
@@ -41,7 +60,6 @@ When an item is verified, tick it here and remove the matching "unverified" note
 
 ## 7. Scanning a receipt (#71)
 
-- `flutter_onnxruntime` needs **iOS 16.0**, and the project is on 15.0. Raise `IPHONEOS_DEPLOYMENT_TARGET` to 16.4 in Xcode (ADR 0032's minimum), and the Podfile's platform with it. It may also want `use_frameworks! :linkage => :static`.
 - Scan with the camera and from the gallery. The camera asks once, with the text in `Info.plist`; the gallery should not ask at all.
 - Check an iPhone photo (HEIC) can be read, and time one receipt.
 
@@ -49,22 +67,30 @@ When an item is verified, tick it here and remove the matching "unverified" note
 
 - `qirsh/phone` in `ios/Runner/AppDelegate.swift` has never been compiled. Check the memory and free space it gives.
 - Download the model, leave Qirsh, lock the phone, and lose Wi-Fi for a while: it goes on by itself and is checked the next time Qirsh opens. Pause and resume keep what arrived.
-- Check that the file is excluded from iCloud backup.
 
 ## 9. Running the on-device model (#70)
 
-- `flutter_edge_ai_litertlm` needs static pods (`use_frameworks! :linkage => :static`) and iOS 15 or later.
-- Add `Runner.entitlements` with `com.apple.developer.kernel.extended-virtual-addressing` and `com.apple.developer.kernel.increased-memory-limit`, both true, and set `CODE_SIGN_ENTITLEMENTS`. Without them iOS closes Qirsh when the model loads. The identifier needs the same capabilities.
+- `ios/Runner/Runner.entitlements` asks for more memory and address space. Without them iOS may close Qirsh when the model loads.
 - Scan a receipt with the beta on, and time it. Leave Qirsh while it reads: iOS stops it after about 30 seconds, and the next try uses the rules alone.
 
 ## 10. Bank messages through Shortcuts (#81)
 
-Settings → Reading → Bank Messages shows the steps. "Import to Qirsh" is an App Intent in `AppDelegate.swift`, for iOS 16 and newer; on iOS 15 only "Open URLs" with `qirsh://import?text=...` works.
+Settings → Reading → Bank Messages shows the steps. "Import to Qirsh" is an App Intent in `AppDelegate.swift`, which hands the text on as a `qirsh://bank?text=...` link. If the action can't be used, "Open URLs" with that link does the same.
 
 - It builds, and Shortcuts finds "Import to Qirsh" when searching for Qirsh.
-- **Open Shortcuts** opens the app. If not, add `shortcuts` to `LSApplicationQueriesSchemes`.
+- **Open Shortcuts** opens the app.
+- Whether **Sender** takes a bank's name, which is no contact. If not, step 2 should say Message Contains first.
 - Follow the steps word for word with a real bank message. Correct any step whose words or order differ, in English and Arabic: the Arabic names of the Shortcuts app's buttons are translated, not looked up.
 - The Message trigger can hand the text to the action, and it runs without asking.
 - One message gives one Entry in the Inbox, with Qirsh open, in the background and closed. Text with `+`, `&`, `%`, Arabic and line breaks arrives whole.
 - With the phone locked: what happens to the message? It must not get lost silently.
 - With App Lock on, the Entry waits in the Inbox behind the lock.
+
+## 11. Before the App Store
+
+Not needed to run it on your own iPhone:
+
+- A privacy manifest (`PrivacyInfo.xcprivacy`) in the Runner target. Qirsh reads the free disk space, which Apple wants a reason for.
+- `ITSAppUsesNonExemptEncryption` in `Info.plist`: the owner's answer to Apple's encryption question.
+- The permission texts in Arabic (`InfoPlist.strings`).
+- The share extension (section 2).
