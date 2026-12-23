@@ -41,6 +41,10 @@ class LocalNotificationScheduler implements ReminderScheduler {
   static NumberMarks _standard() => NumberMarks.standard;
 
   void Function(String goalId)? _onGoal;
+  void Function(String jobId)? _onReading;
+
+  static const _readingChannel = 'reading';
+  static const _readingPayload = 'reading/';
 
   Future<void>? _ready;
 
@@ -59,14 +63,21 @@ class LocalNotificationScheduler implements ReminderScheduler {
   );
 
   void _tapped(NotificationResponse? response) {
-    if (response?.payload case final goalId? when goalId.isNotEmpty) {
-      _onGoal?.call(goalId);
+    final about = response?.payload ?? '';
+    if (about.startsWith(_readingPayload)) {
+      _onReading?.call(about.substring(_readingPayload.length));
+    } else if (about.isNotEmpty) {
+      _onGoal?.call(about);
     }
   }
 
   @override
-  Future<void> onGoalTapped(void Function(String goalId) open) async {
-    _onGoal = open;
+  Future<void> onTapped({
+    required void Function(String goalId) goal,
+    required void Function(String jobId) reading,
+  }) async {
+    _onGoal = goal;
+    _onReading = reading;
     await _init();
     // One that started the app isn't told of any other way.
     final launch = await _plugin.getNotificationAppLaunchDetails();
@@ -98,9 +109,38 @@ class LocalNotificationScheduler implements ReminderScheduler {
   }
 
   @override
+  Future<void> showReading(
+    String jobId, {
+    required String title,
+    required String body,
+  }) async {
+    await _init();
+    await _plugin.show(
+      id: notificationId(jobId),
+      title: title,
+      body: body,
+      notificationDetails: NotificationDetails(
+        android: AndroidNotificationDetails(
+          _readingChannel,
+          'reading.channel'.tr(),
+        ),
+        iOS: const DarwinNotificationDetails(),
+      ),
+      payload: '$_readingPayload$jobId',
+    );
+  }
+
+  @override
   Future<void> replaceAll(List<Reminder> reminders) async {
     await _init();
-    await _plugin.cancelAll();
+    await _plugin.cancelAllPendingNotifications();
+    for (final shown in await _plugin.getActiveNotifications()) {
+      // Android tells the channel, iOS the payload.
+      final reading =
+          shown.channelId == _readingChannel ||
+          (shown.payload?.startsWith(_readingPayload) ?? false);
+      if (shown.id case final id? when !reading) await _plugin.cancel(id: id);
+    }
     if (reminders.isEmpty) return;
     // Denied: nothing to show them with. They are planned again at the next
     // start, so allowing notifications later in Settings takes effect then.

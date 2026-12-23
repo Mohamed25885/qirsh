@@ -17,6 +17,7 @@ import 'installments_repository.dart';
 import 'people_repository.dart';
 import 'merge_repository.dart';
 import 'rate_source.dart';
+import 'reading_jobs_repository.dart';
 import 'rates_repository.dart';
 import 'recurring_repository.dart';
 import 'review_items_repository.dart';
@@ -125,6 +126,10 @@ final billDraftRepositoryProvider = Provider(
 
 final reviewItemsRepositoryProvider = Provider(
   (ref) => ReviewItemsRepository(ref.watch(databaseProvider)),
+);
+
+final readingJobsRepositoryProvider = Provider(
+  (ref) => ReadingJobsRepository(ref.watch(databaseProvider)),
 );
 
 final categoryRulesRepositoryProvider = Provider(

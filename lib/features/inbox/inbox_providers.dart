@@ -6,7 +6,6 @@ import 'package:flutter_riverpod/misc.dart';
 
 import '../../core/device_preferences.dart';
 import '../../core/time_zones.dart';
-import '../../data/accounts_repository.dart';
 import '../../data/database.dart';
 import '../../data/providers.dart';
 import '../../data/rate_source.dart';
@@ -110,6 +109,19 @@ final messageReaderProvider = Provider<MessageReader>(
   (_) => const RuleMessageReader(),
 );
 
+extension ReadNow on Ref {
+  /// What [provider] says now, listened to meanwhile: nothing on screen may be
+  /// watching it, and an unwatched stream never answers.
+  Future<T> now<T>(ProviderListenable<Future<T>> provider) async {
+    final sub = container.listen(provider, (_, _) {});
+    try {
+      return await sub.read();
+    } finally {
+      sub.close();
+    }
+  }
+}
+
 /// Turns text from outside into a Pending Entry or a Review Item, however it arrived: shared,
 /// opened as a `qirsh://import` link, pasted (ADR 0022), or an SMS. A bank's
 /// message goes to the [MessageReader], a typed line to quick entry's parser.
@@ -118,17 +130,6 @@ class TextImporter {
   TextImporter(this._ref);
 
   final Ref _ref;
-
-  /// What [provider] says now, listened to meanwhile: nothing on screen may be
-  /// watching it, and an unwatched stream never answers.
-  Future<T> _now<T>(ProviderListenable<Future<T>> provider) async {
-    final sub = _ref.container.listen(provider, (_, _) {});
-    try {
-      return await sub.read();
-    } finally {
-      sub.close();
-    }
-  }
 
   /// [tr] names a default Title in the user's language.
   Future<ImportResult> importLink(Uri link, Translate tr) {
@@ -143,7 +144,7 @@ class TextImporter {
     if (text == null) return ImportResult.unreadable;
     if (isBankMessage(text)) return importMessage(text, tr);
     try {
-      final known = await _now(quickEntryContextProvider.future);
+      final known = await _ref.now(quickEntryContextProvider.future);
       if (known == null) return ImportResult.notReady;
       final today = CalendarDay.of(_ref.read(clockProvider)());
       final parsed = _ref
@@ -153,7 +154,7 @@ class TextImporter {
       // The typed words name it; with none, its Category does (ADR 0027).
       var title = parsed.title;
       if (title.isEmpty) {
-        final categories = await _now(categoriesProvider.future);
+        final categories = await _ref.now(categoriesProvider.future);
         final category = categories
             .where((c) => c.id == parsed.categoryId)
             .firstOrNull;
@@ -172,7 +173,7 @@ class TextImporter {
           .logPendingExpense(
             title: title,
             accountId:
-                parsed.accountId ?? await _cash(parsed.amount.currency),
+                parsed.accountId ?? await _ref.read(accountsRepositoryProvider).cashFor(parsed.amount.currency),
             amount: parsed.amount,
             categoryId: parsed.categoryId,
             paidDate: parsed.paidDate,
@@ -195,7 +196,7 @@ class TextImporter {
     String? sender,
   }) async {
     try {
-      final known = await _now(quickEntryContextProvider.future);
+      final known = await _ref.now(quickEntryContextProvider.future);
       if (known == null) return ImportResult.notReady;
       final zone = await _ref.read(locationSourceProvider).timeZone();
       final came = momentOnPhone(at ?? _ref.read(clockProvider)(), zone);
@@ -255,7 +256,7 @@ class TextImporter {
     final MessageDraft(:kind, :amount, :accountId, :day) = draft;
     final entries = _ref.read(entriesRepositoryProvider);
     final time = day == came.day ? came.time : null;
-    final categories = await _now(categoriesProvider.future);
+    final categories = await _ref.now(categoriesProvider.future);
     final category = categoryById(categories, draft.categoryId)!;
     String titled(EntryType type) => draft.title.isNotEmpty
         ? draft.title
@@ -308,7 +309,7 @@ class TextImporter {
       ),
       MessageKind.withdrawal => transfer(
         from: accountId,
-        to: await _cash(amount.currency),
+        to: await _ref.read(accountsRepositoryProvider).cashFor(amount.currency),
       ),
       MessageKind.transferIn => transfer(to: accountId),
       MessageKind.transferOut => transfer(from: accountId),
@@ -316,12 +317,6 @@ class TextImporter {
       MessageKind.cardPayment => transfer(to: accountId),
     };
   }
-
-  /// The Cash Wallet that cash in [currency] goes to or comes from.
-  Future<String> _cash(String currency) async =>
-      (await _ref.read(accountsRepositoryProvider).defaultCashWallet(currency))
-          ?.id ??
-      AccountsRepository.cashWalletId(currency);
 }
 
 final textImporterProvider = Provider(TextImporter.new);

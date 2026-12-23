@@ -14157,6 +14157,720 @@ class ReviewItemsCompanion extends UpdateCompanion<ReviewItem> {
   }
 }
 
+class $ReadingJobsTable extends ReadingJobs
+    with TableInfo<$ReadingJobsTable, ReadingJobRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ReadingJobsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<int> createdAt = GeneratedColumn<int>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<ReadingState, String> state =
+      GeneratedColumn<String>(
+        'state',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<ReadingState>($ReadingJobsTable.$converterstate);
+  static const VerificationMeta _triesMeta = const VerificationMeta('tries');
+  @override
+  late final GeneratedColumn<int> tries = GeneratedColumn<int>(
+    'tries',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _photoMeta = const VerificationMeta('photo');
+  @override
+  late final GeneratedColumn<Uint8List> photo = GeneratedColumn<Uint8List>(
+    'photo',
+    aliasedName,
+    false,
+    type: DriftSqlType.blob,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _descriptionMeta = const VerificationMeta(
+    'description',
+  );
+  @override
+  late final GeneratedColumn<String> description = GeneratedColumn<String>(
+    'description',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _amountMeta = const VerificationMeta('amount');
+  @override
+  late final GeneratedColumn<int> amount = GeneratedColumn<int>(
+    'amount',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _currencyMeta = const VerificationMeta(
+    'currency',
+  );
+  @override
+  late final GeneratedColumn<String> currency = GeneratedColumn<String>(
+    'currency',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _dayMeta = const VerificationMeta('day');
+  @override
+  late final GeneratedColumn<String> day = GeneratedColumn<String>(
+    'day',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _localTimeMeta = const VerificationMeta(
+    'localTime',
+  );
+  @override
+  late final GeneratedColumn<String> localTime = GeneratedColumn<String>(
+    'local_time',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _timeZoneMeta = const VerificationMeta(
+    'timeZone',
+  );
+  @override
+  late final GeneratedColumn<String> timeZone = GeneratedColumn<String>(
+    'time_zone',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    createdAt,
+    state,
+    tries,
+    photo,
+    title,
+    description,
+    amount,
+    currency,
+    day,
+    localTime,
+    timeZone,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'reading_jobs';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ReadingJobRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('tries')) {
+      context.handle(
+        _triesMeta,
+        tries.isAcceptableOrUnknown(data['tries']!, _triesMeta),
+      );
+    }
+    if (data.containsKey('photo')) {
+      context.handle(
+        _photoMeta,
+        photo.isAcceptableOrUnknown(data['photo']!, _photoMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_photoMeta);
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    }
+    if (data.containsKey('description')) {
+      context.handle(
+        _descriptionMeta,
+        description.isAcceptableOrUnknown(
+          data['description']!,
+          _descriptionMeta,
+        ),
+      );
+    }
+    if (data.containsKey('amount')) {
+      context.handle(
+        _amountMeta,
+        amount.isAcceptableOrUnknown(data['amount']!, _amountMeta),
+      );
+    }
+    if (data.containsKey('currency')) {
+      context.handle(
+        _currencyMeta,
+        currency.isAcceptableOrUnknown(data['currency']!, _currencyMeta),
+      );
+    }
+    if (data.containsKey('day')) {
+      context.handle(
+        _dayMeta,
+        day.isAcceptableOrUnknown(data['day']!, _dayMeta),
+      );
+    }
+    if (data.containsKey('local_time')) {
+      context.handle(
+        _localTimeMeta,
+        localTime.isAcceptableOrUnknown(data['local_time']!, _localTimeMeta),
+      );
+    }
+    if (data.containsKey('time_zone')) {
+      context.handle(
+        _timeZoneMeta,
+        timeZone.isAcceptableOrUnknown(data['time_zone']!, _timeZoneMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ReadingJobRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ReadingJobRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at'],
+      )!,
+      state: $ReadingJobsTable.$converterstate.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}state'],
+        )!,
+      ),
+      tries: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}tries'],
+      )!,
+      photo: attachedDatabase.typeMapping.read(
+        DriftSqlType.blob,
+        data['${effectivePrefix}photo'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      ),
+      description: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}description'],
+      ),
+      amount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}amount'],
+      ),
+      currency: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}currency'],
+      ),
+      day: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}day'],
+      ),
+      localTime: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}local_time'],
+      ),
+      timeZone: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}time_zone'],
+      ),
+    );
+  }
+
+  @override
+  $ReadingJobsTable createAlias(String alias) {
+    return $ReadingJobsTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<ReadingState, String, String> $converterstate =
+      const EnumNameConverter<ReadingState>(ReadingState.values);
+}
+
+class ReadingJobRow extends DataClass implements Insertable<ReadingJobRow> {
+  final String id;
+
+  /// When it was handed over, in milliseconds since the epoch.
+  final int createdAt;
+  final ReadingState state;
+
+  /// How often reading it was started: one that keeps closing the app is
+  /// given up.
+  final int tries;
+  final Uint8List photo;
+
+  /// What was read, while the user still has to fill in the rest.
+  final String? title;
+  final String? description;
+  final int? amount;
+  final String? currency;
+  final String? day;
+  final String? localTime;
+  final String? timeZone;
+  const ReadingJobRow({
+    required this.id,
+    required this.createdAt,
+    required this.state,
+    required this.tries,
+    required this.photo,
+    this.title,
+    this.description,
+    this.amount,
+    this.currency,
+    this.day,
+    this.localTime,
+    this.timeZone,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['created_at'] = Variable<int>(createdAt);
+    {
+      map['state'] = Variable<String>(
+        $ReadingJobsTable.$converterstate.toSql(state),
+      );
+    }
+    map['tries'] = Variable<int>(tries);
+    map['photo'] = Variable<Uint8List>(photo);
+    if (!nullToAbsent || title != null) {
+      map['title'] = Variable<String>(title);
+    }
+    if (!nullToAbsent || description != null) {
+      map['description'] = Variable<String>(description);
+    }
+    if (!nullToAbsent || amount != null) {
+      map['amount'] = Variable<int>(amount);
+    }
+    if (!nullToAbsent || currency != null) {
+      map['currency'] = Variable<String>(currency);
+    }
+    if (!nullToAbsent || day != null) {
+      map['day'] = Variable<String>(day);
+    }
+    if (!nullToAbsent || localTime != null) {
+      map['local_time'] = Variable<String>(localTime);
+    }
+    if (!nullToAbsent || timeZone != null) {
+      map['time_zone'] = Variable<String>(timeZone);
+    }
+    return map;
+  }
+
+  ReadingJobsCompanion toCompanion(bool nullToAbsent) {
+    return ReadingJobsCompanion(
+      id: Value(id),
+      createdAt: Value(createdAt),
+      state: Value(state),
+      tries: Value(tries),
+      photo: Value(photo),
+      title: title == null && nullToAbsent
+          ? const Value.absent()
+          : Value(title),
+      description: description == null && nullToAbsent
+          ? const Value.absent()
+          : Value(description),
+      amount: amount == null && nullToAbsent
+          ? const Value.absent()
+          : Value(amount),
+      currency: currency == null && nullToAbsent
+          ? const Value.absent()
+          : Value(currency),
+      day: day == null && nullToAbsent ? const Value.absent() : Value(day),
+      localTime: localTime == null && nullToAbsent
+          ? const Value.absent()
+          : Value(localTime),
+      timeZone: timeZone == null && nullToAbsent
+          ? const Value.absent()
+          : Value(timeZone),
+    );
+  }
+
+  factory ReadingJobRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ReadingJobRow(
+      id: serializer.fromJson<String>(json['id']),
+      createdAt: serializer.fromJson<int>(json['createdAt']),
+      state: $ReadingJobsTable.$converterstate.fromJson(
+        serializer.fromJson<String>(json['state']),
+      ),
+      tries: serializer.fromJson<int>(json['tries']),
+      photo: serializer.fromJson<Uint8List>(json['photo']),
+      title: serializer.fromJson<String?>(json['title']),
+      description: serializer.fromJson<String?>(json['description']),
+      amount: serializer.fromJson<int?>(json['amount']),
+      currency: serializer.fromJson<String?>(json['currency']),
+      day: serializer.fromJson<String?>(json['day']),
+      localTime: serializer.fromJson<String?>(json['localTime']),
+      timeZone: serializer.fromJson<String?>(json['timeZone']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'createdAt': serializer.toJson<int>(createdAt),
+      'state': serializer.toJson<String>(
+        $ReadingJobsTable.$converterstate.toJson(state),
+      ),
+      'tries': serializer.toJson<int>(tries),
+      'photo': serializer.toJson<Uint8List>(photo),
+      'title': serializer.toJson<String?>(title),
+      'description': serializer.toJson<String?>(description),
+      'amount': serializer.toJson<int?>(amount),
+      'currency': serializer.toJson<String?>(currency),
+      'day': serializer.toJson<String?>(day),
+      'localTime': serializer.toJson<String?>(localTime),
+      'timeZone': serializer.toJson<String?>(timeZone),
+    };
+  }
+
+  ReadingJobRow copyWith({
+    String? id,
+    int? createdAt,
+    ReadingState? state,
+    int? tries,
+    Uint8List? photo,
+    Value<String?> title = const Value.absent(),
+    Value<String?> description = const Value.absent(),
+    Value<int?> amount = const Value.absent(),
+    Value<String?> currency = const Value.absent(),
+    Value<String?> day = const Value.absent(),
+    Value<String?> localTime = const Value.absent(),
+    Value<String?> timeZone = const Value.absent(),
+  }) => ReadingJobRow(
+    id: id ?? this.id,
+    createdAt: createdAt ?? this.createdAt,
+    state: state ?? this.state,
+    tries: tries ?? this.tries,
+    photo: photo ?? this.photo,
+    title: title.present ? title.value : this.title,
+    description: description.present ? description.value : this.description,
+    amount: amount.present ? amount.value : this.amount,
+    currency: currency.present ? currency.value : this.currency,
+    day: day.present ? day.value : this.day,
+    localTime: localTime.present ? localTime.value : this.localTime,
+    timeZone: timeZone.present ? timeZone.value : this.timeZone,
+  );
+  ReadingJobRow copyWithCompanion(ReadingJobsCompanion data) {
+    return ReadingJobRow(
+      id: data.id.present ? data.id.value : this.id,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      state: data.state.present ? data.state.value : this.state,
+      tries: data.tries.present ? data.tries.value : this.tries,
+      photo: data.photo.present ? data.photo.value : this.photo,
+      title: data.title.present ? data.title.value : this.title,
+      description: data.description.present
+          ? data.description.value
+          : this.description,
+      amount: data.amount.present ? data.amount.value : this.amount,
+      currency: data.currency.present ? data.currency.value : this.currency,
+      day: data.day.present ? data.day.value : this.day,
+      localTime: data.localTime.present ? data.localTime.value : this.localTime,
+      timeZone: data.timeZone.present ? data.timeZone.value : this.timeZone,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ReadingJobRow(')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('state: $state, ')
+          ..write('tries: $tries, ')
+          ..write('photo: $photo, ')
+          ..write('title: $title, ')
+          ..write('description: $description, ')
+          ..write('amount: $amount, ')
+          ..write('currency: $currency, ')
+          ..write('day: $day, ')
+          ..write('localTime: $localTime, ')
+          ..write('timeZone: $timeZone')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    createdAt,
+    state,
+    tries,
+    $driftBlobEquality.hash(photo),
+    title,
+    description,
+    amount,
+    currency,
+    day,
+    localTime,
+    timeZone,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ReadingJobRow &&
+          other.id == this.id &&
+          other.createdAt == this.createdAt &&
+          other.state == this.state &&
+          other.tries == this.tries &&
+          $driftBlobEquality.equals(other.photo, this.photo) &&
+          other.title == this.title &&
+          other.description == this.description &&
+          other.amount == this.amount &&
+          other.currency == this.currency &&
+          other.day == this.day &&
+          other.localTime == this.localTime &&
+          other.timeZone == this.timeZone);
+}
+
+class ReadingJobsCompanion extends UpdateCompanion<ReadingJobRow> {
+  final Value<String> id;
+  final Value<int> createdAt;
+  final Value<ReadingState> state;
+  final Value<int> tries;
+  final Value<Uint8List> photo;
+  final Value<String?> title;
+  final Value<String?> description;
+  final Value<int?> amount;
+  final Value<String?> currency;
+  final Value<String?> day;
+  final Value<String?> localTime;
+  final Value<String?> timeZone;
+  final Value<int> rowid;
+  const ReadingJobsCompanion({
+    this.id = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.state = const Value.absent(),
+    this.tries = const Value.absent(),
+    this.photo = const Value.absent(),
+    this.title = const Value.absent(),
+    this.description = const Value.absent(),
+    this.amount = const Value.absent(),
+    this.currency = const Value.absent(),
+    this.day = const Value.absent(),
+    this.localTime = const Value.absent(),
+    this.timeZone = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ReadingJobsCompanion.insert({
+    required String id,
+    required int createdAt,
+    required ReadingState state,
+    this.tries = const Value.absent(),
+    required Uint8List photo,
+    this.title = const Value.absent(),
+    this.description = const Value.absent(),
+    this.amount = const Value.absent(),
+    this.currency = const Value.absent(),
+    this.day = const Value.absent(),
+    this.localTime = const Value.absent(),
+    this.timeZone = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       createdAt = Value(createdAt),
+       state = Value(state),
+       photo = Value(photo);
+  static Insertable<ReadingJobRow> custom({
+    Expression<String>? id,
+    Expression<int>? createdAt,
+    Expression<String>? state,
+    Expression<int>? tries,
+    Expression<Uint8List>? photo,
+    Expression<String>? title,
+    Expression<String>? description,
+    Expression<int>? amount,
+    Expression<String>? currency,
+    Expression<String>? day,
+    Expression<String>? localTime,
+    Expression<String>? timeZone,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (createdAt != null) 'created_at': createdAt,
+      if (state != null) 'state': state,
+      if (tries != null) 'tries': tries,
+      if (photo != null) 'photo': photo,
+      if (title != null) 'title': title,
+      if (description != null) 'description': description,
+      if (amount != null) 'amount': amount,
+      if (currency != null) 'currency': currency,
+      if (day != null) 'day': day,
+      if (localTime != null) 'local_time': localTime,
+      if (timeZone != null) 'time_zone': timeZone,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ReadingJobsCompanion copyWith({
+    Value<String>? id,
+    Value<int>? createdAt,
+    Value<ReadingState>? state,
+    Value<int>? tries,
+    Value<Uint8List>? photo,
+    Value<String?>? title,
+    Value<String?>? description,
+    Value<int?>? amount,
+    Value<String?>? currency,
+    Value<String?>? day,
+    Value<String?>? localTime,
+    Value<String?>? timeZone,
+    Value<int>? rowid,
+  }) {
+    return ReadingJobsCompanion(
+      id: id ?? this.id,
+      createdAt: createdAt ?? this.createdAt,
+      state: state ?? this.state,
+      tries: tries ?? this.tries,
+      photo: photo ?? this.photo,
+      title: title ?? this.title,
+      description: description ?? this.description,
+      amount: amount ?? this.amount,
+      currency: currency ?? this.currency,
+      day: day ?? this.day,
+      localTime: localTime ?? this.localTime,
+      timeZone: timeZone ?? this.timeZone,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(createdAt.value);
+    }
+    if (state.present) {
+      map['state'] = Variable<String>(
+        $ReadingJobsTable.$converterstate.toSql(state.value),
+      );
+    }
+    if (tries.present) {
+      map['tries'] = Variable<int>(tries.value);
+    }
+    if (photo.present) {
+      map['photo'] = Variable<Uint8List>(photo.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (description.present) {
+      map['description'] = Variable<String>(description.value);
+    }
+    if (amount.present) {
+      map['amount'] = Variable<int>(amount.value);
+    }
+    if (currency.present) {
+      map['currency'] = Variable<String>(currency.value);
+    }
+    if (day.present) {
+      map['day'] = Variable<String>(day.value);
+    }
+    if (localTime.present) {
+      map['local_time'] = Variable<String>(localTime.value);
+    }
+    if (timeZone.present) {
+      map['time_zone'] = Variable<String>(timeZone.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ReadingJobsCompanion(')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('state: $state, ')
+          ..write('tries: $tries, ')
+          ..write('photo: $photo, ')
+          ..write('title: $title, ')
+          ..write('description: $description, ')
+          ..write('amount: $amount, ')
+          ..write('currency: $currency, ')
+          ..write('day: $day, ')
+          ..write('localTime: $localTime, ')
+          ..write('timeZone: $timeZone, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -14191,6 +14905,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $PeopleTable people = $PeopleTable(this);
   late final $BillDraftsTable billDrafts = $BillDraftsTable(this);
   late final $ReviewItemsTable reviewItems = $ReviewItemsTable(this);
+  late final $ReadingJobsTable readingJobs = $ReadingJobsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -14221,6 +14936,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     people,
     billDrafts,
     reviewItems,
+    readingJobs,
   ];
 }
 
@@ -24384,6 +25100,351 @@ typedef $$ReviewItemsTableProcessedTableManager =
       ReviewItem,
       PrefetchHooks Function()
     >;
+typedef $$ReadingJobsTableCreateCompanionBuilder =
+    ReadingJobsCompanion Function({
+      required String id,
+      required int createdAt,
+      required ReadingState state,
+      Value<int> tries,
+      required Uint8List photo,
+      Value<String?> title,
+      Value<String?> description,
+      Value<int?> amount,
+      Value<String?> currency,
+      Value<String?> day,
+      Value<String?> localTime,
+      Value<String?> timeZone,
+      Value<int> rowid,
+    });
+typedef $$ReadingJobsTableUpdateCompanionBuilder =
+    ReadingJobsCompanion Function({
+      Value<String> id,
+      Value<int> createdAt,
+      Value<ReadingState> state,
+      Value<int> tries,
+      Value<Uint8List> photo,
+      Value<String?> title,
+      Value<String?> description,
+      Value<int?> amount,
+      Value<String?> currency,
+      Value<String?> day,
+      Value<String?> localTime,
+      Value<String?> timeZone,
+      Value<int> rowid,
+    });
+
+class $$ReadingJobsTableFilterComposer
+    extends Composer<_$AppDatabase, $ReadingJobsTable> {
+  $$ReadingJobsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<ReadingState, ReadingState, String>
+  get state => $composableBuilder(
+    column: $table.state,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnFilters<int> get tries => $composableBuilder(
+    column: $table.tries,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<Uint8List> get photo => $composableBuilder(
+    column: $table.photo,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get currency => $composableBuilder(
+    column: $table.currency,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get day => $composableBuilder(
+    column: $table.day,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get localTime => $composableBuilder(
+    column: $table.localTime,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get timeZone => $composableBuilder(
+    column: $table.timeZone,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$ReadingJobsTableOrderingComposer
+    extends Composer<_$AppDatabase, $ReadingJobsTable> {
+  $$ReadingJobsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get state => $composableBuilder(
+    column: $table.state,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get tries => $composableBuilder(
+    column: $table.tries,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<Uint8List> get photo => $composableBuilder(
+    column: $table.photo,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get currency => $composableBuilder(
+    column: $table.currency,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get day => $composableBuilder(
+    column: $table.day,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get localTime => $composableBuilder(
+    column: $table.localTime,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get timeZone => $composableBuilder(
+    column: $table.timeZone,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ReadingJobsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ReadingJobsTable> {
+  $$ReadingJobsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<ReadingState, String> get state =>
+      $composableBuilder(column: $table.state, builder: (column) => column);
+
+  GeneratedColumn<int> get tries =>
+      $composableBuilder(column: $table.tries, builder: (column) => column);
+
+  GeneratedColumn<Uint8List> get photo =>
+      $composableBuilder(column: $table.photo, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get amount =>
+      $composableBuilder(column: $table.amount, builder: (column) => column);
+
+  GeneratedColumn<String> get currency =>
+      $composableBuilder(column: $table.currency, builder: (column) => column);
+
+  GeneratedColumn<String> get day =>
+      $composableBuilder(column: $table.day, builder: (column) => column);
+
+  GeneratedColumn<String> get localTime =>
+      $composableBuilder(column: $table.localTime, builder: (column) => column);
+
+  GeneratedColumn<String> get timeZone =>
+      $composableBuilder(column: $table.timeZone, builder: (column) => column);
+}
+
+class $$ReadingJobsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ReadingJobsTable,
+          ReadingJobRow,
+          $$ReadingJobsTableFilterComposer,
+          $$ReadingJobsTableOrderingComposer,
+          $$ReadingJobsTableAnnotationComposer,
+          $$ReadingJobsTableCreateCompanionBuilder,
+          $$ReadingJobsTableUpdateCompanionBuilder,
+          (
+            ReadingJobRow,
+            BaseReferences<_$AppDatabase, $ReadingJobsTable, ReadingJobRow>,
+          ),
+          ReadingJobRow,
+          PrefetchHooks Function()
+        > {
+  $$ReadingJobsTableTableManager(_$AppDatabase db, $ReadingJobsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ReadingJobsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ReadingJobsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ReadingJobsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<int> createdAt = const Value.absent(),
+                Value<ReadingState> state = const Value.absent(),
+                Value<int> tries = const Value.absent(),
+                Value<Uint8List> photo = const Value.absent(),
+                Value<String?> title = const Value.absent(),
+                Value<String?> description = const Value.absent(),
+                Value<int?> amount = const Value.absent(),
+                Value<String?> currency = const Value.absent(),
+                Value<String?> day = const Value.absent(),
+                Value<String?> localTime = const Value.absent(),
+                Value<String?> timeZone = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ReadingJobsCompanion(
+                id: id,
+                createdAt: createdAt,
+                state: state,
+                tries: tries,
+                photo: photo,
+                title: title,
+                description: description,
+                amount: amount,
+                currency: currency,
+                day: day,
+                localTime: localTime,
+                timeZone: timeZone,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required int createdAt,
+                required ReadingState state,
+                Value<int> tries = const Value.absent(),
+                required Uint8List photo,
+                Value<String?> title = const Value.absent(),
+                Value<String?> description = const Value.absent(),
+                Value<int?> amount = const Value.absent(),
+                Value<String?> currency = const Value.absent(),
+                Value<String?> day = const Value.absent(),
+                Value<String?> localTime = const Value.absent(),
+                Value<String?> timeZone = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ReadingJobsCompanion.insert(
+                id: id,
+                createdAt: createdAt,
+                state: state,
+                tries: tries,
+                photo: photo,
+                title: title,
+                description: description,
+                amount: amount,
+                currency: currency,
+                day: day,
+                localTime: localTime,
+                timeZone: timeZone,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ReadingJobsTable, ReadingJobRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $ReadingJobsTable,
+                    ReadingJobRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ReadingJobsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ReadingJobsTable,
+      ReadingJobRow,
+      $$ReadingJobsTableFilterComposer,
+      $$ReadingJobsTableOrderingComposer,
+      $$ReadingJobsTableAnnotationComposer,
+      $$ReadingJobsTableCreateCompanionBuilder,
+      $$ReadingJobsTableUpdateCompanionBuilder,
+      (
+        ReadingJobRow,
+        BaseReferences<_$AppDatabase, $ReadingJobsTable, ReadingJobRow>,
+      ),
+      ReadingJobRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -24439,4 +25500,6 @@ class $AppDatabaseManager {
       $$BillDraftsTableTableManager(_db, _db.billDrafts);
   $$ReviewItemsTableTableManager get reviewItems =>
       $$ReviewItemsTableTableManager(_db, _db.reviewItems);
+  $$ReadingJobsTableTableManager get readingJobs =>
+      $$ReadingJobsTableTableManager(_db, _db.readingJobs);
 }

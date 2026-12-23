@@ -5,6 +5,7 @@ import UIKit
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
   private let contactPicker = ContactPicker()
+  private var reading = UIBackgroundTaskIdentifier.invalid
 
   override func application(
     _ application: UIApplication,
@@ -25,6 +26,30 @@ import UIKit
         result(FlutterMethodNotImplemented)
       }
     }
+    // Reading a receipt goes on for about 30 seconds after the user leaves (ADR 0061).
+    // Unverified: never built on a Mac.
+    FlutterMethodChannel(
+      name: "qirsh/background",
+      binaryMessenger: engineBridge.applicationRegistrar.messenger()
+    ).setMethodCallHandler { [weak self] call, result in
+      switch call.method {
+      case "start":
+        self?.endReading()
+        self?.reading = UIApplication.shared.beginBackgroundTask { self?.endReading() }
+        result(nil)
+      case "stop":
+        self?.endReading()
+        result(nil)
+      default:
+        result(FlutterMethodNotImplemented)
+      }
+    }
+  }
+
+  private func endReading() {
+    guard reading != .invalid else { return }
+    UIApplication.shared.endBackgroundTask(reading)
+    reading = .invalid
   }
 }
 

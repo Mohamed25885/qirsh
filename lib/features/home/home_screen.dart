@@ -19,12 +19,14 @@ import '../../domain/budget.dart';
 import '../../domain/calendar_day.dart';
 import '../../domain/money.dart';
 import '../../domain/ledger.dart';
+import '../../domain/receipt_reading.dart';
 import '../accounts/account_display.dart';
 import '../budgets/budgets_providers.dart';
 import '../budgets/budgets_screen.dart';
 import '../budgets/limit_row.dart';
 import '../entries/entries_providers.dart';
 import '../goals/goals_screen.dart';
+import '../reading/reading_queue.dart';
 import '../inbox/inbox_providers.dart';
 import '../inbox/inbox_screen.dart';
 import '../quick_entry/quick_entry.dart';
@@ -50,7 +52,13 @@ class HomeScreen extends ConsumerWidget {
     final wallet = ref.watch(homeWalletProvider);
     final flow = ref.watch(thisMonthCashFlowProvider).value;
     final pending = ref.watch(pendingCountProvider).value ?? 0;
-    final reviews = ref.watch(reviewItemsProvider).value?.length ?? 0;
+    final jobs = ref.watch(readingJobsProvider).value ?? [];
+    final reading = jobs.where((j) => j.state == ReadingState.waiting).length;
+    // What couldn't be read completely needs a look too.
+    final reviews =
+        (ref.watch(reviewItemsProvider).value?.length ?? 0) +
+        jobs.length -
+        reading;
     final budgetRow = ref.watch(monthlyBudgetProvider).value;
     final monthSpend = ref.watch(monthSpendProvider).value;
     final today = ref.watch(currentMonthDayProvider);
@@ -124,12 +132,13 @@ class HomeScreen extends ConsumerWidget {
                 onTap: () => openBudgets(context),
               ),
             ],
-            if (pending + reviews > 0) ...[
+            if (pending + reviews + reading > 0) ...[
               const SizedBox(height: 16),
               InboxBanner(
                 pending: pending,
                 paybacks: ref.watch(pendingPaybacksProvider),
                 reviews: reviews,
+                reading: reading,
                 onTap: openInbox,
               ),
             ],

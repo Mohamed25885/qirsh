@@ -1235,5 +1235,6 @@
   "watchedNote": "With none picked, Qirsh checks every SMS, and every app that looks like a bank's, for money.",
   "searchSenders": "Search senders and apps",
   "smsSenders": "SMS senders",
-  "messageCount": {"zero": "No messages in 30 days", "one": "{} message in 30 days", "two": "{} messages in 30 days", "few": "{} messages in 30 days", "many": "{} messages in 30 days", "other": "{} messages in 30 days"}
+  "messageCount": {"zero": "No messages in 30 days", "one": "{} message in 30 days", "two": "{} messages in 30 days", "few": "{} messages in 30 days", "many": "{} messages in 30 days", "other": "{} messages in 30 days"},
+  "reading": {"caption": "Receipts", "note": "You can carry on using Qirsh. It tells you when a receipt is ready.", "notice": "Reading your receipt", "channel": "Receipts", "count": {"zero": "Reading {} receipts", "one": "Reading {} receipt", "two": "Reading {} receipts", "few": "Reading {} receipts", "many": "Reading {} receipts", "other": "Reading {} receipts"}, "step": {"queued": "Waiting its turn", "starting": "Getting ready", "findingText": "Finding the text", "readingTotal": "Reading the total"}, "waitingTitle": "Reading…", "doneTitle": "Your receipt is ready", "doneBody": "Check it and confirm it in your Inbox.", "partialTitle": "Couldn't read all of it", "partialBody": "Check it and fill in what's missing.", "nothingTitle": "Sorry, unable to read it", "nothingBody": "Try again, or type it instead.", "tryAgain": "Try again", "typeIt": "Type it instead", "fillIn": "Fill it in"}
 }

@@ -14,6 +14,7 @@ import '../domain/installment.dart';
 import '../domain/installment_fee.dart';
 import '../domain/message_reader.dart';
 import '../domain/obligation.dart';
+import '../domain/receipt_reading.dart';
 import '../domain/rate.dart';
 import '../domain/recurrence.dart';
 import 'tables.dart';
@@ -47,6 +48,7 @@ part 'database.g.dart';
     People,
     BillDrafts,
     ReviewItems,
+    ReadingJobs,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -96,7 +98,7 @@ class AppDatabase extends _$AppDatabase {
       notifyUpdates({for (final t in allTables) TableUpdate.onTable(t)});
 
   @override
-  int get schemaVersion => 36;
+  int get schemaVersion => 37;
 
   /// Gives each Entry saved before Titles existed its Category's name, else
   /// its type's. A built-in Category's or a type's name is fixed English text,
@@ -399,6 +401,8 @@ class AppDatabase extends _$AppDatabase {
       }
       // v36 (#78, ADR 0058).
       if (from < 36) await m.createTable(reviewItems);
+      // v37 (#153, ADR 0061).
+      if (from < 37) await m.createTable(readingJobs);
     },
     onCreate: (m) async {
       await m.createAll();

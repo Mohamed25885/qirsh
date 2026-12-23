@@ -10,6 +10,7 @@ import '../domain/installment.dart';
 import '../domain/installment_fee.dart';
 import '../domain/message_reader.dart';
 import '../domain/obligation.dart';
+import '../domain/receipt_reading.dart';
 import '../domain/rate.dart';
 import '../domain/recurrence.dart';
 
@@ -312,6 +313,34 @@ class ReviewItems extends Table {
 
   /// The day it is about, and when the message came if that is the same day.
   TextColumn get day => text()();
+  TextColumn get localTime => text().nullable()();
+  TextColumn get timeZone => text().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// A receipt handed over to be read (ADR 0061). Its [id] is the id its Entry
+/// will have. Not a record: a Backup and a Merge leave it out.
+@DataClassName('ReadingJobRow')
+class ReadingJobs extends Table {
+  TextColumn get id => text()();
+
+  /// When it was handed over, in milliseconds since the epoch.
+  IntColumn get createdAt => integer()();
+  TextColumn get state => textEnum<ReadingState>()();
+
+  /// How often reading it was started: one that keeps closing the app is
+  /// given up.
+  IntColumn get tries => integer().withDefault(const Constant(0))();
+  BlobColumn get photo => blob()();
+
+  /// What was read, while the user still has to fill in the rest.
+  TextColumn get title => text().nullable()();
+  TextColumn get description => text().nullable()();
+  IntColumn get amount => integer().nullable()();
+  TextColumn get currency => text().nullable()();
+  TextColumn get day => text().nullable()();
   TextColumn get localTime => text().nullable()();
   TextColumn get timeZone => text().nullable()();
 

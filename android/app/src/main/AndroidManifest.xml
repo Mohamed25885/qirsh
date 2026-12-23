@@ -11,6 +11,8 @@
     <!-- Bank Messages (ADR 0058): asked for only when the user turns them on. SMS are
          read on the phone when Qirsh opens and are never kept. -->
     <uses-permission android:name="android.permission.READ_SMS"/>
+    <!-- Reading a receipt goes on for a while after the user leaves Qirsh (ADR 0061). -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <uses-feature android:name="android.hardware.telephony" android:required="false"/>
     <application
         android:label="Qirsh"
@@ -74,6 +76,12 @@
                 <action android:name="android.service.notification.NotificationListenerService"/>
             </intent-filter>
         </service>
+        <!-- Reading a receipt (ADR 0061). A short service: Android ends it after about 3
+             minutes, and the saved queue goes on when Qirsh next runs. -->
+        <service
+            android:name=".ReadingService"
+            android:exported="false"
+            android:foregroundServiceType="shortService" />
         <!-- flutter_local_notifications: shows scheduled Reminders, and puts them
              back after a reboot or an update. Not exported. -->
         <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />

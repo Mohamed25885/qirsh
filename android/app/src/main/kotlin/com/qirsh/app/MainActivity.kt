@@ -13,6 +13,7 @@ import android.provider.Settings
 import android.provider.Telephony
 import android.telephony.TelephonyManager
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -96,6 +97,29 @@ class MainActivity : FlutterFragmentActivity() {
                 when (call.method) {
                     "networkCountry" -> result.success(phone?.networkCountryIso)
                     "homeCountry" -> result.success(phone?.simCountryIso)
+                    else -> result.notImplemented()
+                }
+            }
+        // Reading a receipt goes on after the user leaves (ADR 0061).
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "qirsh/background")
+            .setMethodCallHandler { call, result ->
+                val service = Intent(this, ReadingService::class.java)
+                when (call.method) {
+                    "start" -> try {
+                        ReadingService.stopAsked = false
+                        service.putExtra(ReadingService.NOTICE, call.arguments as String)
+                        ContextCompat.startForegroundService(this, service)
+                        result.success(null)
+                    } catch (e: IllegalStateException) {
+                        // Not from the background: the read then lasts as long as the app does.
+                        result.error("background", null, null)
+                    }
+                    "stop" -> {
+                        // Stopping one that hasn't shown its notice yet would crash the app.
+                        if (ReadingService.started) stopService(service) else ReadingService.stopAsked = true
+                        ReadingService.started = false
+                        result.success(null)
+                    }
                     else -> result.notImplemented()
                 }
             }

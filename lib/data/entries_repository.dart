@@ -18,6 +18,7 @@ import '../domain/installment.dart';
 import '../domain/installment_fee.dart';
 import '../domain/installment_plan.dart';
 import '../domain/obligation.dart';
+import '../domain/receipt_reading.dart';
 import '../domain/restore_window.dart';
 import '../domain/ledger.dart';
 import '../domain/money.dart';
@@ -30,6 +31,7 @@ import 'database.dart';
 import 'installment_rows.dart';
 import 'people_repository.dart';
 import 'rate_source.dart';
+import 'reading_jobs_repository.dart';
 import 'rates_repository.dart';
 import 'tables.dart';
 
@@ -315,6 +317,40 @@ class EntriesRepository {
     title: title,
     description: description,
   );
+
+  /// Records the Pending Expense read from a receipt under its job's [id], and
+  /// marks the job done, both or neither (ADR 0061). False, and nothing
+  /// written, when the user cancelled the job meanwhile.
+  Future<bool> logRead({
+    required String id,
+    required String title,
+    String? description,
+    required String accountId,
+    required Money amount,
+    required String categoryId,
+    required CalendarDay paidDate,
+    LocalTime? localTime,
+  }) async {
+    final draft = await _draft(
+      EntryType.expense,
+      expenseLegs(from: accountId, amount: amount),
+      paidDate,
+      localTime: localTime,
+      // The user handed it over by hand, so it joins the Trip of its day.
+      trip: Value(await _tripOn(paidDate)),
+      categoryId: categoryId,
+      status: EntryStatus.pending,
+      id: id,
+      title: title,
+      description: description,
+    );
+    return _db.transaction(() async {
+      final jobs = ReadingJobsRepository(_db);
+      if (!await jobs.finish(id, ReadingState.done, null)) return false;
+      await _insert(draft);
+      return true;
+    });
+  }
 
   /// Records the Pending Expense or Income a Recurring Rule makes for [paidDate]
   /// under the fixed [id] (ADR 0023). False, and nothing written, when that Entry

@@ -457,6 +457,7 @@ class InboxBanner extends ConsumerWidget {
     required this.pending,
     this.paybacks = 0,
     this.reviews = 0,
+    this.reading = 0,
     required this.onTap,
   });
 
@@ -466,6 +467,9 @@ class InboxBanner extends ConsumerWidget {
 
   /// The Review Items: messages that need a look (ADR 0052).
   final int reviews;
+
+  /// The receipts being read (ADR 0061).
+  final int reading;
   final VoidCallback onTap;
 
   @override
@@ -498,6 +502,8 @@ class InboxBanner extends ConsumerWidget {
                       ref.digits(context.plural('paybackCount', paybacks)),
                     if (reviews > 0)
                       context.tr('reviewCount', args: [ref.digits('$reviews')]),
+                    if (reading > 0)
+                      ref.digits(context.plural('reading.count', reading)),
                   ].join(' · '),
                   style: strong,
                 ),
