@@ -5,17 +5,18 @@ import 'package:qirsh/domain/receipt_rules.dart';
 
 /// Every receipt here is invented.
 void main() {
-  BillSplit? split(String items, int? paid, {String currency = 'EGP'}) =>
-      splitReceipt(
+  BillSplit split(String items, int paid, {String currency = 'EGP'}) =>
+      formSplit(
         BillSplit.start(
           currency: currency,
           day: CalendarDay(2026, 12, 23),
         ).copyWith(description: items),
         paid,
+        name: 'Bill',
         rest: 'Rest',
       );
-  List<(String, int, int)> dishes(BillSplit? b) => [
-    for (final d in b!.dishes) (d.name, d.quantity, d.price),
+  List<(String, int, int)> dishes(BillSplit b) => [
+    for (final d in b.dishes) (d.name, d.quantity, d.price),
   ];
 
   test('each item is a dish', () {
@@ -28,7 +29,7 @@ void main() {
           'Cake 2 x 45.00 90.00\n'
           'شاي 2 30.00\n'
           'Soup ..... EGP 1,250.50',
-          null,
+          0,
         ),
       ),
       [
@@ -42,16 +43,41 @@ void main() {
     );
   });
 
+  test('a quantity is not thousands, nor the price of one', () {
+    expect(dishes(split('Pizza 2 150.00\nLatte 2 35.00 70.00', 0)), [
+      ('Pizza', 2, 15000),
+      ('Latte', 2, 7000),
+    ]);
+  });
+
+  test('a name keeps its spelling', () {
+    expect(dishes(split('أرز مشوى ٢ ١٢٠٫٠٠ ج.م', 0)), [
+      ('أرز مشوى', 2, 12000),
+    ]);
+  });
+
+  test('what the dishes come to was paid in full, in any currency', () {
+    final b = split('Tea 40.00\nCake 60.00', 10000, currency: 'USD');
+    expect((b.paidInFull, b.shares.total.minorUnits), (true, 10000));
+  });
+
   test('Arabic digits, and a currency without cents', () {
-    expect(dishes(split('شاي ٣٠٫٥٠', null)), [('شاي', 1, 3050)]);
-    expect(dishes(split('Pho 65000', null, currency: 'VND')), [
+    expect(dishes(split('شاي ٣٠٫٥٠', 0)), [('شاي', 1, 3050)]);
+    expect(dishes(split('Pho 65000', 0, currency: 'VND')), [
       ('Pho', 1, 65000),
     ]);
   });
 
   test('lines that are no item are left out', () {
-    expect(split('', 7000), isNull);
-    expect(split('Lunch with friends\n12.50', 7000), isNull);
+    for (final text in [
+      '',
+      'Lunch with friends\n12.50',
+      'Lunch with 4 friends',
+      'Coke 330 ml',
+    ]) {
+      expect(dishes(split(text, 7000)), [('Bill', 1, 7000)], reason: text);
+      expect(dishes(split(text, 0)), isEmpty, reason: text);
+    }
     expect(dishes(split('With friends\nTea 10.00', 1000)), [('Tea', 1, 1000)]);
   });
 
@@ -66,7 +92,7 @@ void main() {
         final b = split(
           'Tea 40.00\nCake 60.00',
           paid,
-        )!.copyWith(people: const [SplitPerson('p', 'Omar')]);
+        ).copyWith(people: const [SplitPerson('p', 'Omar')]);
         expect(b.shares.total.minorUnits, paid);
         expect([for (final d in b.dishes) d.name], names);
         expect((b.taxBp, b.discount), (tax, discount));

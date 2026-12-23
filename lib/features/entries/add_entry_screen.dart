@@ -470,32 +470,21 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
     final currency = _currency(null);
     final title = _title.text.trim();
     final paid = ref.parseMoney(_amount.text, currency)?.minorUnits ?? 0;
-    final full = paid > 0;
-    var from = BillSplit.start(currency: currency, day: _moment.day).copyWith(
-      title: title,
-      account: () => _account.id,
-      paidInFull: full,
-      taxBp: full ? 0 : null,
-      serviceBp: full ? 0 : null,
-      dishes: [
-        if (full)
-          SplitDish(
-            name: title.isEmpty ? context.tr('sharedBill') : title,
-            price: paid,
-          ),
-      ],
-      category: _categoryId,
-      description: _description.text,
-      tags: _tagIds,
-      trip: _trip.present ? _trip.value ?? '' : null,
+    final from = formSplit(
+      BillSplit.start(currency: currency, day: _moment.day).copyWith(
+        title: title,
+        account: () => _account.id,
+        category: _categoryId,
+        description: _description.text,
+        tags: _tagIds,
+        trip: _trip.present ? _trip.value ?? '' : null,
+        source: widget.read?.id ?? widget.review?.id,
+      ),
+      paid,
+      name: title.isEmpty ? context.tr('sharedBill') : title,
+      rest: widget.read == null ? null : context.tr('splitRest'),
     );
-    if (widget.read != null) {
-      final rest = context.tr('splitRest');
-      from = splitReceipt(from, full ? paid : null, rest: rest) ?? from;
-    }
-    final settle = _settling();
     final saved = await openFormSplit(context, ref, from, before: _splitFrom);
-    if (saved == true) await settle();
     if (!mounted) return;
     if (saved == true) {
       Navigator.of(context).pop();

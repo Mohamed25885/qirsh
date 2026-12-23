@@ -77,7 +77,10 @@ Future<bool?> openSplit(
   final saved = await nav.push(
     MotionPageRoute<bool>(builder: (_) => SplitScreen(split)),
   );
-  return identical(split, from) ? saved ?? false : null;
+  final own =
+      identical(split, from) ||
+      from?.source != null && split.source == from!.source;
+  return own ? saved ?? false : null;
 }
 
 /// [openSplit] for a form. Its own unfinished split goes on, unless the form

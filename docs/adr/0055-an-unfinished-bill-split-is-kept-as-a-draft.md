@@ -34,7 +34,7 @@ A receipt's form has the same button, both for one that waits in the Inbox to be
 - they do with the usual tax and service: those are filled in;
 - else what is missing becomes a dish of its own, "Everything else", since the reading may have missed one, and what is too much becomes the discount.
 
-With no such line, the bill is one dish, as on Add Expense. Once the split is saved, the receipt's Pending Entry is discarded, or the bill would count twice.
+With no such line, the bill is one dish, as on Add Expense. The split remembers the receipt it is from, also as a draft. Saving it discards the receipt's Pending Entry in the same step, or the bill would count twice; and a draft whose receipt was confirmed or added meanwhile is dropped.
 
 ## Contacts
 

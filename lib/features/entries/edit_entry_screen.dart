@@ -180,44 +180,28 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
   String? _splitFrom;
 
   /// Splits the bill of a receipt that waits to be checked, its items as the
-  /// dishes (ADR 0034). Once the split is saved the Entry is discarded:
-  /// confirming it too would count the bill twice.
+  /// dishes (ADR 0034). Saving the split discards the Entry.
   Future<void> _splitBill() async {
     if (_saving) return;
     setState(() => _saving = true);
     final currency = _entry.paid.currency;
     final title = _title.text.trim();
     final paid = ref.parseMoney(_amount.text, currency)?.minorUnits ?? 0;
-    final full = paid > 0;
-    final bill = BillSplit.start(currency: currency, day: _moment.day).copyWith(
-      title: title,
-      account: () => _accountId,
-      category: _categoryId,
-      description: _description.text,
-      tags: _tagIds,
-      trip: _tripId ?? '',
+    final from = formSplit(
+      BillSplit.start(currency: currency, day: _moment.day).copyWith(
+        title: title,
+        account: () => _accountId,
+        category: _categoryId,
+        description: _description.text,
+        tags: _tagIds,
+        trip: _tripId ?? '',
+        source: _entry.id,
+      ),
+      paid,
+      name: title.isEmpty ? context.tr('sharedBill') : title,
+      rest: context.tr('splitRest'),
     );
-    final from =
-        splitReceipt(
-          bill,
-          full ? paid : null,
-          rest: context.tr('splitRest'),
-        ) ??
-        bill.copyWith(
-          paidInFull: full,
-          taxBp: full ? 0 : null,
-          serviceBp: full ? 0 : null,
-          dishes: [
-            if (full)
-              SplitDish(
-                name: title.isEmpty ? context.tr('sharedBill') : title,
-                price: paid,
-              ),
-          ],
-        );
-    final entries = ref.read(entriesRepositoryProvider);
     final saved = await openFormSplit(context, ref, from, before: _splitFrom);
-    if (saved == true) await entries.discard(_entry.id);
     if (!mounted) return;
     if (saved == true) {
       Navigator.of(context).pop();
