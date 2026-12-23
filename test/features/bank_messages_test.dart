@@ -264,6 +264,21 @@ void main() {
       expect(await pending(), hasLength(1));
     });
 
+    test('an SMS that waits as a notification survives turning SMS on',
+        () async {
+      await messages().turnOnNotifications();
+      sms.granted = false;
+      await read(); // SMS turns off
+      const text = 'Card 2222 was charged EGP 2 at Shop';
+      notify(text, app: null);
+      arrive(text);
+      sms.granted = true;
+      await messages().turnOn();
+      await read();
+      expect([for (final e in await pending()) e.title], ['Shop']);
+      expect(phone.kept, isEmpty);
+    });
+
     test('an app that two Accounts could mean is asked about', () async {
       final accounts = c.read(accountsRepositoryProvider);
       await accounts.createBankAccount(name: 'Nile', currency: 'EGP');

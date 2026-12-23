@@ -2,9 +2,14 @@ package com.qirsh.app
 
 import android.Manifest
 import android.app.Notification
+import android.app.NotificationManager
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.provider.Telephony
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
@@ -38,7 +43,11 @@ class BankNotificationListener : NotificationListenerService() {
 
     /** The user took the access back: what waits is forgotten, even while Qirsh stays closed. */
     override fun onListenerDisconnected() {
-        if (!mayReadNotifications(this)) WaitingNotifications(this).watch(false, null)
+        val app = applicationContext
+        val forget = Runnable { if (!mayReadNotifications(app)) WaitingNotifications(app).watch(false, null) }
+        forget.run()
+        // Android 8 and older write the user's choice down a moment later.
+        Handler(Looper.getMainLooper()).postDelayed(forget, 2000)
     }
 
     private fun keep(sbn: StatusBarNotification) {
@@ -69,8 +78,12 @@ class BankNotificationListener : NotificationListenerService() {
 }
 
 /** Whether the user lets Qirsh read notifications. */
-fun mayReadNotifications(context: Context) =
+fun mayReadNotifications(context: Context) = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+    context.getSystemService(NotificationManager::class.java)
+        .isNotificationListenerAccessGranted(ComponentName(context, BankNotificationListener::class.java))
+} else {
     NotificationManagerCompat.getEnabledListenerPackages(context).contains(context.packageName)
+}
 
 fun appName(context: Context, app: String): String = try {
     context.packageManager.run { getApplicationLabel(getApplicationInfo(app, 0)).toString() }
@@ -116,14 +129,16 @@ class WaitingNotifications(private val context: Context) {
     fun add(app: String?, sender: String, text: String, at: Long) {
         // The first money check: no number, no money.
         if (text.none(Char::isDigit) || at < settings.getLong("since", 0)) return
-        if (seenBefore("$app\n$sender\n$text".hashCode(), at)) return
         // One more than Qirsh accepts, so that a longer one is still refused (ADR 0022).
         val message = JSONObject().put("app", app).put("sender", sender).put("text", text.take(501)).put("at", at)
-        try {
-            messages.edit().putString(UUID.randomUUID().toString(), encrypt(message.toString())).commit()
+        val kept = try {
+            encrypt(message.toString())
         } catch (e: Exception) {
             // Without the Keystore nothing can be kept safely, so nothing is kept.
+            return
         }
+        if (seenBefore("$app\n$sender\n$text".hashCode(), at)) return
+        messages.edit().putString(UUID.randomUUID().toString(), kept).commit()
     }
 
     /**
