@@ -8,6 +8,10 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <!-- App Lock (ADR 0042): the phone's own fingerprint or face check. -->
     <uses-permission android:name="android.permission.USE_BIOMETRIC"/>
+    <!-- Bank Messages (ADR 0058): asked for only when the user turns them on. SMS are
+         read on the phone when Qirsh opens and are never kept. -->
+    <uses-permission android:name="android.permission.READ_SMS"/>
+    <uses-feature android:name="android.hardware.telephony" android:required="false"/>
     <application
         android:label="Qirsh"
         android:allowBackup="false"

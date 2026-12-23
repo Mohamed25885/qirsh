@@ -1,10 +1,13 @@
 package com.qirsh.app
 
 import android.content.ActivityNotFoundException
+import android.Manifest
 import android.content.Context
+import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.provider.ContactsContract
+import android.provider.Telephony
 import android.telephony.TelephonyManager
 import androidx.activity.result.contract.ActivityResultContracts
 import io.flutter.embedding.android.FlutterFragmentActivity
@@ -29,6 +32,33 @@ class MainActivity : FlutterFragmentActivity() {
         contactResult = null
     }
 
+    private var smsResult: MethodChannel.Result? = null
+
+    private val smsPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        smsResult?.success(granted)
+        smsResult = null
+    }
+
+    private fun canReadSms() =
+        checkSelfPermission(Manifest.permission.READ_SMS) == PackageManager.PERMISSION_GRANTED
+
+    /** The SMS received since [from], oldest first, each as sender, text and time. Nothing is kept. */
+    private fun smsSince(from: Long): List<List<Any>> {
+        val found = mutableListOf<List<Any>>()
+        contentResolver.query(
+            Telephony.Sms.Inbox.CONTENT_URI,
+            arrayOf(Telephony.Sms.ADDRESS, Telephony.Sms.BODY, Telephony.Sms.DATE),
+            "${Telephony.Sms.DATE} >= ?",
+            arrayOf(from.toString()),
+            "${Telephony.Sms.DATE} ASC",
+        )?.use { row ->
+            while (row.moveToNext()) {
+                found += listOf(row.getString(0) ?: "", row.getString(1) ?: "", row.getLong(2))
+            }
+        }
+        return found
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // The app switcher shows no money. Screenshots still work.
@@ -45,6 +75,30 @@ class MainActivity : FlutterFragmentActivity() {
                 when (call.method) {
                     "networkCountry" -> result.success(phone?.networkCountryIso)
                     "homeCountry" -> result.success(phone?.simCountryIso)
+                    else -> result.notImplemented()
+                }
+            }
+        // Bank Messages (ADR 0058).
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "qirsh/sms")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "allowed" -> result.success(canReadSms())
+                    "ask" -> {
+                        smsResult?.success(false)
+                        smsResult = result
+                        smsPermission.launch(Manifest.permission.READ_SMS)
+                    }
+                    "since" -> if (!canReadSms()) {
+                        result.success(emptyList<Any>())
+                    } else {
+                        val from = (call.arguments as Number).toLong()
+                        Thread {
+                            val found = try { smsSince(from) } catch (e: RuntimeException) { null }
+                            runOnUiThread {
+                                if (found == null) result.error("sms", null, null) else result.success(found)
+                            }
+                        }.start()
+                    }
                     else -> result.notImplemented()
                 }
             }

@@ -16,22 +16,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../helpers.dart';
 
-/// The phone's SMS, made up. [messages] is what it holds.
-class FakeSms implements SmsInbox {
-  bool granted = true;
-  final messages = <Sms>[];
-
-  @override
-  Future<bool> allowed() async => granted;
-  @override
-  Future<bool> ask() async => granted;
-  @override
-  Future<List<Sms>> since(DateTime from) async => [
-    for (final m in messages)
-      if (!m.at.isBefore(from)) m,
-  ];
-}
-
 final now = DateTime(2026, 12, 23, 18);
 
 void main() {

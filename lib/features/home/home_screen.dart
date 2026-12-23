@@ -50,6 +50,7 @@ class HomeScreen extends ConsumerWidget {
     final wallet = ref.watch(homeWalletProvider);
     final flow = ref.watch(thisMonthCashFlowProvider).value;
     final pending = ref.watch(pendingCountProvider).value ?? 0;
+    final reviews = ref.watch(reviewItemsProvider).value?.length ?? 0;
     final budgetRow = ref.watch(monthlyBudgetProvider).value;
     final monthSpend = ref.watch(monthSpendProvider).value;
     final today = ref.watch(currentMonthDayProvider);
@@ -123,11 +124,12 @@ class HomeScreen extends ConsumerWidget {
                 onTap: () => openBudgets(context),
               ),
             ],
-            if (pending > 0) ...[
+            if (pending + reviews > 0) ...[
               const SizedBox(height: 16),
               InboxBanner(
                 pending: pending,
                 paybacks: ref.watch(pendingPaybacksProvider),
+                reviews: reviews,
                 onTap: openInbox,
               ),
             ],

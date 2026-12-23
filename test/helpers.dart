@@ -95,6 +95,22 @@ class NoSms implements SmsInbox {
   Future<List<Sms>> since(DateTime from) async => const [];
 }
 
+/// The phone's SMS, made up. [messages] is what it holds.
+class FakeSms implements SmsInbox {
+  bool granted = true;
+  final messages = <Sms>[];
+
+  @override
+  Future<bool> allowed() async => granted;
+  @override
+  Future<bool> ask() async => granted;
+  @override
+  Future<List<Sms>> since(DateTime from) async => [
+    for (final m in messages)
+      if (!m.at.isBefore(from)) m,
+  ];
+}
+
 /// The real providers and repositories on an in-memory encrypted database.
 /// [overrides] swap in extra fakes, such as a counting repository.
 ProviderContainer makeContainer({

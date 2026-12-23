@@ -456,12 +456,16 @@ class InboxBanner extends ConsumerWidget {
     super.key,
     required this.pending,
     this.paybacks = 0,
+    this.reviews = 0,
     required this.onTap,
   });
 
   /// All of them, with the [paybacks].
   final int pending;
   final int paybacks;
+
+  /// The Review Items: messages that need a look (ADR 0052).
+  final int reviews;
   final VoidCallback onTap;
 
   @override
@@ -492,6 +496,8 @@ class InboxBanner extends ConsumerWidget {
                       ),
                     if (paybacks > 0)
                       ref.digits(context.plural('paybackCount', paybacks)),
+                    if (reviews > 0)
+                      context.tr('reviewCount', args: [ref.digits('$reviews')]),
                   ].join(' · '),
                   style: strong,
                 ),

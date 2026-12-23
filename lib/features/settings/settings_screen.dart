@@ -22,6 +22,7 @@ import '../app_lock/app_lock_providers.dart';
 import '../budgets/budgets_providers.dart';
 import '../budgets/budgets_screen.dart';
 import '../entries/entries_providers.dart';
+import '../inbox/bank_messages.dart';
 import '../installments/installment_plans_screen.dart';
 import '../installments/installments_providers.dart';
 import '../manage/manage_categories_screen.dart';
@@ -31,6 +32,7 @@ import '../recurring/recurring_rules_screen.dart';
 import '../reminders/reminder_permission.dart';
 import '../trips/trips_providers.dart';
 import '../trips/trips_screen.dart';
+import 'bank_messages_screen.dart';
 import 'security_screen.dart';
 
 /// The Number format's two forced styles, shown as a sample number.
@@ -284,6 +286,25 @@ class SettingsScreen extends ConsumerWidget {
               ),
             ],
           ),
+          // An iPhone lets no app read SMS (#81).
+          if (Theme.of(context).platform == TargetPlatform.android) ...[
+            _caption(context, context.tr('settingsReading')),
+            InsetGroupedRows(
+              children: [
+                NavRow(
+                  key: const Key('settingsBankMessages'),
+                  icon: Icons.sms_outlined,
+                  title: context.tr('bankMessages'),
+                  value: context.tr(
+                    ref.watch(bankSmsWorksProvider).value ?? false
+                        ? 'on'
+                        : 'off',
+                  ),
+                  onTap: () => _open(context, const BankMessagesScreen()),
+                ),
+              ],
+            ),
+          ],
           _caption(
             context,
             context.tr('settingsPhone'),
