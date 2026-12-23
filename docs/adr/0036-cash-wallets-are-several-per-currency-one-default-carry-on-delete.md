@@ -9,7 +9,7 @@ A currency may now have more than one **Cash Wallet**. Each has an optional titl
 - **Titles.** The first wallet of a currency may be untitled, and its default switch is on and locked. A second or later wallet in a currency needs a title (the form says so in amber and disables Add). A wallet may be saved without a title only when no other wallet of its currency is untitled. The currency can't change after creating. Earlier wallets can be edited (title, default) from the Accounts tab.
 - **Delete with carry.** A Cash Wallet holding money is deleted by moving its balance first: the destination is any other Cash Wallet or a Bank Account (never a Credit Card). Same currency: a normal Transfer. Another currency: an Exchange at the Day's Rate for the pair (displayed as the destination's currency against the wallet's; the user may type one), with an optional Foreign transaction fee as an Expense in Fees taken from the wallet first, so the amount exchanged is what remains after the fee and the wallet ends at exactly zero. The Entries of the deleted wallet stay in history under its name. An empty wallet asks with the amber ConfirmSheet. When there is no eligible destination, the sheet shows an InfoBanner, an "Add an Account" outline and a disabled "Move and delete".
 - **Opening Balance.** A new Cash Wallet may be given an optional Opening Balance; it counts toward the balance and is not an Entry (ADR 0015).
-- **Carry is one transaction.** `EntriesRepository.moveWalletAndDelete` writes the Transfer or the Exchange (and Fee) and deletes the wallet together.
+- **Carry is one transaction.** `EntriesRepository.moveAllAndDelete` writes the Transfer or the Exchange (and Fee) and deletes the wallet together.
 
 ## Alternatives not taken
 

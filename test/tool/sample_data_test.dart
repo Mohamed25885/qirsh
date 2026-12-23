@@ -62,9 +62,9 @@ void main() {
       expect(
         [
           for (final g in c.read(goalProgressProvider))
-            if (!g.converted) g.check!.status,
+            if (!g.converted) g.status,
         ],
-        [GoalStatus.behind, GoalStatus.onTrack],
+        [GoalStatus.behind, GoalStatus.behind, GoalStatus.onTrack],
       );
 
       final repo = c.read(entriesRepositoryProvider);

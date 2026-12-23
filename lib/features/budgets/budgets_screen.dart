@@ -13,6 +13,7 @@ import '../../core/widgets/captioned_field.dart';
 import '../../core/widgets/hero_amount_field.dart';
 import '../../core/widgets/picker_sheet.dart';
 import '../../core/widgets/pill_button.dart';
+import '../../core/widgets/rows.dart';
 import '../../core/widgets/projected_bar.dart';
 import '../../core/widgets/qirsh_sheet.dart';
 import '../../core/widgets/segmented_control.dart';
@@ -266,7 +267,7 @@ class _BudgetFilled extends ConsumerWidget {
                   tag: null,
                   onTap: () => onEditLimit(r),
                 ),
-              _AddLimitRow(
+              ActionRow(
                 key: const Key('addCategoryLimit'),
                 label: context.tr('addCategoryLimit'),
                 onTap: () => onAddLimit(LimitKind.category),
@@ -287,7 +288,7 @@ class _BudgetFilled extends ConsumerWidget {
                   tag: tags.where((t) => t.id == r.targetId).firstOrNull,
                   onTap: () => onEditLimit(r),
                 ),
-              _AddLimitRow(
+              ActionRow(
                 key: const Key('addTagLimit'),
                 label: context.tr('addTagLimit'),
                 onTap: () => onAddLimit(LimitKind.tag),
@@ -318,43 +319,6 @@ class _BudgetFilled extends ConsumerWidget {
     pending: r.pending,
     onTap: onTap,
   );
-}
-
-class _AddLimitRow extends StatelessWidget {
-  const _AddLimitRow({super.key, required this.label, required this.onTap});
-
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final primary = theme.colorScheme.primary;
-    return Semantics(
-      button: true,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          child: Row(
-            children: [
-              Icon(Icons.add, color: primary, size: 22),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  label,
-                  style: theme.textTheme.bodyLarge!.copyWith(
-                    color: primary,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 class _MonthlyBudgetCard extends ConsumerWidget {

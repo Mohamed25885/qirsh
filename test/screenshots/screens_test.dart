@@ -1048,6 +1048,84 @@ void main() {
         await shoot(tester, '38_plan_warning');
       }, timeout: const Timeout(Duration(seconds: 90)));
 
+      testWidgets('weekly goals $variant', (tester) async {
+        final ids = <String>[];
+        final names = arabic ? ['وقت الحاجة', 'البيت'] : ['Rainy day', 'House'];
+        await start(
+          tester,
+          seeded: false,
+          prepare: (c) async {
+            await c
+                .read(settingsRepositoryProvider)
+                .completeOnboarding(defaultCurrency: 'EGP');
+            final cib = await c
+                .read(accountsRepositoryProvider)
+                .createBankAccount(
+                  name: 'CIB',
+                  currency: 'EGP',
+                  openingBalance: egp(27440),
+                );
+            final repo = c.read(goalsRepositoryProvider);
+            final today = CalendarDay(2026, 12, 13);
+            for (final (i, every, amount, parent, moves) in [
+              (0, GoalEvery.week, egp(500), null,
+                [(11, 22, 5500), (12, 1, 500), (12, 13, 300)]),
+              (1, GoalEvery.month, egp(3000), cib,
+                [(10, 5, 3000), (11, 5, 3000), (12, 5, 3000)]),
+            ]) {
+              final id = await repo.create(
+                name: names[i],
+                target: amount,
+                every: every,
+                started: CalendarDay(2026, 11, 22),
+                keptIn: 'EGP',
+                parentId: parent,
+              );
+              ids.add(id);
+              final facts = (await repo.watchAll(today).first).firstWhere(
+                (g) => g.goal.id == id,
+              );
+              for (final (month, day, pounds) in moves) {
+                await c
+                    .read(entriesRepositoryProvider)
+                    .logTransfer(
+                      title: names[i],
+                      fromAccountId: cib,
+                      toAccountId: facts.goal.accountId,
+                      amount: egp(pounds),
+                      paidDate: CalendarDay(2026, month, day),
+                    );
+              }
+            }
+          },
+        );
+        await shoot(tester, '39_home_weekly');
+        await open(tester, const GoalFormScreen());
+        await tester.tap(
+          find.descendant(
+            of: find.byKey(const Key('goalKind')),
+            matching: find.text(arabic ? 'أسبوعي' : 'Weekly'),
+          ),
+        );
+        await _drain(tester);
+        await tester.enterText(find.byType(EditableText).at(0), names[0]);
+        await tester.enterText(find.byType(EditableText).at(1), '500');
+        await shoot(tester, '39_new_weekly');
+        await back(tester);
+        await open(tester, GoalScreen(goalId: ids[1]));
+        await shoot(tester, '39_monthly');
+        await back(tester);
+        await open(tester, GoalScreen(goalId: ids[0]));
+        await shoot(tester, '39_weekly');
+        await tester.scrollUntilVisible(
+          find.byKey(const Key('stopGoal')),
+          200,
+          scrollable: find.byType(Scrollable).last,
+        );
+        await tester.tap(find.byKey(const Key('stopGoal')));
+        await shoot(tester, '39_stop');
+      }, timeout: const Timeout(Duration(seconds: 60)));
+
       testWidgets('app lock $variant', (tester) async {
         Future<void> type(String pin) async {
           for (final d in pin.split('')) {

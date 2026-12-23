@@ -32,7 +32,7 @@ class GoalsScreen extends ConsumerWidget {
           status,
           [
             for (final g in goals)
-              if (g.check?.status == status) g,
+              if (g.status == status) g,
           ],
         ),
     ];

@@ -26,6 +26,7 @@ import 'package:qirsh/domain/budget.dart';
 import 'package:qirsh/domain/calendar_day.dart';
 import 'package:qirsh/domain/coverage.dart';
 import 'package:qirsh/domain/entry.dart';
+import 'package:qirsh/domain/goal.dart';
 import 'package:qirsh/domain/exchange_rate_snapshot.dart';
 import 'package:qirsh/domain/installment.dart';
 import 'package:qirsh/domain/local_time.dart';
@@ -379,8 +380,8 @@ Future<bool> addSampleData(ProviderContainer c) async {
   return true;
 }
 
-/// Three Goals: one on track and one behind, both kept in CIB, and one with a
-/// target in USD.
+/// Four Goals: one on track and one behind, both kept in CIB, one with a
+/// target in USD, and a weekly one.
 Future<void> _addGoals(
   ProviderContainer c, {
   required CalendarDay today,
@@ -392,7 +393,8 @@ Future<void> _addGoals(
   }
 
   final goals = c.read(goalsRepositoryProvider);
-  for (final (name, target, months, affordable, parent, moves) in [
+  for (final (name, target, int? months, affordable, parent, moves) in [
+    ('Rainy day', _egp(500), null, null, null, [(-1, 500), (0, 300)]),
     ('Laptop', _egp(12000), 3, null, cib, [(-2, 3000), (-1, 3000), (0, 1500)]),
     ('House', _egp(60000), 11, _egp(2000), cib, [(-1, 5000)]),
     ('Japan', Money(150000, 'USD'), 8, null, null, [(-1, 4000)]),
@@ -400,7 +402,9 @@ Future<void> _addGoals(
     final id = await goals.create(
       name: name,
       target: target,
-      date: month(months, 20),
+      date: months == null ? null : month(months, 20),
+      every: months == null ? GoalEvery.week : null,
+      started: months == null ? month(-1, 5) : null,
       affordable: affordable,
       keptIn: 'EGP',
       parentId: parent,

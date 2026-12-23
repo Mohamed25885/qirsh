@@ -18,14 +18,15 @@ class MainActivity : FlutterFragmentActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        // The country of the mobile network (ADR 0012). It needs no permission.
+        // The countries of the mobile network (ADR 0012) and of the SIM card (ADR 0057).
+        // They need no permission.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "qirsh/location")
             .setMethodCallHandler { call, result ->
-                if (call.method == "networkCountry") {
-                    val phone = getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager
-                    result.success(phone?.networkCountryIso)
-                } else {
-                    result.notImplemented()
+                val phone = getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager
+                when (call.method) {
+                    "networkCountry" -> result.success(phone?.networkCountryIso)
+                    "homeCountry" -> result.success(phone?.simCountryIso)
+                    else -> result.notImplemented()
                 }
             }
     }

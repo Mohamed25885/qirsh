@@ -2809,9 +2809,40 @@ class $GoalsTable extends Goals with TableInfo<$GoalsTable, GoalRow> {
   late final GeneratedColumn<String> targetDate = GeneratedColumn<String>(
     'target_date',
     aliasedName,
-    false,
+    true,
     type: DriftSqlType.string,
-    requiredDuringInsert: true,
+    requiredDuringInsert: false,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<GoalEvery?, String> every =
+      GeneratedColumn<String>(
+        'every',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      ).withConverter<GoalEvery?>($GoalsTable.$convertereveryn);
+  static const VerificationMeta _startedOnMeta = const VerificationMeta(
+    'startedOn',
+  );
+  @override
+  late final GeneratedColumn<String> startedOn = GeneratedColumn<String>(
+    'started_on',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _closedOnMeta = const VerificationMeta(
+    'closedOn',
+  );
+  @override
+  late final GeneratedColumn<String> closedOn = GeneratedColumn<String>(
+    'closed_on',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
   );
   @override
   List<GeneratedColumn> get $columns => [
@@ -2824,6 +2855,9 @@ class $GoalsTable extends Goals with TableInfo<$GoalsTable, GoalRow> {
     affordable,
     currency,
     targetDate,
+    every,
+    startedOn,
+    closedOn,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -2897,8 +2931,18 @@ class $GoalsTable extends Goals with TableInfo<$GoalsTable, GoalRow> {
         _targetDateMeta,
         targetDate.isAcceptableOrUnknown(data['target_date']!, _targetDateMeta),
       );
-    } else if (isInserting) {
-      context.missing(_targetDateMeta);
+    }
+    if (data.containsKey('started_on')) {
+      context.handle(
+        _startedOnMeta,
+        startedOn.isAcceptableOrUnknown(data['started_on']!, _startedOnMeta),
+      );
+    }
+    if (data.containsKey('closed_on')) {
+      context.handle(
+        _closedOnMeta,
+        closedOn.isAcceptableOrUnknown(data['closed_on']!, _closedOnMeta),
+      );
     }
     return context;
   }
@@ -2944,7 +2988,21 @@ class $GoalsTable extends Goals with TableInfo<$GoalsTable, GoalRow> {
       targetDate: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}target_date'],
-      )!,
+      ),
+      every: $GoalsTable.$convertereveryn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}every'],
+        ),
+      ),
+      startedOn: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}started_on'],
+      ),
+      closedOn: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}closed_on'],
+      ),
     );
   }
 
@@ -2952,6 +3010,11 @@ class $GoalsTable extends Goals with TableInfo<$GoalsTable, GoalRow> {
   $GoalsTable createAlias(String alias) {
     return $GoalsTable(attachedDatabase, alias);
   }
+
+  static JsonTypeConverter2<GoalEvery, String, String> $converterevery =
+      const EnumNameConverter<GoalEvery>(GoalEvery.values);
+  static JsonTypeConverter2<GoalEvery?, String?, String?> $convertereveryn =
+      JsonTypeConverter2.asNullable($converterevery);
 }
 
 class GoalRow extends DataClass implements Insertable<GoalRow> {
@@ -2965,7 +3028,10 @@ class GoalRow extends DataClass implements Insertable<GoalRow> {
   final int target;
   final int? affordable;
   final String currency;
-  final String targetDate;
+  final String? targetDate;
+  final GoalEvery? every;
+  final String? startedOn;
+  final String? closedOn;
   const GoalRow({
     required this.id,
     required this.hlc,
@@ -2975,7 +3041,10 @@ class GoalRow extends DataClass implements Insertable<GoalRow> {
     required this.target,
     this.affordable,
     required this.currency,
-    required this.targetDate,
+    this.targetDate,
+    this.every,
+    this.startedOn,
+    this.closedOn,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -2992,7 +3061,20 @@ class GoalRow extends DataClass implements Insertable<GoalRow> {
       map['affordable'] = Variable<int>(affordable);
     }
     map['currency'] = Variable<String>(currency);
-    map['target_date'] = Variable<String>(targetDate);
+    if (!nullToAbsent || targetDate != null) {
+      map['target_date'] = Variable<String>(targetDate);
+    }
+    if (!nullToAbsent || every != null) {
+      map['every'] = Variable<String>(
+        $GoalsTable.$convertereveryn.toSql(every),
+      );
+    }
+    if (!nullToAbsent || startedOn != null) {
+      map['started_on'] = Variable<String>(startedOn);
+    }
+    if (!nullToAbsent || closedOn != null) {
+      map['closed_on'] = Variable<String>(closedOn);
+    }
     return map;
   }
 
@@ -3010,7 +3092,18 @@ class GoalRow extends DataClass implements Insertable<GoalRow> {
           ? const Value.absent()
           : Value(affordable),
       currency: Value(currency),
-      targetDate: Value(targetDate),
+      targetDate: targetDate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(targetDate),
+      every: every == null && nullToAbsent
+          ? const Value.absent()
+          : Value(every),
+      startedOn: startedOn == null && nullToAbsent
+          ? const Value.absent()
+          : Value(startedOn),
+      closedOn: closedOn == null && nullToAbsent
+          ? const Value.absent()
+          : Value(closedOn),
     );
   }
 
@@ -3028,7 +3121,12 @@ class GoalRow extends DataClass implements Insertable<GoalRow> {
       target: serializer.fromJson<int>(json['target']),
       affordable: serializer.fromJson<int?>(json['affordable']),
       currency: serializer.fromJson<String>(json['currency']),
-      targetDate: serializer.fromJson<String>(json['targetDate']),
+      targetDate: serializer.fromJson<String?>(json['targetDate']),
+      every: $GoalsTable.$convertereveryn.fromJson(
+        serializer.fromJson<String?>(json['every']),
+      ),
+      startedOn: serializer.fromJson<String?>(json['startedOn']),
+      closedOn: serializer.fromJson<String?>(json['closedOn']),
     );
   }
   @override
@@ -3043,7 +3141,12 @@ class GoalRow extends DataClass implements Insertable<GoalRow> {
       'target': serializer.toJson<int>(target),
       'affordable': serializer.toJson<int?>(affordable),
       'currency': serializer.toJson<String>(currency),
-      'targetDate': serializer.toJson<String>(targetDate),
+      'targetDate': serializer.toJson<String?>(targetDate),
+      'every': serializer.toJson<String?>(
+        $GoalsTable.$convertereveryn.toJson(every),
+      ),
+      'startedOn': serializer.toJson<String?>(startedOn),
+      'closedOn': serializer.toJson<String?>(closedOn),
     };
   }
 
@@ -3056,7 +3159,10 @@ class GoalRow extends DataClass implements Insertable<GoalRow> {
     int? target,
     Value<int?> affordable = const Value.absent(),
     String? currency,
-    String? targetDate,
+    Value<String?> targetDate = const Value.absent(),
+    Value<GoalEvery?> every = const Value.absent(),
+    Value<String?> startedOn = const Value.absent(),
+    Value<String?> closedOn = const Value.absent(),
   }) => GoalRow(
     id: id ?? this.id,
     hlc: hlc ?? this.hlc,
@@ -3066,7 +3172,10 @@ class GoalRow extends DataClass implements Insertable<GoalRow> {
     target: target ?? this.target,
     affordable: affordable.present ? affordable.value : this.affordable,
     currency: currency ?? this.currency,
-    targetDate: targetDate ?? this.targetDate,
+    targetDate: targetDate.present ? targetDate.value : this.targetDate,
+    every: every.present ? every.value : this.every,
+    startedOn: startedOn.present ? startedOn.value : this.startedOn,
+    closedOn: closedOn.present ? closedOn.value : this.closedOn,
   );
   GoalRow copyWithCompanion(GoalsCompanion data) {
     return GoalRow(
@@ -3083,6 +3192,9 @@ class GoalRow extends DataClass implements Insertable<GoalRow> {
       targetDate: data.targetDate.present
           ? data.targetDate.value
           : this.targetDate,
+      every: data.every.present ? data.every.value : this.every,
+      startedOn: data.startedOn.present ? data.startedOn.value : this.startedOn,
+      closedOn: data.closedOn.present ? data.closedOn.value : this.closedOn,
     );
   }
 
@@ -3097,7 +3209,10 @@ class GoalRow extends DataClass implements Insertable<GoalRow> {
           ..write('target: $target, ')
           ..write('affordable: $affordable, ')
           ..write('currency: $currency, ')
-          ..write('targetDate: $targetDate')
+          ..write('targetDate: $targetDate, ')
+          ..write('every: $every, ')
+          ..write('startedOn: $startedOn, ')
+          ..write('closedOn: $closedOn')
           ..write(')'))
         .toString();
   }
@@ -3113,6 +3228,9 @@ class GoalRow extends DataClass implements Insertable<GoalRow> {
     affordable,
     currency,
     targetDate,
+    every,
+    startedOn,
+    closedOn,
   );
   @override
   bool operator ==(Object other) =>
@@ -3126,7 +3244,10 @@ class GoalRow extends DataClass implements Insertable<GoalRow> {
           other.target == this.target &&
           other.affordable == this.affordable &&
           other.currency == this.currency &&
-          other.targetDate == this.targetDate);
+          other.targetDate == this.targetDate &&
+          other.every == this.every &&
+          other.startedOn == this.startedOn &&
+          other.closedOn == this.closedOn);
 }
 
 class GoalsCompanion extends UpdateCompanion<GoalRow> {
@@ -3138,7 +3259,10 @@ class GoalsCompanion extends UpdateCompanion<GoalRow> {
   final Value<int> target;
   final Value<int?> affordable;
   final Value<String> currency;
-  final Value<String> targetDate;
+  final Value<String?> targetDate;
+  final Value<GoalEvery?> every;
+  final Value<String?> startedOn;
+  final Value<String?> closedOn;
   final Value<int> rowid;
   const GoalsCompanion({
     this.id = const Value.absent(),
@@ -3150,6 +3274,9 @@ class GoalsCompanion extends UpdateCompanion<GoalRow> {
     this.affordable = const Value.absent(),
     this.currency = const Value.absent(),
     this.targetDate = const Value.absent(),
+    this.every = const Value.absent(),
+    this.startedOn = const Value.absent(),
+    this.closedOn = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   GoalsCompanion.insert({
@@ -3161,14 +3288,16 @@ class GoalsCompanion extends UpdateCompanion<GoalRow> {
     required int target,
     this.affordable = const Value.absent(),
     required String currency,
-    required String targetDate,
+    this.targetDate = const Value.absent(),
+    this.every = const Value.absent(),
+    this.startedOn = const Value.absent(),
+    this.closedOn = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        hlc = Value(hlc),
        accountId = Value(accountId),
        target = Value(target),
-       currency = Value(currency),
-       targetDate = Value(targetDate);
+       currency = Value(currency);
   static Insertable<GoalRow> custom({
     Expression<String>? id,
     Expression<String>? hlc,
@@ -3179,6 +3308,9 @@ class GoalsCompanion extends UpdateCompanion<GoalRow> {
     Expression<int>? affordable,
     Expression<String>? currency,
     Expression<String>? targetDate,
+    Expression<String>? every,
+    Expression<String>? startedOn,
+    Expression<String>? closedOn,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -3191,6 +3323,9 @@ class GoalsCompanion extends UpdateCompanion<GoalRow> {
       if (affordable != null) 'affordable': affordable,
       if (currency != null) 'currency': currency,
       if (targetDate != null) 'target_date': targetDate,
+      if (every != null) 'every': every,
+      if (startedOn != null) 'started_on': startedOn,
+      if (closedOn != null) 'closed_on': closedOn,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -3204,7 +3339,10 @@ class GoalsCompanion extends UpdateCompanion<GoalRow> {
     Value<int>? target,
     Value<int?>? affordable,
     Value<String>? currency,
-    Value<String>? targetDate,
+    Value<String?>? targetDate,
+    Value<GoalEvery?>? every,
+    Value<String?>? startedOn,
+    Value<String?>? closedOn,
     Value<int>? rowid,
   }) {
     return GoalsCompanion(
@@ -3217,6 +3355,9 @@ class GoalsCompanion extends UpdateCompanion<GoalRow> {
       affordable: affordable ?? this.affordable,
       currency: currency ?? this.currency,
       targetDate: targetDate ?? this.targetDate,
+      every: every ?? this.every,
+      startedOn: startedOn ?? this.startedOn,
+      closedOn: closedOn ?? this.closedOn,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -3251,6 +3392,17 @@ class GoalsCompanion extends UpdateCompanion<GoalRow> {
     if (targetDate.present) {
       map['target_date'] = Variable<String>(targetDate.value);
     }
+    if (every.present) {
+      map['every'] = Variable<String>(
+        $GoalsTable.$convertereveryn.toSql(every.value),
+      );
+    }
+    if (startedOn.present) {
+      map['started_on'] = Variable<String>(startedOn.value);
+    }
+    if (closedOn.present) {
+      map['closed_on'] = Variable<String>(closedOn.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -3269,6 +3421,9 @@ class GoalsCompanion extends UpdateCompanion<GoalRow> {
           ..write('affordable: $affordable, ')
           ..write('currency: $currency, ')
           ..write('targetDate: $targetDate, ')
+          ..write('every: $every, ')
+          ..write('startedOn: $startedOn, ')
+          ..write('closedOn: $closedOn, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -14346,7 +14501,10 @@ typedef $$GoalsTableCreateCompanionBuilder = GoalsCompanion Function({
   required int target,
   Value<int?> affordable,
   required String currency,
-  required String targetDate,
+  Value<String?> targetDate,
+  Value<GoalEvery?> every,
+  Value<String?> startedOn,
+  Value<String?> closedOn,
   Value<int> rowid,
 });
 typedef $$GoalsTableUpdateCompanionBuilder = GoalsCompanion Function({
@@ -14358,7 +14516,10 @@ typedef $$GoalsTableUpdateCompanionBuilder = GoalsCompanion Function({
   Value<int> target,
   Value<int?> affordable,
   Value<String> currency,
-  Value<String> targetDate,
+  Value<String?> targetDate,
+  Value<GoalEvery?> every,
+  Value<String?> startedOn,
+  Value<String?> closedOn,
   Value<int> rowid,
 });
 
@@ -14441,6 +14602,22 @@ class $$GoalsTableFilterComposer extends Composer<_$AppDatabase, $GoalsTable> {
 
   ColumnFilters<String> get targetDate => $composableBuilder(
     column: $table.targetDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<GoalEvery?, GoalEvery, String> get every =>
+      $composableBuilder(
+        column: $table.every,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<String> get startedOn => $composableBuilder(
+    column: $table.startedOn,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get closedOn => $composableBuilder(
+    column: $table.closedOn,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -14535,6 +14712,21 @@ class $$GoalsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get every => $composableBuilder(
+    column: $table.every,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get startedOn => $composableBuilder(
+    column: $table.startedOn,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get closedOn => $composableBuilder(
+    column: $table.closedOn,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$AccountsTableOrderingComposer get accountId {
     final $$AccountsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -14615,6 +14807,15 @@ class $$GoalsTableAnnotationComposer
     column: $table.targetDate,
     builder: (column) => column,
   );
+
+  GeneratedColumnWithTypeConverter<GoalEvery?, String> get every =>
+      $composableBuilder(column: $table.every, builder: (column) => column);
+
+  GeneratedColumn<String> get startedOn =>
+      $composableBuilder(column: $table.startedOn, builder: (column) => column);
+
+  GeneratedColumn<String> get closedOn =>
+      $composableBuilder(column: $table.closedOn, builder: (column) => column);
 
   $$AccountsTableAnnotationComposer get accountId {
     final $$AccountsTableAnnotationComposer composer = $composerBuilder(
@@ -14699,7 +14900,10 @@ class $$GoalsTableTableManager
                 Value<int> target = const Value.absent(),
                 Value<int?> affordable = const Value.absent(),
                 Value<String> currency = const Value.absent(),
-                Value<String> targetDate = const Value.absent(),
+                Value<String?> targetDate = const Value.absent(),
+                Value<GoalEvery?> every = const Value.absent(),
+                Value<String?> startedOn = const Value.absent(),
+                Value<String?> closedOn = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => GoalsCompanion(
                 id: id,
@@ -14711,6 +14915,9 @@ class $$GoalsTableTableManager
                 affordable: affordable,
                 currency: currency,
                 targetDate: targetDate,
+                every: every,
+                startedOn: startedOn,
+                closedOn: closedOn,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -14723,7 +14930,10 @@ class $$GoalsTableTableManager
                 required int target,
                 Value<int?> affordable = const Value.absent(),
                 required String currency,
-                required String targetDate,
+                Value<String?> targetDate = const Value.absent(),
+                Value<GoalEvery?> every = const Value.absent(),
+                Value<String?> startedOn = const Value.absent(),
+                Value<String?> closedOn = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => GoalsCompanion.insert(
                 id: id,
@@ -14735,6 +14945,9 @@ class $$GoalsTableTableManager
                 affordable: affordable,
                 currency: currency,
                 targetDate: targetDate,
+                every: every,
+                startedOn: startedOn,
+                closedOn: closedOn,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

@@ -946,6 +946,38 @@ void main() {
     expect(await db.select(db.goals).get(), isEmpty);
   });
 
+  test('a version 30 database upgrades to 31 with its Goals', () async {
+    final db = AppDatabase(
+      NativeDatabase.memory(
+        setup: (raw) {
+          raw.execute(accountsTableV2To13);
+          raw.execute(
+            'CREATE TABLE goals (id TEXT NOT NULL PRIMARY KEY, '
+            'hlc TEXT NOT NULL, deleted INTEGER NOT NULL DEFAULT 0 '
+            'CHECK ("deleted" IN (0, 1)), account_id TEXT NOT NULL, '
+            'parent_id TEXT, target INTEGER NOT NULL, affordable INTEGER, '
+            'currency TEXT NOT NULL, target_date TEXT NOT NULL)',
+          );
+          raw.execute(
+            "INSERT INTO goals VALUES ('g', "
+            "'2026-12-22T09:00:00.000Z-0000-a', 0, 'a', NULL, 2000000, "
+            "150000, 'EGP', '2027-03-22')",
+          );
+          raw.userVersion = 30;
+        },
+      ),
+    );
+    addTearDown(db.close);
+    final goal = await db.select(db.goals).getSingle();
+    expect((goal.target, goal.affordable), (2000000, 150000));
+    expect((goal.targetDate, goal.every), ('2027-03-22', null));
+    expect((goal.startedOn, goal.closedOn), (null, null));
+    await db
+        .update(db.goals)
+        .write(const GoalsCompanion(targetDate: Value(null)));
+    expect((await db.select(db.goals).getSingle()).targetDate, isNull);
+  });
+
   test('a version 28 database upgrades to 29 with its ended Trips', () async {
     final db = AppDatabase(
       NativeDatabase.memory(

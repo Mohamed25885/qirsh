@@ -24,6 +24,7 @@ import '../domain/rate.dart';
 import '../domain/trip.dart';
 import '../domain/recurrence.dart';
 import 'accounts_repository.dart';
+import 'goals_repository.dart';
 import 'database.dart';
 import 'installment_rows.dart';
 import 'rate_source.dart';
@@ -1185,47 +1186,49 @@ class EntriesRepository {
     return account;
   }
 
-  /// Carries the whole balance of Cash Wallet [walletId] to [toAccountId] and
-  /// deletes the wallet, in one transaction (ADR 0036). In the same currency
-  /// it is a Transfer. In another currency it is an Exchange at [rate] (the
-  /// destination's currency against the wallet's), with an optional [fee]
-  /// taken from the wallet first, so the wallet ends at exactly zero. A fee
-  /// in a wallet that isn't the Default Currency needs [feeRate].
-  Future<void> moveWalletAndDelete({
+  /// Carries the whole balance of [fromId], a Cash Wallet or a Goal Account, to
+  /// [toAccountId] and deletes it, in one transaction (ADR 0036, 0051); the
+  /// Goal is then closed. A Goal's money may also go to External (null). In the
+  /// same currency it is a Transfer. In another currency it is an Exchange at [rate] (the
+  /// destination's currency against its own), with an optional [fee] taken from
+  /// a wallet first, so the wallet ends at exactly zero. A fee in a wallet that
+  /// isn't the Default Currency needs [feeRate].
+  Future<void> moveAllAndDelete({
     required String title,
     String? feeTitle,
-    required String walletId,
-    required String toAccountId,
+    required String fromId,
+    required String? toAccountId,
     required CalendarDay paidDate,
     Rate? rate,
     Money? fee,
     DayRate? feeRate,
   }) async {
-    final wallet = await _live(walletId);
-    if (wallet.type != AccountType.cashWallet) {
-      throw ArgumentError.value(walletId, 'walletId', 'Not a Cash Wallet');
+    final from = await _live(fromId);
+    final goal = from.type == AccountType.goalAccount;
+    if (!goal && from.type != AccountType.cashWallet) {
+      throw ArgumentError.value(fromId, 'fromId');
     }
-    final to = await _live(toAccountId);
-    if (to.type == AccountType.creditCard) {
+    final to = toAccountId == null ? null : await _live(toAccountId);
+    if (to == null ? !goal : to.type == AccountType.creditCard) {
       throw ArgumentError.value(
         toAccountId,
         'toAccountId',
         'Not a Cash Wallet or Bank Account',
       );
     }
-    if (to.id == walletId) {
+    if (to?.id == fromId) {
       throw ArgumentError.value(toAccountId, 'toAccountId');
     }
     final accounts = AccountsRepository(_db, _hlc);
-    final balance = await accounts.balanceOf(walletId);
+    final balance = await accounts.balanceOf(fromId);
     if (balance.minorUnits <= 0) {
-      throw ArgumentError.value(walletId, 'walletId', 'The wallet is empty');
+      throw ArgumentError.value(fromId, 'fromId', 'It is empty');
     }
-    final same = wallet.currency == to.currency;
+    final same = to == null || from.currency == to.currency;
     final feeAmount = same || fee == null || fee.minorUnits == 0 ? null : fee;
     final sent = feeAmount == null
         ? balance
-        : Money(balance.minorUnits - feeAmount.minorUnits, wallet.currency);
+        : Money(balance.minorUnits - feeAmount.minorUnits, from.currency);
     if (!same) {
       if (rate == null) throw ArgumentError.value(rate, 'rate');
       if (sent.minorUnits <= 0) throw ArgumentError.value(fee, 'fee');
@@ -1234,7 +1237,7 @@ class EntriesRepository {
       if (same) {
         await logTransfer(
           title: title,
-          fromAccountId: walletId,
+          fromAccountId: fromId,
           toAccountId: toAccountId,
           amount: balance,
           paidDate: paidDate,
@@ -1247,8 +1250,8 @@ class EntriesRepository {
         await logExchange(
           title: title,
           feeTitle: feeTitle,
-          fromAccountId: walletId,
-          toAccountId: toAccountId,
+          fromAccountId: fromId,
+          toAccountId: to.id,
           sent: sent,
           received: received,
           paidDate: paidDate,
@@ -1256,7 +1259,9 @@ class EntriesRepository {
           feeRate: feeRate,
         );
       }
-      await accounts.deleteCashWallet(walletId);
+      goal
+          ? await GoalsRepository(_db, _hlc).close(fromId, paidDate)
+          : await accounts.deleteCashWallet(fromId);
     });
   }
 

@@ -96,7 +96,7 @@ class AccountsScreen extends ConsumerWidget {
           InsetGroupedRows(
             children: [
               for (final plan in plans) _PlanRow(plan),
-              _NewRow(
+              ActionRow(
                 key: const Key('accountsNewInstallmentPlan'),
                 label: context.tr('newInstallmentPlan'),
                 onTap: () => Navigator.of(context).push(
@@ -118,7 +118,7 @@ class AccountsScreen extends ConsumerWidget {
             children: [
               for (final g in goals)
                 if (!homes.contains(g.goal.parentId)) _GoalRow(g),
-              _NewRow(
+              ActionRow(
                 key: const Key('accountsNewGoal'),
                 label: context.tr('newGoal'),
                 onTap: () => Navigator.of(context).push(
@@ -138,45 +138,6 @@ class AccountsScreen extends ConsumerWidget {
             label: context.tr('addAccount'),
           ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-/// "+ New Installment Plan" and "+ New Goal", the last row of their section
-/// (canvas `AccountsPlans`, `AccountsGoals`).
-class _NewRow extends StatelessWidget {
-  const _NewRow({super.key, required this.label, required this.onTap});
-
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final primary = theme.colorScheme.primary;
-    return Semantics(
-      button: true,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          child: Row(
-            children: [
-              Icon(Icons.add, color: primary, size: 22),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  label,
-                  style: theme.textTheme.bodyLarge!.copyWith(
-                    color: primary,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ],
-          ),
         ),
       ),
     );
@@ -406,7 +367,7 @@ class _GoalRow extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final saved = progress.converted ? progress.check?.saved : null;
+    final saved = progress.converted ? progress.saved : null;
     return NavRow(
       key: Key('goalRow.${progress.goal.id}'),
       icon: accountIcon(AccountType.goalAccount),

@@ -158,9 +158,9 @@ void main() {
       amount: egp(120000),
       paidDate: today,
     );
-    await entries.moveWalletAndDelete(
+    await entries.moveAllAndDelete(
       title: 'Transfer',
-      walletId: travel,
+      fromId: travel,
       toAccountId: cib,
       paidDate: today,
     );
@@ -183,10 +183,10 @@ void main() {
       amount: egp(120000),
       paidDate: today,
     );
-    await entries.moveWalletAndDelete(
+    await entries.moveAllAndDelete(
       title: 'Exchange',
       feeTitle: 'Fee',
-      walletId: stable,
+      fromId: stable,
       toAccountId: usd,
       paidDate: today,
       rate: Rate.tryParse('49.30'),
