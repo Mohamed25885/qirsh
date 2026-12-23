@@ -1,6 +1,6 @@
 # iOS work that needs a Mac
 
-Everything so far was built and tested on Windows, which can't build iOS. The items below were written from the plugin docs, but have never been built or run. Do them in one sitting on a Mac with Xcode and a real iPhone. The simulator can't test share sheets, notifications on a locked screen, or Face ID properly.
+Qirsh is developed on Windows. GitHub's Mac builds it, and it starts on a simulated iPhone (2026-12-23), but nothing below was tried yet. Do it in one sitting with a real iPhone. The simulator can't test share sheets, notifications on a locked screen, or Face ID properly.
 
 ## 1. Build and run at all
 
@@ -16,11 +16,12 @@ What is set up already: the bundle id (`com.qirsh.app`), iOS 16.4 as the minimum
 6. Plug the iPhone in and trust the Mac. Turn on Settings > Privacy & Security > Developer Mode on it.
 7. `fvm flutter run --release`, and pick the iPhone. The first build downloads native libraries, so it needs the internet and takes long. If iOS doesn't trust the app yet: Settings > General > VPN & Device Management.
 
+**Without a Mac:** the GitHub run of a pull request has `Qirsh-unsigned`, an install file (`.ipa`). A tool such as Sideloadly or AltStore signs it with your Apple ID and installs it from Windows. The memory entitlements may get lost that way, so the on-device model may not run.
+
 If it doesn't build:
 
 - **"Personal development team doesn't support ..." or a provisioning error naming memory or virtual addressing:** delete the `CODE_SIGN_ENTITLEMENTS` line in `ios/Flutter/Debug.xcconfig` and `Release.xcconfig`. Everything but the on-device model works without it. It isn't known whether a free Apple ID may use them.
 - **The bundle id is taken:** change `com.qirsh.app` under Signing & Capabilities.
-- **An error in `AppDelegate.swift`:** it was never compiled. Each feature is on its own there. If one stops the build, comment it out and go on.
 
 With a free Apple ID the app stops opening after 7 days, until it is installed again.
 
@@ -51,13 +52,13 @@ Then check:
 
 ## 5. Contact picker (#83)
 
-- `ContactPicker` in `ios/Runner/AppDelegate.swift` has never been compiled. In Split a bill, tap the contacts button: the phone's picker opens without a permission question, a pick adds that name, and Cancel adds nothing.
+- `ContactPicker` in `ios/Runner/AppDelegate.swift` has never been tried. In Split a bill, tap the contacts button: the phone's picker opens without a permission question, a pick adds that name, and Cancel adds nothing.
 
 When an item is verified, tick it here and remove the matching "unverified" note from the ADR or code comment.
 
 ## 6. Reading a receipt after leaving Qirsh (#153)
 
-- `qirsh/background` in `ios/Runner/AppDelegate.swift` has never been compiled. Hand over a receipt and leave Qirsh at once: the read goes on for about 30 seconds and its notification comes (ADR 0061). Cut off, it starts again when Qirsh opens.
+- `qirsh/background` in `ios/Runner/AppDelegate.swift` has never been tried. Hand over a receipt and leave Qirsh at once: the read goes on for about 30 seconds and its notification comes (ADR 0061). Cut off, it starts again when Qirsh opens.
 - On iOS 26 or later, consider `BGContinuedProcessingTask` for reads that need longer.
 
 ## 7. Scanning a receipt (#71)
@@ -67,7 +68,7 @@ When an item is verified, tick it here and remove the matching "unverified" note
 
 ## 8. Downloading the on-device model (#69)
 
-- `qirsh/phone` in `ios/Runner/AppDelegate.swift` has never been compiled. Check the memory and free space it gives.
+- `qirsh/phone` in `ios/Runner/AppDelegate.swift` has never been tried. Check the memory and free space it gives.
 - Download the model, leave Qirsh, lock the phone, and lose Wi-Fi for a while: it goes on by itself and is checked the next time Qirsh opens. Pause and resume keep what arrived.
 
 ## 9. Running the on-device model (#70)
