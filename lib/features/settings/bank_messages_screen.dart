@@ -48,8 +48,12 @@ class _BankMessagesScreenState extends ConsumerState<BankMessagesScreen> {
 
   Future<void> _setNotifications(bool on) async {
     final messages = ref.read(bankMessagesProvider);
+    final messenger = ScaffoldMessenger.of(context);
+    final refused = context.tr('notificationsRefused');
     if (on) {
-      await messages.turnOnNotifications();
+      if (!await messages.turnOnNotifications()) {
+        showInfoSnackbar(messenger, refused);
+      }
     } else {
       await messages.turnOffNotifications();
     }
@@ -74,7 +78,7 @@ class _BankMessagesScreenState extends ConsumerState<BankMessagesScreen> {
     final sms = ref.watch(bankSmsWorksProvider).value ?? false;
     final notifications =
         ref.watch(bankNotificationsWorkProvider).value ?? false;
-    final on = sms || notifications;
+    final on = ref.watch(bankMessagesWorkProvider);
     final watched = ref.watch(watchedSendersProvider).value ?? const {};
     final apps = {
       for (final a in ref.watch(phoneAppsProvider).value ?? const <PhoneApp>[])
@@ -117,7 +121,7 @@ class _BankMessagesScreenState extends ConsumerState<BankMessagesScreen> {
                         ref.digits(
                           context.plural('watchedCount', watched.length),
                         ),
-                        watched.map((w) => isolate(apps[w] ?? w)).join(', '),
+                        watched.map((w) => isolate(apps[w] ?? appOf(w) ?? w)).join(', '),
                       ].join(' · '),
                 enabled: on,
                 onTap: on
@@ -201,14 +205,21 @@ class _WatchedSendersScreenState extends ConsumerState<WatchedSendersScreen> {
       // One picked long ago can still be unpicked.
       for (final s in {
         ...counts.keys,
-        ..._picked.where((p) => !p.startsWith(watchedApp(''))),
+        ..._picked.where((p) => appOf(p) == null),
       })
         if (s.toLowerCase().contains(query)) s,
     ];
     // Those that look like a bank's; a search finds any other.
+    final installed = ref.watch(phoneAppsProvider).value ?? const <PhoneApp>[];
+    final gone = {for (final p in _picked) ?appOf(p)}
+      ..removeAll([for (final a in installed) a.package]);
     final apps = [
       if (ref.watch(bankNotificationsWorkProvider).value ?? false)
-        for (final a in ref.watch(phoneAppsProvider).value ?? const <PhoneApp>[])
+        for (final a in [
+          ...installed,
+          // One since removed can still be unpicked.
+          for (final p in gone) (package: p, name: p, banking: true),
+        ])
           if (query.isEmpty
               ? a.banking || _picked.contains(watchedApp(a.package))
               : a.name.toLowerCase().contains(query))

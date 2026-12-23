@@ -124,7 +124,7 @@ class FakeNotifications implements BankNotifications {
   @override
   Future<bool> allowed() async => granted;
   @override
-  Future<void> openSettings() async => opened = true;
+  Future<bool> openSettings() async => opened = true;
   @override
   Future<void> watch({required bool on, Set<String>? apps}) async {
     this.on = on;

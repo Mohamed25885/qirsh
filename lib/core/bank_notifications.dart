@@ -29,10 +29,11 @@ abstract interface class BankNotifications {
   Future<bool> allowed();
 
   /// Opens Android's Notification access, where only the user can allow it.
-  Future<void> openSettings();
+  /// False when the phone has no such page.
+  Future<bool> openSettings();
 
   /// Keeps new ones waiting, or stops and forgets those that wait. [apps] are
-  /// the picked packages; null when nothing is picked, and then every app that
+  /// the picked packages; null when no app is picked, and then every one that
   /// looks like a bank's counts.
   Future<void> watch({required bool on, Set<String>? apps});
 
@@ -52,6 +53,7 @@ class AndroidBankNotifications implements BankNotifications {
   static const _channel = MethodChannel('qirsh/notifications');
 
   Future<T?> _call<T>(String method, [Object? argument]) async {
+    if (defaultTargetPlatform != TargetPlatform.android) return null;
     try {
       return await _channel.invokeMethod<T>(method, argument);
     } on Exception catch (e) {
@@ -64,7 +66,8 @@ class AndroidBankNotifications implements BankNotifications {
   Future<bool> allowed() async => await _call<bool>('allowed') ?? false;
 
   @override
-  Future<void> openSettings() => _call<void>('openSettings');
+  Future<bool> openSettings() async =>
+      await _call<bool>('openSettings') ?? false;
 
   @override
   Future<void> watch({required bool on, Set<String>? apps}) =>
@@ -91,9 +94,8 @@ class AndroidBankNotifications implements BankNotifications {
         ),
   ];
 
-  // Not caught: one that can't be deleted must not be read again and again.
   @override
-  Future<void> remove(String id) => _channel.invokeMethod('remove', id);
+  Future<void> remove(String id) => _call<void>('remove', id);
 
   @override
   Future<List<PhoneApp>> apps() async => [

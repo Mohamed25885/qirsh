@@ -511,21 +511,26 @@ final class RuleMessageReader implements MessageReader {
     String? sender,
   ) {
     if (m.tails.length > 1) return null;
-    final from = normaliseKeyword(sender ?? '').trim();
+    Set<String> wordsOf(String name) =>
+        normaliseKeyword(name).split(' ').where((w) => w.isNotEmpty).toSet();
+    final from = wordsOf(sender ?? '');
     final fits = [
       for (final a in context.accounts)
         if (m.tails.isNotEmpty
             ? a.last4s.any(m.tails.contains)
-            : from.isNotEmpty &&
-                  a.names.any((n) {
-                    final name = normaliseKeyword(n).trim().split(' ');
-                    // "CIB" for an Account "CIB Savings"; and an app "CIB
-                    // Mobile Banking" for an Account "CIB".
-                    return name.contains(from) ||
-                        from.split(' ').toSet().containsAll(name);
-                  }))
+            // Any word in common, so that "CIB" and "CIB Credit" both fit
+            // "CIB Mobile Banking" and neither is guessed.
+            : a.names.map(wordsOf).any((name) => name.any(from.contains)))
           a,
     ];
-    return fits.length == 1 ? fits.single : null;
+    if (fits.length != 1) return null;
+    // "CIB" for an Account "CIB Savings", or "CIB Mobile Banking" for "CIB",
+    // but not "Nile Bank" for "Delta Bank".
+    return m.tails.isNotEmpty ||
+            fits.single.names
+                .map(wordsOf)
+                .any((name) => name.containsAll(from) || from.containsAll(name))
+        ? fits.single
+        : null;
   }
 }

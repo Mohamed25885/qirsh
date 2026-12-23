@@ -157,6 +157,8 @@ void main() {
       expect(find.text('Game'), findsNothing);
       await tester.enterText(find.byKey(const Key('senderSearch')), 'ga');
       await settle(tester);
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -80));
+      await tester.pump();
       expect(find.byKey(const Key('sender:app:com.game')), findsOneWidget);
       await tester.enterText(find.byKey(const Key('senderSearch')), '');
       await settle(tester);

@@ -13,7 +13,6 @@ import android.provider.Settings
 import android.provider.Telephony
 import android.telephony.TelephonyManager
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.core.app.NotificationManagerCompat
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -129,27 +128,24 @@ class MainActivity : FlutterFragmentActivity() {
             .setMethodCallHandler { call, result ->
                 val waiting = WaitingNotifications(applicationContext)
                 when (call.method) {
-                    "allowed" -> result.success(
-                        NotificationManagerCompat.getEnabledListenerPackages(this).contains(packageName),
-                    )
+                    "allowed" -> result.success(mayReadNotifications(this))
                     "openSettings" -> try {
                         openNotificationAccess()
-                        result.success(null)
+                        result.success(true)
                     } catch (e: ActivityNotFoundException) {
-                        result.error("settings", null, null)
+                        result.success(false)
                     }
                     "watch" -> {
                         waiting.watch(call.argument<Boolean>("on") == true, call.argument<List<String>>("apps"))
                         result.success(null)
                     }
                     "waiting" -> result.success(waiting.all())
-                    "remove" -> if (waiting.remove(call.arguments as String)) {
+                    "remove" -> {
+                        waiting.remove(call.arguments as String)
                         result.success(null)
-                    } else {
-                        result.error("remove", null, null)
                     }
                     "apps" -> Thread {
-                        val found = phoneApps(applicationContext)
+                        val found = try { phoneApps(applicationContext) } catch (e: RuntimeException) { emptyList() }
                         runOnUiThread { result.success(found) }
                     }.start()
                     else -> result.notImplemented()
