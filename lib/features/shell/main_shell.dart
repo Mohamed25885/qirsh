@@ -12,6 +12,7 @@ import '../inbox/bank_messages.dart';
 import '../inbox/inbox_providers.dart';
 import '../inbox/inbox_screen.dart';
 import '../reading/reading_card.dart';
+import '../models/model_controller.dart';
 import '../reading/reading_queue.dart';
 import '../reminders/reminders_providers.dart';
 import '../accounts/accounts_screen.dart';
@@ -114,6 +115,10 @@ class _MainShellState extends ConsumerState<MainShell>
     }
     await catchUp();
     // Receipts the app was closed on are read now (ADR 0061).
+    // A model that arrived while Qirsh was closed is checked now (ADR 0063).
+    if (mounted && await ref.read(modelBetaProvider.future) && mounted) {
+      ref.read(modelProvider);
+    }
     if (mounted) await _keepLostPhoto();
     if (mounted) ref.read(readingQueueProvider).run();
     if (mounted) await ref.read(bankMessagesProvider).readNew(context.tr);

@@ -26,6 +26,22 @@ import UIKit
         result(FlutterMethodNotImplemented)
       }
     }
+    // Whether the on-device model fits this phone (ADR 0063).
+    // Unverified: never built on a Mac.
+    FlutterMethodChannel(
+      name: "qirsh/phone",
+      binaryMessenger: engineBridge.applicationRegistrar.messenger()
+    ).setMethodCallHandler { call, result in
+      guard call.method == "room" else { return result(FlutterMethodNotImplemented) }
+      let home = URL(fileURLWithPath: NSHomeDirectory())
+      let free = try? home.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
+        .volumeAvailableCapacityForImportantUsage
+      result([
+        "runsModels": true,
+        "memory": Int64(ProcessInfo.processInfo.physicalMemory),
+        "freeSpace": free as Any? ?? NSNull(),
+      ])
+    }
     // Reading a receipt goes on for about 30 seconds after the user leaves (ADR 0061).
     // Unverified: never built on a Mac.
     FlutterMethodChannel(

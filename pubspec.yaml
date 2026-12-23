@@ -60,6 +60,8 @@ dependencies:
   share_plus: ^13.3.1
   flutter_onnxruntime: ^1.10.0
   image_picker: ^1.2.2
+  background_downloader: ^9.8.1
+  crypto: ^3.0.8
 
 dev_dependencies:
   flutter_test:

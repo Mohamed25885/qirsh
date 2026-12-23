@@ -1,5 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Rates are fetched from the app (ADR 0002); nothing else uses the network. -->
+    <!-- Rates (ADR 0002), and the on-device model when the user downloads it (ADR 0063). -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <!-- Reminders (ADR 0024): asked for only when the user saves their first rule.
          No exact-alarm permission: Reminders are inexact on purpose. -->
@@ -13,6 +13,8 @@
     <uses-permission android:name="android.permission.READ_SMS"/>
     <!-- Reading a receipt goes on for a while after the user leaves Qirsh (ADR 0061). -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <!-- The model's download goes on while Qirsh is closed (ADR 0063). -->
+    <uses-permission android:name="android.permission.RUN_USER_INITIATED_JOBS"/>
     <uses-feature android:name="android.hardware.telephony" android:required="false"/>
     <application
         android:label="Qirsh"

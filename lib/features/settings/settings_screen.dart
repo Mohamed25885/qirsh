@@ -27,6 +27,8 @@ import '../installments/installment_plans_screen.dart';
 import '../installments/installments_providers.dart';
 import '../manage/manage_categories_screen.dart';
 import '../manage/manage_tags_screen.dart';
+import '../models/model_controller.dart';
+import '../models/models_screen.dart';
 import '../people/people_screen.dart';
 import '../recurring/recurring_rules_screen.dart';
 import '../reminders/reminder_permission.dart';
@@ -286,11 +288,22 @@ class SettingsScreen extends ConsumerWidget {
               ),
             ],
           ),
-          // An iPhone lets no app read SMS (#81).
-          if (Theme.of(context).platform == TargetPlatform.android) ...[
-            _caption(context, context.tr('settingsReading')),
-            InsetGroupedRows(
-              children: [
+          _caption(context, context.tr('settingsReading')),
+          InsetGroupedRows(
+            children: [
+              NavRow(
+                key: const Key('settingsModels'),
+                icon: Icons.memory,
+                title: context.tr('models.title'),
+                value: context.tr(
+                  ref.watch(modelBetaProvider).value ?? false
+                      ? 'appLockOn'
+                      : 'appLockOff',
+                ),
+                onTap: () => _open(context, const ModelsScreen()),
+              ),
+              // An iPhone lets no app read SMS (#81).
+              if (Theme.of(context).platform == TargetPlatform.android)
                 NavRow(
                   key: const Key('settingsBankMessages'),
                   icon: Icons.sms_outlined,
@@ -302,9 +315,8 @@ class SettingsScreen extends ConsumerWidget {
                   ),
                   onTap: () => _open(context, const BankMessagesScreen()),
                 ),
-              ],
-            ),
-          ],
+            ],
+          ),
           _caption(
             context,
             context.tr('settingsPhone'),

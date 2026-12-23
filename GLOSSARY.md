@@ -549,6 +549,11 @@ _Avoid_: Animations off, low-motion mode
 
 ## On-device models (v2)
 
+**On-device Model**:
+The one language model the beta can download, off until the user turns it on. It helps where OCR and the rules can't read something; Qirsh works the same without it (ADR 0063). What it is called in the app.
+_Arabic_: نموذج على الجهاز
+_Avoid_: AI, assistant, chatbot, LLM (in the app's words)
+
 **Reading Model**:
 The small language model, downloaded by the user after install, that runs on the phone and turns typed, dictated or imported text into a draft Expense for the user to confirm. Without one there is no quick entry, voice or Inbox import (ADR 0031).
 _Arabic_: نموذج القراءة
