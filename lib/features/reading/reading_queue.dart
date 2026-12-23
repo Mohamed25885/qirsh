@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -49,7 +50,8 @@ const _maxTries = 3;
 /// A message is asked about again only when the first time was cut off.
 const _maxAsks = 2;
 
-/// Reads the receipts handed over, one at a time and in order (ADR 0061). The
+/// Reads the receipts handed over, one at a time and in order (ADR 0061), then
+/// the Bank Messages that wait for the on-device model (ADR 0063). The
 /// user never waits for it. Its words come from `tr`, not from a screen's
 /// context: that screen may be gone by the time a read is done.
 class ReadingQueue {
@@ -88,10 +90,10 @@ class ReadingQueue {
   Future<void> _run() async {
     final work = _ref.read(backgroundWorkProvider);
     var started = false;
-    Future<void> goOnBehind() async {
+    Future<void> goOnBehind(String notice) async {
       if (started) return;
       started = true;
-      await work.start(tr('reading.notice'), channel: tr('reading.channel'));
+      await work.start(tr(notice), channel: tr('reading.channel'));
     }
 
     try {
@@ -102,22 +104,23 @@ class ReadingQueue {
           if (known == null) return;
           final job = await _jobs.takeNext();
           if (job == null) break;
-          await goOnBehind();
+          await goOnBehind('reading.notice');
           await _read(job, known);
         }
-        await _askAboutMessages(goOnBehind);
+        await _askAboutMessages(() => goOnBehind('reading.messageNotice'));
         // Before the next run can start and load it a second time.
         if (!_again) await _unload();
       }
     } on Object catch (e) {
       // Its type only: it may quote what was read.
       debugPrint('Reading failed: ${e.runtimeType}');
-      await _unload();
     } finally {
-      _running = null;
-      final stopped = started ? work.stop() : null;
       if (_ref.mounted) _ref.read(readingNowProvider.notifier).set(null);
-      await stopped;
+      if (started) await work.stop();
+      await _unload();
+      _running = null;
+      // Handed over since the last look.
+      if (_again && _ref.mounted) unawaited(run());
     }
   }
 
@@ -133,7 +136,19 @@ class ReadingQueue {
     }
   }
 
-  Future<bool> hasModel() async => await _modelFile() != null;
+  Future<bool> hasModel() async {
+    try {
+      return await _modelFile() != null;
+    } on Object catch (e) {
+      debugPrint('Looking for the model failed: ${e.runtimeType}');
+      return false;
+    }
+  }
+
+  /// With no model any longer, no message waits for it. A question on its way
+  /// is not cut off, but its answer isn't used.
+  Future<void> forgetMessages() =>
+      _ref.read(reviewItemsRepositoryProvider).dropMessages();
 
   /// The on-device model, loaded by its first question and unloaded once
   /// nothing waits. Null with the beta off, and with no model on this phone.
@@ -158,12 +173,12 @@ class ReadingQueue {
     while (!_again) {
       final item = await items.takeMessage();
       if (item == null) return;
-      final model = await _usable();
-      if (model == null) return items.dropMessages();
-      await goOnBehind();
+      if (!await hasModel()) return items.dropMessages();
       MessageSuggestion? suggestion;
       if (item.tries <= _maxAsks) {
         try {
+          final model = (await _usable())!;
+          await goOnBehind();
           suggestion = messageAnswer(
             await model.ask(messageQuestion(item.text), longest: 120),
             item.text,
@@ -173,7 +188,7 @@ class ReadingQueue {
           debugPrint('Asking the model failed: ${e.runtimeType}');
         }
       }
-      await items.settle(item.id, suggestion);
+      await items.settle(item.id, await hasModel() ? suggestion : null);
     }
   }
 

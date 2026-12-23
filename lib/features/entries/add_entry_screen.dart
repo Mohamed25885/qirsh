@@ -244,6 +244,10 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
           if (cash == null) _external = _Side.to;
         case MessageKind.transferOut:
           _external = _Side.to;
+        case MessageKind.cardPayment
+            when _account.type != AccountType.creditCard:
+          // Paid from here, to a card the message didn't match.
+          _external = _Side.to;
         default:
           // It came into this Account; where from is the user's to say.
           _toAccount = _account;
@@ -261,6 +265,7 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
 
   void _fillAmount(Money amount) {
     if (amount.currency == _account.currency) {
+      _spendCurrency = null;
       _amount.text = ref.amountText(amount);
     } else if (_kind == _Kind.expense) {
       _amount.text = ref.amountText(amount);
@@ -1044,26 +1049,24 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
                                 : 'scan.partial',
                           ),
                         ),
-                      if (widget.read?.draft.other case final other?)
+                      if (widget.read case final job?
+                          when job.draft.other != null)
                         ModelReading(
-                          other,
-                          amount: switch (other.amount) {
-                            null => null,
-                            final amount => moneyLine(
-                              amount,
-                              context.locale.toString(),
-                              arabicIndic: ref.arabicIndic,
-                              marks: ref.marks,
-                            ),
-                          },
-                          day: switch (other.day) {
-                            null => null,
-                            final d => formatDay(
-                              DateTime(d.year, d.month, d.day),
-                              context.locale.toString(),
-                              arabicIndicDigits: ref.arabicIndic,
-                            ),
-                          },
+                          job.draft,
+                          money: (amount) => moneyLine(
+                            amount,
+                            context.locale.toString(),
+                            arabicIndic: ref.arabicIndic,
+                            marks: ref.marks,
+                          ),
+                          day: (d) => formatDay(
+                            DateTime(d.year, d.month, d.day),
+                            context.locale.toString(),
+                            arabicIndicDigits: ref.arabicIndic,
+                          ),
+                          takes: (amount) =>
+                              _kind == _Kind.expense ||
+                              amount.currency == _account.currency,
                           onPicked: _pickRead,
                         ),
                       // The canvas has no AMOUNT caption; an Exchange still

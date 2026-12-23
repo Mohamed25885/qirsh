@@ -460,11 +460,7 @@ ReceiptDraft? receiptAnswer(
 }) {
   final said = jsonIn(answer);
   if (said == null) return null;
-  String field(String name) => switch (said[name]) {
-    final String s => s.trim(),
-    final num n => '$n',
-    _ => '',
-  };
+  String field(String name) => fieldOf(said, name);
   final rows = [for (final r in text.split('\n')) _plain(r)];
   final code = field('currency').toUpperCase();
   final paidIn =
@@ -479,16 +475,13 @@ ReceiptDraft? receiptAnswer(
       total > 0 &&
       rows.any((r) => _numbers(_tidy(r), decimals).contains(total));
   final date = _day(_plain(field('date')), today);
-  final shop = field('shop');
   final draft = ReceiptDraft(
     amount: printed ? Money((total * pow(10, decimals)).round(), paidIn) : null,
     // The same day must be readable on the receipt.
     day: date != null && rows.any((r) => _allDays(r, today).contains(date))
         ? date
         : null,
-    title: shop.isNotEmpty && text.toLowerCase().contains(shop.toLowerCase())
-        ? shop
-        : null,
+    title: nameIn(text, field('shop')),
   );
   return draft.isEmpty ? null : draft;
 }

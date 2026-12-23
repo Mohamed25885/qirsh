@@ -12,6 +12,19 @@ abstract interface class LanguageModel {
   Future<void> unload();
 }
 
+/// The text under [name] in what a model [said]; empty when there is none.
+String fieldOf(Map<String, dynamic> said, String name) => switch (said[name]) {
+  final String s => s.trim(),
+  final num n => '$n',
+  _ => '',
+};
+
+/// [name] when [text] has it: a model can make things up.
+String? nameIn(String text, String name) =>
+    name.isNotEmpty && text.toLowerCase().contains(name.toLowerCase())
+    ? name
+    : null;
+
 /// The JSON in an [answer], without the words models put around it. Null when
 /// there is none.
 Map<String, dynamic>? jsonIn(String answer) {

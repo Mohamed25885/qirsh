@@ -194,6 +194,9 @@ void main() {
       await tester.tap(find.byKey(const Key('modelRead.amount')));
       await settle(tester);
       expect(amount(), '95.50');
+      await tester.tap(find.byKey(const Key('rulesRead.amount')));
+      await settle(tester);
+      expect(amount(), '165.50');
       expect(tester.takeException(), isNull);
     });
   }

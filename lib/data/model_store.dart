@@ -85,9 +85,15 @@ class ModelStore {
     return ((latest?.size ?? 0) / model.bytes).clamp(0, 1);
   }
 
-  /// Takes every model off this phone, half-downloaded ones too.
+  /// Takes every model off this phone, half-downloaded ones too, and what the
+  /// engine cached of them next to the folder, under the model's name.
   Future<void> clear() async {
     final folder = await _folder();
     if (await folder.exists()) await folder.delete(recursive: true);
+    final files = await _appFiles();
+    if (!await files.exists()) return;
+    await for (final file in files.list()) {
+      if (file is File && file.path.contains('.litertlm')) await file.delete();
+    }
   }
 }

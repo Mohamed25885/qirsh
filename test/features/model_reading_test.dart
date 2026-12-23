@@ -224,6 +224,24 @@ void main() {
       expect((await items(c)).map((i) => i.message), [null, null]);
     });
 
+    test('the beta turned off meanwhile: the answer is not used', () async {
+      final model = FakeLanguageModel('{"kind":"expense"}');
+      final c = await start(model);
+      await wait(c);
+      await wait(c);
+      model.meanwhile = () async {
+        await c.read(modelBetaProvider.notifier).set(false);
+        await c.read(readingQueueProvider).forgetMessages();
+      };
+      await c.read(readingQueueProvider).run();
+      expect(model.asked, hasLength(1));
+      expect(
+        [for (final i in await items(c)) (i.message, i.suggestion)],
+        [(null, null), (null, null)],
+      );
+      expect(model.unloads, 1);
+    });
+
     test('a receipt handed over meanwhile goes first', () async {
       final model = FakeLanguageModel('{}');
       final c = await start(model);

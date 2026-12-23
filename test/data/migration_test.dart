@@ -1058,6 +1058,32 @@ void main() {
     expect((await db.select(db.readingJobs).getSingle()).otherAmount, isNull);
   });
 
+  test('a version 36 database upgrades to 38 with what waits in it', () async {
+    final db = AppDatabase(
+      NativeDatabase.memory(
+        setup: (raw) {
+          raw.execute(laterEntries);
+          raw.execute(accountsTableV2To13);
+          raw.execute(
+            'CREATE TABLE review_items (id TEXT NOT NULL PRIMARY KEY, '
+            'reason TEXT NOT NULL, kind TEXT, amount INTEGER, currency TEXT, '
+            'account_id TEXT, day TEXT NOT NULL, local_time TEXT, '
+            'time_zone TEXT)',
+          );
+          raw.execute(
+            "INSERT INTO review_items (id, reason, amount, currency, day) "
+            "VALUES ('r', 'kind', 5000, 'EGP', '2026-12-20')",
+          );
+          raw.userVersion = 36;
+        },
+      ),
+    );
+    addTearDown(db.close);
+    final item = await db.select(db.reviewItems).getSingle();
+    expect((item.amount, item.message, item.tries), (5000, null, 0));
+    expect(await db.select(db.readingJobs).get(), isEmpty);
+  });
+
   test('a version 28 database upgrades to 29 with its ended Trips', () async {
     final db = AppDatabase(
       NativeDatabase.memory(

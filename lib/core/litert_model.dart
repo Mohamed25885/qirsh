@@ -16,9 +16,20 @@ class LiteRtModel implements LanguageModel {
   Future<InferenceModel> _load() async {
     // It would write what it is asked into the phone's log.
     FlutterEdgeAi.logLevel = EdgeAiLogLevel.none;
-    await (_engine ??= FlutterEdgeAi.initialize(
-      inferenceEngines: [const LiteRtLmEngine(backendFallback: false)],
-    ));
+    try {
+      await (_engine ??= FlutterEdgeAi.initialize(
+        inferenceEngines: [
+          const LiteRtLmEngine(
+            backendFallback: false,
+            nativeLogLevel: LiteRtLmLogLevel.silent,
+          ),
+        ],
+      ));
+    } on Object {
+      // The next question tries again.
+      _engine = null;
+      rethrow;
+    }
     // Used where it is, not copied.
     await FlutterEdgeAi.installModel(
       modelType: ModelType.gemma4,
