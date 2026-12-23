@@ -48,7 +48,7 @@ void main() {
     language: language,
     arabicIndic: arabicIndic,
     only: only,
-  ).replaceAll(RegExp('[\u2066-\u2069]'), '');
+  ).replaceAll(RegExp('[\u200e\u200f\u2066-\u2069]'), '');
 
   test('the whole bill: dishes, extras, total and what the others pay', () {
     expect(said(bill), '''
@@ -82,6 +82,24 @@ Feteer · 25%
 
 Omar EGP 98.20 · Paid EGP 50.00 deposit''');
   });
+
+  test(
+    'every line says its direction, for apps that take it from the text',
+    () {
+      for (final (language, mark) in [('en', '\u200e'), ('ar', '\u200f')]) {
+        final text = splitMessage(
+          bill,
+          jsonDecode(
+            File('assets/translations/$language.json').readAsStringSync(),
+          ) as Map<String, Object?>,
+          language: language,
+        );
+        for (final line in text.split('\n')) {
+          expect(line.isEmpty || line.startsWith(mark), isTrue, reason: line);
+        }
+      }
+    },
+  );
 
   test('someone whose deposit was more gets money back', () {
     expect(

@@ -144,6 +144,11 @@ final class BillSplit {
     this.payer = splitMe,
     this.account,
     this.into = const {},
+    this.paidInFull = false,
+    this.category,
+    this.description = '',
+    this.tags = const {},
+    this.trip,
   });
 
   /// An empty bill, with the usual tax and service of [currency].
@@ -193,6 +198,18 @@ final class BillSplit {
 
   /// The Account each other Person's Payback comes into, when the user paid.
   final Map<String, String> into;
+
+  /// Its price is what was paid, tax and all (Add Expense): no currency brings
+  /// its usual tax and service.
+  final bool paidInFull;
+
+  /// What the user picked on Add Expense for their share: its Category (null
+  /// for Food), Description, Tags, and the Trip the bill is on (empty for none,
+  /// null for the one of its day).
+  final String? category;
+  final String description;
+  final Set<String> tags;
+  final String? trip;
 
   bool get iPaid => payer == splitMe;
 
@@ -329,8 +346,10 @@ final class BillSplit {
     int same(int minor) => (minor * to + from ~/ 2) ~/ from;
     return copyWith(
       currency: other,
-      taxBp: taxBp == defaultTaxBp(currency) ? defaultTaxBp(other) : null,
-      serviceBp: serviceBp == defaultServiceBp(currency)
+      taxBp: !paidInFull && taxBp == defaultTaxBp(currency)
+          ? defaultTaxBp(other)
+          : null,
+      serviceBp: !paidInFull && serviceBp == defaultServiceBp(currency)
           ? defaultServiceBp(other)
           : null,
       dishes: [for (final d in dishes) d.copyWith(price: same(d.price))],
@@ -361,6 +380,11 @@ final class BillSplit {
     String? payer,
     String? Function()? account,
     Map<String, String>? into,
+    bool? paidInFull,
+    String? category,
+    String? description,
+    Set<String>? tags,
+    String? trip,
   }) => BillSplit(
     currency: currency ?? this.currency,
     day: day ?? this.day,
@@ -381,6 +405,11 @@ final class BillSplit {
     payer: payer ?? this.payer,
     account: account == null ? this.account : account(),
     into: into ?? this.into,
+    paidInFull: paidInFull ?? this.paidInFull,
+    category: category ?? this.category,
+    description: description ?? this.description,
+    tags: tags ?? this.tags,
+    trip: trip ?? this.trip,
   );
 
   String toJson() => jsonEncode({
@@ -414,6 +443,11 @@ final class BillSplit {
     'payer': payer,
     'account': account,
     'into': into,
+    'paidInFull': paidInFull,
+    'category': category,
+    'description': description,
+    'tags': [...tags],
+    'trip': trip,
   });
 
   factory BillSplit.fromJson(String text) {
@@ -458,6 +492,11 @@ final class BillSplit {
       payer: j['payer'] as String? ?? splitMe,
       account: j['account'] as String?,
       into: Map.from(j['into'] as Map? ?? const {}),
+      paidInFull: j['paidInFull'] as bool? ?? false,
+      category: j['category'] as String?,
+      description: j['description'] as String? ?? '',
+      tags: Set.from(j['tags'] as List? ?? const []),
+      trip: j['trip'] as String?,
     );
   }
 }

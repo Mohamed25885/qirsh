@@ -54,6 +54,9 @@ String splitMessage(
       ? isolate(d.name)
       : '${isolate(d.name)} ${digits('×${d.quantity}')}';
 
+  // Names and amounts are isolated, so a chat app that takes each line's
+  // direction from its text would find none: an RLM or LRM says it.
+  final mark = language == 'ar' ? '\u200f' : '\u200e';
   final shares = split.shares;
   String pays(String id) {
     final name = id == splitMe
@@ -99,5 +102,5 @@ String splitMessage(
     else
       for (final id in split.everyone)
         if (id != splitMe || !split.iPaid) pays(id),
-  ].join('\n');
+  ].map((line) => line.isEmpty ? line : '$mark$line').join('\n');
 }

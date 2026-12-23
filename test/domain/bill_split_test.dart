@@ -251,6 +251,12 @@ void main() {
     expect((usd.taxBp, usd.serviceBp), (0, 0));
     final vnd = e7sebly.copyWith(tip: 550).inCurrency('VND');
     expect((vnd.dishes.first.price, vnd.tip), (95, 6));
+    // Nor does a price that is all there was to pay get tax on top.
+    final paid = BillSplit.start(
+      currency: 'USD',
+      day: CalendarDay(2026, 12, 19),
+    ).copyWith(paidInFull: true).inCurrency('EGP');
+    expect((paid.taxBp, paid.serviceBp), (0, 0));
     // What the user set stays.
     final own = e7sebly.copyWith(taxBp: 500).inCurrency('USD');
     expect((own.taxBp, own.serviceBp), (500, 0));
@@ -259,6 +265,11 @@ void main() {
   test('a draft survives being written down', () {
     final split = e7sebly.copyWith(
       title: 'Abou Tarek',
+      paidInFull: true,
+      category: 'c',
+      description: 'With the team',
+      tags: {'t'},
+      trip: '',
       step: SplitStep.extras,
       delivery: 3000,
       deliveredTo: () => {'o'},

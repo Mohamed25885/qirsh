@@ -16,13 +16,16 @@ import '../../core/widgets/currency_sheet.dart';
 import '../../core/widgets/day_field.dart';
 import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/person.dart';
+import '../../core/widgets/picker_sheet.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/qirsh_sheet.dart';
 import '../../core/widgets/rows.dart';
 import '../../core/widgets/snackbars.dart';
 import '../../core/widgets/widgets.dart';
+import '../../data/accounts_repository.dart';
 import '../../data/providers.dart';
 import '../../domain/bill_split.dart';
+import '../../domain/money.dart';
 import '../budgets/budgets_providers.dart';
 import '../entries/entries_providers.dart';
 import '../entries/foreign_spend.dart';
@@ -39,8 +42,9 @@ final peopleProvider = StreamProvider<List<SplitPerson>>(
 
 /// Starts a Bill Split, or asks about the unfinished one first. It closes the
 /// sheet it is called from; a form that starts one with [from] stays under it.
-/// Returns whether [from] was saved, so that form is done too.
-Future<bool> openSplit(
+/// Returns whether [from] was saved, so that form is done too; null when it
+/// was never opened.
+Future<bool?> openSplit(
   BuildContext context,
   WidgetRef ref, {
   BillSplit? from,
@@ -55,25 +59,25 @@ Future<bool> openSplit(
       );
   if (from == null) nav.pop();
   final draft = await drafts.read();
-  if (!nav.mounted) return false;
+  if (!nav.mounted) return null;
   var split = fresh;
-  if (draft != null) {
+  if (draft != null && draft.toJson() != from?.toJson()) {
     final goOn = await showQirshSheet<bool>(
       nav.context,
       builder: (_) => _UnfinishedSplit(draft),
     );
-    if (goOn == null || !nav.mounted) return false;
+    if (goOn == null || !nav.mounted) return null;
     if (goOn) {
       split = draft;
     } else {
       await drafts.discard();
-      if (!nav.mounted) return false;
+      if (!nav.mounted) return null;
     }
   }
   final saved = await nav.push(
     MotionPageRoute<bool>(builder: (_) => SplitScreen(split)),
   );
-  return saved == true && identical(split, from);
+  return identical(split, from) ? saved ?? false : null;
 }
 
 class _UnfinishedSplit extends ConsumerWidget {
@@ -200,12 +204,30 @@ class _SplitScreenState extends ConsumerState<SplitScreen> {
     );
   }
 
+  /// The Accounts to pay with. A first Cash Wallet picked on Add Expense is one
+  /// too: it is created when the bill is saved.
+  List<AccountBalance> _accounts(AsyncValue<List<AccountBalance>> ledger) {
+    final all = ledger.value ?? const <AccountBalance>[];
+    final currency = _split.currency;
+    final id = _split.account;
+    return id != AccountsRepository.cashWalletId(currency) ||
+            all.any((b) => b.account.id == id)
+        ? all
+        : [
+            ...all,
+            (
+              account: AccountsRepository.newCashWallet(currency),
+              balance: Money(0, currency),
+            ),
+          ];
+  }
+
   void _goTo(SplitStep step) {
     FocusManager.instance.primaryFocus?.unfocus();
     // The fields open again with what the bill has.
     _invalid.clear();
     final split = _split.step == SplitStep.whoPaid
-        ? withAccounts(_split, ref.read(balancesProvider).value ?? const [])
+        ? withAccounts(_split, _accounts(ref.read(balancesProvider)))
         : _split;
     _set(split.copyWith(step: step));
   }
@@ -285,7 +307,7 @@ class _SplitScreenState extends ConsumerState<SplitScreen> {
     final rates = {
       for (final key in splitRates(
         split,
-        ref.read(balancesProvider).value ?? const [],
+        _accounts(ref.read(balancesProvider)),
         ref.read(settingsProvider).value?.defaultCurrency ?? split.currency,
       ))
         (key.from, key.to): ?_foreign.typed(key),
@@ -372,7 +394,7 @@ class _SplitScreenState extends ConsumerState<SplitScreen> {
     final theme = Theme.of(context);
     final say = SplitText(context, ref);
     final step = _split.step;
-    final accounts = ref.watch(balancesProvider).value ?? const [];
+    final accounts = _accounts(ref.watch(balancesProvider));
     final home = ref.watch(settingsProvider).value?.defaultCurrency;
     final split = step == SplitStep.whoPaid
         ? withAccounts(_split, accounts)
@@ -951,45 +973,33 @@ class _ShareStep extends ConsumerWidget {
           ].join(' '),
           style: muted,
         ),
+        const SizedBox(height: 8),
         Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
           children: [
             Expanded(child: SectionCaption(context.tr('messagePreview'))),
-            PopupMenuButton<String>(
+            PillButton(
               key: const Key('messageLanguage'),
-              tooltip: context.tr('messageLanguage'),
-              initialValue: language,
-              onSelected: onLanguage,
-              itemBuilder: (_) => [
-                for (final MapEntry(key: code, :value)
-                    in supportedLanguages.entries)
-                  PopupMenuItem(
-                    key: Key('messageLanguage.$code'),
-                    value: code,
-                    child: Text(value.name),
-                  ),
-              ],
-              child: Container(
-                constraints: const BoxConstraints(minHeight: 40),
-                padding: const EdgeInsetsDirectional.fromSTEB(14, 6, 8, 6),
-                margin: const EdgeInsets.only(top: 14, bottom: 8),
-                decoration: BoxDecoration(
-                  border: Border.all(color: theme.colorScheme.outline),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  spacing: 6,
-                  children: [
-                    const Icon(Icons.translate, size: 18),
-                    Text(supportedLanguages[language]!.name),
-                    const Icon(Icons.arrow_drop_down, size: 20),
+              kind: PillKind.outlined,
+              compact: true,
+              icon: Icons.translate,
+              label: supportedLanguages[language]!.name,
+              onPressed: () async {
+                final picked = await showPickerSheet<String>(
+                  context,
+                  title: context.tr('messageLanguage'),
+                  selected: language,
+                  options: [
+                    for (final MapEntry(key: code, :value)
+                        in supportedLanguages.entries)
+                      (value: code, label: value.name, leading: null),
                   ],
-                ),
-              ),
+                );
+                if (picked != null) onLanguage(picked.value);
+              },
             ),
           ],
         ),
+        const SizedBox(height: 8),
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(

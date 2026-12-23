@@ -6,7 +6,7 @@ ADR 0034 decides that only the user's share is spending, and that the others' mo
 
 Everything is saved together or not at all, all with the bill's place as Title ("Shared bill" when it has none) and one shared `bill_id`:
 
-- the user's share: an **Expense** from the Account they paid with, in the Food Category (Other when Food was deleted), which they can change afterwards as on any Entry;
+- the user's share: an **Expense** from the Account they paid with, in the Food Category (Other when Food was deleted), which they can change afterwards as on any Entry. One started from Add Expense keeps that form's Category, Description, Tags and Trip; Coverage, One-off, Local Time, Debit Card and the foreign transaction fee are not carried over, and can be added to the Entry;
 - when the user paid, for each other Person one Confirmed **Transfer to External** from that Account, and one **Payback**: a Pending Transfer from External into the Account picked for them. Both carry the Person (`person_id`).
 
 So there is one Entry for each Person, not one Transfer with parts: an Entry has one Person, and each can be edited alone. Both columns are plain ids, not foreign keys (schema 35), and travel in a Backup and a Merge with their Entry. A Person who was deleted still gives their name to their Entries.

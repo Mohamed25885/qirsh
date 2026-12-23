@@ -42,6 +42,7 @@ The breakdown goes out as plain text through the phone's share sheet (WhatsApp o
 - **The whole bill** has every dish with its price, the tax, service and other extras, the total, and what each of the others pays. When the user paid, their own share is left out: the message goes to those who owe. When someone else paid, it is in.
 - **One person's share** has the dishes they had (with the percentage of a Partial Split) and what they pay.
 - Arabic-Indic digits follow the phone's setting in an Arabic message only: an English one is for someone who may not read them.
+- The words of a language the app isn't in are read straight from its translations file: `easy_localization` keeps only the app's own (ADR 0010).
 - Sharing saves nothing and finishes nothing. It uses `share_plus`, which adds no permission.
 
 ## Alternatives not taken

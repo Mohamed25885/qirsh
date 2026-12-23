@@ -6,6 +6,7 @@ import 'package:qirsh/core/share_text.dart';
 import 'package:qirsh/core/widgets/person.dart';
 import 'package:qirsh/core/widgets/pill_button.dart';
 import 'package:qirsh/core/widgets/widgets.dart';
+import 'package:qirsh/data/database.dart' show Entry;
 import 'package:qirsh/data/providers.dart';
 import 'package:qirsh/domain/bill_split.dart';
 import 'package:qirsh/domain/calendar_day.dart';
@@ -20,7 +21,7 @@ String said(WidgetTester tester, Finder finder) => tester
     .widgetList<Text>(find.descendant(of: finder, matching: find.byType(Text)))
     .map((t) => t.data ?? t.textSpan!.toPlainText())
     .join(' ')
-    .replaceAll(RegExp('[\u2066-\u2069]'), '');
+    .replaceAll(RegExp('[\u200e\u200f\u2066-\u2069]'), '');
 
 /// The chip of [name] whose key starts with [prefix]; the rest is an id.
 Finder chip(String prefix, String name) => find.byWidgetPredicate(
@@ -52,7 +53,9 @@ void main() {
         shareTextProvider.overrideWithValue((text, {from}) async {
           expect(from!.isEmpty, isFalse, reason: 'an iPad opens it from there');
           if (shareFails) throw Exception('no share sheet');
-          shared.add(text.replaceAll(RegExp('[\u2066-\u2069]'), ''));
+          shared.add(
+            text.replaceAll(RegExp('[\u200e\u200f\u2066-\u2069]'), ''),
+          );
         }),
       ],
     );
@@ -591,7 +594,7 @@ void main() {
       String previewed() => tester
           .widget<Text>(preview)
           .data!
-          .replaceAll(RegExp('[\u2066-\u2069]'), '');
+          .replaceAll(RegExp('[\u200e\u200f\u2066-\u2069]'), '');
       const english =
           'Abou Tarek · Sat, Dec 19\nKoshary 100.00\nTotal EGP 100.00\n\n'
           'Omar EGP 50.00';
@@ -600,7 +603,8 @@ void main() {
       expect(shared.single, previewed());
 
       await tap(tester, 'messageLanguage');
-      await tap(tester, 'messageLanguage.${arabic ? 'en' : 'ar'}');
+      await tester.tap(find.text(arabic ? 'English' : 'العربية').last);
+      await settle(tester);
       expect(
         tester.widget<Text>(preview).textDirection,
         arabic ? TextDirection.ltr : TextDirection.rtl,
@@ -682,6 +686,69 @@ void main() {
     await tester.tap(find.text('Income'));
     await settle(tester);
     expect(find.byKey(const Key('splitThisBill')), findsNothing);
+  });
+
+  Future<List<Entry>> saved(WidgetTester tester, ProviderContainer c) async {
+    final db = c.read(databaseProvider);
+    return (await tester.runAsync(() => db.select(db.entries).get()))!;
+  }
+
+  Future<void> addOmar(WidgetTester tester) async {
+    await tapChip(tester, 'recent', 'Omar');
+    await tap(tester, 'splitNext');
+    await tapChip(tester, 'ate.0', 'You');
+    await tapChip(tester, 'ate.0', 'Omar');
+  }
+
+  Future<void> close(WidgetTester tester) async {
+    await tester.tap(find.byKey(const Key('closeSplit')));
+    await settle(tester);
+  }
+
+  testWidgets('a split closed and opened again from the form is still its '
+      'own', (tester) async {
+    final c = await phone(tester, people: ['Omar']);
+    await fillExpense(tester);
+    await addOmar(tester);
+    await close(tester);
+    await tap(tester, 'splitThisBill');
+    // Where it was, without asking.
+    await tap(tester, 'splitNext');
+    await tap(tester, 'splitNext');
+    await tap(tester, 'splitNext');
+    await tap(tester, 'splitNext');
+    expect(find.byKey(const Key('amount')), findsNothing);
+    final entries = await saved(tester, c);
+    expect(entries.where((e) => e.type == EntryType.expense), hasLength(1));
+  });
+
+  testWidgets('saving the form instead ends its unfinished split', (
+    tester,
+  ) async {
+    final c = await phone(tester, people: ['Omar']);
+    await fillExpense(tester);
+    await addOmar(tester);
+    await close(tester);
+    await tester.tap(find.text('Save'));
+    await settle(tester);
+    expect(await saved(tester, c), hasLength(1));
+    final draft = await tester.runAsync(
+      () => c.read(billDraftRepositoryProvider).read(),
+    );
+    expect(draft, isNull);
+  });
+
+  testWidgets('a form changed since its split starts another', (tester) async {
+    await phone(tester, people: ['Omar']);
+    await fillExpense(tester);
+    await addOmar(tester);
+    await close(tester);
+    await type(tester, 'amount', '500');
+    await tap(tester, 'splitThisBill');
+    expect(chip('recent', 'Omar'), findsOneWidget);
+    await tapChip(tester, 'recent', 'Omar');
+    await tap(tester, 'splitNext');
+    expect(said(tester, find.byKey(const Key('dish.0'))), contains('500.00'));
   });
 
   testWidgets('finishing an older split keeps the form open', (tester) async {
