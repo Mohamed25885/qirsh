@@ -184,16 +184,27 @@ void main() {
       String amount() => tester
           .widget<TextField>(
             find.descendant(
-              of: find.byKey(const Key('amount')),
-              matching: find.byType(TextField),
+              of: find.byKey(const Key('amount'), skipOffstage: false),
+              matching: find.byType(TextField, skipOffstage: false),
+              skipOffstage: false,
             ),
           )
           .controller!
           .text;
       expect(amount(), '165.50');
+      await Scrollable.ensureVisible(
+        tester.element(find.byKey(const Key('modelRead.amount'))),
+        alignment: .5,
+      );
+      await settle(tester);
       await tester.tap(find.byKey(const Key('modelRead.amount')));
       await settle(tester);
       expect(amount(), '95.50');
+      await Scrollable.ensureVisible(
+        tester.element(find.byKey(const Key('rulesRead.amount'))),
+        alignment: .5,
+      );
+      await settle(tester);
       await tester.tap(find.byKey(const Key('rulesRead.amount')));
       await settle(tester);
       expect(amount(), '165.50');
