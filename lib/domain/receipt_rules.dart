@@ -190,14 +190,16 @@ _Row _row(double y, double height, List<(double, String)> parts) {
 }
 
 /// Western digits, and one spelling of the Arabic letters OCR mixes up.
-String _plain(String text) => Money.normaliseDigits(text)
-    // The Arabic reader also knows the Persian digits.
-    .replaceAllMapped(RegExp('[۰-۹]'), (m) => '${m[0]!.codeUnitAt(0) - 0x6f0}')
-    // The Arabic decimal mark, misread.
-    .replaceAll(RegExp(r'(?<=\d)،(?=\d)'), ',')
+String _plain(String text) => _digits(text)
     .replaceAll(RegExp('[أإآ]'), 'ا')
     .replaceAll('ى', 'ي')
     .replaceAll('ـ', '');
+
+String _digits(String text) => Money.normaliseDigits(text)
+    // The Arabic reader also knows the Persian digits.
+    .replaceAllMapped(RegExp('[۰-۹]'), (m) => '${m[0]!.codeUnitAt(0) - 0x6f0}')
+    // The Arabic decimal mark, misread.
+    .replaceAll(RegExp(r'(?<=\d)،(?=\d)'), ',');
 
 /// Without its dates; "12 40€" is 12.40; "390,0000" is a misread number, so it
 /// says nothing.
@@ -498,14 +500,27 @@ List<SplitDish> _dishesIn(String description, int decimals) => [
   for (final line in description.split('\n')) ?_dish(line, decimals),
 ];
 
+/// The price a line ends in. A space doesn't group thousands here: "Pizza 2
+/// 150.00" is two of them.
+final _price = RegExp(
+  r'(?<![\d/:.,-])(\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{1,2})?|\d+[.,]\d{1,2}|\d{1,6})'
+  r'\s*(?:[A-Z]{3}|LE|€|\$|ج\.?\s?م)?[^\p{L}\d]*$',
+  unicode: true,
+);
+
 SplitDish? _dish(String text, int decimals) {
-  final line = _tidy(_plain(text));
-  final price = _amount.allMatches(line).lastOrNull;
+  // Its letters stay as they are written: the name is shown and shared.
+  final line = _tidy(_digits(text));
+  final price = _price.firstMatch(line);
   if (price == null) return null;
   // What stands before the price: "2 Latte 70.00", "Latte 2 x 70.00".
   var name = line.substring(0, price.start);
   var quantity = 1;
   final each = RegExp(r'(\d{1,2})\s*[x×*]\s*[\d.,]+\s*$').firstMatch(name);
+  // "Latte 2 35.00": the price of one stands between.
+  if (each == null) {
+    name = name.replaceFirst(RegExp(r'\s\d+[.,]\d+\s*$'), ' ');
+  }
   final counts = [
     ?each,
     ?RegExp(r'^\s*(\d{1,2})\s*[x×*]?\s+').firstMatch(name),
@@ -520,35 +535,45 @@ SplitDish? _dish(String text, int decimals) {
       .replaceAll(RegExp(r'(?:\s[\d.,]+)+\s*$'), ' ')
       .replaceAll(RegExp(r'(?:\s(?:EGP|LE|€|\$)|[\s.:=-])+$'), '')
       .trim();
-  final amount = (_number(price[0]!, decimals) * pow(10, decimals)).round();
+  final amount = (_number(price[1]!, decimals) * pow(10, decimals)).round();
   return name.contains(_letters) && amount > 0
       ? SplitDish(name: name, price: amount, quantity: quantity)
       : null;
 }
 
-/// [bill] with the items of the receipt it is from as its dishes (ADR 0034).
-/// They come to [paid]: with the usual tax and service where that is what was
-/// charged, else what they don't explain is a line of its own, [rest]. It can
-/// be a dish the receipt's reading missed. Null when no item can be read.
-BillSplit? splitReceipt(BillSplit bill, int? paid, {required String rest}) {
-  final dishes = _dishesIn(bill.description, Money.decimalsOf(bill.currency));
-  if (dishes.isEmpty) return null;
-  final usual = bill.copyWith(
-    dishes: dishes,
-    paidInFull: false,
-    taxBp: BillSplit.defaultTaxBp(bill.currency),
-    serviceBp: BillSplit.defaultServiceBp(bill.currency),
-  );
-  if (paid == null || usual.shares.total.minorUnits == paid) return usual;
-  final left = paid - dishes.fold<int>(0, (sum, d) => sum + d.price);
+/// [bill] of a form that says [paid], 0 when it says nothing. It is one dish,
+/// [name], with nothing on top (ADR 0034).
+///
+/// A receipt's form also gives [rest]: the items in its Description are the
+/// dishes then. They come to [paid]: with the usual tax and service where that
+/// is what was charged, else what they don't explain is a line of its own,
+/// [rest]. It can be a dish the receipt's reading missed.
+///
+/// shortcut: a total rounded after tax and service doesn't match them exactly,
+/// so those are in [rest] too; allow a difference when receipts show it often.
+BillSplit formSplit(
+  BillSplit bill,
+  int paid, {
+  required String name,
+  String? rest,
+}) {
+  final dishes = rest == null
+      ? const <SplitDish>[]
+      : _dishesIn(bill.description, Money.decimalsOf(bill.currency));
+  final sum = dishes.fold<int>(0, (sum, d) => sum + d.price);
+  final usual = bill.copyWith(dishes: dishes);
+  if (paid == 0 || sum != paid && usual.shares.total.minorUnits == paid) {
+    return usual;
+  }
   return bill.copyWith(
     paidInFull: true,
     taxBp: 0,
     serviceBp: 0,
     dishes: [
       ...dishes,
-      if (left > 0) SplitDish(name: rest, price: left),
+      if (sum < paid)
+        SplitDish(name: dishes.isEmpty ? name : rest!, price: paid - sum),
     ],
-    discount: left < 0 ? -left : 0,
+    discount: sum > paid ? sum - paid : 0,
   );
 }

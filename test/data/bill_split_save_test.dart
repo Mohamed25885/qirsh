@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qirsh/data/accounts_repository.dart';
@@ -310,5 +312,56 @@ void main() {
     expect(others.map((e) => e.description).toSet(), {null});
     final accounts = await db.select(db.accounts).get();
     expect(accounts.where((a) => a.id == wallet), hasLength(1));
+  });
+
+  group('a split of something that waits to be checked', () {
+    Future<List<String>> live() async {
+      final db = c.read(databaseProvider);
+      return [
+        for (final e in await db.select(db.entries).get())
+          if (!e.deleted) e.id,
+      ];
+    }
+
+    Future<String> receipt() => entries().logPendingExpense(
+      title: 'Abou Tarek',
+      accountId: visa,
+      amount: egp(31000),
+      categoryId: stableId('category/food'),
+      paidDate: day,
+    );
+
+    test('takes its Pending Entry away', () async {
+      final id = await receipt();
+      await save(bill().copyWith(source: id));
+      expect(await live(), isNot(contains(id)));
+      expect(await live(), isNotEmpty);
+    });
+
+    test('takes its Reading Job away', () async {
+      final jobs = c.read(readingJobsRepositoryProvider);
+      final id = await jobs.add(Uint8List(1), clock.now);
+      await save(bill().copyWith(source: id));
+      expect(await jobs.watch().first, isEmpty);
+    });
+
+    test('is over once that was confirmed, and not before', () async {
+      final drafts = c.read(billDraftRepositoryProvider);
+      final id = await receipt();
+      await drafts.save(bill().copyWith(source: id));
+      expect((await drafts.read())?.source, id);
+      await entries().confirm(id);
+      expect(await drafts.read(), isNull);
+    });
+
+    test('is over once its receipt was added by hand', () async {
+      final drafts = c.read(billDraftRepositoryProvider);
+      final jobs = c.read(readingJobsRepositoryProvider);
+      final id = await jobs.add(Uint8List(1), clock.now);
+      await drafts.save(bill().copyWith(source: id));
+      expect(await drafts.read(), isNotNull);
+      await jobs.remove(id);
+      expect(await drafts.read(), isNull);
+    });
   });
 }

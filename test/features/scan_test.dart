@@ -247,6 +247,15 @@ void main() {
       for (final dish in ['Latte', 'Cake']) {
         expect(find.textContaining(dish), findsWidgets);
       }
+      // Left, and gone on with after the receipt was opened again.
+      for (final screen in [SplitScreen, EditEntryScreen]) {
+        Navigator.of(tester.element(find.byType(screen))).pop();
+        await drain(tester);
+      }
+      await tap(find.text('BLUE CUP'));
+      await tap(find.byKey(const Key('splitThisBill')));
+      await tap(find.byKey(const Key('continueSplit')));
+      expect(find.byType(SplitScreen), findsOneWidget);
       for (final i in [0, 1]) {
         for (final who in [if (arabic) 'أنت' else 'You', 'Omar']) {
           await tap(

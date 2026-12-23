@@ -149,6 +149,7 @@ final class BillSplit {
     this.description = '',
     this.tags = const {},
     this.trip,
+    this.source,
   });
 
   /// An empty bill, with the usual tax and service of [currency].
@@ -168,6 +169,10 @@ final class BillSplit {
 
   final String currency;
   final CalendarDay day;
+
+  /// What it was read from, a Pending Entry, a Reading Job or a Review Item:
+  /// saving the split settles that, or the bill would count twice.
+  final String? source;
 
   /// Where it was, such as "Abou Tarek"; empty when not said.
   final String title;
@@ -385,6 +390,7 @@ final class BillSplit {
     String? description,
     Set<String>? tags,
     String? trip,
+    String? source,
   }) => BillSplit(
     currency: currency ?? this.currency,
     day: day ?? this.day,
@@ -410,6 +416,7 @@ final class BillSplit {
     description: description ?? this.description,
     tags: tags ?? this.tags,
     trip: trip ?? this.trip,
+    source: source ?? this.source,
   );
 
   String toJson() => jsonEncode({
@@ -448,6 +455,7 @@ final class BillSplit {
     'description': description,
     'tags': [...tags],
     'trip': trip,
+    'source': source,
   });
 
   factory BillSplit.fromJson(String text) {
@@ -497,6 +505,7 @@ final class BillSplit {
       description: j['description'] as String? ?? '',
       tags: Set.from(j['tags'] as List? ?? const []),
       trip: j['trip'] as String?,
+      source: j['source'] as String?,
     );
   }
 }
