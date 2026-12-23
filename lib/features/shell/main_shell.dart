@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/motion/motion.dart';
+import '../../core/motion/page_route.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/providers.dart';
 import '../inbox/inbox_providers.dart';
@@ -10,7 +11,9 @@ import '../accounts/accounts_screen.dart';
 import '../entries/entries_providers.dart';
 import '../entries/entries_screen.dart';
 import '../entries/suggested_currency.dart';
+import '../goals/goal_screen.dart';
 import '../goals/goal_use.dart';
+import '../goals/goals_providers.dart';
 import '../home/home_screen.dart';
 import '../budgets/budgets_providers.dart';
 import '../reports/reports_screen.dart';
@@ -34,6 +37,21 @@ class _MainShellState extends ConsumerState<MainShell>
     super.initState();
     _start();
     WidgetsBinding.instance.addObserver(this);
+    ref.read(reminderSchedulerProvider).onGoalTapped(_openGoal).catchError((
+      Object e,
+    ) {
+      debugPrint('Listening for notification taps failed: $e');
+    });
+  }
+
+  /// A tapped notification opens its Goal, unless it is gone by now. The App
+  /// Lock lies over it all the same.
+  Future<void> _openGoal(String id) async {
+    if (!mounted) return;
+    final goals = await ref.read(goalsProvider.future);
+    if (!mounted || !goals.any((g) => g.goal.id == id)) return;
+    await Navigator.of(context)
+        .push(MotionPageRoute<void>(builder: (_) => GoalScreen(goalId: id)));
   }
 
   Future<void> _start() async {

@@ -6,16 +6,79 @@ import '../../core/digits.dart';
 import '../../core/format_day.dart';
 import '../../core/format_money.dart';
 import '../../core/motion/page_route.dart';
+import '../../core/local_notifications.dart';
 import '../../core/number_marks.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/account_sheet.dart';
 import '../../core/widgets/info_banner.dart';
 import '../../core/widgets/projected_bar.dart';
+import '../../core/widgets/rows.dart';
 import '../../domain/account.dart';
 import '../../domain/calendar_day.dart';
 import '../../domain/goal.dart';
 import '../../domain/money.dart';
+import '../../domain/reminders.dart';
 import 'goal_screen.dart';
+import 'goals_providers.dart';
+
+/// The switch of a Goal's notifications (ADR 0054). [put] is what a Weekly or
+/// Monthly one would say, once that is known.
+class GoalNotesRow extends ConsumerWidget {
+  const GoalNotesRow({
+    super.key,
+    required this.every,
+    required this.value,
+    required this.onChanged,
+    this.put,
+  });
+
+  final GoalEvery? every;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+  final ({String name, Money amount})? put;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final day = switch (every) {
+      GoalEvery.week => context.tr(
+        'goalRemindWeekday',
+        args: [GoalText(context, ref).weekday(ref.watch(firstWeekdayProvider))],
+      ),
+      GoalEvery.month => ref.digits(context.tr('goalRemindFirst')),
+      null => context.tr('goalNoteHint'),
+    };
+    return ToggleRow(
+      title: context.tr(switch (every) {
+        GoalEvery.week => 'goalRemindWeek',
+        GoalEvery.month => 'goalRemindMonth',
+        null => 'goalNote',
+      }),
+      subtitle: put == null
+          ? day
+          : context.tr(
+              'goalRemindSays',
+              args: [
+                day,
+                goalLineText(
+                  (
+                    goalId: '',
+                    kind: GoalLineKind.put,
+                    amount: put!.amount,
+                    about: false,
+                    target: null,
+                    percent: 0,
+                  ),
+                  put!.name,
+                  arabicIndic: ref.arabicIndic,
+                  marks: ref.marks,
+                ),
+              ],
+            ),
+      value: value,
+      onChanged: onChanged,
+    );
+  }
+}
 
 /// Says a Goal's amounts and days in the phone's language and digits.
 class GoalText {

@@ -4,11 +4,14 @@ import 'package:qirsh/data/accounts_repository.dart';
 import 'package:qirsh/data/providers.dart';
 import 'package:qirsh/domain/calendar_day.dart';
 import 'package:qirsh/domain/entry.dart';
+import 'package:qirsh/domain/goal.dart';
 import 'package:qirsh/domain/money.dart';
 import 'package:qirsh/domain/recurrence.dart';
 import 'package:qirsh/domain/recurring_rule.dart';
 import 'package:qirsh/domain/reminders.dart';
 import 'package:qirsh/features/entries/entries_providers.dart';
+import 'package:qirsh/features/goals/goals_providers.dart';
+import 'package:qirsh/features/reminders/reminder_permission.dart';
 import 'package:qirsh/features/reminders/reminders_providers.dart';
 
 import 'package:shared_preferences/shared_preferences.dart';
@@ -131,6 +134,51 @@ void main() {
     await entries.discard(id);
     await pumpEventQueue(times: 50);
     expect(ofKind(scheduler.scheduled, ReminderKind.pending), isEmpty);
+  });
+
+  for (final end in ['switched off', 'used', 'stopped', 'deleted']) {
+    test('a Goal that is $end loses its notifications', () async {
+      final goals = c.read(goalsRepositoryProvider);
+      final entries = c.read(entriesRepositoryProvider);
+      final id = await goals.create(
+        name: 'Rainy day',
+        target: egp(50000),
+        date: end == 'stopped' ? null : CalendarDay(2027, 3, 22),
+        every: end == 'stopped' ? GoalEvery.week : null,
+        started: end == 'stopped' ? CalendarDay(2026, 12, 12) : null,
+        keptIn: 'EGP',
+      );
+      final account = (await latest(
+        c,
+        goalsProvider.future,
+      )).single.goal.accountId;
+      Future<void> move(int amount) => entries.logTransfer(
+        title: 'Transfer',
+        fromAccountId: amount > 0 ? wallet : account,
+        toAccountId: amount > 0 ? account : wallet,
+        amount: egp(amount.abs()),
+        paidDate: CalendarDay(2026, 12, 12),
+      );
+      await move(30000);
+      expect(ofKind(await synced(), ReminderKind.goal), hasLength(3));
+      if (end != 'switched off') await move(-30000);
+      await switch (end) {
+        'switched off' => goals.setNotes(id, false),
+        'deleted' => goals.delete(id),
+        _ => goals.close(account, CalendarDay(2026, 12, 12)),
+      };
+      await pumpEventQueue(times: 50);
+      expect(ofKind(scheduler.scheduled, ReminderKind.goal), isEmpty);
+    });
+  }
+
+  test('what was planned before notifications were allowed is sent once they '
+      'are', () async {
+    await synced();
+    final calls = scheduler.replaceCalls;
+    expect(await c.read(reminderPermissionProvider).askOnce(), isFalse);
+    await pumpEventQueue(times: 50);
+    expect(scheduler.replaceCalls, calls + 1);
   });
 
   test('an unchanged plan is not scheduled again', () async {

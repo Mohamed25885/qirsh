@@ -174,6 +174,13 @@ class FakeReminderScheduler implements ReminderScheduler {
     replaceCalls++;
     scheduled = reminders;
   }
+
+  /// Taps a Goal's notification.
+  void Function(String goalId)? tapGoal;
+
+  @override
+  Future<void> onGoalTapped(void Function(String goalId) open) async =>
+      tapGoal = open;
 }
 
 /// Secure storage in memory.

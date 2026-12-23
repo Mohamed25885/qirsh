@@ -1,9 +1,29 @@
 import 'calendar_day.dart';
+import 'goal.dart';
 import 'money.dart';
 import 'recurring_rule.dart';
 
 /// What a Reminder is about (ADR 0024).
-enum ReminderKind { rule, cardDue, pending }
+enum ReminderKind { rule, cardDue, pending, goal }
+
+/// What a Goal's notification says (ADR 0054). The first five are for a Goal by
+/// a date, and each is only picked when it is true; [put] opens a new week or
+/// month.
+enum GoalLineKind { saved, percent, left, halfway, month, put }
+
+/// One line about the Goal with [goalId]: only what its words need.
+typedef GoalLine = ({
+  String goalId,
+  GoalLineKind kind,
+
+  /// The amount it names, if any, and whether that is converted (≈).
+  Money? amount,
+  bool about,
+
+  /// The target of [GoalLineKind.saved].
+  Money? target,
+  int percent,
+});
 
 /// One local notification to be shown at [at], planned by [planReminders].
 /// It says what it is about, not the words: the scheduler writes those in the
@@ -16,6 +36,7 @@ final class Reminder {
     this.subject = '',
     this.daysBefore = 0,
     this.day,
+    this.goal,
   });
 
   /// Fixed for the same thing at the same time, so planning again gives the
@@ -24,7 +45,7 @@ final class Reminder {
   final DateTime at;
   final ReminderKind kind;
 
-  /// The rule's name or the Credit Card's name.
+  /// The rule's, the Credit Card's or the Goal's name.
   final String subject;
 
   /// How many days before [day] this fires; 0 is the day itself.
@@ -32,6 +53,9 @@ final class Reminder {
 
   /// The Occurrence or Due Day it is about.
   final CalendarDay? day;
+
+  /// Only of a [ReminderKind.goal].
+  final GoalLine? goal;
 
   @override
   bool operator ==(Object other) =>
@@ -41,10 +65,11 @@ final class Reminder {
       other.kind == kind &&
       other.subject == subject &&
       other.daysBefore == daysBefore &&
-      other.day == day;
+      other.day == day &&
+      other.goal == goal;
 
   @override
-  int get hashCode => Object.hash(id, at, kind, subject, daysBefore, day);
+  int get hashCode => Object.hash(id, at, kind, subject, daysBefore, day, goal);
 }
 
 /// A Credit Card with something owed on it, for its Due Day Reminder.
@@ -76,12 +101,20 @@ abstract interface class ReminderScheduler {
   /// Makes exactly [reminders] the ones that are scheduled: whatever was
   /// scheduled before and isn't in the list is cancelled.
   Future<void> replaceAll(List<Reminder> reminders);
+
+  /// Calls [open] with the Goal whose notification was tapped, also when that
+  /// tap started the app.
+  Future<void> onGoalTapped(void Function(String goalId) open);
 }
 
 /// The hour of the morning Reminders fire.
 const reminderHour = 9;
 
-/// How many Occurrences ahead of a rule are planned.
+/// The hour a Goal's progress note comes, well inside the day.
+const goalNoteHour = 11;
+
+/// How many Occurrences ahead of a rule are planned, and how many weeks or
+/// months of a Goal.
 const _occurrencesAhead = 3;
 
 /// How many days before the Due Day the first card Reminder fires.
@@ -97,8 +130,11 @@ const maxReminders = 40;
 ///   before at 9;
 /// - for each Credit Card in [cards] (only those that owe something), 3 days
 ///   before its next Due Day and on it;
-/// - when [pendingCount] is above zero, one Reminder at the next 9.
+/// - when [pendingCount] is above zero, one Reminder at the next 9;
+/// - for each Goal in [goals] whose notes are on: at the start of each week or
+///   month, or for one by a date, one progress note a week (ADR 0054).
 ///
+/// When there are too many, those of Goals are the ones left out.
 /// A moment already past is left out. Run it again whenever a rule, a
 /// balance or the Inbox changes: a card paid off disappears from the plan, so
 /// its Reminder is cancelled.
@@ -107,13 +143,15 @@ List<Reminder> planReminders({
   required List<RecurringRule> rules,
   required List<CardDue> cards,
   required int pendingCount,
+  List<GoalProgress> goals = const [],
 }) {
   final today = CalendarDay.of(now);
   final plan = <Reminder>[];
 
-  DateTime morning(CalendarDay day) => now.isUtc
-      ? DateTime.utc(day.year, day.month, day.day, reminderHour)
-      : DateTime(day.year, day.month, day.day, reminderHour);
+  DateTime moment(CalendarDay day, int hour) => now.isUtc
+      ? DateTime.utc(day.year, day.month, day.day, hour)
+      : DateTime(day.year, day.month, day.day, hour);
+  DateTime morning(CalendarDay day) => moment(day, reminderHour);
 
   void add(
     ReminderKind kind,
@@ -122,8 +160,10 @@ List<Reminder> planReminders({
     String subject = '',
     int daysBefore = 0,
     CalendarDay? about,
+    GoalLine? goal,
+    int hour = reminderHour,
   }) {
-    final at = morning(day);
+    final at = moment(day, hour);
     if (!at.isAfter(now)) return;
     plan.add(
       Reminder(
@@ -133,6 +173,7 @@ List<Reminder> planReminders({
         subject: subject,
         daysBefore: daysBefore,
         day: about,
+        goal: goal,
       ),
     );
   }
@@ -172,8 +213,89 @@ List<Reminder> planReminders({
     final soon = morning(today).isAfter(now) ? today : today.plusDays(1);
     add(ReminderKind.pending, 'inbox', soon);
   }
-  plan.sort((a, b) => a.at.compareTo(b.at));
-  return plan.length > maxReminders ? plan.sublist(0, maxReminders) : plan;
+  int byTime(Reminder a, Reminder b) => a.at.compareTo(b.at);
+  final bills = (plan..sort(byTime)).take(maxReminders).toList();
+  plan.clear();
+
+  for (final g in goals) {
+    if (!g.goal.notes) continue;
+    void note(CalendarDay day, GoalLine line, int hour) => add(
+      ReminderKind.goal,
+      g.goal.id,
+      day,
+      subject: g.goal.name,
+      goal: line,
+      hour: hour,
+    );
+    if (g.goal.every case final every?) {
+      // This one's own start counts while its 9 o'clock is still to come.
+      var first = g.periods.first.first;
+      for (var i = 0; i <= _occurrencesAhead; i++) {
+        if (i > 0 || !g.periods.first.isMet) {
+          note(first, _line(g, GoalLineKind.put, g.goal.target), reminderHour);
+        }
+        first = switch (every) {
+          GoalEvery.week => first.plusDays(7),
+          GoalEvery.month => first.firstOfNextMonth,
+        };
+      }
+      continue;
+    }
+    // One fixed day of the week for each Goal, so its notes are always 7 days
+    // apart however often this is planned.
+    final aMonday = CalendarDay(2024, 1, 1);
+    final weekday = _id(g.goal.id) % 7;
+    var slot = today.plusDays((weekday - aMonday.daysUntil(today)) % 7);
+    if (!moment(slot, goalNoteHour).isAfter(now)) slot = slot.plusDays(7);
+    for (var i = 0; i < _occurrencesAhead; i++, slot = slot.plusDays(7)) {
+      if (slot > g.goal.date!) break;
+      final lines = _trueLines(g, slot);
+      if (lines.isEmpty) break;
+      note(
+        slot,
+        lines[aMonday.daysUntil(slot) ~/ 7 % lines.length],
+        goalNoteHour,
+      );
+    }
+  }
+  return [...bills, ...(plan..sort(byTime)).take(maxReminders - bills.length)]
+    ..sort(byTime);
+}
+
+GoalLine _line(
+  GoalProgress g,
+  GoalLineKind kind,
+  Money? amount, {
+  int percent = 0,
+}) => (
+  goalId: g.goal.id,
+  kind: kind,
+  amount: amount,
+  about: g.converted && kind != GoalLineKind.put,
+  target: kind == GoalLineKind.saved ? g.goal.target : null,
+  percent: percent,
+);
+
+/// What can be said about a Goal by a date on [day], as far as is known now.
+/// Nothing once it is Reached, before any money is in, or without a rate.
+List<GoalLine> _trueLines(GoalProgress g, CalendarDay day) {
+  final check = g.check;
+  if (check == null ||
+      check.status == GoalStatus.reached ||
+      check.saved.minorUnits <= 0) {
+    return const [];
+  }
+  final saved = check.saved.minorUnits, target = check.target.minorUnits;
+  final percent = saved * 100 ~/ target;
+  return [
+    _line(g, GoalLineKind.saved, check.saved),
+    if (percent > 0) _line(g, GoalLineKind.percent, null, percent: percent),
+    _line(g, GoalLineKind.left, check.left),
+    if (saved * 2 > target) _line(g, GoalLineKind.halfway, null),
+    if (check.arrived.minorUnits > 0 &&
+        day.firstOfMonth == check.today.firstOfMonth)
+      _line(g, GoalLineKind.month, check.arrived),
+  ];
 }
 
 /// A fixed 31-bit number for [key] (FNV-1a), since notifications are

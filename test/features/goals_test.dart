@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:qirsh/core/local_notifications.dart';
 import 'package:qirsh/core/widgets/account_sheet.dart';
 import 'package:qirsh/core/widgets/pill_button.dart';
 import 'package:qirsh/data/accounts_repository.dart';
@@ -10,6 +11,7 @@ import 'package:qirsh/domain/account.dart';
 import 'package:qirsh/domain/calendar_day.dart';
 import 'package:qirsh/domain/entry.dart';
 import 'package:qirsh/domain/money.dart';
+import 'package:qirsh/domain/reminders.dart';
 import 'package:qirsh/features/entries/add_entry_screen.dart';
 import 'package:qirsh/features/entries/entries_providers.dart';
 import 'package:qirsh/features/goals/goal_form_screen.dart';
@@ -17,6 +19,7 @@ import 'package:qirsh/features/goals/goal_screen.dart';
 import 'package:qirsh/features/goals/goal_widgets.dart';
 import 'package:qirsh/features/goals/goals_providers.dart';
 import 'package:qirsh/features/goals/goals_screen.dart';
+import 'package:qirsh/features/reminders/reminders_providers.dart';
 import 'package:qirsh/features/trips/trip_form_screen.dart';
 import 'package:qirsh/features/trips/trips_providers.dart';
 
@@ -504,6 +507,89 @@ void main() {
       expect(says('Hanoi starts today'), findsNothing);
     });
   }
+
+  for (final (language, lines) in [
+    (
+      'en',
+      [
+        'EGP 14,000 of 20,000 saved',
+        'Vietnam is 70% there',
+        '≈ EGP 14,000 to go for Vietnam',
+        'More than halfway',
+        'EGP 14,000 went into Vietnam this month',
+        'Put EGP 14,000 toward Vietnam',
+      ],
+    ),
+    (
+      'ar',
+      [
+        'ادّخرت EGP 14,000 من 20,000',
+        'Vietnam: وصلت إلى 70%',
+        'متبقٍ ≈ EGP 14,000 لـVietnam',
+        'تجاوزت المنتصف',
+        'دخل EGP 14,000 في Vietnam هذا الشهر',
+        'ضع EGP 14,000 لـVietnam',
+      ],
+    ),
+  ]) {
+    testWidgets('the notification lines ($language)', (tester) async {
+      await open(tester, await phone(tester), language: language);
+      final said = [
+        for (final kind in GoalLineKind.values)
+          goalLineText((
+            goalId: 'g',
+            kind: kind,
+            amount: egp(14000),
+            about: kind == GoalLineKind.left,
+            target: egp(20000),
+            percent: 70,
+          ), 'Vietnam').replaceAll(RegExp('[\u2066-\u2069]'), ''),
+      ];
+      expect(said, lines);
+    });
+  }
+
+  testWidgets('a Goal has its own switch, and its notification opens it', (
+    tester,
+  ) async {
+    final c = await phone(tester);
+    final dated = (await vietnam(tester, c)).goal;
+    final weekly = (await rainyDay(tester, c)).goal;
+    await open(tester, c);
+    (c.read(reminderSchedulerProvider) as FakeReminderScheduler).tapGoal!(
+      weekly.id,
+    );
+    await settle(tester);
+    expect(find.byType(GoalScreen), findsOneWidget);
+    expect(says('Remind me each week'), findsOneWidget);
+    expect(says('On Saturday'), findsOneWidget);
+    await tap(tester, find.byKey(const Key('goalNotes')));
+    expect((await read(tester, c, weekly.id)).notes, isFalse);
+    await push(tester, GoalScreen(goalId: dated.id));
+    expect(says('At most one a week, in the daytime'), findsOneWidget);
+    await tap(tester, find.byKey(const Key('goalNotes')));
+    await tap(tester, find.byKey(const Key('goalNotes')));
+    expect((await read(tester, c, dated.id)).notes, isTrue);
+  });
+
+  testWidgets('New Goal says what it will remind of, and can turn it off', (
+    tester,
+  ) async {
+    final c = await phone(tester);
+    await open(tester, c, language: 'ar');
+    await push(tester, const GoalFormScreen());
+    expect(says('ملاحظة تقدّم أسبوعية'), findsOneWidget);
+    await tap(tester, find.text('أسبوعي'));
+    await type(tester, 'goalName', 'السيارة');
+    await type(tester, 'goalTarget', '500');
+    expect(says('يوم السبت: «ضع EGP 500 لـالسيارة»'), findsOneWidget);
+    await tap(tester, find.text('شهري'));
+    expect(says('يوم 1: «ضع EGP 500 لـالسيارة»'), findsOneWidget);
+    await tap(tester, find.byKey(const Key('goalNotes')));
+    expect(tester.takeException(), isNull);
+    await tap(tester, find.byKey(const Key('saveGoal')));
+    expect((await goals(tester, c)).single.goal.notes, isFalse);
+  });
 
   testWidgets('a Monthly Goal is on track once its amount arrived', (
     tester,

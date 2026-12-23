@@ -947,7 +947,7 @@ void main() {
     expect(await db.select(db.goals).get(), isEmpty);
   });
 
-  test('a version 30 database upgrades to 32 with its Goals', () async {
+  test('a version 30 database upgrades to 33 with its Goals', () async {
     final db = AppDatabase(
       NativeDatabase.memory(
         setup: (raw) {
@@ -980,7 +980,7 @@ void main() {
     expect((await db.select(db.goals).getSingle()).targetDate, isNull);
   });
 
-  test('a version 31 database upgrades to 32 with its Past Goals', () async {
+  test('a version 31 database upgrades to 33 with its Past Goals', () async {
     final db = AppDatabase(
       NativeDatabase.memory(
         setup: (raw) {
@@ -1006,6 +1006,7 @@ void main() {
     final goal = await db.select(db.goals).getSingle();
     expect((goal.every, goal.closedOn), (GoalEvery.week, '2026-12-20'));
     expect((goal.reached, goal.usedByEntryId), (false, null));
+    expect(goal.notes, isTrue);
     expect((goal.forTrip, goal.tripId, goal.askedTripId), (false, null, null));
   });
 

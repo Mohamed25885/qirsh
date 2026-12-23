@@ -29,6 +29,7 @@ import '../../domain/money.dart';
 import '../budgets/budgets_providers.dart';
 import '../entries/add_entry_screen.dart';
 import '../entries/entries_providers.dart';
+import '../reminders/reminder_permission.dart';
 import 'goal_use.dart';
 import 'goal_widgets.dart';
 import 'goals_providers.dart';
@@ -59,6 +60,7 @@ class _GoalFormScreenState extends ConsumerState<GoalFormScreen> {
   late String _keptIn = _currency;
   late String? _parentId = widget.goal?.parentId;
   late TripLink? _trip = widget.goal?.trip;
+  late bool _notes = widget.goal?.notes ?? true;
   bool _saving = false;
 
   @override
@@ -132,6 +134,7 @@ class _GoalFormScreenState extends ConsumerState<GoalFormScreen> {
               keptIn: keptIn,
               parentId: parentId,
               trip: every == null ? _trip : null,
+              notes: _notes,
             )
           : repo
                 .update(
@@ -143,10 +146,17 @@ class _GoalFormScreenState extends ConsumerState<GoalFormScreen> {
                 )
                 .then((_) async {
                   if (_trip != widget.goal!.trip) await repo.link(id, _trip);
+                  if (_notes != widget.goal!.notes) {
+                    await repo.setNotes(id, _notes);
+                  }
                 }),
     );
     if (!mounted) return;
     if (saved) {
+      if (_notes) {
+        await askToRemindOnce(context, ref);
+        if (!mounted) return;
+      }
       Navigator.of(context).pop();
     } else {
       setState(() => _saving = false);
@@ -284,6 +294,17 @@ class _GoalFormScreenState extends ConsumerState<GoalFormScreen> {
         final picked = await pickTripLink(context, ref, _trip);
         if (picked != null && mounted) setState(() => _trip = picked.value);
       },
+    );
+
+    final name = _name.text.trim();
+    final notesRow = GoalNotesRow(
+      key: const Key('goalNotes'),
+      every: every,
+      value: _notes,
+      onChanged: (on) => setState(() => _notes = on),
+      put: every == null || target == null || name.isEmpty
+          ? null
+          : (name: name, amount: target),
     );
 
     return Scaffold(
@@ -475,10 +496,10 @@ class _GoalFormScreenState extends ConsumerState<GoalFormScreen> {
                           style: muted.copyWith(fontSize: 12),
                         ),
                       ),
-                      if (every == null) ...[
-                        const SizedBox(height: 20),
-                        InsetGroupedRows(children: [tripRow]),
-                      ],
+                      const SizedBox(height: 20),
+                      InsetGroupedRows(
+                        children: [notesRow, if (every == null) tripRow],
+                      ),
                     ] else ...[
                       const SizedBox(height: 20),
                       InsetGroupedRows(
@@ -494,6 +515,7 @@ class _GoalFormScreenState extends ConsumerState<GoalFormScreen> {
                             subtitle: context.tr('goalLockedNote'),
                             chevron: false,
                           ),
+                          notesRow,
                           if (every == null) tripRow,
                         ],
                       ),

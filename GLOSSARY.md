@@ -172,8 +172,12 @@ _Avoid_: Variable amount
 The section of Home listing the next Occurrences and the next Due Day of a Credit Card that still owes something.
 
 **Reminder**:
-A local notification scheduled on the phone, never sent from a server. There are three kinds: before a Recurring Rule's Occurrence, before a Credit Card's Due Day while it owes anything, and about Pending Entries waiting in the Inbox (ADR 0024).
+A local notification scheduled on the phone, never sent from a server. There are four kinds: before a Recurring Rule's Occurrence, before a Credit Card's Due Day while it owes anything, about Pending Entries waiting in the Inbox (ADR 0024), and about a Goal: at the start of its week or month, or as a Progress note (ADR 0054).
 _Avoid_: Alert, push notification
+
+**Progress note**:
+A Goal by a date's Reminder: one calm, true line about it, at most once a week and in the daytime. Each Goal has a switch for its Reminders (ADR 0054).
+_Avoid_: Nudge, motivational message
 
 **Reminder scheduler**:
 The one interface through which Qirsh asks the phone to show Reminders. Tests use a fake one (ADR 0024).

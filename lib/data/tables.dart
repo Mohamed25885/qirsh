@@ -133,6 +133,9 @@ class Goals extends Table with SyncRecord {
   BoolColumn get forTrip => boolean().withDefault(const Constant(false))();
   TextColumn get tripId => text().nullable()();
   TextColumn get askedTripId => text().nullable()();
+
+  /// Whether the Goal may send notifications.
+  BoolColumn get notes => boolean().withDefault(const Constant(true))();
 }
 
 /// An optional monthly Category Limit or Tag Limit (ADR 0037): one per
