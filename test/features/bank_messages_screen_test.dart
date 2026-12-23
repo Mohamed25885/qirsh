@@ -281,6 +281,48 @@ void main() {
     expect(await reviews(tester), 0);
   });
 
+  for (final arabic in [false, true]) {
+    testWidgets('a Possible Duplicate is flagged (${arabic ? 'RTL' : 'LTR'})', (
+      tester,
+    ) async {
+      await start(
+        tester,
+        const InboxScreen(),
+        arabic: arabic,
+        textScale: 1.3,
+        messages: [
+          for (final shop in ['Noon', 'Noon Cairo', 'Noon Giza'])
+            'Card 2222 was charged EGP 640 at $shop',
+        ],
+      );
+      Future<List<EntryItem>> waiting() async => (await tester.runAsync(
+        () => latest(c, pendingEntriesProvider.future),
+      ))!;
+      final drop = find.byKey(const Key('dropDuplicate'));
+      final keep = find.byKey(const Key('keepBoth'));
+      // Of three alike the first is left alone.
+      expect(c.read(duplicatesProvider), hasLength(2));
+      await see(tester, drop.first);
+      expect(tester.takeException(), isNull);
+      await tester.tap(drop.first);
+      await settle(tester);
+      expect(await waiting(), hasLength(2));
+      await see(tester, keep);
+      await tester.tap(keep);
+      await settle(tester);
+      expect(await waiting(), hasLength(2));
+      expect(keep, findsNothing);
+      // Confirming either one doesn't bring the flag back on the other.
+      final confirm = find.byKey(const Key('confirmPending'));
+      await see(tester, confirm.first);
+      await tester.tap(confirm.first);
+      await settle(tester);
+      expect(await waiting(), hasLength(1));
+      expect(c.read(duplicatesProvider), isEmpty);
+      expect(confirm, findsOneWidget);
+    });
+  }
+
   testWidgets('a reversal asks about the payment, and cancels it', (
     tester,
   ) async {

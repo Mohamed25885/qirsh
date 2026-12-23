@@ -1,7 +1,10 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 
+import '../../core/device_preferences.dart';
 import '../../core/time_zones.dart';
 import '../../data/accounts_repository.dart';
 import '../../data/database.dart';
@@ -13,6 +16,7 @@ import '../../domain/entry.dart';
 import '../../domain/entry_item.dart';
 import '../../domain/import_link.dart';
 import '../../domain/message_reader.dart';
+import '../../domain/possible_duplicate.dart';
 import '../entries/category_display.dart';
 import '../entries/entries_providers.dart';
 import '../entries/local_time_row.dart';
@@ -24,6 +28,50 @@ import '../quick_entry/quick_entry.dart';
 final pendingEntriesProvider = StreamProvider<List<EntryItem>>(
   (ref) => _dueNow(ref),
 );
+
+/// The pairs of Entries the user said are not duplicates. This phone's only
+/// (ADR 0060).
+final _keptBothProvider =
+    AsyncNotifierProvider<PhonePreference<Set<String>>, Set<String>>(
+      () => PhonePreference(
+        'keptBoth',
+        const {},
+        decode: (saved) => {...(jsonDecode(saved as String) as List).cast()},
+        encode: (pairs) => jsonEncode([...pairs]),
+      ),
+    );
+
+String _pair(String a, String b) => a.compareTo(b) < 0 ? '$a $b' : '$b $a';
+
+/// Takes the flag off both [entry] and [other], for good. Pairs with neither
+/// in the Inbox any more are forgotten.
+Future<void> keepBoth(WidgetRef ref, EntryItem entry, EntryItem other) {
+  final waiting = {
+    for (final e in ref.read(pendingEntriesProvider).value ?? <EntryItem>[])
+      e.id,
+  };
+  return ref.read(_keptBothProvider.notifier).set({
+    for (final pair in ref.read(_keptBothProvider).value ?? <String>{})
+      if (pair.split(' ').any(waiting.contains)) pair,
+    _pair(entry.id, other.id),
+  });
+}
+
+/// The Possible Duplicates in the Inbox: a Pending Entry's id, and the Entry
+/// it looks like.
+final duplicatesProvider = Provider.autoDispose<Map<String, EntryItem>>((ref) {
+  final kept = ref.watch(_keptBothProvider).value;
+  if (kept == null) return const {};
+  final pending = ref.watch(pendingEntriesProvider).value ?? const [];
+  final others = [...?ref.watch(entryItemsProvider).value, ...pending];
+  return {
+    for (final e in pending)
+      e.id: ?possibleDuplicate(
+        e,
+        others.where((o) => !kept.contains(_pair(e.id, o.id))),
+      ),
+  };
+});
 
 /// How many Entries are in the Inbox: its badge and Home's banner.
 final pendingCountProvider = StreamProvider<int>(

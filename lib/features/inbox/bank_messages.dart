@@ -9,6 +9,7 @@ import '../../core/device_preferences.dart';
 import '../../core/sms.dart';
 import '../../data/providers.dart';
 import '../../domain/default_title.dart';
+import '../../domain/message_reader.dart';
 import 'inbox_providers.dart';
 
 /// Whether bank SMS are read (off by default). A Device preference (ADR 0011):
@@ -75,7 +76,8 @@ class BankMessages {
   final Ref _ref;
   static const _readUntil = 'bankSmsReadUntil';
 
-  /// The same text from the same sender this close together is one message.
+  /// The same text from the same sender this close together is one message
+  /// (ADR 0033).
   static const _sameMessage = Duration(minutes: 2);
 
   Future<void>? _running;
@@ -142,26 +144,39 @@ class BankMessages {
           .whenComplete(() => _running = null);
 
   Future<void> _read(Translate tr) async {
-    final messages = [...await _newSms(), ...await _newNotifications()]
+    final all = [...await _newSms(), ...await _newNotifications()]
       ..sort((a, b) => a.sms.at.compareTo(b.sms.at));
-    if (messages.isEmpty) return;
+    if (all.isEmpty) return;
     final watched = await _ref.read(watchedSendersProvider.future);
-    final importer = _ref.read(textImporterProvider);
-    for (final (i, m) in messages.indexed) {
-      final done = m.done;
-      if (done == null) continue;
-      final again = messages
-          .take(i)
-          .any(
-            (o) =>
-                o.sms.sender == m.sms.sender &&
-                o.sms.text == m.sms.text &&
-                m.sms.at.difference(o.sms.at) <= _sameMessage,
-          );
+    bool isPicked(_Message m) {
       final picked = watched.where(
         (w) => (appOf(w) == null) == (appOf(m.watched) == null),
       );
-      if (!again && (picked.isEmpty || picked.contains(m.watched))) {
+      return picked.isEmpty || picked.contains(m.watched);
+    }
+
+    bool isCopy(_Message a, _Message b) =>
+        a.sms.sender == b.sms.sender &&
+        a.sms.at.difference(b.sms.at).abs() <= _sameMessage &&
+        isSameText(a.sms.text, b.sms.text);
+
+    // Only a message that is read can stand for its copies.
+    final picked = all.where(isPicked).toList();
+    final read = <_Message>[];
+    final importer = _ref.read(textImporterProvider);
+    for (final m in all) {
+      final done = m.done;
+      if (done == null) {
+        if (picked.contains(m)) read.add(m);
+        continue;
+      }
+      // Of two copies the whole one is read; of two alike, the first.
+      final again =
+          read.any((o) => isCopy(m, o)) ||
+          picked.any(
+            (o) => o.sms.text.length > m.sms.text.length && isCopy(m, o),
+          );
+      if (!again && picked.contains(m)) {
         final result = await importer.importMessage(
           m.sms.text,
           tr,
@@ -172,6 +187,7 @@ class BankMessages {
         if (result == ImportResult.failed || result == ImportResult.notReady) {
           return;
         }
+        read.add(m);
       }
       await done();
     }

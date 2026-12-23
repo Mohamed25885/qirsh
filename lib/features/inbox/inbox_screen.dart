@@ -70,6 +70,7 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
     final muted = TextStyle(
       color: Theme.of(context).colorScheme.onSurfaceVariant,
     );
+    final duplicates = ref.watch(duplicatesProvider);
     final paybacks = [
       for (final e in items)
         if (e.isPayback) e,
@@ -135,7 +136,13 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
                     ),
                     child: Text(context.tr('inboxNote'), style: muted),
                   ),
-                for (final e in others) PendingCard(e, home),
+                for (final e in others)
+                  PendingCard(e, home, duplicateOf: duplicates[e.id]),
+                if (duplicates.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 6, 20, 0),
+                    child: Text(context.tr('duplicateNote'), style: muted),
+                  ),
               ],
             ),
     );
@@ -144,10 +151,13 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
 
 /// One Pending Entry: the row, which opens it, and then its actions.
 class PendingCard extends StatelessWidget {
-  const PendingCard(this.entry, this.home, {super.key});
+  const PendingCard(this.entry, this.home, {this.duplicateOf, super.key});
 
   final EntryItem entry;
   final String home;
+
+  /// The Entry it looks like a second copy of (ADR 0060).
+  final EntryItem? duplicateOf;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -171,11 +181,116 @@ class PendingCard extends StatelessWidget {
                   : _PendingRow(entry, home),
             ),
           ),
-          _Actions(entry, home, key: ValueKey(entry.id)),
+          if (duplicateOf case final other?)
+            _DuplicateFlag(entry, other)
+          else
+            _Actions(entry, home, key: ValueKey(entry.id)),
         ],
       ),
     ),
   );
+}
+
+/// "Looks like a duplicate · of Carrefour, EGP 640.00, 18:40", with Drop and
+/// Keep both in place of the card's own actions (canvas `InboxDuplicate`).
+class _DuplicateFlag extends ConsumerWidget {
+  const _DuplicateFlag(this.entry, this.other);
+
+  final EntryItem entry;
+  final EntryItem other;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final locale = Localizations.localeOf(context).toString();
+    final day = other.paidDate;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(24, 8, 20, 4),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 12,
+            children: [
+              Icon(
+                Icons.copy_outlined,
+                size: 20,
+                color: theme.colorScheme.primary,
+              ),
+              Expanded(
+                child: Text.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(
+                        text: context.tr('looksDuplicate'),
+                        style: const TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                      const TextSpan(text: ' · '),
+                      TextSpan(
+                        text: context.tr(
+                          'duplicateOf',
+                          args: [
+                            isolate(other.title),
+                            isolate(
+                              moneyLine(
+                                other.paid,
+                                locale,
+                                arabicIndic: ref.arabicIndic,
+                                marks: ref.marks,
+                              ),
+                            ),
+                            [
+                              formatDay(
+                                DateTime(day.year, day.month, day.day),
+                                locale,
+                                arabicIndicDigits: ref.arabicIndic,
+                              ),
+                              if (other.localTime case final time?)
+                                isolate(ref.digits(time.clock)),
+                            ].join(' '),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  style: theme.textTheme.bodyMedium,
+                ),
+              ),
+            ],
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+          child: Wrap(
+            alignment: WrapAlignment.end,
+            spacing: 8,
+            children: [
+              TextButton(
+                key: const Key('dropDuplicate'),
+                onPressed: () => saveOrShowError(
+                  context,
+                  () => ref.read(entriesRepositoryProvider).discard(entry.id),
+                ),
+                child: Text(context.tr('drop')),
+              ),
+              TextButton(
+                key: const Key('keepBoth'),
+                style: TextButton.styleFrom(
+                  foregroundColor: theme.colorScheme.onSurfaceVariant,
+                ),
+                onPressed: () => saveOrShowError(
+                  context,
+                  () => keepBoth(ref, entry, other),
+                ),
+                child: Text(context.tr('keepBoth')),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
 }
 
 /// "Omar · EGP 146.00 · Cash", over the bill and its day (canvas

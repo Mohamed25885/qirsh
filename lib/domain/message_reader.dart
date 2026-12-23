@@ -106,6 +106,17 @@ bool isBankMessage(String text) {
               RuleMessageReader._kind(m) != null);
 }
 
+/// Whether two texts are one message, or one is a cut-off copy of the other,
+/// ending in "…" as notifications do. Without that mark, "at Noon" and "at
+/// Noon Cairo" are two purchases. A short start proves nothing either.
+bool isSameText(String a, String b) {
+  final x = a.trim(), y = b.trim();
+  final (short, long) = x.length < y.length ? (x, y) : (y, x);
+  final start = short.replaceFirst(RegExp(r'\s*(…|\.\.\.)$'), '');
+  return short == long ||
+      start != short && start.length >= 20 && long.startsWith(start);
+}
+
 RegExp _words(String pattern) => RegExp(pattern);
 
 // All patterns below run on text in `normaliseKeyword` form: lower case, no

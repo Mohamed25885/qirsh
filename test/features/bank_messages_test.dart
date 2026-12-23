@@ -159,6 +159,31 @@ void main() {
     expect(await pending(), hasLength(3));
   });
 
+  test('a cut-off copy is dropped for the whole one, whichever came first',
+      () async {
+    const whole = 'Card 2222 was charged EGP 2 at Zahra Market';
+    arrive('Card 2222 was charged EGP 2 at Zah…', minute: 1);
+    arrive(whole, minute: 2);
+    arrive('Card 2222 was charged EGP 2 at Zah...', minute: 3);
+    await read();
+    expect([for (final e in await pending()) e.title], ['Zahra Market']);
+  });
+
+  test('only a message that was read stands for its copies', () async {
+    const text = 'Card 2222 was charged EGP 2 at Zahra Market';
+    // Within 2 minutes of the one before, but not of the one that was read.
+    sms.messages.addAll([
+      for (final second in [60, 150, 240])
+        Sms(
+          sender: 'BANK',
+          text: text,
+          at: DateTime(2026, 12, 23, 18).add(Duration(seconds: second)),
+        ),
+    ]);
+    await read();
+    expect(await pending(), hasLength(2));
+  });
+
   test('only Watched Senders are read when any are picked', () async {
     await c.read(watchedSendersProvider.notifier).set({'BANK'});
     arrive('Card 2222 was charged EGP 2 at Friend', sender: '+20100');
