@@ -107,13 +107,14 @@ bool isBankMessage(String text) {
 }
 
 /// Whether two texts are one message, or one is a cut-off copy of the other,
-/// as notifications are. A short start proves nothing: "You paid EGP 90".
+/// ending in "…" as notifications do. Without that mark, "at Noon" and "at
+/// Noon Cairo" are two purchases. A short start proves nothing either.
 bool isSameText(String a, String b) {
-  String whole(String text) =>
-      text.trim().replaceFirst(RegExp(r'\s*(…|\.\.\.)$'), '');
-  final x = whole(a), y = whole(b);
+  final x = a.trim(), y = b.trim();
   final (short, long) = x.length < y.length ? (x, y) : (y, x);
-  return short == long || short.length >= 20 && long.startsWith(short);
+  final start = short.replaceFirst(RegExp(r'\s*(…|\.\.\.)$'), '');
+  return short == long ||
+      start != short && start.length >= 20 && long.startsWith(start);
 }
 
 RegExp _words(String pattern) => RegExp(pattern);
@@ -521,21 +522,26 @@ final class RuleMessageReader implements MessageReader {
     String? sender,
   ) {
     if (m.tails.length > 1) return null;
-    final from = normaliseKeyword(sender ?? '').trim();
+    Set<String> wordsOf(String name) =>
+        normaliseKeyword(name).split(' ').where((w) => w.isNotEmpty).toSet();
+    final from = wordsOf(sender ?? '');
     final fits = [
       for (final a in context.accounts)
         if (m.tails.isNotEmpty
             ? a.last4s.any(m.tails.contains)
-            : from.isNotEmpty &&
-                  a.names.any((n) {
-                    final name = normaliseKeyword(n).trim().split(' ');
-                    // "CIB" for an Account "CIB Savings"; and an app "CIB
-                    // Mobile Banking" for an Account "CIB".
-                    return name.contains(from) ||
-                        from.split(' ').toSet().containsAll(name);
-                  }))
+            // Any word in common, so that "CIB" and "CIB Credit" both fit
+            // "CIB Mobile Banking" and neither is guessed.
+            : a.names.map(wordsOf).any((name) => name.any(from.contains)))
           a,
     ];
-    return fits.length == 1 ? fits.single : null;
+    if (fits.length != 1) return null;
+    // "CIB" for an Account "CIB Savings", or "CIB Mobile Banking" for "CIB",
+    // but not "Nile Bank" for "Delta Bank".
+    return m.tails.isNotEmpty ||
+            fits.single.names
+                .map(wordsOf)
+                .any((name) => name.containsAll(from) || from.containsAll(name))
+        ? fits.single
+        : null;
   }
 }

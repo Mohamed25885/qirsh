@@ -9,6 +9,7 @@ import '../../core/device_preferences.dart';
 import '../../core/sms.dart';
 import '../../data/providers.dart';
 import '../../domain/default_title.dart';
+import '../../domain/message_reader.dart';
 import 'inbox_providers.dart';
 
 /// Whether bank SMS are read (off by default). A Device preference (ADR 0011):
@@ -20,9 +21,15 @@ final bankSmsProvider = boolPreference('bankSms', false);
 final bankNotificationsOnProvider = boolPreference('bankNotifications', false);
 
 /// How an app is kept among the Watched Senders, apart from the SMS senders.
-String watchedApp(String package) => 'app:$package';
+const _app = 'app:';
+String watchedApp(String package) => '$_app$package';
 
-/// The senders and apps whose messages are read; none means every message passes the
+/// The package of a Watched Sender that is an app; null for an SMS sender.
+String? appOf(String watched) =>
+    watched.startsWith(_app) ? watched.substring(_app.length) : null;
+
+/// The senders whose SMS and the apps whose notifications are read. Each kind
+/// is on its own: picking an app says nothing about SMS (ADR 0059). None means every message passes the
 /// money check first (ADR 0033).
 final watchedSendersProvider =
     AsyncNotifierProvider<PhonePreference<Set<String>>, Set<String>>(
@@ -46,6 +53,13 @@ final bankNotificationsWorkProvider = FutureProvider.autoDispose<bool>(
   (ref) async =>
       await ref.watch(bankNotificationsOnProvider.future) &&
       await ref.watch(bankNotificationsProvider).allowed(),
+);
+
+/// Whether Bank Messages are read in either way.
+final bankMessagesWorkProvider = Provider.autoDispose<bool>(
+  (ref) =>
+      (ref.watch(bankSmsWorksProvider).value ?? false) ||
+      (ref.watch(bankNotificationsWorkProvider).value ?? false),
 );
 
 /// One message to read: [watched] is what the user picks to have it read, and
@@ -77,15 +91,13 @@ class BankMessages {
     return true;
   }
 
-  /// Asks to be kept notifications from now on, and says whether Android
-  /// allows it already. When not, it has opened the page where the user can.
+  /// Has notifications kept from now on, and opens Android's page to allow it
+  /// when it isn't yet. False when the phone has no such page.
   Future<bool> turnOnNotifications() async {
     final phone = _ref.read(bankNotificationsProvider);
     await _ref.read(bankNotificationsOnProvider.notifier).set(true);
     await _watch(on: true);
-    if (await phone.allowed()) return true;
-    await phone.openSettings();
-    return false;
+    return await phone.allowed() || await phone.openSettings();
   }
 
   Future<void> turnOffNotifications() async {
@@ -101,16 +113,13 @@ class BankMessages {
   }
 
   Future<void> _watch({required bool on}) async {
-    final watched = await _ref.read(watchedSendersProvider.future);
-    await _ref.read(bankNotificationsProvider).watch(
-      on: on,
-      apps: watched.isEmpty
-          ? null
-          : {
-              for (final w in watched)
-                if (w.startsWith(watchedApp(''))) w.substring(4),
-            },
-    );
+    final apps = {
+      for (final w in await _ref.read(watchedSendersProvider.future))
+        ?appOf(w),
+    };
+    await _ref
+        .read(bankNotificationsProvider)
+        .watch(on: on, apps: apps.isEmpty ? null : apps);
   }
 
   Future<void> _setReadUntil(DateTime at) async => (await SharedPreferences
@@ -122,7 +131,7 @@ class BankMessages {
       _running ??= _read(tr)
           .catchError(
             // Never the message itself.
-            (Object e) => debugPrint('Reading SMS failed: ${e.runtimeType}'),
+            (Object e) => debugPrint('Reading Bank Messages failed: ${e.runtimeType}'),
           )
           .whenComplete(() => _running = null);
 
@@ -145,7 +154,10 @@ class BankMessages {
             (o.$2.sms.text.length > m.sms.text.length ||
                 o.$2.sms.text.length == m.sms.text.length && o.$1 < i),
       );
-      if (!again && (watched.isEmpty || watched.contains(m.watched))) {
+      final picked = watched.where(
+        (w) => (appOf(w) == null) == (appOf(m.watched) == null),
+      );
+      if (!again && (picked.isEmpty || picked.contains(m.watched))) {
         final result = await importer.importMessage(
           m.sms.text,
           tr,
@@ -185,20 +197,31 @@ class BankMessages {
   }
 
   Future<List<_Message>> _newNotifications() async {
-    if (!await _ref.read(bankNotificationsOnProvider.future)) return const [];
     final phone = _ref.read(bankNotificationsProvider);
-    if (!await phone.allowed()) {
+    final on = await _ref.read(bankNotificationsOnProvider.future);
+    if (on && !await phone.allowed()) {
       await turnOffNotifications();
       return const [];
     }
-    return [
-      for (final n in await phone.waiting())
-        (
-          sms: n.message,
-          watched: n.app == null ? n.message.sender : watchedApp(n.app!),
-          done: () => phone.remove(n.id),
-        ),
-    ];
+    // Said again each time, so that the phone never keeps on what is off here.
+    await _watch(on: on);
+    if (!on) return const [];
+    // The Messages app shows what is read as an SMS already.
+    final sms = await _ref.read(smsInboxProvider).allowed();
+    final messages = <_Message>[];
+    for (final n in await phone.waiting()) {
+      final app = n.app;
+      if (app == null && sms) {
+        await phone.remove(n.id);
+        continue;
+      }
+      messages.add((
+        sms: n.message,
+        watched: app == null ? n.message.sender : watchedApp(app),
+        done: () => phone.remove(n.id),
+      ));
+    }
+    return messages;
   }
 }
 

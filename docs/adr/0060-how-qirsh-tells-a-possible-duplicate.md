@@ -4,7 +4,7 @@
 
 ## One message seen twice
 
-The same sender with the same text, or one text a cut-off copy of the other (at least 20 characters, with or without "…"), within 2 minutes, is one message. The longer copy is the one that is read. Nothing is shown.
+The same sender with the same text, or one text a cut-off copy of the other (at least 20 characters, ending in "…"), within 2 minutes, is one message. The longer copy is the one that is read. Nothing is shown. A start with no "…" isn't enough: "at Noon" and "at Noon Cairo" are two purchases, so those are only flagged.
 
 It is checked among the messages that are read together, and against the SMS of the 2 minutes before. A read notification is deleted, so a later copy of it can't be compared with its text; the check below still flags it.
 

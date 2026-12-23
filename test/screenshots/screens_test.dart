@@ -1174,6 +1174,44 @@ void main() {
         await shoot(tester, '44_watched_senders');
       }, timeout: const Timeout(Duration(seconds: 60)));
 
+      testWidgets('possible duplicate $variant', (tester) async {
+        await start(
+          tester,
+          seeded: false,
+          prepare: (c) async {
+            await c
+                .read(settingsRepositoryProvider)
+                .completeOnboarding(defaultCurrency: 'EGP');
+            await c
+                .read(accountsRepositoryProvider)
+                .createCreditCard(
+                  name: 'Visa',
+                  terms: CreditCardTerms(
+                    limit: egp(40000),
+                    statementDay: 1,
+                    dueDay: 20,
+                    last4: '4521',
+                  ),
+                );
+            for (final (minute, text) in [
+              (40, 'Card 4521 was charged EGP 640 at Carrefour'),
+              (41, 'Purchase of EGP 640 with card 4521 at Carrefour Maadi'),
+              (12, 'Card 4521 was charged EGP 140 at Uber'),
+            ]) {
+              await c
+                  .read(textImporterProvider)
+                  .importMessage(
+                    text,
+                    (key) => key,
+                    at: DateTime(2026, 12, 13, 8, minute),
+                  );
+            }
+          },
+        );
+        await open(tester, const InboxScreen());
+        await shoot(tester, '45_inbox_duplicate');
+      }, timeout: const Timeout(Duration(seconds: 60)));
+
       testWidgets('goals $variant', (tester) async {
         final byName = <String, GoalFacts>{};
         final name = arabic

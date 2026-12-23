@@ -244,9 +244,45 @@ void main() {
       expect(c.read(bankNotificationsOnProvider).value, isFalse);
     });
 
+    test('picking an app says nothing about SMS', () async {
+      await messages().turnOnNotifications();
+      await messages().setWatched({watchedApp('com.nile')});
+      arrive('Card 2222 was charged EGP 4 at Sms');
+      await read();
+      expect([for (final e in await pending()) e.title], ['Sms']);
+    });
+
+    test('the Messages app is ignored when SMS can be read', () async {
+      await messages().turnOnNotifications();
+      notify('Card 2222 was charged EGP 2 at Shop', app: null);
+      await read();
+      expect(await pending(), isEmpty);
+      expect(phone.kept, isEmpty);
+      sms.granted = false;
+      notify('Card 2222 was charged EGP 2 at Shop', app: null);
+      await read();
+      expect(await pending(), hasLength(1));
+    });
+
+    test('an app that two Accounts could mean is asked about', () async {
+      final accounts = c.read(accountsRepositoryProvider);
+      await accounts.createBankAccount(name: 'Nile', currency: 'EGP');
+      await accounts.createBankAccount(name: 'Nile Credit', currency: 'EGP');
+      await messages().turnOnNotifications();
+      notify('EGP 90 spent at Noon');
+      await read();
+      expect((await reviews()).single.reason, ReviewReason.account);
+    });
+
+    test('left on in the phone, it is turned off again', () async {
+      phone.on = true;
+      await read();
+      expect(phone.on, isFalse);
+    });
+
     test('without access, Android is opened to allow it', () async {
       phone.granted = false;
-      expect(await messages().turnOnNotifications(), isFalse);
+      expect(await messages().turnOnNotifications(), isTrue);
       expect(phone.opened, isTrue);
     });
 
@@ -257,9 +293,13 @@ void main() {
       expect(phone.watched, {'com.nile'});
       notify('Card 2222 was charged EGP 2 at Picked');
       notify('Card 2222 was charged EGP 3 at Not', app: 'com.other', minute: 2);
-      notify('Card 2222 was charged EGP 4 at Not', app: null, minute: 3);
+      arrive('Card 2222 was charged EGP 4 at Sms', minute: 3);
+      arrive('Card 2222 was charged EGP 5 at Sms two', sender: 'OTHER', minute: 4);
       await read();
-      expect([for (final e in await pending()) e.title], ['Picked']);
+      expect(
+        {for (final e in await pending()) e.title},
+        {'Picked', 'Sms two'},
+      );
       expect(phone.kept, isEmpty);
     });
   });

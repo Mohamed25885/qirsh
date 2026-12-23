@@ -570,7 +570,7 @@ _Arabic_: رسالة بنك (رسائل البنك)
 _Avoid_: SMS import (it can be a notification), alert
 
 **Watched Sender**:
-A sender or app the user picks so that only its Bank Messages are read. With none picked, every SMS, and every notification of an app that looks like a bank's, passes a quick money check first (ADR 0033, ADR 0059).
+A sender or app the user picks so that only its Bank Messages are read. SMS senders and apps are picked separately. With no sender picked every SMS, and with no app picked every notification of an app that looks like a bank's, passes a quick money check first (ADR 0033, ADR 0059).
 _Arabic_: مرسل متابَع (المرسلون المتابَعون)
 
 **Possible Duplicate**:

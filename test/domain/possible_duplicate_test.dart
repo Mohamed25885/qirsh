@@ -88,6 +88,8 @@ void main() {
       ('Card 2222 was charged EGP 90 at Za...', true),
       ('Card 2222 was charged EGP 90 at Noon', false),
       ('Card 2222…', false), // too short to tell
+      // Not marked as cut off: another shop.
+      ('$text Cairo', false),
     ]) {
       expect(isSameText(text, other), same, reason: other);
       expect(isSameText(other, text), same, reason: other);

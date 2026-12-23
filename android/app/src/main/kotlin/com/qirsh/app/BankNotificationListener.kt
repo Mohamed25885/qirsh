@@ -11,13 +11,16 @@ import android.security.keystore.KeyProperties
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import android.util.Base64
-import java.security.GeneralSecurityException
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
 import java.security.KeyStore
 import java.util.UUID
+import javax.crypto.AEADBadTagException
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
+import kotlin.math.abs
 import org.json.JSONObject
 
 /**
@@ -25,40 +28,49 @@ import org.json.JSONObject
  * reads them (ADR 0059). Every other notification is ignored at once.
  */
 class BankNotificationListener : NotificationListenerService() {
-    // Android posts the same notification again when it changes. In memory only.
-    private val seen = object : LinkedHashMap<String, Int>() {
-        override fun removeEldestEntry(eldest: Map.Entry<String, Int>) = size > 100
+    override fun onNotificationPosted(sbn: StatusBarNotification) {
+        try {
+            keep(sbn)
+        } catch (e: RuntimeException) {
+            // Another app's notification must never take Qirsh down.
+        }
     }
 
-    override fun onNotificationPosted(sbn: StatusBarNotification) {
+    /** The user took the access back: what waits is forgotten, even while Qirsh stays closed. */
+    override fun onListenerDisconnected() {
+        if (!mayReadNotifications(this)) WaitingNotifications(this).watch(false, null)
+    }
+
+    private fun keep(sbn: StatusBarNotification) {
         val waiting = WaitingNotifications(this)
         if (!waiting.on || sbn.packageName == packageName) return
         val shown = sbn.notification
         if (sbn.isOngoing || shown.flags and Notification.FLAG_GROUP_SUMMARY != 0) return
 
-        val isMessagesApp = sbn.packageName == Telephony.Sms.getDefaultSmsPackage(this)
-        if (isMessagesApp) {
-            // The SMS itself is read instead (ADR 0058).
-            if (checkSelfPermission(Manifest.permission.READ_SMS) == PackageManager.PERMISSION_GRANTED) return
-        } else if (!waiting.watches(sbn.packageName, appName(this, sbn.packageName))) {
-            return
-        }
-
         val title = shown.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()?.trim().orEmpty()
         val body = (shown.extras.getCharSequence(Notification.EXTRA_BIG_TEXT)
             ?: shown.extras.getCharSequence(Notification.EXTRA_TEXT))?.toString()?.trim().orEmpty()
-        // The first money check: no number, no money.
-        if (body.none(Char::isDigit) && title.none(Char::isDigit)) return
         val at = shown.`when`.takeIf { it in 1..sbn.postTime } ?: sbn.postTime
-        val mark = "$title\n$body\n$at".hashCode()
-        if (seen.put(sbn.key, mark) == mark) return
 
+        if (sbn.packageName == Telephony.Sms.getDefaultSmsPackage(this)) {
+            // The SMS itself is read instead (ADR 0058).
+            if (checkSelfPermission(Manifest.permission.READ_SMS) == PackageManager.PERMISSION_GRANTED) return
+            // One notification can show several SMS.
+            val all = NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(shown)?.messages.orEmpty()
+            if (all.isEmpty()) waiting.add(null, title, body, at)
+            for (m in all) waiting.add(null, title, m.text?.toString()?.trim().orEmpty(), m.timestamp)
+            return
+        }
         val name = appName(this, sbn.packageName)
-        val sender = if (isMessagesApp) title else name
-        val text = if (isMessagesApp || title.isEmpty() || title == name) body else "$title. $body"
-        waiting.add(if (isMessagesApp) null else sbn.packageName, sender, text, at)
+        if (!waiting.watches(sbn.packageName, name)) return
+        val text = if (title.isEmpty() || title == name) body else "$title. $body"
+        waiting.add(sbn.packageName, name, text, at)
     }
 }
+
+/** Whether the user lets Qirsh read notifications. */
+fun mayReadNotifications(context: Context) =
+    NotificationManagerCompat.getEnabledListenerPackages(context).contains(context.packageName)
 
 fun appName(context: Context, app: String): String = try {
     context.packageManager.run { getApplicationLabel(getApplicationInfo(app, 0)).toString() }
@@ -94,11 +106,17 @@ class WaitingNotifications(private val context: Context) {
         settings.getStringSet("apps", null)?.contains(app) ?: bankWords.containsMatchIn(name)
 
     fun watch(on: Boolean, apps: List<String>?) {
-        settings.edit().putBoolean("on", on).putStringSet("apps", apps?.toSet()).commit()
+        val edit = settings.edit().putBoolean("on", on).putStringSet("apps", apps?.toSet())
+        if (!on) edit.remove("since").remove("seen") else if (!this.on) edit.putLong("since", System.currentTimeMillis())
+        edit.commit()
         if (!on) messages.edit().clear().commit()
     }
 
+    /** Keeps one message, unless it has no number, is older than the switch, or was kept before. */
     fun add(app: String?, sender: String, text: String, at: Long) {
+        // The first money check: no number, no money.
+        if (text.none(Char::isDigit) || at < settings.getLong("since", 0)) return
+        if (seenBefore("$app\n$sender\n$text".hashCode(), at)) return
         // One more than Qirsh accepts, so that a longer one is still refused (ADR 0022).
         val message = JSONObject().put("app", app).put("sender", sender).put("text", text.take(501)).put("at", at)
         try {
@@ -108,14 +126,31 @@ class WaitingNotifications(private val context: Context) {
         }
     }
 
+    /**
+     * Android posts a notification again when it changes, and after a restart. Only a number made
+     * from each of the last 100 texts is remembered, from which nobody can get the text back.
+     */
+    private fun seenBefore(mark: Int, at: Long): Boolean {
+        val seen = settings.getString("seen", null).orEmpty().split(' ').filter { it.isNotEmpty() }
+        val again = seen.any {
+            val (oldMark, oldAt) = it.split(':')
+            oldMark.toInt() == mark && abs(oldAt.toLong() - at) <= SAME_MESSAGE
+        }
+        if (!again) settings.edit().putString("seen", (seen + "$mark:$at").takeLast(100).joinToString(" ")).commit()
+        return again
+    }
+
     /** Each as id, app (null for an SMS), sender, text and time, oldest first. */
     fun all(): List<List<Any?>> = messages.all.mapNotNull { (id, kept) ->
         try {
             val m = JSONObject(decrypt(kept as String))
             listOf(id, if (m.has("app")) m.getString("app") else null, m.getString("sender"), m.getString("text"), m.getLong("at"))
-        } catch (e: GeneralSecurityException) {
+        } catch (e: AEADBadTagException) {
             // Its key is gone, so nobody can ever read it.
             remove(id)
+            null
+        } catch (e: Exception) {
+            // The Keystore may answer the next time.
             null
         }
     }.sortedBy { it[4] as Long }
@@ -152,5 +187,6 @@ class WaitingNotifications(private val context: Context) {
         const val KEY = "bank_notifications"
         const val AES = "AES/GCM/NoPadding"
         const val IV_LENGTH = 12
+        const val SAME_MESSAGE = 2 * 60 * 1000L
     }
 }
