@@ -4,6 +4,8 @@ Everything so far was built and tested on Windows, which can't build iOS. The it
 
 ## 1. Build and run at all
 
+GitHub builds the app on a Mac and starts it on a simulated iPhone for each pull request that touches iOS (`.github/workflows/ios.yml`). Signing, and everything a real phone does, still needs you.
+
 What is set up already: the bundle id (`com.qirsh.app`), iOS 16.4 as the minimum (ADR 0032), the icon and launch screen, every permission text in `Info.plist`, the `qirsh://` links, the `.qirsh` file type, notifications, the memory entitlements for the on-device model, and keeping the data out of iCloud. There is **no Podfile, on purpose**: every plugin supports Swift Package Manager, which Flutter uses by default. If Flutter does ask for CocoaPods, a plugin changed.
 
 1. Install Xcode from the App Store, open it once, and let it add the iOS platform. Then `sudo xcodebuild -license accept`.
