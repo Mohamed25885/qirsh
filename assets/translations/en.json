@@ -336,6 +336,8 @@
   "inVsOut": "Money in vs out · {} months",
   "moneyInIncome": "Money in (Income)",
   "amountInMonth": "{} in {}",
+  "putIntoGoals": "Put into Goals · {}",
+  "putIntoGoalsNote": "Moved into Goals, less what you took out. It isn't spending or Income. Always by Paid Date.",
   "externalApart": "External inflows ({}) are shown apart, never as Income.",
   "accountBalances": "Account balances · {} · {}",
   "owedOnCards": "Owed on Credit Cards",
