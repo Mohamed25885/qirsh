@@ -140,6 +140,19 @@ void main() {
     });
   }
 
+  testWidgets('a sender whose SMS comes while the list is open joins it', (
+    tester,
+  ) async {
+    await start(tester, const WatchedSendersScreen());
+    expect(find.byKey(const Key('sender:CIB')), findsNothing);
+    sms.messages.add(
+      Sms(sender: 'CIB', text: 'Hello', at: c.read(clockProvider)()),
+    );
+    await tester.pump(const Duration(seconds: 5));
+    await settle(tester);
+    expect(find.byKey(const Key('sender:CIB')), findsOneWidget);
+  });
+
   testWidgets('refusing the permission leaves the switch off and says why', (
     tester,
   ) async {
