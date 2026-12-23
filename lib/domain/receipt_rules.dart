@@ -508,9 +508,76 @@ final _price = RegExp(
   unicode: true,
 );
 
+/// "Table 12 Persons # 3" is no dish, "Table water 20.00" is.
+final _seating = RegExp(
+  r'^\W*(?:table|persons?|guests?|طاول[ةه]|(?:ال)?افراد)\W*\d',
+  caseSensitive: false,
+  unicode: true,
+);
+
+/// A number on its own, not in a word as in "330ml".
+final _alone = RegExp(
+  r'(?<![\p{L}\d/:.,-])(?:\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{1,2})?|'
+  r'\d+[.,]\d{1,2}|\d{1,6})(?![\p{L}\d/:%]|[.,]\d)',
+  unicode: true,
+);
+final _cents = RegExp(r'[.,](\d{1,2})$');
+
+/// The dish of a [line] with a quantity, a price of one and a total, in
+/// whatever order: Arabic turns a printed table round. They are known by
+/// quantity × price = total. A receipt may cut the price of one ("12.1" is
+/// 12.16), so it may be off by one step of its last digit. Null when no order
+/// fits.
+SplitDish? _tableDish(String line, int decimals) {
+  final found = _alone.allMatches(line).toList();
+  if (found.length != 3) return null;
+  final values = [for (final m in found) _number(m[0]!, decimals)];
+  bool whole(int i) => !_cents.hasMatch(found[i][0]!);
+  ({int count, int total})? best;
+  for (var c = 0; c < 3; c++) {
+    final count = values[c];
+    if (count < 1 || count > 99 || count != count.truncate()) continue;
+    for (final (one, total) in [
+      ((c + 1) % 3, (c + 2) % 3),
+      ((c + 2) % 3, (c + 1) % 3),
+    ]) {
+      final cents = _cents.firstMatch(found[one][0]!)?[1];
+      final step = cents == null ? 0 : 1 / pow(10, cents.length);
+      if (values[one] <= 0 ||
+          values[total] < values[one] ||
+          (count * values[one] - values[total]).abs() > count * step + .0001) {
+        continue;
+      }
+      // "5 1.00 5.00" is five of 1.00: a quantity has no cents, if one hasn't.
+      if (best == null ||
+          (whole(c) && !whole(best.count)) ||
+          (whole(c) == whole(best.count) && count < values[best.count])) {
+        best = (count: c, total: total);
+      }
+    }
+  }
+  if (best == null) return null;
+  final name = line
+      .replaceAll(_alone, ' ')
+      .replaceAll(RegExp(r'(?<=\s)(?:EGP|LE|€|\$|ج\.?م|[x×*.:=-]+)(?=\s|$)'), ' ')
+      .replaceAll(RegExp(r'\s+'), ' ')
+      .trim();
+  return name.contains(_letters)
+      ? SplitDish(
+          name: name,
+          price: (values[best.total] * pow(10, decimals)).round(),
+          quantity: values[best.count].toInt(),
+        )
+      : null;
+}
+
 SplitDish? _dish(String text, int decimals) {
   // Its letters stay as they are written: the name is shown and shared.
   final line = _tidy(_digits(text));
+  if (_seating.hasMatch(_plain(line)) && !line.contains(RegExp(r'\d[.,]\d'))) {
+    return null;
+  }
+  if (_tableDish(line, decimals) case final dish?) return dish;
   final price = _price.firstMatch(line);
   if (price == null) return null;
   // What stands before the price: "2 Latte 70.00", "Latte 2 x 70.00".
