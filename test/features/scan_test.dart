@@ -174,6 +174,9 @@ void main() {
       expect(await states(tester, c), [ReadingState.partial]);
       await tester.tap(find.byType(InboxBanner));
       await drain(tester);
+      // The snackbar covers the buttons until it goes.
+      await tester.pump(const Duration(seconds: 6));
+      await settle(tester);
       await tester.ensureVisible(find.byKey(const Key('fillReading')));
       await settle(tester);
       await tester.tap(find.byKey(const Key('fillReading')));
