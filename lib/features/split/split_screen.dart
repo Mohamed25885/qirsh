@@ -1,14 +1,17 @@
 import 'dart:async';
 
-import 'package:easy_localization/easy_localization.dart';
+import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/contact_picker.dart';
 import '../../core/digits.dart';
 import '../../core/format_money.dart' show isolate;
+import '../../core/languages.dart';
 import '../../core/motion/page_route.dart';
+import '../../core/number_marks.dart';
 import '../../core/save_or_show_error.dart';
+import '../../core/share_text.dart';
 import '../../core/widgets/currency_sheet.dart';
 import '../../core/widgets/day_field.dart';
 import '../../core/widgets/dialogs.dart';
@@ -25,6 +28,7 @@ import '../entries/entries_providers.dart';
 import '../entries/foreign_spend.dart';
 import 'split_dishes.dart';
 import 'split_extras.dart';
+import 'split_message.dart';
 import 'split_text.dart';
 import 'split_who_paid.dart';
 
@@ -34,32 +38,42 @@ final peopleProvider = StreamProvider<List<SplitPerson>>(
 );
 
 /// Starts a Bill Split, or asks about the unfinished one first. It closes the
-/// sheet it is called from.
-Future<void> openSplit(BuildContext context, WidgetRef ref) async {
+/// sheet it is called from; a form that starts one with [from] stays under it.
+/// Returns whether [from] was saved, so that form is done too.
+Future<bool> openSplit(
+  BuildContext context,
+  WidgetRef ref, {
+  BillSplit? from,
+}) async {
   final nav = Navigator.of(context);
   final drafts = ref.read(billDraftRepositoryProvider);
-  final fresh = BillSplit.start(
-    currency: ref.read(settingsProvider).value?.defaultCurrency ?? 'EGP',
-    day: ref.read(currentMonthDayProvider),
-  );
-  nav.pop();
+  final fresh =
+      from ??
+      BillSplit.start(
+        currency: ref.read(settingsProvider).value?.defaultCurrency ?? 'EGP',
+        day: ref.read(currentMonthDayProvider),
+      );
+  if (from == null) nav.pop();
   final draft = await drafts.read();
-  if (!nav.mounted) return;
+  if (!nav.mounted) return false;
   var split = fresh;
   if (draft != null) {
     final goOn = await showQirshSheet<bool>(
       nav.context,
       builder: (_) => _UnfinishedSplit(draft),
     );
-    if (goOn == null || !nav.mounted) return;
+    if (goOn == null || !nav.mounted) return false;
     if (goOn) {
       split = draft;
     } else {
       await drafts.discard();
-      if (!nav.mounted) return;
+      if (!nav.mounted) return false;
     }
   }
-  await nav.push(MotionPageRoute<void>(builder: (_) => SplitScreen(split)));
+  final saved = await nav.push(
+    MotionPageRoute<bool>(builder: (_) => SplitScreen(split)),
+  );
+  return saved == true && identical(split, from);
 }
 
 class _UnfinishedSplit extends ConsumerWidget {
@@ -136,7 +150,8 @@ class _UnfinishedSplit extends ConsumerWidget {
 }
 
 /// Splits a bill step by step (ADR 0034). It works on any [BillSplit], typed
-/// or read from a receipt, and keeps every change as the draft.
+/// or read from a receipt, and keeps every change as the draft. It pops true
+/// once it has saved something.
 class SplitScreen extends ConsumerStatefulWidget {
   const SplitScreen(this.split, {super.key});
 
@@ -160,6 +175,9 @@ class _SplitScreenState extends ConsumerState<SplitScreen> {
   /// The extras whose text isn't a number.
   final _invalid = <String>{};
   bool _finishing = false;
+
+  /// The message's language; null for the app's.
+  String? _language;
 
   /// A name typed on the People step and not added yet.
   final _name = TextEditingController();
@@ -284,9 +302,27 @@ class _SplitScreenState extends ConsumerState<SplitScreen> {
     });
     if (!mounted) return;
     if (done) {
-      Navigator.of(context).pop();
+      Navigator.of(context).pop(split.saves);
     } else {
       setState(() => _finishing = false);
+    }
+  }
+
+  /// Opens the phone's share sheet from [button].
+  Future<void> _share(BuildContext button, String text) async {
+    final box = button.findRenderObject()! as RenderBox;
+    try {
+      await ref.read(shareTextProvider)(
+        text,
+        from: box.localToGlobal(Offset.zero) & box.size,
+      );
+    } on Exception catch (e) {
+      debugPrint('Not shared: $e');
+      if (!mounted) return;
+      showInfoSnackbar(
+        ScaffoldMessenger.of(context),
+        context.tr('shareFailed'),
+      );
     }
   }
 
@@ -349,6 +385,22 @@ class _SplitScreenState extends ConsumerState<SplitScreen> {
         (step != SplitStep.extras || _invalid.isEmpty) &&
         rates.every((key) => _foreign.watchRate(ref, key) != null);
     final shares = split.shares;
+    final language = _language ?? context.locale.languageCode;
+    final words = step == SplitStep.share
+        ? ref.watch(messageWordsProvider(language)).value
+        : null;
+    final marks = ref.marks;
+    final arabicIndic = ref.arabicIndic;
+    String? message([String? only]) => words == null
+        ? null
+        : splitMessage(
+            split,
+            words,
+            language: language,
+            marks: marks,
+            arabicIndic: arabicIndic,
+            only: only,
+          );
     final next = SplitStep.values.elementAtOrNull(step.index + 1);
     final sum = switch (step) {
       SplitStep.people || SplitStep.dishes => shares.dishes,
@@ -462,7 +514,16 @@ class _SplitScreenState extends ConsumerState<SplitScreen> {
                       onRate: () => setState(() {}),
                     ),
                     SplitStep.whoPaid => _NotInBill(split),
-                    SplitStep.share => _ShareStep(split),
+                    SplitStep.share => _ShareStep(
+                      split,
+                      message: message() ?? '',
+                      language: language,
+                      onLanguage: (picked) =>
+                          setState(() => _language = picked),
+                      onShare: words == null
+                          ? null
+                          : (button, id) => _share(button, message(id)!),
+                    ),
                   },
                 ),
               ),
@@ -508,17 +569,42 @@ class _SplitScreenState extends ConsumerState<SplitScreen> {
                       duration: const Duration(milliseconds: 400),
                       builder: (_, opened, button) =>
                           AbsorbPointer(absorbing: opened < 1, child: button),
-                      child: PillButton(
-                        key: const Key('splitNext'),
-                        label: next == null
-                            ? context.tr(split.saves ? 'save' : 'done')
-                            : context.tr('splitNext', args: [say.step(next)]),
-                        onPressed: !ready || _finishing
-                            ? null
-                            : next == null
-                            ? _finish
-                            : () => _next(next),
-                      ),
+                      child: next != null
+                          ? PillButton(
+                              key: const Key('splitNext'),
+                              label: context.tr(
+                                'splitNext',
+                                args: [say.step(next)],
+                              ),
+                              onPressed: ready ? () => _next(next) : null,
+                            )
+                          : Row(
+                              spacing: 10,
+                              children: [
+                                Expanded(
+                                  child: PillButton(
+                                    key: const Key('splitNext'),
+                                    kind: PillKind.outlined,
+                                    label: context.tr(
+                                      split.saves ? 'save' : 'done',
+                                    ),
+                                    onPressed: _finishing ? null : _finish,
+                                  ),
+                                ),
+                                Expanded(
+                                  child: Builder(
+                                    builder: (button) => PillButton(
+                                      key: const Key('shareBill'),
+                                      icon: Icons.ios_share,
+                                      label: context.tr('shareTheBill'),
+                                      onPressed: words == null
+                                          ? null
+                                          : () => _share(button, message()!),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
                     ),
                   ],
                 ),
@@ -795,9 +881,19 @@ class _NotInBill extends StatelessWidget {
 }
 
 class _ShareStep extends ConsumerWidget {
-  const _ShareStep(this.split);
+  const _ShareStep(
+    this.split, {
+    required this.message,
+    required this.language,
+    required this.onLanguage,
+    required this.onShare,
+  });
 
   final BillSplit split;
+  final String message;
+  final String language;
+  final ValueChanged<String> onLanguage;
+  final void Function(BuildContext button, String id)? onShare;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -814,7 +910,7 @@ class _ShareStep extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _ShareRows(split),
+        _ShareRows(split, onShare: onShare),
         Padding(
           padding: const EdgeInsets.fromLTRB(4, 14, 4, 0),
           child: Row(
@@ -855,16 +951,72 @@ class _ShareStep extends ConsumerWidget {
           ].join(' '),
           style: muted,
         ),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Expanded(child: SectionCaption(context.tr('messagePreview'))),
+            PopupMenuButton<String>(
+              key: const Key('messageLanguage'),
+              tooltip: context.tr('messageLanguage'),
+              initialValue: language,
+              onSelected: onLanguage,
+              itemBuilder: (_) => [
+                for (final MapEntry(key: code, :value)
+                    in supportedLanguages.entries)
+                  PopupMenuItem(
+                    key: Key('messageLanguage.$code'),
+                    value: code,
+                    child: Text(value.name),
+                  ),
+              ],
+              child: Container(
+                constraints: const BoxConstraints(minHeight: 40),
+                padding: const EdgeInsetsDirectional.fromSTEB(14, 6, 8, 6),
+                margin: const EdgeInsets.only(top: 14, bottom: 8),
+                decoration: BoxDecoration(
+                  border: Border.all(color: theme.colorScheme.outline),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: 6,
+                  children: [
+                    const Icon(Icons.translate, size: 18),
+                    Text(supportedLanguages[language]!.name),
+                    const Icon(Icons.arrow_drop_down, size: 20),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: theme.colorScheme.surfaceContainer,
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Text(
+            message,
+            key: const Key('messagePreview'),
+            textDirection: language == 'ar'
+                ? TextDirection.rtl
+                : TextDirection.ltr,
+            textAlign: TextAlign.start,
+            style: theme.textTheme.bodyMedium!.copyWith(height: 1.5),
+          ),
+        ),
       ],
     );
   }
 }
 
-/// What each one pays, or gets back.
+/// What each one pays, or gets back; with [onShare], each with a share button.
 class _ShareRows extends ConsumerWidget {
-  const _ShareRows(this.split);
+  const _ShareRows(this.split, {this.onShare});
 
   final BillSplit split;
+  final void Function(BuildContext button, String id)? onShare;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -883,9 +1035,9 @@ class _ShareRows extends ConsumerWidget {
         for (final id in split.everyone)
           Padding(
             key: Key('share.$id'),
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 4, 8),
             child: Row(
-              spacing: 12,
+              spacing: 8,
               children: [
                 PersonAvatar(id: id, name: say.name(split, id)),
                 Expanded(
@@ -908,6 +1060,7 @@ class _ShareRows extends ConsumerWidget {
                   ),
                 ),
                 Expanded(
+                  flex: 2,
                   child: Text(
                     shares.toPay(id).minorUnits < 0
                         ? context.tr(
@@ -927,6 +1080,21 @@ class _ShareRows extends ConsumerWidget {
                     style: strong,
                   ),
                 ),
+                if (onShare case final share?)
+                  Builder(
+                    builder: (button) => IconButton(
+                      key: Key('shareOne.$id'),
+                      tooltip: context.tr(
+                        'shareOneShare',
+                        args: [say.name(split, id)],
+                      ),
+                      color: theme.colorScheme.primary,
+                      icon: const Icon(Icons.ios_share),
+                      onPressed: () => share(button, id),
+                    ),
+                  )
+                else
+                  const SizedBox(width: 4, height: 48),
               ],
             ),
           ),

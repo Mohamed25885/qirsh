@@ -28,6 +28,7 @@ import '../../data/providers.dart';
 import '../../domain/default_title.dart';
 import '../../domain/entry.dart';
 import '../../domain/account.dart';
+import '../../domain/bill_split.dart';
 import '../../domain/calendar_day.dart';
 import '../../domain/coverage.dart';
 import '../../domain/money.dart';
@@ -35,6 +36,7 @@ import '../../domain/rate.dart';
 import '../../domain/trip.dart';
 import '../goals/goal_widgets.dart';
 import '../goals/goals_providers.dart';
+import '../split/split_screen.dart';
 import '../trips/trip_rows.dart';
 import '../trips/trips_providers.dart';
 import 'category_display.dart';
@@ -355,6 +357,34 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
     } else {
       setState(() => _saving = false);
     }
+  }
+
+  /// Splits this Expense's bill with others (ADR 0034). A typed amount is what
+  /// was paid, so it is one Dish with nothing on top. Once the split is saved,
+  /// the form is done: saving it too would count the bill twice.
+  Future<void> _splitBill() async {
+    final currency = _currency(null);
+    final title = _title.text.trim();
+    final paid = ref.parseMoney(_amount.text, currency)?.minorUnits ?? 0;
+    final start = BillSplit.start(currency: currency, day: _moment.day);
+    final saved = await openSplit(
+      context,
+      ref,
+      from: start.copyWith(
+        title: title,
+        account: () => _account.id,
+        taxBp: paid > 0 ? 0 : null,
+        serviceBp: paid > 0 ? 0 : null,
+        dishes: [
+          if (paid > 0)
+            SplitDish(
+              name: title.isEmpty ? context.tr('sharedBill') : title,
+              price: paid,
+            ),
+        ],
+      ),
+    );
+    if (saved && mounted) Navigator.of(context).pop();
   }
 
   /// A Transfer's destination: External (null), or the chosen Account, or
@@ -1252,13 +1282,29 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
               top: false,
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-                child: PillButton(
-                  label: _foreign.saveLabel(
-                    context,
-                    ref,
-                    foreign == null ? null : charged,
-                  ),
-                  onPressed: _saving ? null : _save,
+                child: Row(
+                  spacing: 10,
+                  children: [
+                    if (_kind == _Kind.expense)
+                      Expanded(
+                        child: PillButton(
+                          key: const Key('splitThisBill'),
+                          kind: PillKind.outlined,
+                          label: context.tr('splitThisBill'),
+                          onPressed: _saving ? null : _splitBill,
+                        ),
+                      ),
+                    Expanded(
+                      child: PillButton(
+                        label: _foreign.saveLabel(
+                          context,
+                          ref,
+                          foreign == null ? null : charged,
+                        ),
+                        onPressed: _saving ? null : _save,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),

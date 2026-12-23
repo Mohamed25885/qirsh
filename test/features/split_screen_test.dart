@@ -2,12 +2,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qirsh/core/contact_picker.dart';
+import 'package:qirsh/core/share_text.dart';
 import 'package:qirsh/core/widgets/person.dart';
 import 'package:qirsh/core/widgets/pill_button.dart';
 import 'package:qirsh/core/widgets/widgets.dart';
 import 'package:qirsh/data/providers.dart';
 import 'package:qirsh/domain/bill_split.dart';
 import 'package:qirsh/domain/calendar_day.dart';
+import 'package:qirsh/domain/entry.dart';
 import 'package:qirsh/features/entries/entries_providers.dart';
 import 'package:qirsh/features/inbox/inbox_screen.dart';
 
@@ -30,6 +32,13 @@ Finder chip(String prefix, String name) => find.byWidgetPredicate(
 );
 
 void main() {
+  final shared = <String>[];
+  var shareFails = false;
+  setUp(() {
+    shared.clear();
+    shareFails = false;
+  });
+
   Future<ProviderContainer> phone(
     WidgetTester tester, {
     bool arabic = false,
@@ -38,7 +47,14 @@ void main() {
   }) async {
     final c = makeContainer(
       clock: FakeClock()..now = DateTime.utc(2026, 12, 22, 9),
-      overrides: [contactPickerProvider.overrideWithValue(() async => 'Mona')],
+      overrides: [
+        contactPickerProvider.overrideWithValue(() async => 'Mona'),
+        shareTextProvider.overrideWithValue((text, {from}) async {
+          expect(from!.isEmpty, isFalse, reason: 'an iPad opens it from there');
+          if (shareFails) throw Exception('no share sheet');
+          shared.add(text.replaceAll(RegExp('[\u2066-\u2069]'), ''));
+        }),
+      ],
     );
     await tester.runAsync(() async {
       await c
@@ -549,5 +565,132 @@ void main() {
       tester.widget<Text>(find.byKey(const Key('splitSum'))).data,
       contains('USD 10.00'),
     );
+  });
+
+  final done = BillSplit(
+    currency: 'EGP',
+    day: CalendarDay(2026, 12, 19),
+    title: 'Abou Tarek',
+    step: SplitStep.whoPaid,
+    taxBp: 0,
+    serviceBp: 0,
+    people: const [SplitPerson('o', 'Omar')],
+    dishes: const [
+      SplitDish(name: 'Koshary', price: 10000, eaters: [splitMe, 'o']),
+    ],
+  );
+
+  for (final arabic in [false, true]) {
+    testWidgets('the bill and one share go out as text, in either language'
+        '${arabic ? ', in Arabic' : ''}', (tester) async {
+      await phone(tester, arabic: arabic, draft: done);
+      await openMenu(tester);
+      await tap(tester, 'continueSplit');
+      await tap(tester, 'splitNext');
+      final preview = find.byKey(const Key('messagePreview'));
+      String previewed() => tester
+          .widget<Text>(preview)
+          .data!
+          .replaceAll(RegExp('[\u2066-\u2069]'), '');
+      const english =
+          'Abou Tarek · Sat, Dec 19\nKoshary 100.00\nTotal EGP 100.00\n\n'
+          'Omar EGP 50.00';
+      expect(previewed() == english, !arabic);
+      await tap(tester, 'shareBill');
+      expect(shared.single, previewed());
+
+      await tap(tester, 'messageLanguage');
+      await tap(tester, 'messageLanguage.${arabic ? 'en' : 'ar'}');
+      expect(
+        tester.widget<Text>(preview).textDirection,
+        arabic ? TextDirection.ltr : TextDirection.rtl,
+      );
+      await tap(tester, 'shareBill');
+      expect(shared.last, previewed());
+      expect(shared.last == english, arabic);
+      await tap(tester, 'shareOne.o');
+      expect(shared.last, contains(arabic ? 'Sat, Dec 19' : 'ديسمبر'));
+      expect(shared.last, endsWith('Koshary\n\nOmar EGP 50.00'));
+      // Sharing saves nothing: the bill is still open.
+      expect(find.byKey(const Key('splitNext')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('a share sheet that does not open is said', (tester) async {
+    shareFails = true;
+    await phone(tester, draft: done);
+    await openMenu(tester);
+    await tap(tester, 'continueSplit');
+    await tap(tester, 'splitNext');
+    await tap(tester, 'shareBill');
+    expect(find.textContaining("Couldn't open the share sheet"), findsOne);
+  });
+
+  Future<void> fillExpense(WidgetTester tester) async {
+    await openAddExpense(tester);
+    await type(tester, 'amount', '300');
+    await type(tester, 'title', 'Dinner');
+    await tap(tester, 'splitThisBill');
+  }
+
+  for (final arabic in [false, true]) {
+    testWidgets('Add Expense splits what was paid, and is done once that is '
+        'saved${arabic ? ', in Arabic' : ''}', (tester) async {
+      final c = await phone(tester, arabic: arabic, people: ['Omar']);
+      await fillExpense(tester);
+      await tapChip(tester, 'recent', 'Omar');
+      await tap(tester, 'splitNext');
+      expect(
+        said(tester, find.byKey(const Key('dish.0'))),
+        allOf(contains('Dinner'), contains('EGP 300.00')),
+      );
+      await tapChip(tester, 'ate.0', arabic ? 'أنت' : 'You');
+      await tapChip(tester, 'ate.0', 'Omar');
+      await tap(tester, 'splitNext');
+      await tap(tester, 'splitNext');
+      await tap(tester, 'splitNext');
+      expect(
+        said(tester, find.byKey(const Key('share.me'))),
+        contains('EGP 150.00'),
+        reason: 'no tax or service on top of what was paid',
+      );
+      await tap(tester, 'splitNext');
+      // Both have closed, and only the split was saved.
+      expect(find.byKey(const Key('amount')), findsNothing);
+      final expenses = await tester.runAsync(
+        () => c
+            .read(databaseProvider)
+            .select(c.read(databaseProvider).entries)
+            .get(),
+      );
+      expect(expenses!.where((e) => e.type == EntryType.expense), hasLength(1));
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('a split closed before it is saved leaves the form as it was', (
+    tester,
+  ) async {
+    await phone(tester);
+    await fillExpense(tester);
+    await tester.tap(find.byKey(const Key('closeSplit')));
+    await settle(tester);
+    expect(find.text('Dinner'), findsOneWidget);
+    // Only an Expense is a bill.
+    await see(tester, find.text('Income'));
+    await tester.tap(find.text('Income'));
+    await settle(tester);
+    expect(find.byKey(const Key('splitThisBill')), findsNothing);
+  });
+
+  testWidgets('finishing an older split keeps the form open', (tester) async {
+    await phone(tester, draft: done);
+    await fillExpense(tester);
+    await tap(tester, 'continueSplit');
+    await tap(tester, 'splitNext');
+    await tap(tester, 'splitNext');
+    expect(find.text('Dinner'), findsOneWidget);
+    expect(find.byKey(const Key('splitThisBill')), findsOneWidget);
   });
 }
