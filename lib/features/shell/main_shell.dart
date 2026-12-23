@@ -66,12 +66,14 @@ class _MainShellState extends ConsumerState<MainShell>
   /// correct; one that needs filling in opens the Add form (ADR 0061).
   Future<void> _openReading(String id) async {
     if (!mounted) return;
-    final entry = (await ref.read(
-      pendingEntriesProvider.future,
-    )).where((e) => e.id == id).firstOrNull;
-    final job = (await ref.read(
-      readingJobsProvider.future,
-    )).where((j) => j.id == id).firstOrNull;
+    // Asked of the database: a provider no screen is watching answers with
+    // what it knew before, or never.
+    final entry = (await ref.read(entriesRepositoryProvider).watchPending().first)
+        .where((e) => e.id == id)
+        .firstOrNull;
+    final job = (await ref.read(readingJobsRepositoryProvider).watch().first)
+        .where((j) => j.id == id)
+        .firstOrNull;
     if (!mounted) return;
     if (job != null && job.state == ReadingState.partial) {
       return openReadJob(context, ref, job);
@@ -99,7 +101,7 @@ class _MainShellState extends ConsumerState<MainShell>
     }
     await catchUp();
     // Receipts the app was closed on are read now (ADR 0061).
-    if (mounted) ref.read(readingQueueProvider).run(context.tr);
+    if (mounted) ref.read(readingQueueProvider).run();
     if (mounted) await ref.read(bankMessagesProvider).readNew(context.tr);
   }
 
@@ -109,7 +111,7 @@ class _MainShellState extends ConsumerState<MainShell>
     ref.read(catchUpProvider)();
     // The bank SMS that came while Qirsh was away (ADR 0058).
     ref.read(bankMessagesProvider).readNew(context.tr);
-    ref.read(readingQueueProvider).run(context.tr);
+    ref.read(readingQueueProvider).run();
     // A Pending Entry dated ahead joins the Inbox once its day comes (ADR 0023).
     ref.invalidate(pendingEntriesProvider);
     ref.invalidate(pendingCountProvider);

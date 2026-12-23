@@ -109,10 +109,10 @@ final messageReaderProvider = Provider<MessageReader>(
   (_) => const RuleMessageReader(),
 );
 
-extension ReadNow on Ref {
+extension ReadOnce on Ref {
   /// What [provider] says now, listened to meanwhile: nothing on screen may be
   /// watching it, and an unwatched stream never answers.
-  Future<T> now<T>(ProviderListenable<Future<T>> provider) async {
+  Future<T> readOnce<T>(ProviderListenable<Future<T>> provider) async {
     final sub = container.listen(provider, (_, _) {});
     try {
       return await sub.read();
@@ -144,7 +144,7 @@ class TextImporter {
     if (text == null) return ImportResult.unreadable;
     if (isBankMessage(text)) return importMessage(text, tr);
     try {
-      final known = await _ref.now(quickEntryContextProvider.future);
+      final known = await _ref.readOnce(quickEntryContextProvider.future);
       if (known == null) return ImportResult.notReady;
       final today = CalendarDay.of(_ref.read(clockProvider)());
       final parsed = _ref
@@ -154,7 +154,7 @@ class TextImporter {
       // The typed words name it; with none, its Category does (ADR 0027).
       var title = parsed.title;
       if (title.isEmpty) {
-        final categories = await _ref.now(categoriesProvider.future);
+        final categories = await _ref.readOnce(categoriesProvider.future);
         final category = categories
             .where((c) => c.id == parsed.categoryId)
             .firstOrNull;
@@ -196,7 +196,7 @@ class TextImporter {
     String? sender,
   }) async {
     try {
-      final known = await _ref.now(quickEntryContextProvider.future);
+      final known = await _ref.readOnce(quickEntryContextProvider.future);
       if (known == null) return ImportResult.notReady;
       final zone = await _ref.read(locationSourceProvider).timeZone();
       final came = momentOnPhone(at ?? _ref.read(clockProvider)(), zone);
@@ -256,7 +256,7 @@ class TextImporter {
     final MessageDraft(:kind, :amount, :accountId, :day) = draft;
     final entries = _ref.read(entriesRepositoryProvider);
     final time = day == came.day ? came.time : null;
-    final categories = await _ref.now(categoriesProvider.future);
+    final categories = await _ref.readOnce(categoriesProvider.future);
     final category = categoryById(categories, draft.categoryId)!;
     String titled(EntryType type) => draft.title.isNotEmpty
         ? draft.title

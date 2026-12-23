@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:easy_localization/easy_localization.dart' show tr;
 import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -45,7 +46,8 @@ class ReadingNow extends Notifier<({String id, ReadingStep? step})?> {
 const _maxTries = 3;
 
 /// Reads the receipts handed over, one at a time and in order (ADR 0061). The
-/// user never waits for it.
+/// user never waits for it. Its words come from `tr`, not from a screen's
+/// context: that screen may be gone by the time a read is done.
 class ReadingQueue {
   ReadingQueue(this._ref);
 
@@ -57,9 +59,9 @@ class ReadingQueue {
 
   /// Saves [photo] and starts on it. It is done once the photo is safe, not
   /// once it is read.
-  Future<void> add(Uint8List photo, Translate tr) async {
+  Future<void> add(Uint8List photo) async {
     await _jobs.add(photo, _ref.read(clockProvider)());
-    run(tr);
+    run();
     // The first receipt is when "it's ready" first matters.
     try {
       await _ref.read(reminderSchedulerProvider).requestPermission();
@@ -68,33 +70,33 @@ class ReadingQueue {
     }
   }
 
-  Future<void> retry(String id, Translate tr) async {
+  Future<void> retry(String id) async {
     await _jobs.retry(id);
-    run(tr);
+    run();
   }
 
   /// Reads all that wait. Safe to call again while it runs. It never throws.
-  Future<void> run(Translate tr) {
+  Future<void> run() {
     _again = true;
-    return _running ??= _run(tr);
+    return _running ??= _run();
   }
 
-  Future<void> _run(Translate tr) async {
+  Future<void> _run() async {
     final work = _ref.read(backgroundWorkProvider);
     var started = false;
     try {
       while (_again) {
         _again = false;
-        final known = await _ref.now(quickEntryContextProvider.future);
-        if (known == null) return;
         while (true) {
+          final known = await _ref.readOnce(quickEntryContextProvider.future);
+          if (known == null) return;
           final job = await _jobs.takeNext();
           if (job == null) break;
           if (!started) {
             started = true;
             await work.start(tr('reading.notice'));
           }
-          await _read(job, known, tr);
+          await _read(job, known);
         }
       }
     } on Object catch (e) {
@@ -102,15 +104,15 @@ class ReadingQueue {
       debugPrint('Reading failed: ${e.runtimeType}');
     } finally {
       _running = null;
-      _ref.read(readingNowProvider.notifier).set(null);
-      if (started) await work.stop();
+      final stopped = started ? work.stop() : null;
+      if (_ref.mounted) _ref.read(readingNowProvider.notifier).set(null);
+      await stopped;
     }
   }
 
   Future<void> _read(
     ({String id, int tries, Uint8List photo}) job,
     QuickEntryContext known,
-    Translate tr,
   ) async {
     final id = job.id, now = _ref.read(readingNowProvider.notifier);
     now.set((id: id, step: null));
@@ -129,10 +131,14 @@ class ReadingQueue {
         debugPrint('Reading a receipt failed: ${e.runtimeType}');
       }
     }
+    // A day ahead of today was misread.
+    if (draft?.day case final day? when day > today) {
+      draft = draft!.withoutDay();
+    }
     var state = draft == null ? ReadingState.nothing : ReadingState.partial;
     if (draft?.amount != null) {
       try {
-        if (!await _savePending(id, draft!, known, today, tr)) return;
+        if (!await _savePending(id, draft!, known, today)) return;
         state = ReadingState.done;
       } on Object catch (e) {
         // No rate to convert it with, say: the user settles it in the form.
@@ -161,16 +167,13 @@ class ReadingQueue {
     ReceiptDraft draft,
     QuickEntryContext known,
     CalendarDay today,
-    Translate tr,
   ) async {
     final amount = draft.amount!, title = draft.title?.trim() ?? '';
     final categoryId = RuleQuickEntryParser.categoryOf(title, known);
     final category = categoryById(
-      await _ref.now(categoriesProvider.future),
+      await _ref.readOnce(categoriesProvider.future),
       categoryId,
     )!;
-    // A misread day ahead of today would hide it from the Inbox until then.
-    final day = draft.day == null || draft.day! > today ? null : draft.day;
     return _ref
         .read(entriesRepositoryProvider)
         .logRead(
@@ -190,8 +193,8 @@ class ReadingQueue {
               .cashFor(amount.currency),
           amount: amount,
           categoryId: category.id,
-          paidDate: day ?? today,
-          localTime: day == null ? null : draft.time,
+          paidDate: draft.day ?? today,
+          localTime: draft.time,
         );
   }
 }

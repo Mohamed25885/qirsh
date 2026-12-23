@@ -14,8 +14,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../helpers.dart';
 
-String tr(String key) => key;
-
 final photo = Uint8List.fromList([1, 2, 3]);
 
 final coffee = ReceiptDraft(
@@ -77,12 +75,12 @@ void main() {
     final told = FakeReminderScheduler();
     final (c, reader) = await start(reminders: told);
     final queue = c.read(readingQueueProvider);
-    await queue.add(photo, tr);
+    await queue.add(photo);
     expect(await states(c), [ReadingState.waiting]);
     final job =
         (await c.read(readingJobsRepositoryProvider).watch().first).single;
 
-    final done = queue.run(tr);
+    final done = queue.run();
     await until(() => reader.asked.length == 1);
     expect(c.read(readingNowProvider), (id: job.id, step: null));
     reader.steps.single(ReadingStep.readingTotal);
@@ -107,9 +105,9 @@ void main() {
   test('they are read one at a time, in order', () async {
     final (c, reader) = await start();
     final queue = c.read(readingQueueProvider);
-    await queue.add(photo, tr);
-    await queue.add(photo, tr);
-    final done = queue.run(tr);
+    await queue.add(photo);
+    await queue.add(photo);
+    final done = queue.run();
     await until(() => reader.asked.length == 1);
     await pumpEventQueue();
     expect(reader.asked, hasLength(1));
@@ -124,8 +122,8 @@ void main() {
     final told = FakeReminderScheduler();
     final (c, reader) = await start(reminders: told);
     final queue = c.read(readingQueueProvider);
-    await queue.add(photo, tr);
-    final done = queue.run(tr);
+    await queue.add(photo);
+    final done = queue.run();
     await until(() => reader.asked.isNotEmpty);
     reader.asked.single.complete(const ReceiptDraft(title: 'Blue Cup'));
     await done;
@@ -144,8 +142,8 @@ void main() {
     () async {
       final (c, reader) = await start();
       final queue = c.read(readingQueueProvider);
-      await queue.add(photo, tr);
-      var done = queue.run(tr);
+      await queue.add(photo);
+      var done = queue.run();
       await until(() => reader.asked.isNotEmpty);
       reader.asked.single.completeError(StateError('broken'));
       await done;
@@ -153,8 +151,8 @@ void main() {
 
       final job =
           (await c.read(readingJobsRepositoryProvider).watch().first).single;
-      await queue.retry(job.id, tr);
-      done = queue.run(tr);
+      await queue.retry(job.id);
+      done = queue.run();
       await until(() => reader.asked.length == 2);
       reader.asked[1].complete(coffee);
       await done;
@@ -169,8 +167,8 @@ void main() {
     final told = FakeReminderScheduler();
     final (c, reader) = await start(reminders: told);
     final queue = c.read(readingQueueProvider);
-    await queue.add(photo, tr);
-    final done = queue.run(tr);
+    await queue.add(photo);
+    final done = queue.run();
     await until(() => reader.asked.isNotEmpty);
     final jobs = c.read(readingJobsRepositoryProvider);
     await jobs.remove((await jobs.watch().first).single.id);
@@ -190,7 +188,7 @@ void main() {
     await jobs.add(photo, DateTime.utc(2026, 12, 12));
     // The app was closed while it was being read.
     final cut = await jobs.takeNext();
-    final done = c.read(readingQueueProvider).run(tr);
+    final done = c.read(readingQueueProvider).run();
     await until(() => reader.asked.isNotEmpty);
     reader.asked.single.complete(coffee);
     await done;
@@ -208,16 +206,31 @@ void main() {
     for (var i = 0; i < 3; i++) {
       await jobs.takeNext();
     }
-    await c.read(readingQueueProvider).run(tr);
+    await c.read(readingQueueProvider).run();
     expect(reader.asked, isEmpty);
     expect(await states(c), [ReadingState.nothing]);
+  });
+
+  test('a misread day is not offered in the form either', () async {
+    final (c, reader) = await start();
+    final queue = c.read(readingQueueProvider);
+    await queue.add(photo);
+    final done = queue.run();
+    await until(() => reader.asked.isNotEmpty);
+    reader.asked.single.complete(
+      ReceiptDraft(title: 'Blue Cup', day: CalendarDay(2062, 1, 1)),
+    );
+    await done;
+    final job =
+        (await c.read(readingJobsRepositoryProvider).watch().first).single;
+    expect((job.draft.title, job.draft.day), ('Blue Cup', null));
   });
 
   test('a day ahead of today was misread: today stands in', () async {
     final (c, reader) = await start();
     final queue = c.read(readingQueueProvider);
-    await queue.add(photo, tr);
-    final done = queue.run(tr);
+    await queue.add(photo);
+    final done = queue.run();
     await until(() => reader.asked.isNotEmpty);
     reader.asked.single.complete(
       ReceiptDraft(amount: Money(100, 'EGP'), day: CalendarDay(2062, 1, 1)),
@@ -233,8 +246,8 @@ void main() {
       final (c, reader) = await start();
       c.listen(readingSweepProvider, (_, _) {});
       final queue = c.read(readingQueueProvider);
-      await queue.add(photo, tr);
-      final done = queue.run(tr);
+      await queue.add(photo);
+      final done = queue.run();
       await until(() => reader.asked.isNotEmpty);
       reader.asked.single.complete(coffee);
       await done;

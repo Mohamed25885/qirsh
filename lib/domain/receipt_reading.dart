@@ -39,6 +39,9 @@ final class ReceiptDraft {
   final Money? amount;
   final CalendarDay? day;
   final LocalTime? time;
+
+  ReceiptDraft withoutDay() =>
+      ReceiptDraft(title: title, description: description, amount: amount);
 }
 
 /// Reads a photo of a receipt. The queue and the screens know only this, so

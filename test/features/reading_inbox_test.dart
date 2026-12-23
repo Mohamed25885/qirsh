@@ -116,6 +116,44 @@ void main() {
     expect(find.byType(EditEntryScreen), findsOneWidget);
   });
 
+  testWidgets('tapping the notification works from any tab', (tester) async {
+    final (_, reader, told, id) = await start(tester);
+    await tester.tap(
+      find
+          .descendant(
+            of: find.byType(FloatingNavBar),
+            matching: find.byType(InkWell),
+          )
+          .last,
+    );
+    await drain(tester);
+    reader.answer.complete(
+      ReceiptDraft(title: 'Blue Cup', amount: Money(18500, 'EGP')),
+    );
+    await drain(tester);
+    told.tapReading!(id);
+    await drain(tester);
+    expect(find.byType(EditEntryScreen), findsOneWidget);
+  });
+
+  testWidgets('Try again still tells when the user has left the Inbox', (
+    tester,
+  ) async {
+    final (_, reader, told, id) = await start(
+      tester,
+      state: ReadingState.nothing,
+    );
+    await tester.tap(find.byType(InboxBanner));
+    await drain(tester);
+    await tester.tap(find.byKey(const Key('retryReading')));
+    await drain(tester);
+    await tester.pageBack();
+    await drain(tester);
+    reader.answer.complete(ReceiptDraft(amount: Money(100, 'EGP')));
+    await drain(tester);
+    expect(told.readings[id]!.title, 'Your receipt is ready');
+  });
+
   testWidgets('Cancel drops it', (tester) async {
     final (c, _, _, _) = await start(tester);
     await tester.tap(find.byType(InboxBanner));

@@ -97,9 +97,7 @@ class ReadingCard extends ConsumerWidget {
                       compact: true,
                       onPressed: () => saveOrShowError(
                         context,
-                        () => ref
-                            .read(readingQueueProvider)
-                            .retry(job.id, context.tr),
+                        () => ref.read(readingQueueProvider).retry(job.id),
                       ),
                     ),
                   ],

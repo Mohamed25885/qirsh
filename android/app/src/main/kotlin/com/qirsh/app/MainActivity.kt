@@ -87,6 +87,13 @@ class MainActivity : FlutterFragmentActivity() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) setRecentsScreenshotEnabled(false)
     }
 
+    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        // The queue ends with its engine, so the notice must too.
+        if (ReadingService.started) stopService(Intent(this, ReadingService::class.java))
+        ReadingService.stopAsked = true
+        super.cleanUpFlutterEngine(flutterEngine)
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         // The countries of the mobile network (ADR 0012) and of the SIM card (ADR 0057).

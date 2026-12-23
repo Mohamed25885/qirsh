@@ -329,6 +329,7 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
       tr: context.tr,
     );
     final description = _description.text;
+    final settle = _settling();
     final saved = await saveOrShowError(
       context,
       () => switch (_kind) {
@@ -420,10 +421,10 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
         ),
       },
     );
+    // Also when the user left meanwhile, or it could be added a second time.
+    if (saved) await settle();
     if (!mounted) return;
     if (saved) {
-      await _settleReview();
-      if (!mounted) return;
       // Its unfinished split is this same bill.
       if (_splitFrom != null) {
         await ref.read(billDraftRepositoryProvider).discard();
@@ -474,11 +475,12 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
       }
       if (!mounted) return;
     }
+    final settle = _settling();
     final saved = await openSplit(context, ref, from: open);
+    if (saved == true) await settle();
     if (!mounted) return;
     if (saved == true) {
-      await _settleReview();
-      if (mounted) Navigator.of(context).pop();
+      Navigator.of(context).pop();
       return;
     }
     setState(() {
@@ -487,14 +489,15 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
     });
   }
 
-  /// What this form was opened from is an Entry now.
-  Future<void> _settleReview() async {
-    if (widget.review case final item?) {
-      await ref.read(reviewItemsRepositoryProvider).remove(item.id);
-    }
-    if (widget.read case final job?) {
-      await ref.read(readingJobsRepositoryProvider).remove(job.id);
-    }
+  /// Settles what this form was opened from, once it is an Entry.
+  Future<void> Function() _settling() {
+    final reviews = ref.read(reviewItemsRepositoryProvider);
+    final jobs = ref.read(readingJobsRepositoryProvider);
+    final review = widget.review, read = widget.read;
+    return () async {
+      if (review != null) await reviews.remove(review.id);
+      if (read != null) await jobs.remove(read.id);
+    };
   }
 
   /// A Transfer's destination: External (null), or the chosen Account, or

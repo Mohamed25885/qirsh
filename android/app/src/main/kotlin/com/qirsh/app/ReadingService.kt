@@ -44,6 +44,9 @@ class ReadingService : Service() {
         return START_NOT_STICKY
     }
 
+    /** Swiped away, the queue is gone with the app: nothing is being read any more. */
+    override fun onTaskRemoved(rootIntent: Intent?) = stopSelf()
+
     override fun onDestroy() {
         started = false
         super.onDestroy()

@@ -1,6 +1,6 @@
 # Receipts are read from a saved queue
 
-**Status:** accepted (2026-12-23), for v2 (#153). It builds "Reading is a queued job" of ADR 0031, and settles what that left open.
+**Status:** accepted (2026-12-23), for v2 (#153). It builds "Reading is a queued job" of ADR 0031, and settles what that left open. Where the two differ, this one is newer; 0031 stays as it is at the user's request.
 
 ## What is saved
 
@@ -29,6 +29,7 @@ The queue knows only `ReceiptReader`: a photo in, a draft out, and a call at eac
 ## After the user leaves Qirsh
 
 - **Android:** a foreground service of type `shortService` with the notice "Reading your receipt". It only keeps Qirsh alive: the queue runs where it always does, not in an isolate of the service as ADR 0031 planned, so one piece of code writes the database. Android 14 and later end it after about 3 minutes. That is plenty for OCR, and it is the one type that needs no reason declared to Google Play. A slow model may not finish in it, and then starts again when Qirsh next opens; #70 has to weigh that.
+- **Swiping Qirsh away from the recent apps ends the read**, and so does Back on Home on Android 11 and older: the queue lives in the app's own engine. The notice goes too, and the read starts again when Qirsh next opens. An engine that outlives the app waits until someone needs it.
 - **iOS, not tested:** iOS's extra time, about 30 seconds. `BGContinuedProcessingTask` (iOS 26) waits for a Mac.
 
 ## Alternatives not taken
