@@ -84,7 +84,15 @@ class BankMessages {
   /// user said no.
   Future<bool> turnOn() async {
     if (!await _ref.read(smsInboxProvider).ask()) return false;
-    await _setReadUntil(_ref.read(clockProvider)());
+    // SMS that wait as the Messages app's notifications are read as SMS now, so
+    // the reading starts just before the oldest of them (ADR 0059).
+    final waiting = await _ref.read(bankNotificationsProvider).waiting();
+    final oldest = [
+      for (final n in waiting)
+        if (n.app == null) n.message.at.subtract(const Duration(seconds: 5)),
+      _ref.read(clockProvider)(),
+    ].reduce((a, b) => a.isBefore(b) ? a : b);
+    await _setReadUntil(oldest);
     await _ref.read(bankSmsProvider.notifier).set(true);
     return true;
   }
