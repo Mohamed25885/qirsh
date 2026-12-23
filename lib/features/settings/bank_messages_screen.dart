@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -150,10 +152,13 @@ final phoneAppsProvider = FutureProvider.autoDispose<List<PhoneApp>>(
   (ref) => ref.watch(bankNotificationsProvider).apps(),
 );
 
-/// How many SMS each sender sent in the last 30 days, most first.
+/// How many SMS each sender sent in the last 30 days, most first. Counted
+/// again every few seconds, so one that comes while the list is open joins it.
 final _smsSendersProvider = FutureProvider.autoDispose<Map<String, int>>((
   ref,
 ) async {
+  final again = Timer(const Duration(seconds: 5), ref.invalidateSelf);
+  ref.onDispose(again.cancel);
   final month = ref
       .read(clockProvider)()
       .subtract(const Duration(days: 30));
