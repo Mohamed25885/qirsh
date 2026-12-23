@@ -19,6 +19,38 @@ void main() {
     for (final d in b.dishes) (d.name, d.quantity, d.price),
   ];
 
+  test('the total of a line is found wherever it stands', () {
+    // A table of quantity, price of one, item and total, turned round by its
+    // Arabic. The prices of one are cut, not rounded.
+    expect(
+      dishes(
+        split(
+          'Table 12 Persons # 3\n'
+          'طاولة 12 أفراد 3\n'
+          '24.32 مياه 12.1 2.00\n'
+          '15.79 سلطة 15.7 1.00\n'
+          '153.5 فراخ 153.5 1.00\n'
+          '408.7 2.00 كفتة 204.3\n'
+          'Bread 5 1.00 5.00\n'
+          '2 35.00 Tea 70.00\n'
+          'Table water 2 10.00 20.00',
+          0,
+        ),
+      ),
+      [
+        ('مياه', 2, 2432),
+        ('سلطة', 1, 1579),
+        ('فراخ', 1, 15350),
+        ('كفتة', 2, 40870),
+        ('Bread', 5, 500),
+        ('Tea', 2, 7000),
+        ('Table water', 2, 2000),
+      ],
+    );
+    // Three numbers that don't fit are read as before: the last is the price.
+    expect(dishes(split('Combo 3 20.00 95.00', 0)), [('Combo', 3, 9500)]);
+  });
+
   test('each item is a dish', () {
     expect(
       dishes(
