@@ -100,6 +100,8 @@ class _TypeCard extends StatelessWidget {
       AccountType.bankAccount => const Color(0xFF2F80ED),
       AccountType.creditCard => const Color(0xFF5B8DEF),
       AccountType.cashWallet => const Color(0xFF3FA66B),
+      // Made with its Goal, never picked here.
+      AccountType.goalAccount => theme.colorScheme.primary,
     };
     return Material(
       color: theme.colorScheme.surfaceContainerLow,

@@ -834,7 +834,7 @@ void main() {
     await tester.enterText(find.byKey(const Key('installmentRate')), '0');
     await tester.pump();
     CalendarDay day(String key) =>
-        tester.widget<DayField>(find.byKey(Key(key))).day;
+        tester.widget<DayField>(find.byKey(Key(key))).day!;
     await tester.ensureVisible(find.byKey(const Key('installmentStart')));
     expect(day('installmentStart'), d(2026, 10, 20));
     expect(day('installmentFirstDue'), d(2026, 11, 20));

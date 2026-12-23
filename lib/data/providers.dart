@@ -12,6 +12,7 @@ import 'categories_repository.dart';
 import 'category_rules_repository.dart';
 import 'database.dart';
 import 'entries_repository.dart';
+import 'goals_repository.dart';
 import 'installments_repository.dart';
 import 'merge_repository.dart';
 import 'rate_source.dart';
@@ -144,10 +145,22 @@ final settingsProvider = StreamProvider<AppSetting?>(
   (ref) => ref.watch(settingsRepositoryProvider).watch(),
 );
 
-/// Every Account with its balance, live. Shared by Home, the Accounts tab and
-/// the Expense form, so it lives here (ADR 0006).
+/// Every Account but the Goal Accounts with its balance, live. Shared by Home,
+/// the Accounts tab and the Expense form, so it lives here (ADR 0006). Goal
+/// Accounts are never offered for spending (ADR 0026), so only what moves or
+/// names money asks for [allBalancesProvider].
 final balancesProvider = StreamProvider<List<AccountBalance>>(
   (ref) => ref.watch(accountsRepositoryProvider).watchBalances(),
+);
+
+/// The same with the Goal Accounts.
+final allBalancesProvider = StreamProvider<List<AccountBalance>>(
+  (ref) => ref.watch(accountsRepositoryProvider).watchBalances(goals: true),
+);
+
+final goalsRepositoryProvider = Provider(
+  (ref) =>
+      GoalsRepository(ref.watch(databaseProvider), ref.watch(hlcClockProvider)),
 );
 
 final recurringRepositoryProvider = Provider(

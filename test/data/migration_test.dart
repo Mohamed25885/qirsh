@@ -933,6 +933,19 @@ void main() {
     expect((await db.select(db.trips).getSingle()).endDate, isNull);
   });
 
+  test('a version 29 database upgrades to 30: it can keep Goals', () async {
+    final db = AppDatabase(
+      NativeDatabase.memory(
+        setup: (raw) {
+          raw.execute(accountsTableV2To13);
+          raw.userVersion = 29;
+        },
+      ),
+    );
+    addTearDown(db.close);
+    expect(await db.select(db.goals).get(), isEmpty);
+  });
+
   test('a version 28 database upgrades to 29 with its ended Trips', () async {
     final db = AppDatabase(
       NativeDatabase.memory(

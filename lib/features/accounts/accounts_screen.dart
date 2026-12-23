@@ -13,8 +13,13 @@ import '../../core/widgets/widgets.dart';
 import '../../data/accounts_repository.dart';
 import '../../data/providers.dart';
 import '../../domain/account.dart';
+import '../../domain/goal.dart';
 import '../../domain/installment_plan.dart';
 import '../../domain/money.dart';
+import '../goals/goal_form_screen.dart';
+import '../goals/goal_widgets.dart';
+import '../goals/goals_providers.dart';
+import '../goals/goals_screen.dart';
 import '../installments/installment_plan_screen.dart';
 import '../installments/installment_widgets.dart';
 import '../installments/installments_providers.dart';
@@ -36,6 +41,9 @@ class AccountsScreen extends ConsumerWidget {
     final plans = ref.watch(installmentPlansProvider).value ?? const [];
     final planPayments =
         ref.watch(installmentPaymentsProvider).value ?? const [];
+    final goals = ref.watch(goalProgressProvider);
+    // A Goal under an Account that is gone is listed with the rest.
+    final homes = {for (final b in balances) b.account.id};
     Widget section(String caption, AccountType type) {
       final rows = [
         for (final b in balances)
@@ -56,6 +64,8 @@ class AccountsScreen extends ConsumerWidget {
                 for (final p in plans)
                   if (p.accountId == b.account.id)
                     _PlanUnderCard(plan: p, payments: planPayments),
+              for (final g in goals)
+                if (g.goal.parentId == b.account.id) _GoalUnderAccount(g),
             ],
           ]),
           if (type == AccountType.cashWallet)
@@ -86,7 +96,9 @@ class AccountsScreen extends ConsumerWidget {
           InsetGroupedRows(
             children: [
               for (final plan in plans) _PlanRow(plan),
-              _NewInstallmentPlanRow(
+              _NewRow(
+                key: const Key('accountsNewInstallmentPlan'),
+                label: context.tr('newInstallmentPlan'),
                 onTap: () => Navigator.of(context).push(
                   MotionPageRoute<void>(
                     builder: (_) => const NewInstallmentScreen(),
@@ -96,6 +108,25 @@ class AccountsScreen extends ConsumerWidget {
             ],
           ),
           section('cashWallets', AccountType.cashWallet),
+          Row(
+            children: [
+              Expanded(child: SectionCaption(context.tr('goals'))),
+              if (goals.isNotEmpty) const AllGoalsLink(),
+            ],
+          ),
+          InsetGroupedRows(
+            children: [
+              for (final g in goals)
+                if (!homes.contains(g.goal.parentId)) _GoalRow(g),
+              _NewRow(
+                key: const Key('accountsNewGoal'),
+                label: context.tr('newGoal'),
+                onTap: () => Navigator.of(context).push(
+                  MotionPageRoute<void>(builder: (_) => const GoalFormScreen()),
+                ),
+              ),
+            ],
+          ),
           const SizedBox(height: 24),
           // Adding is a second action here, not the screen's one.
           PillButton(
@@ -113,11 +144,12 @@ class AccountsScreen extends ConsumerWidget {
   }
 }
 
-/// "+ New Installment Plan" under the Accounts tab's Installment Plans
-/// section (canvas row 19 `AccountsPlans`).
-class _NewInstallmentPlanRow extends StatelessWidget {
-  const _NewInstallmentPlanRow({required this.onTap});
+/// "+ New Installment Plan" and "+ New Goal", the last row of their section
+/// (canvas `AccountsPlans`, `AccountsGoals`).
+class _NewRow extends StatelessWidget {
+  const _NewRow({super.key, required this.label, required this.onTap});
 
+  final String label;
   final VoidCallback onTap;
 
   @override
@@ -127,7 +159,6 @@ class _NewInstallmentPlanRow extends StatelessWidget {
     return Semantics(
       button: true,
       child: InkWell(
-        key: const Key('accountsNewInstallmentPlan'),
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
@@ -137,7 +168,7 @@ class _NewInstallmentPlanRow extends StatelessWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
-                  context.tr('newInstallmentPlan'),
+                  label,
                   style: theme.textTheme.bodyLarge!.copyWith(
                     color: primary,
                     fontWeight: FontWeight.w600,
@@ -164,6 +195,7 @@ class _AccountTile extends ConsumerWidget {
     final muted = theme.textTheme.bodySmall!.copyWith(
       color: theme.colorScheme.onSurfaceVariant,
     );
+    final say = GoalText(context, ref);
     final isCredit = account.type == AccountType.creditCard;
     final isWallet = account.type == AccountType.cashWallet;
     final warn = account.type.warnsBelowZero(item.balance);
@@ -184,6 +216,27 @@ class _AccountTile extends ConsumerWidget {
             owed: account.type.owesBelowZero,
             style: theme.textTheme.bodyLarge,
           ),
+          if (ref.watch(goalsUnderProvider)[account.id] case final held?) ...[
+            Text(
+              context.tr('goalsInAccount', args: [say.money(held)]),
+              style: muted.copyWith(fontSize: 12),
+            ),
+            // What the bank says is there.
+            Text(
+              context.tr(
+                'goalsTotal',
+                args: [
+                  say.money(
+                    Money(
+                      item.balance.minorUnits + held.minorUnits,
+                      account.currency,
+                    ),
+                  ),
+                ],
+              ),
+              style: muted.copyWith(fontSize: 12),
+            ),
+          ],
           if (warn)
             Row(
               children: [
@@ -327,7 +380,7 @@ class _PlanUnderCard extends ConsumerWidget {
               ),
             ),
             const SizedBox(width: 10),
-            Flexible(
+            Expanded(
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: AlignmentDirectional.centerEnd,
@@ -344,3 +397,72 @@ class _PlanUnderCard extends ConsumerWidget {
   }
 }
 
+/// A Goal that sits under no Account: its name, what it holds, and what that
+/// is in the target's currency when that is another.
+class _GoalRow extends ConsumerWidget {
+  const _GoalRow(this.progress);
+
+  final GoalProgress progress;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final saved = progress.converted ? progress.check?.saved : null;
+    return NavRow(
+      key: Key('goalRow.${progress.goal.id}'),
+      icon: accountIcon(AccountType.goalAccount),
+      title: isolate(progress.goal.name),
+      subtitleWidget: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          MoneyText(
+            progress.balance,
+            style: Theme.of(context).textTheme.bodyLarge,
+          ),
+          if (saved != null)
+            Text(GoalText(context, ref).money(saved, about: true)),
+        ],
+      ),
+      onTap: () => openGoal(context, progress.goal.id),
+    );
+  }
+}
+
+/// A Goal indented under the Account it is kept in (canvas `AccountsGoals`).
+class _GoalUnderAccount extends StatelessWidget {
+  const _GoalUnderAccount(this.progress);
+
+  final GoalProgress progress;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final style = theme.textTheme.bodyMedium!.copyWith(fontSize: 14);
+    return InkWell(
+      key: Key('goalUnder.${progress.goal.id}'),
+      onTap: () => openGoal(context, progress.goal.id),
+      child: Padding(
+        padding: const EdgeInsetsDirectional.fromSTEB(52, 12, 16, 12),
+        child: Row(
+          children: [
+            Icon(
+              accountIcon(AccountType.goalAccount),
+              size: 18,
+              color: theme.colorScheme.primary,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                isolate(progress.goal.name),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: style,
+              ),
+            ),
+            const SizedBox(width: 10),
+            OneLineMoney(progress.balance, style: style),
+          ],
+        ),
+      ),
+    );
+  }
+}

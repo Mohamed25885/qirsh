@@ -45,6 +45,7 @@ class ConflictText {
     'recurring_rules': ('conflictRule', Icons.repeat),
     'installment_plans': ('conflictPlan', Icons.calendar_month_outlined),
     'trips': ('trip', Icons.flight_outlined),
+    'goals': ('goal', Icons.eco_outlined),
     'installment_fees': ('conflictFee', Icons.percent),
   };
 
@@ -72,6 +73,10 @@ class ConflictText {
     'request_date': 'planStart',
     'months': 'conflictMonths',
     'rate_bp': 'conflictRate',
+    'target': 'goalTarget',
+    'target_date': 'goalDate',
+    'affordable': 'goalAffordableShort',
+    'parent_id': 'goalParent',
   };
 
   IconData icon(MergeRecord r) =>
@@ -93,7 +98,12 @@ class ConflictText {
     // A purged Entry has only its id left, so the other version names it.
     final r = c.here.row == null ? c.there : c.here;
     final row = r.row!;
-    final account = r.table == 'accounts' ? accounts[r.id] : null;
+    // A Goal has its Goal Account's name (ADR 0051).
+    final account = switch (r.table) {
+      'accounts' => accounts[r.id],
+      'goals' => accounts[row['account_id']],
+      _ => null,
+    };
     if (account != null) return accountPickerName(context, account);
     final category = categories[r.table == 'limits' ? row['target_id'] : r.id];
     if (category != null) return categoryLabel(context, category);
@@ -213,9 +223,13 @@ class ConflictText {
         'amount' ||
         'daily_amount' ||
         'principal' ||
+        'target' ||
+        'affordable' ||
         'opening_balance' ||
         'credit_limit' when currency != null => _money(value as int, currency),
-        'account_id' => _account(value),
+        'account_id' || 'parent_id' => _account(value),
+        // It is often in another year.
+        'target_date' => _day(value as String, year: true),
         'category_id' => switch (categories[value]) {
           final c? => categoryLabel(context, c),
           null => null,
@@ -254,11 +268,12 @@ class ConflictText {
     marks: ref.marks,
   );
 
-  String _day(String day) {
+  String _day(String day, {bool year = false}) {
     final d = CalendarDay.parse(day);
     return formatDay(
       DateTime(d.year, d.month, d.day),
       _locale,
+      year: year,
       arabicIndicDigits: ref.arabicIndic,
     );
   }

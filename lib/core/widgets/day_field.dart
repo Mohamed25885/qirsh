@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -47,22 +48,51 @@ class DayField extends ConsumerWidget {
     required this.onPicked,
     this.first,
     this.last,
+    this.year = false,
+    this.icon,
   });
 
   final String caption;
-  final CalendarDay day;
+
+  /// Null until one is picked: the field then says so, and the picker opens
+  /// on [first].
+  final CalendarDay? day;
   final ValueChanged<CalendarDay> onPicked;
   final CalendarDay? first;
   final CalendarDay? last;
 
+  /// Always says the year, for a day that may be years away.
+  final bool year;
+  final IconData? icon;
+
   Future<void> _pick(BuildContext context) async {
-    final picked = await pickDay(context, day, first: first, last: last);
+    final picked = await pickDay(
+      context,
+      day ?? first ?? CalendarDay.of(DateTime.now()),
+      first: first,
+      last: last,
+    );
     if (picked != null && context.mounted) onPicked(picked);
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurfaceVariant;
+    final day = this.day;
+    final text = Text(
+      day == null
+          ? context.tr('pickADay')
+          : formatDay(
+              _date(day),
+              Localizations.localeOf(context).toLanguageTag(),
+              year: year,
+              arabicIndicDigits: ref.arabicIndic,
+            ),
+      style: theme.textTheme.bodyLarge!.copyWith(
+        color: day == null ? muted : null,
+      ),
+    );
     return CaptionedField(
       caption: caption,
       child: Semantics(
@@ -80,14 +110,14 @@ class DayField extends ConsumerWidget {
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: theme.colorScheme.outline),
               ),
-              child: Text(
-                formatDay(
-                  _date(day),
-                  Localizations.localeOf(context).toLanguageTag(),
-                  arabicIndicDigits: ref.arabicIndic,
-                ),
-                style: theme.textTheme.bodyLarge,
-              ),
+              child: icon == null
+                  ? text
+                  : Row(
+                      children: [
+                        Expanded(child: text),
+                        Icon(icon, size: 18, color: muted),
+                      ],
+                    ),
             ),
           ),
         ),

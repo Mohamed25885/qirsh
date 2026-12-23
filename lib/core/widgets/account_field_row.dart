@@ -91,7 +91,7 @@ class AccountFieldRow extends StatelessWidget {
                     ),
                   ),
                   if (balance != null)
-                    Flexible(
+                    Expanded(
                       flex: 3,
                       child: FittedBox(
                         fit: BoxFit.scaleDown,
@@ -104,7 +104,7 @@ class AccountFieldRow extends StatelessWidget {
                       ),
                     )
                   else if (detail != null)
-                    Flexible(
+                    Expanded(
                       flex: 3,
                       child: Text(
                         detail,

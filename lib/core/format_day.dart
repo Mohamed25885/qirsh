@@ -40,13 +40,17 @@ String formatMonth(
 }
 
 /// [day] without the weekday, such as `Dec 15`, for a line that says where a
-/// value comes from.
+/// value comes from; with [year] when it may be another one's.
 String formatShortDay(
   DateTime day,
   String locale, {
+  bool year = false,
   bool arabicIndicDigits = false,
 }) {
-  final text = (DateFormat.MMMd(locale)..useNativeDigits = false).format(day);
+  final text =
+      ((year ? DateFormat.yMMMd(locale) : DateFormat.MMMd(locale))
+            ..useNativeDigits = false)
+          .format(day);
   return arabicIndicDigits
       ? text.replaceAllMapped(RegExp('[0-9]+'), (m) => toArabicIndic(m[0]!))
       : text;

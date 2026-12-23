@@ -56,7 +56,7 @@ class _EntriesScreenState extends ConsumerState<EntriesScreen> {
     final categories = ref.watch(categoriesProvider).value ?? [];
     final tags = ref.watch(tagsProvider).value ?? [];
     final trips = ref.watch(tripsProvider).value ?? [];
-    final accounts = ref.watch(balancesProvider).value ?? [];
+    final accounts = ref.watch(allBalancesProvider).value ?? [];
     final text = query.text.trim().toLowerCase();
 
     // The search matches the Title and Description, and also the Category,

@@ -1306,6 +1306,18 @@ class EntriesRepository {
     return draft.id;
   }
 
+  /// Refuses anything but a Transfer or Exchange on a Goal Account (ADR 0026).
+  static void _checkMoves(Account account, EntryType type) {
+    if (account.type.onlyMoves &&
+        !const [
+          EntryType.transfer,
+          EntryType.cardPayment,
+          EntryType.exchange,
+        ].contains(type)) {
+      throw ArgumentError.value(account.id, 'accountId', 'A Goal Account');
+    }
+  }
+
   /// The Day's Rate an Entry is saved with: none for an Exchange (its own
   /// rate is [dayRate]), for the home currency or for an Entry with two Legs;
   /// otherwise [dayRate] if given, else the cached or fetched one. With none
@@ -1377,6 +1389,7 @@ class EntriesRepository {
     DayRate? originalRate;
     for (final leg in legs) {
       final account = await _liveOrNewWallet(leg);
+      _checkMoves(account, type);
       if (account.currency == leg.amount.currency) continue;
       if (type != EntryType.expense && type != EntryType.installment) {
         throw ArgumentError.value(
@@ -1974,7 +1987,9 @@ class EntriesRepository {
     }
     if (accountId != null) {
       if (!single) throw ArgumentError('This Entry keeps its Account');
-      if ((await _live(accountId)).currency != currency) {
+      final account = await _live(accountId);
+      _checkMoves(account, entry.type);
+      if (account.currency != currency) {
         throw ArgumentError.value(accountId, 'accountId', 'Not in $currency');
       }
     }

@@ -24,6 +24,7 @@ import '../budgets/budgets_providers.dart';
 import '../budgets/budgets_screen.dart';
 import '../budgets/limit_row.dart';
 import '../entries/entries_providers.dart';
+import '../goals/goals_screen.dart';
 import '../inbox/inbox_providers.dart';
 import '../inbox/inbox_screen.dart';
 import '../quick_entry/quick_entry.dart';
@@ -126,6 +127,7 @@ class HomeScreen extends ConsumerWidget {
               const SizedBox(height: 16),
               InboxBanner(pending: pending, onTap: openInbox),
             ],
+            const HomeGoals(),
             const HomeTrip(),
             const UpcomingSection(),
             _HomeLimits(onEdit: () => openBudgets(context)),

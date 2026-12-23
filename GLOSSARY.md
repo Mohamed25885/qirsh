@@ -424,16 +424,22 @@ _Avoid_: Savings target, pot
 
 **Date Goal**:
 A Goal with a target amount and a target date, e.g. "EGP 20,000 by 12 January". It is **Reached** when the Goal Account holds the target.
+_Arabic_: هدف بتاريخ
 
 **Weekly Goal** / **Monthly Goal**:
 A Goal with an amount per week or per month and no finish line, e.g. "EGP 500 a week". Each period is checked on its own; a missed period is not carried over. A week starts on the first day of the week of the phone's region (Saturday in Egypt). The user stops it when they like.
 
 **Goal Account**:
-A sub-account that belongs to a Goal, optionally under a real Account (its **parent**). Money reaches it or leaves it only by a **Transfer** (or an Exchange when another currency is really bought), so saving for a Goal is never spending or Income. It can't be picked on an Expense. A Goal can be deleted only when its Goal Account is at zero, as for any Account.
+A sub-account that belongs to a Goal, optionally under a real Account (its **parent**). Money reaches it or leaves it only by a **Transfer** (or an Exchange when another currency is really bought), so saving for a Goal is never spending or Income. It can't be picked on an Expense. It carries the Goal's name, and the Goal is there for as long as it is (ADR 0051). A Goal can be deleted only when its Goal Account is at zero, as for any Account.
 _Arabic_: حساب الهدف
 
+**Parent**:
+The Bank Account or Cash Wallet a Goal Account sits under. The Goal keeps its currency, and its total, Goals included, matches the bank statement (ADR 0051).
+_Arabic_: ضمن حساب
+
 **Affordable monthly amount**:
-The optional amount per month the user says they can put toward a Date Goal. Qirsh checks it against the **needed monthly amount**.
+The optional amount per month the user says they can put toward a Date Goal ("What you can put in a month" in the app). Qirsh checks it against the **needed monthly amount**.
+_Arabic_: ما يمكنك وضعه شهريًا
 
 **Needed monthly amount**:
 (target − Goal Account balance at the start of the month) ÷ **months left**, rounded up to a whole unit. It is worked out once at the start of each month and stays fixed for that month.
@@ -442,7 +448,7 @@ The optional amount per month the user says they can put toward a Date Goal. Qir
 The calendar months until a Date Goal's target date, counting both this month and the target's month. In the last one, everything remaining is needed.
 
 **On track / Behind**:
-A Date Goal is on track (green) when this month's Transfers in, less Transfers out, reach the needed monthly amount; a Weekly or Monthly Goal is on track once this period's amount has arrived. Otherwise it is behind (amber). After its target date, a Date Goal that isn't Reached is behind, shows what's left and offers a new date. A Date Goal that is behind, or a plan whose affordable amount is below the needed one, always offers two fixes: move the target date to when the plan really finishes, or raise the monthly amount. It never suggests spending less elsewhere unless asked.
+A Date Goal is on track (green) when this month's Transfers in, less Transfers out, reach the needed monthly amount; a Weekly or Monthly Goal is on track once this period's amount has arrived. Otherwise it is behind (amber). After its target date, a Date Goal that isn't Reached is behind, shows what's left and offers a new date. A Date Goal whose affordable amount is below the needed one offers two fixes, when it is saved and while it is behind (without an affordable amount there is no new date to work out): move the target date to when the plan really finishes, or raise the monthly amount. It never suggests spending less elsewhere unless asked.
 _Arabic_: على المسار / متأخر
 
 **Use**:

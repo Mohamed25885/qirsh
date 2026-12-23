@@ -6,7 +6,9 @@ import 'package:qirsh/domain/calendar_day.dart';
 import 'package:qirsh/domain/entry.dart';
 import 'package:qirsh/domain/money.dart';
 import 'package:qirsh/features/budgets/budgets_providers.dart';
+import 'package:qirsh/domain/goal.dart';
 import 'package:qirsh/features/entries/entries_providers.dart';
+import 'package:qirsh/features/goals/goals_providers.dart';
 
 import '../../tool/sample_data.dart';
 import '../helpers.dart';
@@ -34,7 +36,7 @@ void main() {
       }, hasLength(greaterThanOrEqualTo(6)));
       expect(entries.every((e) => e.paidDate <= today), isTrue);
 
-      final accounts = await latest(c, balancesProvider.future);
+      final accounts = await latest(c, allBalancesProvider.future);
       expect(
         {for (final b in accounts) b.account.type},
         {...AccountType.values},
@@ -55,6 +57,15 @@ void main() {
       expect(trips[1].start <= today && today <= trips[1].end!, isTrue);
       expect(trips[2].start > today, isTrue);
       expect(trips[2].end, isNull);
+
+      await latest(c, goalsProvider.future);
+      expect(
+        [
+          for (final g in c.read(goalProgressProvider))
+            if (!g.converted) g.check!.status,
+        ],
+        [GoalStatus.behind, GoalStatus.onTrack],
+      );
 
       final repo = c.read(entriesRepositoryProvider);
       final pending = await repo.watchPending().first;

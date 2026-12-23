@@ -12,6 +12,7 @@ IconData accountIcon(AccountType type) => switch (type) {
   AccountType.cashWallet => Icons.payments_outlined,
   AccountType.bankAccount => Icons.account_balance_outlined,
   AccountType.creditCard => Icons.credit_card_outlined,
+  AccountType.goalAccount => Icons.eco_outlined,
 };
 
 /// What the Account picker calls [account]: its name, or "Cash" for a Cash
@@ -53,6 +54,7 @@ Future<String?> showAccountSheet(
   String? selectedId,
   bool includeExternal = false,
   bool externalSelected = false,
+  String? noneNote,
 }) => showQirshSheet<String>(
   context,
   title: context.tr('account'),
@@ -61,12 +63,13 @@ Future<String?> showAccountSheet(
     selectedId: selectedId,
     includeExternal: includeExternal,
     externalSelected: externalSelected,
+    noneNote: noneNote,
   ),
 );
 
 /// The one Account picker (docs/design/theme.md, ADR 0035): a QirshSheet
 /// whose rows are grouped in the fixed order Cash Wallets, Bank Accounts,
-/// Credit Cards, with empty groups left out.
+/// Credit Cards, Goals, with empty groups left out.
 class AccountSheet extends StatelessWidget {
   const AccountSheet({
     super.key,
@@ -74,6 +77,7 @@ class AccountSheet extends StatelessWidget {
     this.selectedId,
     this.includeExternal = false,
     this.externalSelected = false,
+    this.noneNote,
   });
 
   final List<AccountSheetEntry> entries;
@@ -81,20 +85,30 @@ class AccountSheet extends StatelessWidget {
   final bool includeExternal;
   final bool externalSelected;
 
+  /// With a note, the first row is "None" over it, for a pick that can be
+  /// left out. It returns an empty id, as External does.
+  final String? noneNote;
+
   static const _groups = [
     (AccountType.cashWallet, 'cashWallets'),
     (AccountType.bankAccount, 'bankAccounts'),
     (AccountType.creditCard, 'creditCards'),
+    (AccountType.goalAccount, 'goals'),
   ];
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final children = <Widget>[];
-    if (includeExternal) {
+    final none = noneNote;
+    if (includeExternal || none != null) {
       children.add(
-        _ExternalRow(
-          selected: externalSelected,
+        _NoAccountRow(
+          key: Key(none == null ? 'account.external' : 'account.none'),
+          icon: none == null ? Icons.public : Icons.remove,
+          title: context.tr(none == null ? 'external' : 'none'),
+          note: none ?? context.tr('externalSub'),
+          selected: none == null ? externalSelected : selectedId == null,
           onTap: () => Navigator.of(context).pop(''),
         ),
       );
@@ -152,10 +166,20 @@ class _SheetCaption extends StatelessWidget {
   }
 }
 
-/// The External row: first, above the divider, with no balance.
-class _ExternalRow extends StatelessWidget {
-  const _ExternalRow({required this.selected, required this.onTap});
+/// The External (or None) row: first, above the divider, with no balance.
+class _NoAccountRow extends StatelessWidget {
+  const _NoAccountRow({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.note,
+    required this.selected,
+    required this.onTap,
+  });
 
+  final IconData icon;
+  final String title;
+  final String note;
   final bool selected;
   final VoidCallback onTap;
 
@@ -170,7 +194,6 @@ class _ExternalRow extends StatelessWidget {
         color: selected ? scheme.secondaryContainer : Colors.transparent,
         borderRadius: BorderRadius.circular(14),
         child: InkWell(
-          key: const Key('account.external'),
           borderRadius: BorderRadius.circular(14),
           onTap: onTap,
           child: Padding(
@@ -178,13 +201,13 @@ class _ExternalRow extends StatelessWidget {
             child: Row(
               spacing: 12,
               children: [
-                _IconTile(icon: Icons.public),
+                _IconTile(icon: icon),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        context.tr('external'),
+                        title,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.bodyLarge!.copyWith(
@@ -193,7 +216,7 @@ class _ExternalRow extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        context.tr('externalSub'),
+                        note,
                         style: theme.textTheme.bodySmall!.copyWith(
                           fontSize: 12,
                           color: scheme.onSurfaceVariant,
@@ -268,7 +291,7 @@ class _AccountRow extends StatelessWidget {
                 ),
               ),
               if (balance != null)
-                Flexible(
+                Expanded(
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: AlignmentDirectional.centerEnd,
