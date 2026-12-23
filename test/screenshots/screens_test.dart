@@ -71,6 +71,7 @@ import 'package:qirsh/domain/language_model.dart';
 import 'package:qirsh/domain/receipt_reading.dart';
 import 'package:qirsh/domain/quick_entry_parser.dart';
 import 'package:qirsh/features/settings/bank_messages_screen.dart';
+import 'package:qirsh/features/settings/iphone_bank_setup_screen.dart';
 import 'package:qirsh/features/installments/installment_plan_screen.dart';
 import 'package:qirsh/features/installments/new_installment_screen.dart';
 import 'package:qirsh/features/manage/edit_category_screen.dart';
@@ -1332,6 +1333,12 @@ void main() {
         await _drain(tester);
         await shoot(tester, '44_watched_senders');
       }, timeout: const Timeout(Duration(seconds: 60)));
+
+      testWidgets('iPhone bank setup $variant', (tester) async {
+        await start(tester, seeded: false);
+        await open(tester, const IphoneBankSetupScreen());
+        await shoot(tester, '50_iphone_bank_setup');
+      });
 
       testWidgets('possible duplicate $variant', (tester) async {
         await start(
