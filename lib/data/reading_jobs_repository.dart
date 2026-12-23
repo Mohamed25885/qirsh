@@ -103,6 +103,13 @@ class ReadingJobsRepository {
       ) >
       0;
 
+  Future<Uint8List?> photoOf(String id) =>
+      (_db.selectOnly(_jobs)
+            ..addColumns([_jobs.photo])
+            ..where(_jobs.id.equals(id)))
+          .map((r) => r.read(_jobs.photo))
+          .getSingleOrNull();
+
   /// Reads it again from the start.
   Future<void> retry(String id) =>
       (_db.update(_jobs)..where((j) => j.id.equals(id))).write(

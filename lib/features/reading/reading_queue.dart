@@ -5,11 +5,13 @@ import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/background_work.dart';
+import '../../core/paddle_ocr.dart';
 import '../../data/providers.dart';
 import '../../data/reading_jobs_repository.dart';
 import '../../domain/calendar_day.dart';
 import '../../domain/default_title.dart';
 import '../../domain/entry.dart';
+import '../../domain/ocr.dart';
 import '../../domain/quick_entry_parser.dart';
 import '../../domain/receipt_reading.dart';
 import '../entries/category_display.dart';
@@ -18,9 +20,9 @@ import '../inbox/inbox_providers.dart';
 import '../quick_entry/quick_entry.dart';
 import '../reminders/reminders_providers.dart';
 
-/// What reads receipts. The one place that names it (#71 brings the first).
+/// What reads receipts. The one place that names it, and its OCR engine.
 final receiptReaderProvider = Provider<ReceiptReader>(
-  (_) => throw UnimplementedError('No receipt reader yet (#71)'),
+  (_) => const OcrReceiptReader(PaddleOcr()),
 );
 
 /// The receipts still being read, or that need the user, live.

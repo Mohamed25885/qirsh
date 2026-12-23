@@ -41,6 +41,7 @@ import '../../domain/trip.dart';
 import '../../domain/receipt_reading.dart';
 import '../goals/goal_widgets.dart';
 import '../goals/goals_providers.dart';
+import '../reading/read_from_note.dart';
 import '../split/split_screen.dart';
 import '../trips/trip_rows.dart';
 import '../trips/trips_providers.dart';
@@ -1014,6 +1015,15 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      if (widget.read case final job?)
+                        ReadFromNote(
+                          job.id,
+                          text: context.tr(
+                            job.state == ReadingState.nothing
+                                ? 'reading.nothingTitle'
+                                : 'scan.partial',
+                          ),
+                        ),
                       // The canvas has no AMOUNT caption; an Exchange still
                       // says which side this is.
                       if (exchange) SectionCaption(context.tr('sent')),
@@ -1034,6 +1044,15 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
                         hintText: ref.digits('0'),
                         onChanged: (_) => setState(() {}),
                       ),
+                      if (widget.read?.draft.amount == null &&
+                          widget.read != null &&
+                          _amount.text.isEmpty)
+                        Text(
+                          context.tr('scan.noTotal'),
+                          style: theme.textTheme.bodySmall!.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
                       if (_kind == _Kind.expense && _away != null)
                         AwayCurrencies(
                           _away!,

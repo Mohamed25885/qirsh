@@ -30,6 +30,7 @@ import '../reading/reading_queue.dart';
 import '../inbox/inbox_providers.dart';
 import '../inbox/inbox_screen.dart';
 import '../quick_entry/quick_entry.dart';
+import '../reading/scan_sheet.dart';
 import '../recurring/recurring_rules_screen.dart';
 import '../recurring/upcoming_section.dart';
 import '../settings/settings_screen.dart';
@@ -174,6 +175,7 @@ class HomeScreen extends ConsumerWidget {
               child: QuickEntryBar(
                 onSubmit: (text) => runQuickEntry(context, ref, text),
                 onAdd: () => showAddMenuSheet(context, account: wallet.account),
+                onScan: () => showScanSheet(context, ref),
               ),
             ),
     );

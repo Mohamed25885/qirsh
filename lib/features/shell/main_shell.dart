@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/motion/motion.dart';
 import '../../core/motion/page_route.dart';
+import '../../core/receipt_photos.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/providers.dart';
 import '../../domain/receipt_reading.dart';
@@ -86,6 +87,18 @@ class _MainShellState extends ConsumerState<MainShell>
     );
   }
 
+  /// Android may close Qirsh while its camera is open. The photo then waits
+  /// here, or it would stay behind unencrypted.
+  Future<void> _keepLostPhoto() async {
+    final queue = ref.read(readingQueueProvider);
+    try {
+      final photo = await ref.read(receiptPhotosProvider).lost();
+      if (photo != null) await queue.add(photo);
+    } on Object catch (e) {
+      debugPrint('Getting back a photo failed: ${e.runtimeType}');
+    }
+  }
+
   Future<void> _start() async {
     final entries = ref.read(entriesRepositoryProvider);
     final catchUp = ref.read(catchUpProvider);
@@ -101,6 +114,7 @@ class _MainShellState extends ConsumerState<MainShell>
     }
     await catchUp();
     // Receipts the app was closed on are read now (ADR 0061).
+    if (mounted) await _keepLostPhoto();
     if (mounted) ref.read(readingQueueProvider).run();
     if (mounted) await ref.read(bankMessagesProvider).readNew(context.tr);
   }

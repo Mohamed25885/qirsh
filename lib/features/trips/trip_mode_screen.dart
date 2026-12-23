@@ -35,6 +35,7 @@ import '../entries/entry_undo.dart';
 import '../entries/suggested_currency.dart';
 import '../home/add_menu.dart';
 import '../quick_entry/quick_entry.dart';
+import '../reading/scan_sheet.dart';
 import 'trip_mode.dart';
 import 'end_trip_screen.dart';
 import 'trip_screen.dart';
@@ -178,6 +179,7 @@ class TripModeScreen extends ConsumerWidget {
                 hint: context.tr('quickEntryTripHint'),
                 onSubmit: (text) => runQuickEntry(context, ref, text),
                 onAdd: () => showAddMenuSheet(context, account: wallet.account),
+                onScan: () => showScanSheet(context, ref),
               ),
             ),
     );

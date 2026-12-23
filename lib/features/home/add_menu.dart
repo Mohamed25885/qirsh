@@ -10,11 +10,11 @@ import '../../domain/account.dart';
 import '../entries/add_entry_screen.dart';
 import '../goals/goal_form_screen.dart';
 import '../installments/new_installment_screen.dart';
+import '../reading/scan_sheet.dart';
 import '../split/split_screen.dart';
 import '../trips/trip_form_screen.dart';
 
-/// The "+" Add menu (canvas row 19 `AddMenu`): Add Expense, New Installment
-/// Plan, New Goal and New Trip. Scan a receipt and Split a bill are v2 and not shown.
+/// The "+" Add menu (canvas row 19 `AddMenu`).
 Future<void> showAddMenuSheet(BuildContext context, {required Account account}) =>
     showQirshSheet<void>(
       context,
@@ -50,6 +50,17 @@ class AddMenuSheet extends ConsumerWidget {
             title: context.tr('addMenuExpense'),
             subtitle: context.tr('addMenuExpenseSub'),
             onTap: () => _go(context, AddEntryScreen(account: account)),
+          ),
+          _MenuRow(
+            key: const Key('addMenu.scan'),
+            icon: Icons.document_scanner_outlined,
+            title: context.tr('scan.title'),
+            subtitle: context.tr('scan.sub'),
+            onTap: () {
+              // The scan sheet takes this one's place.
+              final under = Navigator.of(context)..pop();
+              showScanSheet(under.context, ref);
+            },
           ),
           _MenuRow(
             key: const Key('addMenu.split'),
