@@ -8,6 +8,7 @@ import '../domain/entry.dart';
 import '../domain/goal.dart';
 import '../domain/installment.dart';
 import '../domain/installment_fee.dart';
+import '../domain/message_reader.dart';
 import '../domain/obligation.dart';
 import '../domain/rate.dart';
 import '../domain/recurrence.dart';
@@ -291,6 +292,28 @@ class People extends Table with SyncRecord {
 class BillDrafts extends Table {
   IntColumn get id => integer().withDefault(const Constant(0))();
   TextColumn get draft => text()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// A Bank Message that may be about money but needs the user (ADR 0052): only
+/// what was read for certain, never any of its text. Not a record: a Merge
+/// never passes it on (ADR 0058).
+class ReviewItems extends Table {
+  TextColumn get id => text()();
+  TextColumn get reason => textEnum<ReviewReason>()();
+  TextColumn get kind => textEnum<MessageKind>().nullable()();
+
+  /// What it says was paid, in the currency's smallest unit. Both or neither.
+  IntColumn get amount => integer().nullable()();
+  TextColumn get currency => text().nullable()();
+  TextColumn get accountId => text().nullable()();
+
+  /// The day it is about, and when the message came if that is the same day.
+  TextColumn get day => text()();
+  TextColumn get localTime => text().nullable()();
+  TextColumn get timeZone => text().nullable()();
 
   @override
   Set<Column> get primaryKey => {id};

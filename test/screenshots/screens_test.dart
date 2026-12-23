@@ -54,7 +54,11 @@ import 'package:qirsh/features/goals/goal_screen.dart';
 import 'package:qirsh/features/goals/goals_providers.dart';
 import 'package:qirsh/features/goals/goals_screen.dart';
 import 'package:qirsh/features/goals/past_goals_screen.dart';
+import 'package:qirsh/core/sms.dart';
+import 'package:qirsh/features/inbox/bank_messages.dart';
+import 'package:qirsh/features/inbox/inbox_providers.dart';
 import 'package:qirsh/features/inbox/inbox_screen.dart';
+import 'package:qirsh/features/settings/bank_messages_screen.dart';
 import 'package:qirsh/features/installments/installment_plan_screen.dart';
 import 'package:qirsh/features/installments/new_installment_screen.dart';
 import 'package:qirsh/features/manage/edit_category_screen.dart';
@@ -371,6 +375,7 @@ void main() {
         FakeBiometrics? biometrics,
         FakeLocationSource? location,
         Future<void> Function(ProviderContainer)? prepare,
+        SmsInbox? sms,
       }) async {
         tester.view.physicalSize = const Size(780, 1688);
         tester.view.devicePixelRatio = 2;
@@ -400,6 +405,7 @@ void main() {
           backupStore: backupStore,
           biometrics: biometrics,
           location: location,
+          sms: sms,
           // The splash holds on its finished frame, for the shot.
           overrides: [if (splash) appReadyProvider.overrideWithValue(false)],
         );
@@ -1092,6 +1098,70 @@ void main() {
         await shoot(tester, '43_settings_people');
         await tapKey('settingsPeople');
         await shoot(tester, '43_people');
+      }, timeout: const Timeout(Duration(seconds: 60)));
+
+      testWidgets('bank messages $variant', (tester) async {
+        final sms = FakeSms();
+        final c = await start(
+          tester,
+          seeded: false,
+          sms: sms,
+          prepare: (c) async {
+            await c
+                .read(settingsRepositoryProvider)
+                .completeOnboarding(defaultCurrency: 'EGP');
+            final card = await c
+                .read(accountsRepositoryProvider)
+                .createCreditCard(
+                  name: 'Visa',
+                  terms: CreditCardTerms(
+                    limit: egp(40000),
+                    statementDay: 1,
+                    dueDay: 20,
+                    last4: '4521',
+                  ),
+                );
+            await c
+                .read(entriesRepositoryProvider)
+                .logExpense(
+                  title: arabic ? 'كارفور' : 'Carrefour',
+                  accountId: card,
+                  amount: egp(250),
+                  categoryId: stableId('category/groceries'),
+                  paidDate: CalendarDay(2026, 12, 11),
+                );
+            for (final text in [
+              'Card 4521 was charged EGP 640 at Carrefour',
+              'Payment of EGP 700 failed but the amount was debited from card 4521',
+              'Purchase of EGP 250 with card 4521 was reversed',
+              'A transaction was made on your card 9999',
+            ]) {
+              await c
+                  .read(textImporterProvider)
+                  .importMessage(text, (key) => key);
+            }
+          },
+        );
+        await shoot(tester, '44_home_to_check');
+        await open(tester, const InboxScreen());
+        await shoot(tester, '44_inbox_to_check');
+        await back(tester);
+        for (final (sender, count) in [('CIB', 12), ('NBE', 5), ('BanqueMisr', 2)]) {
+          for (var i = 0; i < count; i++) {
+            sms.messages.add(
+              Sms(sender: sender, text: '', at: DateTime(2026, 12, 12)),
+            );
+          }
+        }
+        await tester.runAsync(() async {
+          await c.read(bankMessagesProvider).turnOn();
+          await c.read(watchedSendersProvider.notifier).set({'CIB', 'NBE'});
+        });
+        await open(tester, const BankMessagesScreen());
+        await shoot(tester, '44_bank_messages');
+        await tester.tap(find.byKey(const Key('watchedSenders')));
+        await _drain(tester);
+        await shoot(tester, '44_watched_senders');
       }, timeout: const Timeout(Duration(seconds: 60)));
 
       testWidgets('goals $variant', (tester) async {

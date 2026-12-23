@@ -6,6 +6,8 @@ An Entry is **Confirmed** or **Pending** (`entries.status`, schema version 9; ev
 
 ## Importing text
 
+**Amended by ADR 0058:** text written like a bank's message is read by the Bank Message rules instead. It makes a Pending Entry of any kind, a Review Item when it is unclear, or nothing. The rest of this section still holds.
+
 Three ways in, one path: **share to Qirsh**, the **`qirsh://import?text=...` link**, and **paste in the Inbox**. All run the quick-entry parser (ADR 0021) with the user's current Accounts, Categories and corrections, and save a **Pending Expense**, never a Confirmed one. Text the parser can't read clearly saves nothing and says so; a line is never guessed.
 
 **Imported text is untrusted input**, whoever sent it (a message, a web page, another app, a crafted link). So:

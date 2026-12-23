@@ -31,7 +31,7 @@ final class ParserAccount {
   /// What the user may call it: its name, and its Debit Cards' names.
   final List<String> names;
 
-  /// The last 4 digits of its Debit Cards.
+  /// The last 4 digits of its Debit Cards, or of the Credit Card itself.
   final List<String> last4s;
 }
 
@@ -147,7 +147,7 @@ final class RuleQuickEntryParser implements QuickEntryParser {
       for (final w in e.value) _norm(w): e.key,
   };
 
-  static const _symbols = {
+  static const symbols = {
     r'$': 'USD',
     '€': 'EUR',
     '£': 'GBP',
@@ -237,15 +237,15 @@ final class RuleQuickEntryParser implements QuickEntryParser {
     for (final (i, raw) in tokens.indexed) {
       var t = Money.normaliseDigits(raw);
       // A currency symbol stuck to the front or the back of a number.
-      final symbol = _symbols[t[0]] ?? _symbols[t[t.length - 1]];
+      final symbol = symbols[t[0]] ?? symbols[t[t.length - 1]];
       if (symbol != null && RegExp(r'\d').hasMatch(t)) {
         line.currencies.add(symbol);
         t = t.replaceAll(
-          RegExp('[${RegExp.escape(_symbols.keys.join())}]'),
+          RegExp('[${RegExp.escape(symbols.keys.join())}]'),
           '',
         );
-      } else if (_symbols.containsKey(t)) {
-        line.codeAt[i] = _symbols[t]!;
+      } else if (symbols.containsKey(t)) {
+        line.codeAt[i] = symbols[t]!;
         continue;
       }
       if (RegExp(r'^[\d.,]*\d').hasMatch(t)) {
@@ -297,7 +297,7 @@ final class RuleQuickEntryParser implements QuickEntryParser {
     for (final e in line.codeAt.entries) {
       if ((e.key - line.numberAt).abs() == 1) {
         line.currencies.add(e.value);
-      } else if (!_symbols.containsValue(e.value) || tokens[e.key].length > 1) {
+      } else if (!symbols.containsValue(e.value) || tokens[e.key].length > 1) {
         line.words[e.key] = _norm(tokens[e.key]);
       } else {
         return false;
@@ -414,6 +414,10 @@ final class RuleQuickEntryParser implements QuickEntryParser {
     final other = context.categoryIds['other'];
     return other == null ? null : (id: other, keyword: unread.firstOrNull);
   }
+
+  /// The Category id for a shop's [name], read as quick entry reads its words.
+  static String? categoryOf(String name, QuickEntryContext context) =>
+      _category([for (final w in _tokenise(name)) _norm(w)], context)?.id;
 
   /// The first of [words] that [lookup] knows, also trying it without a
   /// leading `ال`.

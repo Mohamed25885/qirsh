@@ -19,6 +19,7 @@ import 'merge_repository.dart';
 import 'rate_source.dart';
 import 'rates_repository.dart';
 import 'recurring_repository.dart';
+import 'review_items_repository.dart';
 import 'settings_repository.dart';
 import 'tags_repository.dart';
 import 'trips_repository.dart';
@@ -120,6 +121,10 @@ final peopleRepositoryProvider = Provider(
 
 final billDraftRepositoryProvider = Provider(
   (ref) => BillDraftRepository(ref.watch(databaseProvider)),
+);
+
+final reviewItemsRepositoryProvider = Provider(
+  (ref) => ReviewItemsRepository(ref.watch(databaseProvider)),
 );
 
 final categoryRulesRepositoryProvider = Provider(

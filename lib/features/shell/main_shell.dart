@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -5,6 +6,7 @@ import '../../core/motion/motion.dart';
 import '../../core/motion/page_route.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/providers.dart';
+import '../inbox/bank_messages.dart';
 import '../inbox/inbox_providers.dart';
 import '../reminders/reminders_providers.dart';
 import '../accounts/accounts_screen.dart';
@@ -68,12 +70,15 @@ class _MainShellState extends ConsumerState<MainShell>
       debugPrint('Purge failed: $e');
     }
     await catchUp();
+    if (mounted) await ref.read(bankMessagesProvider).readNew(context.tr);
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state != AppLifecycleState.resumed) return;
     ref.read(catchUpProvider)();
+    // The bank SMS that came while Qirsh was away (ADR 0058).
+    ref.read(bankMessagesProvider).readNew(context.tr);
     // A Pending Entry dated ahead joins the Inbox once its day comes (ADR 0023).
     ref.invalidate(pendingEntriesProvider);
     ref.invalidate(pendingCountProvider);

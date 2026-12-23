@@ -9,6 +9,7 @@ import 'package:qirsh/domain/merge.dart';
 import 'package:qirsh/data/tables.dart';
 import 'package:qirsh/data/accounts_repository.dart';
 import 'package:qirsh/core/location_source.dart';
+import 'package:qirsh/core/sms.dart';
 import 'package:qirsh/core/app_lock.dart';
 import 'package:qirsh/core/backup_crypto.dart';
 import 'package:qirsh/data/backup_repository.dart';
@@ -84,6 +85,32 @@ class SilentIncoming implements IncomingSource {
   Stream<Uri> get links => const Stream.empty();
 }
 
+/// A phone without SMS, or without the permission.
+class NoSms implements SmsInbox {
+  @override
+  Future<bool> allowed() async => false;
+  @override
+  Future<bool> ask() async => false;
+  @override
+  Future<List<Sms>> since(DateTime from) async => const [];
+}
+
+/// The phone's SMS, made up. [messages] is what it holds.
+class FakeSms implements SmsInbox {
+  bool granted = true;
+  final messages = <Sms>[];
+
+  @override
+  Future<bool> allowed() async => granted;
+  @override
+  Future<bool> ask() async => granted;
+  @override
+  Future<List<Sms>> since(DateTime from) async => [
+    for (final m in messages)
+      if (!m.at.isBefore(from)) m,
+  ];
+}
+
 /// The real providers and repositories on an in-memory encrypted database.
 /// [overrides] swap in extra fakes, such as a counting repository.
 ProviderContainer makeContainer({
@@ -91,6 +118,7 @@ ProviderContainer makeContainer({
   FakeRateSource? rates,
   FakeLocationSource? location,
   IncomingSource? incoming,
+  SmsInbox? sms,
   FakeAppLockStore? appLockStore,
   FakeBiometrics? biometrics,
   PinHasher? hasher,
@@ -115,6 +143,7 @@ ProviderContainer makeContainer({
         location ?? FakeLocationSource(),
       ),
       incomingSourceProvider.overrideWithValue(incoming ?? SilentIncoming()),
+      smsInboxProvider.overrideWithValue(sms ?? NoSms()),
       reminderSchedulerProvider.overrideWithValue(
         reminders ?? FakeReminderScheduler(),
       ),

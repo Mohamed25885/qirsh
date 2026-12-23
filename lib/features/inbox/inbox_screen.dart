@@ -31,6 +31,7 @@ import 'import_listener.dart';
 import 'inbox_providers.dart';
 import '../reminders/reminder_permission.dart';
 import 'real_amount_dialog.dart';
+import 'review_card.dart';
 
 /// Pending Entries waiting for the user (ADR 0022): each shows the amount it
 /// would be, marked projected, and can be confirmed, edited (tap) or
@@ -64,6 +65,7 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
   Widget build(BuildContext context) {
     ref.listen(pendingEntriesProvider, (_, next) => _askIfWaiting(next.value));
     final items = ref.watch(pendingEntriesProvider).value ?? [];
+    final reviews = ref.watch(reviewItemsProvider).value ?? [];
     final home = ref.watch(settingsProvider).value?.defaultCurrency;
     final muted = TextStyle(
       color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -96,11 +98,22 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
           ),
         ],
       ),
-      body: items.isEmpty || home == null
+      body: items.isEmpty && reviews.isEmpty || home == null
           ? emptyNote(context, 'inboxEmpty')
           : ListView(
               padding: const EdgeInsets.only(bottom: 24),
               children: [
+                if (reviews.isNotEmpty) ...[
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: SectionCaption(context.tr('toCheck')),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+                    child: Text(context.tr('reviewNote'), style: muted),
+                  ),
+                  for (final r in reviews) ReviewCard(r, key: ValueKey(r.id)),
+                ],
                 if (paybacks.isNotEmpty) ...[
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -116,7 +129,7 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
                   Padding(
                     padding: EdgeInsets.fromLTRB(
                       20,
-                      paybacks.isEmpty ? 4 : 20,
+                      paybacks.isEmpty && reviews.isEmpty ? 4 : 20,
                       20,
                       16,
                     ),

@@ -1,15 +1,21 @@
 import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart';
 
+import '../../core/time_zones.dart';
 import '../../data/accounts_repository.dart';
+import '../../data/database.dart';
 import '../../data/providers.dart';
+import '../../data/rate_source.dart';
 import '../../domain/calendar_day.dart';
 import '../../domain/default_title.dart';
 import '../../domain/entry.dart';
 import '../../domain/entry_item.dart';
 import '../../domain/import_link.dart';
+import '../../domain/message_reader.dart';
 import '../entries/category_display.dart';
 import '../entries/entries_providers.dart';
+import '../entries/local_time_row.dart';
 import '../quick_entry/quick_entry.dart';
 
 /// The Inbox: Pending Entries, live (ADR 0022), whose Paid Date has come.
@@ -41,17 +47,40 @@ Stream<List<EntryItem>> _dueNow(Ref ref) =>
       ];
     });
 
-/// What came of an import. Only [added] changes anything.
-enum ImportResult { added, unreadable, notReady, failed }
+/// What came of an import: a Pending Entry ([added]), a Review Item
+/// ([review]), or nothing.
+enum ImportResult { added, review, unreadable, notReady, failed }
 
-/// Turns text from outside into a Pending Expense, however it arrived: shared,
-/// opened as a `qirsh://import` link, or pasted (ADR 0022). It runs the same
-/// parser as quick entry. It never confirms, never throws, and saves nothing
-/// for text it can't read clearly.
+/// The Review Items waiting in the Inbox (ADR 0052), live.
+final reviewItemsProvider = StreamProvider<List<ReviewItem>>(
+  (ref) => ref.watch(reviewItemsRepositoryProvider).watch(),
+);
+
+/// Reads Bank Messages. The one place the rules are named, so a model can be
+/// added behind them later (ADR 0052).
+final messageReaderProvider = Provider<MessageReader>(
+  (_) => const RuleMessageReader(),
+);
+
+/// Turns text from outside into a Pending Entry or a Review Item, however it arrived: shared,
+/// opened as a `qirsh://import` link, pasted (ADR 0022), or an SMS. A bank's
+/// message goes to the [MessageReader], a typed line to quick entry's parser.
+/// It never confirms, never throws, and never keeps the text.
 class TextImporter {
   TextImporter(this._ref);
 
   final Ref _ref;
+
+  /// What [provider] says now, listened to meanwhile: nothing on screen may be
+  /// watching it, and an unwatched stream never answers.
+  Future<T> _now<T>(ProviderListenable<Future<T>> provider) async {
+    final sub = _ref.container.listen(provider, (_, _) {});
+    try {
+      return await sub.read();
+    } finally {
+      sub.close();
+    }
+  }
 
   /// [tr] names a default Title in the user's language.
   Future<ImportResult> importLink(Uri link, Translate tr) {
@@ -64,8 +93,9 @@ class TextImporter {
   Future<ImportResult> importText(String raw, Translate tr) async {
     final text = cleanImportText(raw);
     if (text == null) return ImportResult.unreadable;
+    if (isBankMessage(text)) return importMessage(text, tr);
     try {
-      final known = await _ref.read(quickEntryContextProvider.future);
+      final known = await _now(quickEntryContextProvider.future);
       if (known == null) return ImportResult.notReady;
       final today = CalendarDay.of(_ref.read(clockProvider)());
       final parsed = _ref
@@ -75,7 +105,7 @@ class TextImporter {
       // The typed words name it; with none, its Category does (ADR 0027).
       var title = parsed.title;
       if (title.isEmpty) {
-        final categories = await _ref.read(categoriesProvider.future);
+        final categories = await _now(categoriesProvider.future);
         final category = categories
             .where((c) => c.id == parsed.categoryId)
             .firstOrNull;
@@ -94,12 +124,7 @@ class TextImporter {
           .logPendingExpense(
             title: title,
             accountId:
-                parsed.accountId ??
-                (await _ref
-                        .read(accountsRepositoryProvider)
-                        .defaultCashWallet(parsed.amount.currency))
-                    ?.id ??
-                AccountsRepository.cashWalletId(parsed.amount.currency),
+                parsed.accountId ?? await _cash(parsed.amount.currency),
             amount: parsed.amount,
             categoryId: parsed.categoryId,
             paidDate: parsed.paidDate,
@@ -110,6 +135,144 @@ class TextImporter {
       return ImportResult.failed;
     }
   }
+
+  /// Reads one Bank Message, which came [at] (now, if not given) from
+  /// [sender]. A clear one becomes a Pending Entry, an unclear one a Review
+  /// Item; [ImportResult.unreadable] means there was nothing to show.
+  Future<ImportResult> importMessage(
+    String raw,
+    Translate tr, {
+    DateTime? at,
+    String? sender,
+  }) async {
+    try {
+      final known = await _now(quickEntryContextProvider.future);
+      if (known == null) return ImportResult.notReady;
+      final zone = await _ref.read(locationSourceProvider).timeZone();
+      final came = momentOnPhone(at ?? _ref.read(clockProvider)(), zone);
+      final text = cleanImportText(raw);
+      final reading = _ref
+          .read(messageReaderProvider)
+          .read(text ?? raw, known.copyWith(today: came.day), sender: sender);
+      switch (reading) {
+        case NotMoney():
+          return ImportResult.unreadable;
+        // Over the cap, or with control characters: not to be trusted
+        // (ADR 0022), and not to be lost.
+        case _ when text == null:
+          return await _review(
+            UnclearMessage(reason: ReviewReason.amount, day: came.day),
+            came,
+          );
+        case UnclearMessage():
+          return await _review(reading, came);
+        case MessageDraft():
+          try {
+            await _savePending(reading, came, tr);
+            return ImportResult.added;
+          } on Object catch (e) {
+            // No rate to convert it with, or an Account that has just gone:
+            // the user settles it.
+            return await _review(
+              UnclearMessage(
+                reason: e is RateUnavailableException
+                    ? ReviewReason.currency
+                    : ReviewReason.account,
+                day: reading.day,
+                kind: reading.kind,
+                amount: reading.amount,
+                accountId: reading.accountId,
+              ),
+              came,
+            );
+          }
+      }
+    } on Object catch (error) {
+      debugPrint('Import failed: ${error.runtimeType}');
+      return ImportResult.failed;
+    }
+  }
+
+  Future<ImportResult> _review(UnclearMessage message, LocalMoment came) async {
+    await _ref.read(reviewItemsRepositoryProvider).add(message, came);
+    return ImportResult.review;
+  }
+
+  Future<void> _savePending(
+    MessageDraft draft,
+    LocalMoment came,
+    Translate tr,
+  ) async {
+    final MessageDraft(:kind, :amount, :accountId, :day) = draft;
+    final entries = _ref.read(entriesRepositoryProvider);
+    final time = day == came.day ? came.time : null;
+    final categories = await _now(categoriesProvider.future);
+    final category = categoryById(categories, draft.categoryId)!;
+    String titled(EntryType type) => draft.title.isNotEmpty
+        ? draft.title
+        : defaultTitle(
+            type: type,
+            categoryLabel: type == EntryType.expense
+                ? categoryLabelWith(tr, category)
+                : null,
+            tr: tr,
+          );
+    const pending = EntryStatus.pending;
+    Future<void> transfer({String? from, String? to}) => entries.logTransfer(
+      title: tr(
+        kind == MessageKind.withdrawal
+            ? 'messageKind.withdrawal'
+            : 'kind.transfer',
+      ),
+      fromAccountId: from,
+      toAccountId: to,
+      amount: amount,
+      paidDate: day,
+      localTime: time,
+      status: pending,
+    );
+    await switch (kind) {
+      MessageKind.expense => entries.logPendingExpense(
+        title: titled(EntryType.expense),
+        accountId: accountId,
+        amount: amount,
+        categoryId: category.id,
+        paidDate: day,
+        localTime: time,
+      ),
+      MessageKind.income => entries.logIncome(
+        title: titled(EntryType.income),
+        accountId: accountId,
+        amount: amount,
+        paidDate: day,
+        localTime: time,
+        status: pending,
+      ),
+      MessageKind.refund => entries.logRefund(
+        title: titled(EntryType.refund),
+        accountId: accountId,
+        amount: amount,
+        categoryId: category.id,
+        paidDate: day,
+        localTime: time,
+        status: pending,
+      ),
+      MessageKind.withdrawal => transfer(
+        from: accountId,
+        to: await _cash(amount.currency),
+      ),
+      MessageKind.transferIn => transfer(to: accountId),
+      MessageKind.transferOut => transfer(from: accountId),
+      // The rules never draft one: they can't know which Account paid.
+      MessageKind.cardPayment => transfer(to: accountId),
+    };
+  }
+
+  /// The Cash Wallet that cash in [currency] goes to or comes from.
+  Future<String> _cash(String currency) async =>
+      (await _ref.read(accountsRepositoryProvider).defaultCashWallet(currency))
+          ?.id ??
+      AccountsRepository.cashWalletId(currency);
 }
 
 final textImporterProvider = Provider(TextImporter.new);

@@ -66,6 +66,7 @@ final quickEntryContextProvider = FutureProvider<QuickEntryContext?>((
                 if (d.bankAccountId == b.account.id) d.name,
             ],
             last4s: [
+              ?b.account.last4,
               for (final d in cards)
                 if (d.bankAccountId == b.account.id) d.last4,
             ],

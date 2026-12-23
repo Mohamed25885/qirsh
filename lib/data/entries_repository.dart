@@ -304,10 +304,12 @@ class EntriesRepository {
     required Money amount,
     required String categoryId,
     required CalendarDay paidDate,
+    LocalTime? localTime,
   }) => _record(
     EntryType.expense,
     expenseLegs(from: accountId, amount: amount),
     paidDate,
+    localTime: localTime,
     categoryId: categoryId,
     status: EntryStatus.pending,
     title: title,
@@ -1093,6 +1095,7 @@ class EntriesRepository {
     Value<String?> trip = const Value.absent(),
     DayRate? dayRate,
     Set<String> tagIds = const {},
+    EntryStatus status = EntryStatus.confirmed,
   }) => _record(
     EntryType.income,
     incomeLegs(into: accountId, amount: amount),
@@ -1101,6 +1104,7 @@ class EntriesRepository {
     trip: trip,
     dayRate: dayRate,
     tagIds: tagIds,
+    status: status,
     title: title,
     description: description,
   );
@@ -1122,6 +1126,7 @@ class EntriesRepository {
     String? categoryId,
     DayRate? dayRate,
     Set<String> tagIds = const {},
+    EntryStatus status = EntryStatus.confirmed,
   }) async {
     if ((refundOfEntryId == null) == (categoryId == null)) {
       throw ArgumentError('A Refund needs an Expense or a Category, not both');
@@ -1151,6 +1156,7 @@ class EntriesRepository {
       refundOfEntryId: refundOfEntryId,
       dayRate: dayRate,
       tagIds: tagIds,
+      status: status,
       title: title,
       description: description,
     );
@@ -1170,6 +1176,7 @@ class EntriesRepository {
     Value<String?> trip = const Value.absent(),
     DayRate? dayRate,
     Set<String> tagIds = const {},
+    EntryStatus status = EntryStatus.confirmed,
   }) async {
     final legs = transferLegs(
       from: fromAccountId,
@@ -1187,6 +1194,7 @@ class EntriesRepository {
       trip: trip,
       dayRate: dayRate,
       tagIds: tagIds,
+      status: status,
       title: title,
       description: description,
     );

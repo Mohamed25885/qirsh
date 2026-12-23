@@ -14,6 +14,7 @@ import 'inbox_providers.dart';
 void showImportResult(BuildContext context, ImportResult result) {
   final key = switch (result) {
     ImportResult.added => 'importAdded',
+    ImportResult.review => 'importReview',
     ImportResult.unreadable => 'quickEntryUnreadable',
     ImportResult.failed => 'saveFailed',
     ImportResult.notReady => 'saveFailed',

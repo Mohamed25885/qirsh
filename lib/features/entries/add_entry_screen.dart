@@ -25,12 +25,15 @@ import '../../data/accounts_repository.dart';
 import '../../data/database.dart';
 import '../../data/entries_repository.dart';
 import '../../data/providers.dart';
+import '../../data/review_items_repository.dart';
 import '../../domain/default_title.dart';
 import '../../domain/entry.dart';
 import '../../domain/account.dart';
 import '../../domain/bill_split.dart';
 import '../../domain/calendar_day.dart';
 import '../../domain/coverage.dart';
+import '../../domain/local_time.dart';
+import '../../domain/message_reader.dart';
 import '../../domain/money.dart';
 import '../../domain/rate.dart';
 import '../../domain/trip.dart';
@@ -70,6 +73,7 @@ class AddEntryScreen extends ConsumerStatefulWidget {
     this.moveTo,
     this.moveAmount,
     this.moveTitle,
+    this.review,
   });
 
   /// With [startAsTransfer]: where the money goes, how much arrives and what
@@ -79,6 +83,10 @@ class AddEntryScreen extends ConsumerStatefulWidget {
   final Account? moveTo;
   final Money? moveAmount;
   final String? moveTitle;
+
+  /// A Review Item to add as an Entry (ADR 0052): the form starts with what
+  /// its message said, and saving it settles the item.
+  final ReviewItem? review;
 
   /// Opens on Transfer, from [account] ("Move money" on an Account that
   /// can't be deleted yet).
@@ -177,6 +185,7 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
         );
       }
     }
+    if (widget.review case final item?) return _fill(item);
     final card = widget.payCard;
     if (card == null) {
       if (_kind == _Kind.expense) _suggestCurrency();
@@ -199,6 +208,46 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
       _account = card.account;
       _external = _Side.from;
     }
+  }
+
+  /// Starts with what a Bank Message said for certain.
+  void _fill(ReviewItem item) {
+    _kind = switch (item.kind) {
+      null || MessageKind.expense => _Kind.expense,
+      MessageKind.income => _Kind.income,
+      MessageKind.refund => _Kind.refund,
+      _ => _Kind.transfer,
+    };
+    if (_kind == _Kind.transfer) {
+      final others = (ref.read(balancesProvider).value ?? []).where(
+        (b) => b.account.id != _account.id &&
+            b.account.currency == _account.currency,
+      );
+      switch (item.kind) {
+        case MessageKind.withdrawal:
+          final cash = others.where((b) => b.account.isDefault).firstOrNull;
+          _toAccount = cash?.account;
+          if (cash == null) _external = _Side.to;
+        case MessageKind.transferOut:
+          _external = _Side.to;
+        default:
+          // It came into this Account; where from is the user's to say.
+          _toAccount = _account;
+          _external = _Side.from;
+      }
+    }
+    if (item.money case final amount?) {
+      if (amount.currency == _account.currency) {
+        _amount.text = ref.amountText(amount);
+      } else if (_kind == _Kind.expense) {
+        _amount.text = ref.amountText(amount);
+        _useCurrency(amount.currency);
+      }
+    }
+    _edited = LocalMoment(
+      CalendarDay.parse(item.day),
+      LocalTime.tryParse(item.localTime, item.timeZone),
+    );
   }
 
   bool _titled = false;
@@ -356,6 +405,8 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
     );
     if (!mounted) return;
     if (saved) {
+      await _settleReview();
+      if (!mounted) return;
       // Its unfinished split is this same bill.
       if (_splitFrom != null) {
         await ref.read(billDraftRepositoryProvider).discard();
@@ -408,11 +459,22 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
     }
     final saved = await openSplit(context, ref, from: open);
     if (!mounted) return;
-    if (saved == true) return Navigator.of(context).pop();
+    if (saved == true) {
+      await _settleReview();
+      if (mounted) Navigator.of(context).pop();
+      return;
+    }
     setState(() {
       _saving = false;
       if (saved != null) _splitFrom = from.toJson();
     });
+  }
+
+  /// What this form was opened from is an Entry now.
+  Future<void> _settleReview() async {
+    if (widget.review case final item?) {
+      await ref.read(reviewItemsRepositoryProvider).remove(item.id);
+    }
   }
 
   /// A Transfer's destination: External (null), or the chosen Account, or

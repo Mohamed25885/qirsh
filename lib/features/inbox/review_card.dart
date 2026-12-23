@@ -1,0 +1,200 @@
+import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/digits.dart';
+import '../../core/format_day.dart';
+import '../../core/format_money.dart';
+import '../../core/motion/page_route.dart';
+import '../../core/number_marks.dart';
+import '../../core/save_or_show_error.dart';
+import '../../core/widgets/account_sheet.dart';
+import '../../core/widgets/pill_button.dart';
+import '../../core/widgets/rows.dart';
+import '../../data/database.dart';
+import '../../data/providers.dart';
+import '../../data/review_items_repository.dart';
+import '../../domain/account.dart';
+import '../../domain/calendar_day.dart';
+import '../../domain/entry_item.dart';
+import '../../domain/message_reader.dart';
+import '../../domain/money.dart';
+import '../entries/add_entry_screen.dart';
+import '../entries/entries_providers.dart';
+import '../entries/entry_undo.dart';
+import 'inbox_providers.dart';
+
+/// One Review Item (ADR 0052): what its message said for certain, why it needs
+/// the user, and what to do. A reversal shows the payment it seems to cancel;
+/// any other opens the Add form, filled in with what was read.
+class ReviewCard extends ConsumerStatefulWidget {
+  const ReviewCard(this.item, {super.key});
+
+  final ReviewItem item;
+
+  @override
+  ConsumerState<ReviewCard> createState() => _ReviewCardState();
+}
+
+class _ReviewCardState extends ConsumerState<ReviewCard> {
+  /// Once tapped, a second tap must not cancel the next payment like it.
+  bool _cancelling = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final item = widget.item;
+    final theme = Theme.of(context);
+    final locale = Localizations.localeOf(context).toString();
+    final balances = ref.watch(balancesProvider).value ?? [];
+    final account = balances
+        .where((b) => b.account.id == item.accountId)
+        .firstOrNull
+        ?.account;
+    String money(Money m) => isolate(
+      moneyLine(m, locale, arabicIndic: ref.arabicIndic, marks: ref.marks),
+    );
+    String day(CalendarDay d) => formatDay(
+      DateTime(d.year, d.month, d.day),
+      locale,
+      arabicIndicDigits: ref.arabicIndic,
+    );
+    final amount = item.money;
+    final about = CalendarDay.parse(item.day);
+    final reversal = item.reason == ReviewReason.reversal;
+    final cancels = reversal && amount != null
+        ? paymentLike(
+            [
+              ...ref.watch(entryItemsProvider).value ?? const [],
+              ...ref.watch(pendingEntriesProvider).value ?? const [],
+            ],
+            amount,
+            by: about,
+            accountId: item.accountId,
+          )
+        : null;
+    Future<void> remove() => saveOrShowError(
+      context,
+      () => ref.read(reviewItemsRepositoryProvider).remove(item.id),
+    );
+    // Where the form starts when the message didn't say: not with cash, which
+    // no bank writes about.
+    final start =
+        account ??
+        balances
+            .where(
+              (b) =>
+                  b.account.type != AccountType.cashWallet &&
+                  b.account.currency == (item.currency ?? b.account.currency),
+            )
+            .firstOrNull
+            ?.account ??
+        balances
+            .where((b) => b.account.type != AccountType.cashWallet)
+            .firstOrNull
+            ?.account ??
+        balances.where((b) => b.account.isDefault).firstOrNull?.account ??
+        balances.firstOrNull?.account;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+      child: Card(
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            NavRow(
+              icon: Icons.help_outline,
+              title: item.kind == null && amount == null && account == null
+                  ? context.tr('reviewUnclassified')
+                  : context.tr(switch (item.kind) {
+                      null => 'reviewUnknown',
+                      MessageKind.withdrawal ||
+                      MessageKind.transferIn ||
+                      MessageKind.transferOut =>
+                        'messageKind.${item.kind!.name}',
+                      final kind => 'kind.${kind.name}',
+                    }),
+              subtitle: [
+                if (amount != null) money(amount),
+                day(about),
+                if (item.localTime case final time?) isolate(ref.digits(time)),
+                if (account != null) accountPickerName(context, account),
+              ].join(' · '),
+              chevron: false,
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
+              child: Text(
+                [
+                  context.tr('reviewReason.${item.reason.name}'),
+                  if (cancels != null)
+                    context.tr(
+                      'reversalOf',
+                      args: [
+                        isolate(cancels.title),
+                        money(cancels.paid),
+                        day(cancels.paidDate),
+                      ],
+                    )
+                  else if (reversal)
+                    context.tr('reversalOfNone'),
+                ].join(' '),
+                style: theme.textTheme.bodyMedium,
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+              child: Wrap(
+                alignment: WrapAlignment.end,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 8,
+                children: [
+                  TextButton(
+                    key: const Key('dismissReview'),
+                    onPressed: remove,
+                    child: Text(
+                      context.tr(cancels == null ? 'dismiss' : 'keepPayment'),
+                    ),
+                  ),
+                  if (cancels != null)
+                    PillButton(
+                      key: const Key('cancelPayment'),
+                      label: context.tr('cancelPayment'),
+                      compact: true,
+                      onPressed: _cancelling
+                          ? null
+                          : () async {
+                              final repo = ref.read(
+                                reviewItemsRepositoryProvider,
+                              );
+                              setState(() => _cancelling = true);
+                              if (await deleteEntryWithUndo(
+                                context,
+                                ref,
+                                cancels.id,
+                              )) {
+                                await repo.remove(item.id);
+                              }
+                              if (mounted) setState(() => _cancelling = false);
+                            },
+                    )
+                  else if (!reversal && start != null)
+                    PillButton(
+                      key: const Key('addFromReview'),
+                      label: context.tr('addEntry'),
+                      compact: true,
+                      onPressed: () => Navigator.of(context).push(
+                        MotionPageRoute<void>(
+                          builder: (_) =>
+                              AddEntryScreen(account: start, review: item),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
