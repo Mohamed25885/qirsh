@@ -56,3 +56,15 @@ When an item is verified, tick it here and remove the matching "unverified" note
 - `flutter_edge_ai_litertlm` needs static pods (`use_frameworks! :linkage => :static`) and iOS 15 or later.
 - Add `Runner.entitlements` with `com.apple.developer.kernel.extended-virtual-addressing` and `com.apple.developer.kernel.increased-memory-limit`, both true, and set `CODE_SIGN_ENTITLEMENTS`. Without them iOS closes Qirsh when the model loads. The identifier needs the same capabilities.
 - Scan a receipt with the beta on, and time it. Leave Qirsh while it reads: iOS stops it after about 30 seconds, and the next try uses the rules alone.
+
+## 10. Bank messages through Shortcuts (#81)
+
+Settings → Reading → Bank Messages shows the steps. "Import to Qirsh" is an App Intent in `AppDelegate.swift`, for iOS 16 and newer; on iOS 15 only "Open URLs" with `qirsh://import?text=...` works.
+
+- It builds, and Shortcuts finds "Import to Qirsh" when searching for Qirsh.
+- **Open Shortcuts** opens the app. If not, add `shortcuts` to `LSApplicationQueriesSchemes`.
+- Follow the steps word for word with a real bank message. Correct any step whose words or order differ, in English and Arabic: the Arabic names of the Shortcuts app's buttons are translated, not looked up.
+- The Message trigger can hand the text to the action, and it runs without asking.
+- One message gives one Entry in the Inbox, with Qirsh open, in the background and closed. Text with `+`, `&`, `%`, Arabic and line breaks arrives whole.
+- With the phone locked: what happens to the message? It must not get lost silently.
+- With App Lock on, the Entry waits in the Inbox behind the lock.

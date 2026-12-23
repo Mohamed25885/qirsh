@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -13,6 +14,7 @@ import 'package:qirsh/features/inbox/bank_messages.dart';
 import 'package:qirsh/features/inbox/inbox_providers.dart';
 import 'package:qirsh/features/inbox/inbox_screen.dart';
 import 'package:qirsh/features/settings/bank_messages_screen.dart';
+import 'package:qirsh/features/settings/iphone_bank_setup_screen.dart';
 import 'package:qirsh/features/settings/settings_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -397,15 +399,45 @@ void main() {
     expect(find.text('1 to check'), findsOneWidget);
   });
 
-  testWidgets('Settings leads there on Android only', (tester) async {
+  testWidgets('Settings leads there on Android', (tester) async {
     await start(tester, const SettingsScreen());
     await see(tester, find.byKey(const Key('settingsBankMessages')));
     expect(find.byKey(const Key('settingsBankMessages')), findsOneWidget);
   }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 
-  testWidgets('and not on an iPhone', (tester) async {
-    await start(tester, const SettingsScreen());
-    await see(tester, find.byKey(const Key('settingsLanguage')));
-    expect(find.byKey(const Key('settingsBankMessages')), findsNothing);
-  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+  for (final arabic in [false, true]) {
+    testWidgets('on an iPhone it leads to the steps for Shortcuts '
+        '(${arabic ? 'RTL' : 'LTR'})', (tester) async {
+      final calls = <String>[];
+      var opens = true;
+      const channel = MethodChannel('qirsh/phone');
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+        call,
+      ) async {
+        calls.add(call.method);
+        return opens;
+      });
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          channel,
+          null,
+        ),
+      );
+      await start(tester, const SettingsScreen(), arabic: arabic);
+      await see(tester, find.byKey(const Key('settingsBankMessages')));
+      await tester.tap(find.byKey(const Key('settingsBankMessages')));
+      await settle(tester);
+      expect(find.byType(IphoneBankSetupScreen), findsOneWidget);
+      calls.clear();
+      await tester.tap(find.byKey(const Key('openShortcuts')));
+      await settle(tester);
+      expect(calls, ['openShortcuts']);
+      expect(find.byType(SnackBar), findsNothing);
+      opens = false;
+      await tester.tap(find.byKey(const Key('openShortcuts')));
+      await settle(tester);
+      expect(find.byType(SnackBar), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+  }
 }

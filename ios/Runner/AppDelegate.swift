@@ -1,3 +1,4 @@
+import AppIntents
 import ContactsUI
 import Flutter
 import UIKit
@@ -33,6 +34,10 @@ import UIKit
       binaryMessenger: engineBridge.applicationRegistrar.messenger()
     ).setMethodCallHandler { call, result in
       if call.method == "longDownloads" { return result(true) }
+      if call.method == "openShortcuts" {
+        UIApplication.shared.open(URL(string: "shortcuts://")!) { result($0) }
+        return
+      }
       guard call.method == "room" else { return result(FlutterMethodNotImplemented) }
       let home = URL(fileURLWithPath: NSHomeDirectory())
       let free = try? home.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
@@ -100,5 +105,29 @@ class ContactPicker: NSObject, CNContactPickerDelegate {
   private func finish(_ name: String?) {
     result?(name)
     result = nil
+  }
+}
+
+/// "Import to Qirsh" in Shortcuts: hands a bank's message over as the
+/// `qirsh://import` link, so it is as untrusted as any other (ADR 0022, ADR
+/// 0033). It opens Qirsh, because only the app can write its encrypted data.
+/// Unverified: never built on a Mac.
+@available(iOS 16.0, *)
+struct ImportToQirsh: AppIntent {
+  static let title: LocalizedStringResource = "Import to Qirsh"
+  static let description = IntentDescription("Hands a bank's message to Qirsh, to check in the Inbox.")
+  static let openAppWhenRun = true
+
+  @Parameter(title: "Message")
+  var text: String
+
+  @MainActor
+  func perform() async throws -> some IntentResult {
+    // Everything but letters and digits is escaped: a plus would arrive as a space.
+    let escaped = text.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? ""
+    if let link = URL(string: "qirsh://import?text=" + escaped) {
+      await UIApplication.shared.open(link)
+    }
+    return .result()
   }
 }

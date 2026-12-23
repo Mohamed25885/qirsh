@@ -35,6 +35,7 @@ import '../reminders/reminder_permission.dart';
 import '../trips/trips_providers.dart';
 import '../trips/trips_screen.dart';
 import 'bank_messages_screen.dart';
+import 'iphone_bank_setup_screen.dart';
 import 'security_screen.dart';
 
 /// The Number format's two forced styles, shown as a sample number.
@@ -302,8 +303,15 @@ class SettingsScreen extends ConsumerWidget {
                 ),
                 onTap: () => _open(context, const ModelsScreen()),
               ),
-              // An iPhone lets no app read SMS (#81).
-              if (Theme.of(context).platform == TargetPlatform.android)
+              // An iPhone lets no app read SMS: Shortcuts hands them over.
+              if (Theme.of(context).platform == TargetPlatform.iOS)
+                NavRow(
+                  key: const Key('settingsBankMessages'),
+                  icon: Icons.sms_outlined,
+                  title: context.tr('bankMessages'),
+                  onTap: () => _open(context, const IphoneBankSetupScreen()),
+                )
+              else
                 NavRow(
                   key: const Key('settingsBankMessages'),
                   icon: Icons.sms_outlined,
