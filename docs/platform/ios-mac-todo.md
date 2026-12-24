@@ -44,3 +44,9 @@ When an item is verified, tick it here and remove the matching "unverified" note
 - `flutter_onnxruntime` needs **iOS 16.0**, and the project is on 15.0. Raise `IPHONEOS_DEPLOYMENT_TARGET` to 16.4 in Xcode (ADR 0032's minimum), and the Podfile's platform with it. It may also want `use_frameworks! :linkage => :static`.
 - Scan with the camera and from the gallery. The camera asks once, with the text in `Info.plist`; the gallery should not ask at all.
 - Check an iPhone photo (HEIC) can be read, and time one receipt.
+
+## 8. Downloading the on-device model (#69)
+
+- `qirsh/phone` in `ios/Runner/AppDelegate.swift` has never been compiled. Check the memory and free space it gives.
+- Download the model, leave Qirsh, lock the phone, and lose Wi-Fi for a while: it goes on by itself and is checked the next time Qirsh opens. Pause and resume keep what arrived.
+- Check that the file is excluded from iCloud backup.

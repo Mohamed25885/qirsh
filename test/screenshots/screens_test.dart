@@ -7,6 +7,7 @@
 @Tags(['screenshots'])
 library;
 
+import 'dart:io';
 import 'dart:async';
 import 'dart:convert';
 
@@ -15,6 +16,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:qirsh/core/model_downloader.dart';
+import 'package:qirsh/core/phone_room.dart';
+import 'package:qirsh/data/model_store.dart';
+import 'package:qirsh/features/models/model_controller.dart';
+import 'package:qirsh/features/models/models_screen.dart';
 import 'package:qirsh/app.dart';
 import 'package:qirsh/core/widgets/currency_sheet.dart';
 import 'package:qirsh/core/widgets/delete_button.dart';
@@ -88,7 +94,9 @@ import 'package:qirsh/features/trips/trips_providers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 
+import 'package:flutter_riverpod/misc.dart' show Override;
 import '../helpers.dart';
+import '../model_helpers.dart';
 import '../widget_helpers.dart';
 
 const _phase = String.fromEnvironment('SHOTS');
@@ -394,6 +402,7 @@ void main() {
         Future<void> Function(ProviderContainer)? prepare,
         SmsInbox? sms,
         FakeNotifications? notifications,
+        List<Override> overrides = const [],
       }) async {
         tester.view.physicalSize = const Size(780, 1688);
         tester.view.devicePixelRatio = 2;
@@ -429,6 +438,7 @@ void main() {
           overrides: [
             if (splash) appReadyProvider.overrideWithValue(false),
             receiptReaderProvider.overrideWithValue(_NeverDone()),
+            ...overrides,
           ],
         );
         if (seeded) await tester.runAsync(() => _seed(c, clock));
@@ -1177,6 +1187,33 @@ void main() {
         await tester.tap(find.byKey(const Key('quickEntryScan')));
         await settle(tester);
         await shoot(tester, '47_scan_sheet');
+      });
+
+      testWidgets('on-device model $variant', (tester) async {
+        final phone = Directory.systemTemp.createTempSync('qirsh_shots');
+        addTearDown(() => phone.deleteSync(recursive: true));
+        final downloads = FakeModelDownloader();
+        final c = await start(
+          tester,
+          seeded: false,
+          overrides: [
+            modelDownloaderProvider.overrideWithValue(downloads),
+            modelStoreProvider.overrideWithValue(ModelStore(() async => phone)),
+            phoneRoomProvider.overrideWith((_) async => roomyPhone),
+          ],
+          prepare: (c) => c
+              .read(settingsRepositoryProvider)
+              .completeOnboarding(defaultCurrency: 'EGP'),
+        );
+        await tester.runAsync(
+          () => c.read(modelBetaProvider.notifier).set(true),
+        );
+        await open(tester, const ModelsScreen());
+        await shoot(tester, '48_model_offer');
+        downloads.tell(TransferStep.running, 0.42);
+        await shoot(tester, '48_model_downloading');
+        downloads.tell(TransferStep.failed);
+        await shoot(tester, '48_model_failed');
       });
 
       testWidgets('bank messages $variant', (tester) async {

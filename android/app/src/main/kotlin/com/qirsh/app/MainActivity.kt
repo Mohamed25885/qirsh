@@ -1,5 +1,6 @@
 package com.qirsh.app
 
+import android.app.ActivityManager
 import android.content.ActivityNotFoundException
 import android.Manifest
 import android.content.ComponentName
@@ -129,6 +130,25 @@ class MainActivity : FlutterFragmentActivity() {
                         result.success(null)
                     }
                     else -> result.notImplemented()
+                }
+            }
+        // Whether the on-device model fits this phone (ADR 0063).
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "qirsh/phone")
+            .setMethodCallHandler { call, result ->
+                if (call.method == "longDownloads") {
+                    result.success(Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
+                } else if (call.method == "room") {
+                    val memory = ActivityManager.MemoryInfo()
+                    getSystemService(ActivityManager::class.java).getMemoryInfo(memory)
+                    result.success(
+                        mapOf(
+                            "runsModels" to ("arm64-v8a" in Build.SUPPORTED_64_BIT_ABIS),
+                            "memory" to memory.totalMem,
+                            "freeSpace" to filesDir.usableSpace,
+                        )
+                    )
+                } else {
+                    result.notImplemented()
                 }
             }
         // Bank Messages (ADR 0058).
