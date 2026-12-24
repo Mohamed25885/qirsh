@@ -1,6 +1,6 @@
 # Qirsh theme and UI rules
 
-**Every screen follows this file.** It's the single reference for how Qirsh looks and talks. The approved prototype lives on the `prototype/ui` branch (variant **D · Mix**, commit cf3ecc3), and ADR 0013 records why. When a screen needs something this file doesn't cover, add it here first, in the same PR.
+**Every screen follows this file.** It's the single reference for how Qirsh looks and talks. The approved prototype was variant **D · Mix** (its branch was deleted on 2026-12-24; the designs are in `docs/design/screens/`), and ADR 0013 records why. When a screen needs something this file doesn't cover, add it here first, in the same PR.
 
 ## Feel
 Calm and minimal. Lots of space, one strong number per screen, quiet colours. Dark mode is first-class and designed first; light mode must work equally well.

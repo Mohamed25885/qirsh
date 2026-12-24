@@ -201,7 +201,7 @@ String _digits(String text) => Money.normaliseDigits(text)
     // The Arabic decimal mark, misread.
     .replaceAll(RegExp(r'(?<=\d)،(?=\d)'), ',');
 
-/// Without its dates; "12 40€" is 12.40; "390,0000" is a misread number, so it
+/// Without its dates; "87 50€" is 87.50; "120,0000" is a misread number, so it
 /// says nothing.
 String _tidy(String text) => text
     .replaceAll(_date, ' ')
