@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<title>Sync: which phone shows what</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600&amp;family=IBM+Plex+Sans+Arabic:wght@300;400;500;600&amp;family=IBM+Plex+Mono&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#010717}
+a{color:#86A0FA}a:hover{color:#ABB6D0}
+.cap{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#7B8085;font-weight:500;margin:0}
+.grp{background:#021239;border-radius:16px;overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;padding:14px 16px;min-height:24px}
+.row+.row{border-top:1px solid #031D5E}
+.mut{color:#7B8085}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 14px;border:1px solid #ABB6D0;border-radius:12px;font-size:14px;color:#F5F5F5;background:transparent;font-family:inherit;white-space:nowrap;box-sizing:border-box}
+.chip.on{background:#031D5E;border-color:#031D5E;color:#F5F5F5;font-weight:600}
+.pill{display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;border-radius:26px;background:#86A0FA;color:#010C26;font-weight:600;font-size:16px;border:0;font-family:inherit;width:100%;text-decoration:none;box-sizing:border-box}
+.ghost{background:transparent;color:#86A0FA;border:1px solid #ABB6D0}
+.ib{width:44px;height:44px;border-radius:22px;border:0;background:transparent;color:#F5F5F5;display:flex;align-items:center;justify-content:center;flex:none}
+.bar{height:6px;border-radius:3px;background:#031D5E;overflow:hidden;display:flex}
+.field{display:flex;align-items:center;gap:10px;min-height:52px;padding:0 16px;border:1px solid #ABB6D0;border-radius:12px;font-size:16px;box-sizing:border-box}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+button{cursor:pointer}
+</style>
+</helmet>
+<div dir="ltr" style="width:900px;height:940px;box-sizing:border-box;background:#010C26;color:#F5F5F5;font-family:'IBM Plex Sans',system-ui,sans-serif;font-size:15px;position:relative;overflow:hidden">
+<div style="padding:32px 32px 0"><div style="font-size:28px;font-weight:300">Sync: which phone shows what</div><div class="mut" style="font-size:14px;line-height:1.5;margin-top:6px">Follow a row across to see both phones at the same moment.</div></div><div style="padding:20px 32px 32px"><table style="width:100%;border-collapse:collapse;font-size:14px;line-height:1.5;table-layout:fixed"><thead><tr><th class="cap" style="text-align:start;padding:8px 10px;width:17%">Moment</th><th class="cap" style="text-align:start;padding:8px 10px;width:28%">Phone that shows the code</th><th class="cap" style="text-align:start;padding:8px 10px;width:28%">Phone that scans</th><th class="cap" style="text-align:start;padding:8px 10px;width:27%">Notes</th></tr></thead><tbody><tr style="border-top:1px solid #031D5E"><td style="padding:10px;vertical-align:top;font-weight:600">Start</td><td style="padding:10px;vertical-align:top;"><span dir="ltr" style="font-family:'IBM Plex Mono',monospace;font-size:12px">SyncStart → SyncCode</span></td><td style="padding:10px;vertical-align:top;"><span dir="ltr" style="font-family:'IBM Plex Mono',monospace;font-size:12px">SyncStart → SyncScan</span></td><td style="padding:10px;vertical-align:top;">The phone that shows the code picks which way.</td></tr><tr style="border-top:1px solid #031D5E"><td style="padding:10px;vertical-align:top;font-weight:600">Scanned</td><td style="padding:10px;vertical-align:top;"><span dir="ltr" style="font-family:'IBM Plex Mono',monospace;font-size:12px">SyncConnected</span></td><td style="padding:10px;vertical-align:top;"><span dir="ltr" style="font-family:'IBM Plex Mono',monospace;font-size:12px">SyncConfirm / SyncConfirmOne</span></td><td style="padding:10px;vertical-align:top;">Versions are compared first: SyncUpdateHere and SyncUpdateThere.</td></tr><tr style="border-top:1px solid #031D5E"><td style="padding:10px;vertical-align:top;font-weight:600">First Sync, or a changed Passphrase</td><td style="padding:10px;vertical-align:top;"><span dir="ltr" style="font-family:'IBM Plex Mono',monospace;font-size:12px">SyncConnected</span></td><td style="padding:10px;vertical-align:top;"><span dir="ltr" style="font-family:'IBM Plex Mono',monospace;font-size:12px">SyncSecret</span></td><td style="padding:10px;vertical-align:top;">The newer Passphrase wins. If it is the scanning phone's, the two sides swap: SyncSecret is on the phone that showed the code.</td></tr><tr style="border-top:1px solid #031D5E"><td style="padding:10px;vertical-align:top;font-weight:600">No Passphrase on either</td><td style="padding:10px;vertical-align:top;"><span dir="ltr" style="font-family:'IBM Plex Mono',monospace;font-size:12px">SyncNoPassphrase → SyncPassphraseNew → RecoveryCode → SyncCode</span></td><td style="padding:10px;vertical-align:top;"><span dir="ltr" style="font-family:'IBM Plex Mono',monospace;font-size:12px">SyncNoPassphraseOther → SyncScan</span></td><td style="padding:10px;vertical-align:top;">Only one phone creates it, so there are never two.</td></tr><tr style="border-top:1px solid #031D5E"><td style="padding:10px;vertical-align:top;font-weight:600">Later Syncs</td><td style="padding:10px;vertical-align:top;">—</td><td style="padding:10px;vertical-align:top;">—</td><td style="padding:10px;vertical-align:top;">Straight from SyncConfirm to SyncProgress.</td></tr><tr style="border-top:1px solid #031D5E"><td style="padding:10px;vertical-align:top;font-weight:600">Syncing</td><td style="padding:10px;vertical-align:top;"><span dir="ltr" style="font-family:'IBM Plex Mono',monospace;font-size:12px">SyncProgress → SyncSaving</span></td><td style="padding:10px;vertical-align:top;"><span dir="ltr" style="font-family:'IBM Plex Mono',monospace;font-size:12px">SyncProgress → SyncSaving</span></td><td style="padding:10px;vertical-align:top;">Stop works until both are ready. The screen stays on.</td></tr><tr style="border-top:1px solid #031D5E"><td style="padding:10px;vertical-align:top;font-weight:600">Done, both ways</td><td style="padding:10px;vertical-align:top;"><span dir="ltr" style="font-family:'IBM Plex Mono',monospace;font-size:12px">SyncDone / SyncDoneConflicts</span></td><td style="padding:10px;vertical-align:top;"><span dir="ltr" style="font-family:'IBM Plex Mono',monospace;font-size:12px">SyncDone / SyncDoneConflicts</span></td><td style="padding:10px;vertical-align:top;">Each phone shows its own count and Conflicts.</td></tr><tr style="border-top:1px solid #031D5E"><td style="padding:10px;vertical-align:top;font-weight:600">Done, one way</td><td style="padding:10px;vertical-align:top;"><span dir="ltr" style="font-family:'IBM Plex Mono',monospace;font-size:12px">SyncDoneOther</span></td><td style="padding:10px;vertical-align:top;"><span dir="ltr" style="font-family:'IBM Plex Mono',monospace;font-size:12px">SyncDone / SyncDoneConflicts</span></td><td style="padding:10px;vertical-align:top;"></td></tr><tr style="border-top:1px solid #031D5E"><td style="padding:10px;vertical-align:top;font-weight:600">Can't connect</td><td style="padding:10px;vertical-align:top;">Keeps waiting. “The phones don't connect?” opens <span dir="ltr" style="font-family:'IBM Plex Mono',monospace;font-size:12px">SyncCantReach</span></td><td style="padding:10px;vertical-align:top;"><span dir="ltr" style="font-family:'IBM Plex Mono',monospace;font-size:12px">SyncCantReach / SyncLocalNetworkOff</span></td><td style="padding:10px;vertical-align:top;">After 15 seconds on the scanning phone.</td></tr><tr style="border-top:1px solid #031D5E"><td style="padding:10px;vertical-align:top;font-weight:600">New phone</td><td style="padding:10px;vertical-align:top;"><span dir="ltr" style="font-family:'IBM Plex Mono',monospace;font-size:12px">SyncCode …</span></td><td style="padding:10px;vertical-align:top;"><span dir="ltr" style="font-family:'IBM Plex Mono',monospace;font-size:12px">WelcomeOther → NewPhoneSteps → SyncScan → NewPhoneConfirm → SyncSecret → SyncProgress → NewPhoneDone → Onboarding3</span></td><td style="padding:10px;vertical-align:top;">The Default Currency step is skipped.</td></tr></tbody></table></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 900, "height": 940}}'>
+class Component extends DCLogic {
+renderVals() {
+{}
+}
+}
+</script>
+</body>
+</html>

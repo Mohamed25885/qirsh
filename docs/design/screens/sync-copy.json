@@ -1,0 +1,470 @@
+{
+  "sync": {
+    "en": "Sync",
+    "ar": "المزامنة"
+  },
+  "syncRow": {
+    "en": "Sync with another phone",
+    "ar": "المزامنة مع هاتف آخر"
+  },
+  "syncRowSub": {
+    "en": "Phone to phone, with no server",
+    "ar": "من هاتف إلى هاتف، بلا خادم"
+  },
+  "syncIntro": {
+    "en": "Keep both phones open and on the same Wi-Fi. One shows a code, the other scans it.",
+    "ar": "أبقِ الهاتفين مفتوحين وعلى شبكة Wi-Fi نفسها. أحدهما يعرض رمزًا والآخر يمسحه."
+  },
+  "syncShowCaption": {
+    "en": "Show a code on this phone",
+    "ar": "اعرض رمزًا على هذا الهاتف"
+  },
+  "syncBoth": {
+    "en": "Sync both phones",
+    "ar": "مزامنة الهاتفين"
+  },
+  "syncBothSub": {
+    "en": "Each one gets what the other has",
+    "ar": "يحصل كل منهما على ما في الآخر"
+  },
+  "syncOther": {
+    "en": "Update the other phone only",
+    "ar": "تحديث الهاتف الآخر فقط"
+  },
+  "syncOtherSub": {
+    "en": "This phone doesn't change",
+    "ar": "لا يتغير هذا الهاتف"
+  },
+  "syncShow": {
+    "en": "Show the code",
+    "ar": "اعرض الرمز"
+  },
+  "syncScan": {
+    "en": "Scan a code",
+    "ar": "امسح رمزًا"
+  },
+  "syncOwnNote": {
+    "en": "Only for your own phones: a Sync combines everything. Nothing is wiped.",
+    "ar": "لهواتفك أنت فقط: المزامنة تجمع كل شيء. ولا يُمسح شيء."
+  },
+  "syncCodeTitle": {
+    "en": "Scan this with your other phone",
+    "ar": "امسح هذا بهاتفك الآخر"
+  },
+  "syncCodeWhere": {
+    "en": "There, open Settings, then Security and backup, then Sync with another phone, and tap Scan a code.",
+    "ar": "هناك افتح الإعدادات ثم الأمان والنسخ الاحتياطي ثم المزامنة مع هاتف آخر، واضغط «امسح رمزًا»."
+  },
+  "syncCodeNew": {
+    "en": "On a new phone, tap “I already use Qirsh on another phone”.",
+    "ar": "على هاتف جديد، اضغط «أستخدم قرش على هاتف آخر»."
+  },
+  "syncCodeQr": {
+    "en": "Sync code",
+    "ar": "رمز المزامنة"
+  },
+  "syncWaiting": {
+    "en": "Waiting for the other phone",
+    "ar": "في انتظار الهاتف الآخر"
+  },
+  "syncCodeNote": {
+    "en": "The code works once and holds none of your data.",
+    "ar": "يعمل الرمز مرة واحدة ولا يحمل شيئًا من بياناتك."
+  },
+  "syncCantConnectLink": {
+    "en": "The phones don't connect?",
+    "ar": "الهاتفان لا يتصلان؟"
+  },
+  "syncScanHint": {
+    "en": "Point at the code on your other phone",
+    "ar": "وجّه الكاميرا إلى الرمز على هاتفك الآخر"
+  },
+  "syncNotACode": {
+    "en": "That isn't a Qirsh Sync code. On the other phone, tap Show the code.",
+    "ar": "هذا ليس رمز مزامنة من قرش. على الهاتف الآخر اضغط «اعرض الرمز»."
+  },
+  "syncCameraOff": {
+    "en": "Qirsh can't use the camera",
+    "ar": "لا يستطيع قرش استخدام الكاميرا"
+  },
+  "syncCameraOffBody": {
+    "en": "Allow the camera in your phone's settings to scan the code. Qirsh uses it only while you scan.",
+    "ar": "اسمح بالكاميرا من إعدادات هاتفك لمسح الرمز. لا يستخدمها قرش إلا أثناء المسح."
+  },
+  "openPhoneSettings": {
+    "en": "Open phone settings",
+    "ar": "افتح إعدادات الهاتف"
+  },
+  "syncShowInstead": {
+    "en": "Show a code here instead",
+    "ar": "اعرض رمزًا هنا بدلًا من ذلك"
+  },
+  "syncAskBoth": {
+    "en": "Sync these two phones?",
+    "ar": "مزامنة هذين الهاتفين؟"
+  },
+  "syncAskBothBody": {
+    "en": "Each phone gets what is new on the other. Nothing is wiped.",
+    "ar": "يحصل كل هاتف على الجديد في الآخر. ولا يُمسح شيء."
+  },
+  "syncAskOne": {
+    "en": "Update this phone?",
+    "ar": "تحديث هذا الهاتف؟"
+  },
+  "syncAskOneBody": {
+    "en": "What is new on the other phone is added here. The other phone doesn't change.",
+    "ar": "يُضاف الجديد في الهاتف الآخر إلى هنا. ولا يتغير الهاتف الآخر."
+  },
+  "syncPolicy": {
+    "en": "If the same record changed on both, this phone uses: {}",
+    "ar": "إذا تغيّر السجل نفسه في الاثنين، يستخدم هذا الهاتف: {}"
+  },
+  "syncStart": {
+    "en": "Start the Sync",
+    "ar": "ابدأ المزامنة"
+  },
+  "syncUpdateThis": {
+    "en": "Update this phone",
+    "ar": "حدّث هذا الهاتف"
+  },
+  "thisPhone": {
+    "en": "This phone",
+    "ar": "هذا الهاتف"
+  },
+  "otherPhone": {
+    "en": "Other phone",
+    "ar": "الهاتف الآخر"
+  },
+  "syncSecret": {
+    "en": "Enter the other phone's Passphrase",
+    "ar": "أدخل عبارة مرور الهاتف الآخر"
+  },
+  "syncSecretCode": {
+    "en": "Enter the other phone's Recovery Code",
+    "ar": "أدخل رمز استرداد الهاتف الآخر"
+  },
+  "syncSecretBody": {
+    "en": "It shows that both phones are yours. You do this once: after that, a scan is enough.",
+    "ar": "لتثبت أن الهاتفين لك. تفعل هذا مرة واحدة، وبعدها يكفي المسح."
+  },
+  "syncOtherPassphrase": {
+    "en": "Other phone's Passphrase",
+    "ar": "عبارة مرور الهاتف الآخر"
+  },
+  "syncOtherCode": {
+    "en": "Other phone's Recovery Code",
+    "ar": "رمز استرداد الهاتف الآخر"
+  },
+  "syncSecretKeeps": {
+    "en": "From now on this phone uses the same Passphrase and Recovery Code, for its Backups too.",
+    "ar": "من الآن يستخدم هذا الهاتف عبارة المرور ورمز الاسترداد نفسيهما، ولنسخه الاحتياطية أيضًا."
+  },
+  "syncWrongPassphrase": {
+    "en": "That didn't open it. Check capitals and spaces.",
+    "ar": "لم تفتحه. تحقق من الأحرف الكبيرة والمسافات."
+  },
+  "syncTriesLeft": {
+    "en": "{} tries left",
+    "ar": "بقيت {} محاولات"
+  },
+  "syncConnected": {
+    "en": "Your other phone is connected",
+    "ar": "هاتفك الآخر متصل"
+  },
+  "syncConnectedBody": {
+    "en": "Follow what it asks there. It may need this phone's Passphrase or Recovery Code.",
+    "ar": "اتبع ما يطلبه هناك. قد يحتاج إلى عبارة مرور هذا الهاتف أو رمز استرداده."
+  },
+  "syncNoPassphrase": {
+    "en": "First, a Passphrase",
+    "ar": "أولًا، عبارة مرور"
+  },
+  "syncNoPassphraseBody": {
+    "en": "Neither phone has one yet. It locks your data while it moves between them, and your Backups use it too. Create it here, then scan the new code.",
+    "ar": "لا عبارة مرور على أي من الهاتفين بعد. تقفل بياناتك أثناء انتقالها بينهما، وتستخدمها نسخك الاحتياطية أيضًا. أنشئها هنا ثم امسح الرمز الجديد."
+  },
+  "syncCreatePassphrase": {
+    "en": "Create a Passphrase",
+    "ar": "أنشئ عبارة مرور"
+  },
+  "syncNoPassphraseOther": {
+    "en": "Create a Passphrase on the other phone",
+    "ar": "أنشئ عبارة مرور على الهاتف الآخر"
+  },
+  "syncNoPassphraseOtherBody": {
+    "en": "Neither phone has one yet. The other phone is asking for it now. Then scan the new code it shows.",
+    "ar": "لا عبارة مرور على أي من الهاتفين بعد. الهاتف الآخر يطلبها الآن. ثم امسح الرمز الجديد الذي يعرضه."
+  },
+  "syncPassphraseIntro": {
+    "en": "Your phones will share one Passphrase. Choose words you'll remember: you enter them once on the other phone, and to restore a Backup.",
+    "ar": "سيتشارك هاتفاك عبارة مرور واحدة. اختر كلمات ستتذكرها: تدخلها مرة على الهاتف الآخر، وعند استعادة نسخة احتياطية."
+  },
+  "syncPassphraseNote": {
+    "en": "Qirsh can't recover it for you. Next you'll get a Recovery Code that works in its place.",
+    "ar": "لا يستطيع قرش استعادتها لك. بعدها ستحصل على رمز استرداد يحل محلها."
+  },
+  "syncing": {
+    "en": "Syncing",
+    "ar": "جارٍ المزامنة"
+  },
+  "syncKeepOpen": {
+    "en": "Keep both phones open and close together.",
+    "ar": "أبقِ الهاتفين مفتوحين وقريبين."
+  },
+  "syncStepConnected": {
+    "en": "The phones are connected",
+    "ar": "الهاتفان متصلان"
+  },
+  "syncStepCopy": {
+    "en": "Copying",
+    "ar": "جارٍ النسخ"
+  },
+  "syncStepCheck": {
+    "en": "Checking that everything arrived",
+    "ar": "التأكد من وصول كل شيء"
+  },
+  "syncStepSave": {
+    "en": "Saving on this phone",
+    "ar": "الحفظ على هذا الهاتف"
+  },
+  "syncSafeNote": {
+    "en": "Nothing changes on either phone until both have everything.",
+    "ar": "لا يتغير شيء على أي هاتف حتى يصل كل شيء إلى الاثنين."
+  },
+  "syncStop": {
+    "en": "Stop",
+    "ar": "إيقاف"
+  },
+  "syncAlmost": {
+    "en": "Almost done. It can't be stopped now.",
+    "ar": "أوشكت على الانتهاء. لا يمكن إيقافها الآن."
+  },
+  "syncDone": {
+    "en": "Your phones are in sync",
+    "ar": "هاتفاك متزامنان"
+  },
+  "syncDoneOther": {
+    "en": "The other phone is up to date",
+    "ar": "الهاتف الآخر محدَّث"
+  },
+  "syncDoneOtherBody": {
+    "en": "Nothing changed on this phone. The other one shows what it got.",
+    "ar": "لم يتغير شيء على هذا الهاتف. والآخر يعرض ما وصله."
+  },
+  "syncChanged": {
+    "en": "{} records changed",
+    "ar": "تغيّر {} سجلًا"
+  },
+  "syncChangedNone": {
+    "en": "Nothing new here",
+    "ar": "لا جديد هنا"
+  },
+  "syncChangedSub": {
+    "en": "On this phone. The other one shows its own.",
+    "ar": "على هذا الهاتف. والآخر يعرض ما تغيّر عليه."
+  },
+  "syncSharedKeys": {
+    "en": "This phone now uses the other phone's Passphrase and Recovery Code.",
+    "ar": "يستخدم هذا الهاتف الآن عبارة مرور الهاتف الآخر ورمز استرداده."
+  },
+  "syncConflicts": {
+    "en": "{} Conflicts to review",
+    "ar": "{} تعارضات للمراجعة"
+  },
+  "syncConflictsSub": {
+    "en": "This phone's versions stay until you pick",
+    "ar": "تبقى نسخ هذا الهاتف حتى تختار"
+  },
+  "syncReview": {
+    "en": "Review Conflicts",
+    "ar": "راجع التعارضات"
+  },
+  "syncUpdateHere": {
+    "en": "Update Qirsh on this phone",
+    "ar": "حدّث قرش على هذا الهاتف"
+  },
+  "syncUpdateHereBody": {
+    "en": "The other phone has a newer Qirsh, so they can't sync yet. Nothing was changed on either phone.",
+    "ar": "على الهاتف الآخر إصدار أحدث من قرش، فلا يمكن مزامنتهما بعد. لم يتغير شيء على أي هاتف."
+  },
+  "syncUpdateThere": {
+    "en": "Update Qirsh on the other phone",
+    "ar": "حدّث قرش على الهاتف الآخر"
+  },
+  "syncUpdateThereBody": {
+    "en": "It has an older Qirsh than this phone, so they can't sync yet. Nothing was changed on either phone.",
+    "ar": "عليه إصدار أقدم من هذا الهاتف، فلا يمكن مزامنتهما بعد. لم يتغير شيء على أي هاتف."
+  },
+  "syncCantReach": {
+    "en": "The phones can't reach each other",
+    "ar": "لا يستطيع الهاتفان الوصول إلى بعضهما"
+  },
+  "syncCantReachBody": {
+    "en": "Nothing was changed. Check that both are on the same Wi-Fi. Hotel and café Wi-Fi often keeps phones apart, so use a hotspot instead:",
+    "ar": "لم يتغير شيء. تأكد أنهما على شبكة Wi-Fi نفسها. شبكات الفنادق والمقاهي كثيرًا ما تعزل الهواتف، فاستخدم نقطة اتصال بدلًا منها:"
+  },
+  "syncHotspot1": {
+    "en": "Turn on the hotspot on one phone",
+    "ar": "شغّل نقطة الاتصال على أحد الهاتفين"
+  },
+  "syncHotspot1Sub": {
+    "en": "In the phone's own settings",
+    "ar": "من إعدادات الهاتف نفسه"
+  },
+  "syncHotspot2": {
+    "en": "Join it from the other phone",
+    "ar": "اتصل بها من الهاتف الآخر"
+  },
+  "syncHotspot2Sub": {
+    "en": "It shows up in the Wi-Fi list",
+    "ar": "تظهر في قائمة شبكات Wi-Fi"
+  },
+  "syncHotspot3": {
+    "en": "Come back here and try again",
+    "ar": "عد إلى هنا وحاول مجددًا"
+  },
+  "syncHotspot3Sub": {
+    "en": "With a new code. Turn the hotspot off afterwards",
+    "ar": "برمز جديد. وأوقف نقطة الاتصال بعدها"
+  },
+  "syncUseBackup": {
+    "en": "Use a Backup file instead",
+    "ar": "استخدم ملف نسخة احتياطية"
+  },
+  "syncUseBackupSub": {
+    "en": "Export it on one phone, Merge Import on the other",
+    "ar": "صدّره من هاتف، ثم «استيراد مع دمج» على الآخر"
+  },
+  "syncLocalOff": {
+    "en": "Allow Local Network",
+    "ar": "اسمح بالشبكة المحلية"
+  },
+  "syncLocalOffBody": {
+    "en": "Your iPhone keeps Qirsh from reaching your other phone. Turn on Local Network for Qirsh in Settings, then scan again. Nothing was changed.",
+    "ar": "يمنع الـ iPhone قرش من الوصول إلى هاتفك الآخر. فعّل «الشبكة المحلية» لقرش من الإعدادات ثم امسح مجددًا. لم يتغير شيء."
+  },
+  "syncLocalOffNote": {
+    "en": "Qirsh uses it only for a Sync you start. Nothing goes over the internet.",
+    "ar": "يستخدمها قرش فقط لمزامنة تبدؤها أنت. لا يمر شيء عبر الإنترنت."
+  },
+  "syncLost": {
+    "en": "The connection was lost",
+    "ar": "انقطع الاتصال"
+  },
+  "syncLostBody": {
+    "en": "Nothing was changed on either phone. Keep both open and close together, then try again.",
+    "ar": "لم يتغير شيء على أي هاتف. أبقهما مفتوحين وقريبين ثم حاول مجددًا."
+  },
+  "syncLostLate": {
+    "en": "Nothing was changed on this phone. The other one may already have saved: sync again and they'll match.",
+    "ar": "لم يتغير شيء على هذا الهاتف. ربما حفظ الآخر بالفعل: زامن مجددًا ليتطابقا."
+  },
+  "syncTooMany": {
+    "en": "Too many tries",
+    "ar": "محاولات كثيرة"
+  },
+  "syncTooManyBody": {
+    "en": "Nothing was changed. Scan a new code to try again. The Recovery Code works too.",
+    "ar": "لم يتغير شيء. امسح رمزًا جديدًا لتحاول مجددًا. ورمز الاسترداد يصلح أيضًا."
+  },
+  "syncDamaged": {
+    "en": "The Sync stopped",
+    "ar": "توقفت المزامنة"
+  },
+  "syncDamagedBody": {
+    "en": "What arrived didn't check out, so nothing was changed on either phone. Try again with a new code.",
+    "ar": "ما وصل لم يكن سليمًا، فلم يتغير شيء على أي هاتف. حاول مجددًا برمز جديد."
+  },
+  "lostPhone": {
+    "en": "I lost a phone",
+    "ar": "فقدت هاتفًا"
+  },
+  "lostPhoneSub": {
+    "en": "Also makes a new Recovery Code",
+    "ar": "ينشئ رمز استرداد جديدًا أيضًا"
+  },
+  "lostPhoneNote": {
+    "en": "The lost phone can no longer open your new Backups or sync. What was already on it stays there, encrypted. Your other phones ask for the new Passphrase at their next Sync.",
+    "ar": "لن يستطيع الهاتف المفقود فتح نسخك الجديدة أو المزامنة. ويبقى ما كان عليه مشفّرًا. وستطلب هواتفك الأخرى العبارة الجديدة في المزامنة القادمة."
+  },
+  "newRecoveryCode": {
+    "en": "Your new Recovery Code",
+    "ar": "رمز الاسترداد الجديد"
+  },
+  "newRecoveryCodeBody": {
+    "en": "It replaces the old one. The old code still opens the Backups you already have.",
+    "ar": "يحل محل القديم. ويظل القديم يفتح نسخك الاحتياطية الحالية."
+  },
+  "newRecoveryCodeNote": {
+    "en": "Nothing changes until you tap “I've saved it”.",
+    "ar": "لا يتغير شيء حتى تضغط «حفظته»."
+  },
+  "welcomeOther": {
+    "en": "I already use Qirsh on another phone",
+    "ar": "أستخدم قرش على هاتف آخر"
+  },
+  "newPhone": {
+    "en": "Bring everything from your other phone",
+    "ar": "انقل كل شيء من هاتفك الآخر"
+  },
+  "newPhone1": {
+    "en": "On the other phone, open Settings",
+    "ar": "على الهاتف الآخر، افتح الإعدادات"
+  },
+  "newPhone1Sub": {
+    "en": "Then Security and backup, then Sync with another phone",
+    "ar": "ثم الأمان والنسخ الاحتياطي، ثم المزامنة مع هاتف آخر"
+  },
+  "newPhone2": {
+    "en": "Tap Show the code",
+    "ar": "اضغط «اعرض الرمز»"
+  },
+  "newPhone2Sub": {
+    "en": "Either choice there works",
+    "ar": "أي من الخيارين هناك يصلح"
+  },
+  "newPhone3": {
+    "en": "Scan it with this phone",
+    "ar": "امسحه بهذا الهاتف"
+  },
+  "newPhone3Sub": {
+    "en": "You'll need the other phone's Passphrase",
+    "ar": "ستحتاج إلى عبارة مرور الهاتف الآخر"
+  },
+  "newPhoneScan": {
+    "en": "Scan the code",
+    "ar": "امسح الرمز"
+  },
+  "sameWifi": {
+    "en": "Both phones need to be on the same Wi-Fi.",
+    "ar": "يجب أن يكون الهاتفان على شبكة Wi-Fi نفسها."
+  },
+  "newPhoneAsk": {
+    "en": "Set up this phone?",
+    "ar": "إعداد هذا الهاتف؟"
+  },
+  "newPhoneAskBody": {
+    "en": "Your Accounts, Entries, Trips, Goals and Default Currency come over from the other phone, which keeps them too.",
+    "ar": "تنتقل حساباتك وقيودك ورحلاتك وأهدافك وعملتك الافتراضية من الهاتف الآخر، وتبقى عليه أيضًا."
+  },
+  "newPhoneStart": {
+    "en": "Set up this phone",
+    "ar": "أعدّ هذا الهاتف"
+  },
+  "newPhoneDone": {
+    "en": "Everything is here",
+    "ar": "كل شيء هنا"
+  },
+  "newPhoneDoneBody": {
+    "en": "{} records, with {} as your Default Currency.",
+    "ar": "{} سجلًا، وعملتك الافتراضية {}."
+  },
+  "newPhoneDigits": {
+    "en": "Digits are set on each phone",
+    "ar": "الأرقام تُضبط على كل هاتف"
+  },
+  "backToWelcome": {
+    "en": "Back to Welcome",
+    "ar": "العودة إلى الترحيب"
+  }
+}
