@@ -200,6 +200,8 @@ void main() {
     Future<Wire> Function(int port)? through,
     void Function(ShownSync host)? shown,
     Future<void>? stop,
+    void Function(SyncStep)? hostStep,
+    void Function(SyncStep)? guestStep,
   }) async {
     final host = await sync(a).show(
       oneWay: oneWay,
@@ -217,7 +219,9 @@ void main() {
     );
     Future<Object?> settle(Future<Object?> f) =>
         f.then<Object?>((r) => r, onError: (Object e) => e);
-    final showing = settle(host.sync(askSecret: hostAsk ?? neverAsked));
+    final showing = settle(
+      host.sync(askSecret: hostAsk ?? neverAsked, onStep: hostStep),
+    );
     final results = await Future.wait([
       showing,
       settle(
@@ -226,6 +230,7 @@ void main() {
           start: start ?? ({required oneWay}) async => true,
           askSecret: guestAsk ?? neverAsked,
           stop: stop,
+          onStep: guestStep,
         ),
       ).whenComplete(() async {
         // A phone that never got through leaves the code on screen, until the
@@ -448,13 +453,17 @@ void main() {
   test('a line cut before both are ready changes nothing on either', () async {
     await phones();
     final (before, before2) = (await a.data(), await b.data());
-    Future<void> cut({int? cutHost, int? cutGuest}) async {
+    Future<void> cut({
+      int? cutHost,
+      int? cutGuest,
+      SyncProblem ends = SyncProblem.lost,
+    }) async {
       final why = 'host $cutHost, guest $cutGuest';
       final (host, guest) = await run(
         through: (port) => Wire.to(port, cutHost: cutHost, cutGuest: cutGuest),
       );
       expect(host, isA<SyncException>(), reason: why);
-      expect(guest, problem(SyncProblem.lost), reason: why);
+      expect(guest, problem(ends), reason: why);
       expect(await a.data(), before, reason: why);
       expect(await b.data(), before2, reason: why);
     }
@@ -463,9 +472,11 @@ void main() {
     for (final i in [0, 1, 2, 3, 4, go - 1]) {
       await cut(cutHost: i);
     }
-    for (final i in [0, 1, 2, 3, 4, ready - 1, ready]) {
+    for (final i in [0, 1, 2, 3, 4, ready - 1]) {
       await cut(cutGuest: i);
     }
+    // The scanning phone can't know whether its last word arrived.
+    await cut(cutGuest: ready, ends: SyncProblem.lostLate);
   });
 
   test('a line cut while the keys are handed over changes nothing, the keys '
@@ -537,6 +548,65 @@ void main() {
     });
   });
 
+  group('the steps', () {
+    test('are told on both phones, in order', () async {
+      await phones();
+      final (host, guest) = (<SyncStep>[], <SyncStep>[]);
+      await run(hostStep: host.add, guestStep: guest.add);
+      expect(host, SyncStep.values);
+      expect(guest, SyncStep.values);
+    });
+
+    test('leave out what a phone that only sends does not do', () async {
+      await phones();
+      final (host, guest) = (<SyncStep>[], <SyncStep>[]);
+      await run(oneWay: true, hostStep: host.add, guestStep: guest.add);
+      expect(host, [SyncStep.connected, SyncStep.copying, SyncStep.saving]);
+      expect(guest, SyncStep.values);
+    });
+
+    test('are over when the user can no longer stop it', () async {
+      for (final last in [SyncStep.checking, SyncStep.saving]) {
+        await phones();
+        final before = await b.data();
+        final stop = Completer<void>();
+        final (_, guest) = await run(
+          stop: stop.future,
+          guestStep: (step) => step == last ? stop.complete() : null,
+        );
+        if (last == SyncStep.checking) {
+          expect(guest, problem(SyncProblem.cancelled));
+          expect(await b.data(), before);
+        } else {
+          expect(guest, (changed: 1, conflicts: 0));
+        }
+      }
+    });
+  });
+
+  test('a phone that can not be reached yet is tried again', () async {
+    await phones();
+    final free = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+    final port = free.port;
+    await free.close();
+    final listener = await SyncListener.open(
+      sodium,
+      addresses: ['127.0.0.1'],
+      bind: InternetAddress.loopbackIPv4,
+    );
+    addTearDown(listener.close);
+    final connecting = SyncLink.connect(
+      sodium,
+      Invite(['127.0.0.1'], port, listener.invite.key),
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 1500));
+    final late = await ServerSocket.bind(InternetAddress.loopbackIPv4, port);
+    addTearDown(late.close);
+    final link = await connecting;
+    link.cancel();
+    await link.close();
+  });
+
   test('a Passphrase changed during the Sync is kept', () async {
     await phones(hostKeys: newer);
     final newest = await crypto.newKeys(
@@ -591,7 +661,7 @@ void main() {
       through: (port) => Wire.to(port, cutHost: go),
     );
     expect(host, (changed: 1, conflicts: 0));
-    expect(guest, problem(SyncProblem.lost));
+    expect(guest, problem(SyncProblem.lostLate));
     expect(await b.data(), before);
     expect(await run(), (
       (changed: 0, conflicts: 0),
@@ -913,7 +983,11 @@ void main() {
       final port = gone.port;
       await gone.close();
       await expectLater(
-        SyncLink.connect(sodium, Invite(['127.0.0.1'], port, key)),
+        SyncLink.connect(
+          sodium,
+          Invite(['127.0.0.1'], port, key),
+          reach: const Duration(seconds: 1),
+        ),
         throwsA(problem(SyncProblem.cannotConnect)),
       );
     });
