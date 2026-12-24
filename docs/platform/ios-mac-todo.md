@@ -1,10 +1,10 @@
 # iOS work that needs a Mac
 
-Qirsh is developed on Windows. GitHub's Mac builds it, and it starts on a simulated iPhone (2026-12-23), but nothing below was tried yet. Do it in one sitting with a real iPhone. The simulator can't test share sheets, notifications on a locked screen, or Face ID properly.
+Qirsh is developed on Windows. GitHub's Mac built it, and it started on a simulated iPhone (2026-12-24), but nothing below was tried yet. Do it in one sitting with a real iPhone. The simulator can't test share sheets, notifications on a locked screen, or Face ID properly.
 
 ## 1. Build and run at all
 
-GitHub builds the app on a Mac and starts it on a simulated iPhone for each pull request that touches iOS (`.github/workflows/ios.yml`). Signing, and everything a real phone does, still needs you.
+There was a GitHub workflow that built the app on a Mac and started it on a simulated iPhone. The user had it removed on 2026-12-24. To build without a Mac again, bring it back with `git show 096f37e:.github/workflows/ios.yml`. Signing, and everything a real phone does, still needs you.
 
 What is set up already: the bundle id (`com.qirsh.app`), iOS 16.4 as the minimum (ADR 0032), the icon and launch screen, every permission text in `Info.plist`, the `qirsh://` links, the `.qirsh` file type, notifications, the memory entitlements for the on-device model, and keeping the data out of iCloud. There is **no Podfile, on purpose**: every plugin supports Swift Package Manager, which Flutter uses by default. If Flutter does ask for CocoaPods, a plugin changed.
 
@@ -16,7 +16,7 @@ What is set up already: the bundle id (`com.qirsh.app`), iOS 16.4 as the minimum
 6. Plug the iPhone in and trust the Mac. Turn on Settings > Privacy & Security > Developer Mode on it.
 7. `fvm flutter run --release`, and pick the iPhone. The first build downloads native libraries, so it needs the internet and takes long. If iOS doesn't trust the app yet: Settings > General > VPN & Device Management.
 
-**Without a Mac:** the GitHub run of a pull request has `Qirsh-unsigned`, an install file (`.ipa`). A tool such as Sideloadly or AltStore signs it with your Apple ID and installs it from Windows. The memory entitlements may get lost that way, so the on-device model may not run.
+**Without a Mac:** that workflow makes `Qirsh-unsigned`, an install file (`.ipa`). A tool such as Sideloadly or AltStore signs it with your Apple ID and installs it from Windows. The memory entitlements may get lost that way, so the on-device model may not run.
 
 If it doesn't build:
 
