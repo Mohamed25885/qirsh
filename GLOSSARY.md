@@ -487,11 +487,11 @@ _Arabic_: محوّل إلى الأهداف
 The check that opens Qirsh: a PIN of 4 to 6 digits, with the phone's fingerprint or face beside it when the user turns that on. It asks at launch and whenever Qirsh comes back to the screen. A Device preference, off until the user sets a PIN; only the PIN's hash is stored (ADR 0042).
 
 **Passphrase**:
-The user's secret that protects the data for Backups and device pairing. Chosen at the first export, at least 8 characters; Qirsh can't recover it (ADR 0043).
+The user's secret that protects the data for Backups and for a Sync with a new phone. Chosen at the first export, at least 8 characters; Qirsh can't recover it (ADR 0043).
 _Avoid_: Password, PIN
 
 **Recovery Code**:
-A generated code, 24 letters and digits, that opens a Backup if the Passphrase is forgotten. It stays the same when the Passphrase changes (ADR 0043).
+A generated code, 24 letters and digits, that opens a Backup if the Passphrase is forgotten. It stays the same when the Passphrase changes (ADR 0043), unless the user says they lost a phone (ADR 0064).
 _Arabic_: رمز الاسترداد
 
 **Backup**:
@@ -506,7 +506,12 @@ _Avoid_: Restore
 **Merge Import**:
 Importing a Backup by combining it with this device's data. For each record, the newer change wins, and nothing here is wiped (ADR 0044).
 _Arabic_: استيراد مع دمج
-_Avoid_: Sync (that's the automatic v3 version of the same merge)
+_Avoid_: Sync (that is the same merge, straight from another phone)
+
+**Sync**:
+Merging the data of two of the user's own phones directly, while both are open and on the same network. The user starts it by scanning a QR code with one phone from the other's screen, and it updates both phones, or only the other one if they pick that (ADR 0064).
+_Arabic_: مزامنة
+_Avoid_: Backup, pairing, cloud sync
 
 **Conflict**:
 A record that was changed on two devices since they last merged. It is resolved for the whole record, either automatically (Newer wins) or by the user (Ask me), depending on the conflict setting, a Device preference. Until the user picks, this phone's version stays (ADR 0044).

@@ -8,4 +8,4 @@ A **Conflict** is a record changed on both devices since they last merged. A gen
 - **Newer wins** (the default): the newer version of the whole record is kept automatically.
 - **Ask me**: each Conflict goes to a review list showing both versions side by side, and the user picks one. Until then, this device's version stays in place and is flagged.
 
-Conflicts are always resolved for the whole record, never field by field. The setting applies to Merge Import now and to sync in v3, which is the same merge done automatically.
+Conflicts are always resolved for the whole record, never field by field. The setting applies to Merge Import now and to sync in v3, which is the same merge done automatically. (Amended 2026-12-24: sync runs when the user asks, ADR 0064.)

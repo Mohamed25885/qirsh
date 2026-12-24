@@ -13,7 +13,7 @@ A Backup holds every record, delete markers included, in one `.qirsh` file the u
 - **The first export** asks for a Passphrase, shows the Recovery Code, and keeps the keys on the phone (Keystore or Keychain) only once the user says the code is saved. Later exports ask for nothing. A new install starts without keys, also on an iPhone, which keeps the Keychain when an app is deleted.
 - **A Passphrase** needs 8 characters that are not the same few repeated. The meter says how strong it is, and never blocks a weak one.
 - **The Recovery Code** is 24 characters without the ones that look alike (0 and O, 1 and I). It carries about 120 bits, so it needs no slow hashing. It can be saved as a QR code picture, copied, and shown again from the Security screen.
-- **Changing the Passphrase** needs the current one and also makes a new data key, so the old Passphrase can't open later Backups. The Recovery Code stays, so the one already on paper keeps working. Backups made before keep the Passphrase they were made with.
+- **Changing the Passphrase** needs the current one and also makes a new data key, so the old Passphrase can't open later Backups. The Recovery Code stays, so the one already on paper keeps working. Backups made before keep the Passphrase they were made with. (Amended 2026-12-24, for v3: an "I lost a phone" option also makes a new Recovery Code, ADR 0064.)
 - **Losing both** means the Backup can't be opened by anyone. The app says so where the code is shown.
 
 ## Replace Import
