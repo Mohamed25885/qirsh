@@ -1,6 +1,6 @@
 # Qirsh screen designs
 
-Exported from the live design canvases. Rows 01–22 and the logo page (2026-12-20): https://claude.ai/artifact/TZv1YkLoAu9WLwUqchtjKc. Rows 23–29, Saving Goals (2026-12-22): https://claude.ai/artifact/TjTye1rQJdrJLgkQWUrLG7
+Exported from the live design canvases. Rows 01–22 and the logo page (2026-12-20): https://claude.ai/artifact/TZv1YkLoAu9WLwUqchtjKc. Rows 23–29, Saving Goals (2026-12-22): https://claude.ai/artifact/TjTye1rQJdrJLgkQWUrLG7. Rows 30–34, Sync (2026-12-25): https://claude.ai/artifact/ARC1PNRgNw1jrpUyGWq2x1
 
 This folder is the source of truth for how every screen looks. Build UI to match these pictures and `docs/design/theme.md`. If a picture and theme.md disagree, theme.md wins; raise it in the PR.
 
@@ -11,14 +11,15 @@ This folder is the source of truth for how every screen looks. Build UI to match
 - File suffixes: none = dark English, `_light`, `_ar`, `_ar_light`. The same board name in all four pages is the same screen.
 - `Qirsh screens for the open tickets - <page>.html`: a gallery page per variant. Open it in a browser to scroll every screen in order. `Logo and splash.html` does the same for the logo page.
 - `source/`: the canvas `.dc.html` source of each board, kept for reference (exact spacing, colours, copy). They need the canvas runtime to render; use the PNGs to look.
+- `sync-copy.json`: every new Sync string as key → English and Arabic, ready for `en.json` and `ar.json`.
 - Amber numbered callouts and amber outlines are canvas annotations, not UI.
 
 ## Where to start
 
 1. Row 19, **Ways in to the new features**: `NavMap` says how each new feature is reached. `HomeEntry`, `AddMenu`, `SettingsV2` and `AccountsPlans` show those entry points. The bottom nav keeps its 4 tabs.
-2. Rows 18, 22 and 29, **Theme additions**: new tokens, components and rules that must land in theme.md first.
+2. Rows 18, 22, 29 and 34, **Theme additions**: new tokens, components and rules that must land in theme.md first.
 3. Rows 08–09, **Components**: build these shared widgets before the screens that use them.
-4. Then the ticket rows (the issue numbers are in each row title). Newest: rows 23–28, **Saving Goals** (#72–#76, v2, built after v1). Read `GoalRules` (row 29) first: it has the sums behind every Goal number.
+4. Then the ticket rows (the issue numbers are in each row title). Rows 23–28 are **Saving Goals** (#72–#76, v2): read `GoalRules` (row 29) first, it has the sums behind every Goal number. Newest: rows 30–33, **Sync** (#168, #169, v3): read `SyncFlow` (row 30) first, it says which phone shows which screen.
 
 ## Every screen
 
@@ -302,6 +303,72 @@ This folder is the source of truth for how every screen looks. Build UI to match
 |---|---|---|---|---|
 | **GoalRules**: Rules behind the Goal numbers (#72, #73) | [png](dark-en/29-goal-rules-and-theme-additions-dec-22/GoalRules.png) | [png](light-en/29-goal-rules-and-theme-additions-dec-22/GoalRules_light.png) | [png](dark-ar/29-goal-rules-and-theme-additions-dec-22/GoalRules_ar.png) | [png](light-ar/29-goal-rules-and-theme-additions-dec-22/GoalRules_ar_light.png) |
 | **ThemeAdditionsGoals**: Theme additions for Goals | [png](dark-en/29-goal-rules-and-theme-additions-dec-22/ThemeAdditionsGoals.png) | [png](light-en/29-goal-rules-and-theme-additions-dec-22/ThemeAdditionsGoals_light.png) | [png](dark-ar/29-goal-rules-and-theme-additions-dec-22/ThemeAdditionsGoals_ar.png) | [png](light-ar/29-goal-rules-and-theme-additions-dec-22/ThemeAdditionsGoals_ar_light.png) |
+
+### 30-sync-start-and-scan-166 · Sync: start and scan (#166)
+
+| Screen | Dark EN | Light EN | Dark AR | Light AR |
+|---|---|---|---|---|
+| **SyncFlow**: Which phone shows what, step by step (#166) | [png](dark-en/30-sync-start-and-scan-166/SyncFlow.png) | [png](light-en/30-sync-start-and-scan-166/SyncFlow_light.png) | [png](dark-ar/30-sync-start-and-scan-166/SyncFlow_ar.png) | [png](light-ar/30-sync-start-and-scan-166/SyncFlow_ar_light.png) |
+| **SecuritySync**: Security and backup: the Sync row (#166) | [png](dark-en/30-sync-start-and-scan-166/SecuritySync.png) | [png](light-en/30-sync-start-and-scan-166/SecuritySync_light.png) | [png](dark-ar/30-sync-start-and-scan-166/SecuritySync_ar.png) | [png](light-ar/30-sync-start-and-scan-166/SecuritySync_ar_light.png) |
+| **SyncStart**: Start: show a code, or scan one (#166) | [png](dark-en/30-sync-start-and-scan-166/SyncStart.png) | [png](light-en/30-sync-start-and-scan-166/SyncStart_light.png) | [png](dark-ar/30-sync-start-and-scan-166/SyncStart_ar.png) | [png](light-ar/30-sync-start-and-scan-166/SyncStart_ar_light.png) |
+| **SyncCode**: The code, waiting for the other phone (#166) | [png](dark-en/30-sync-start-and-scan-166/SyncCode.png) | [png](light-en/30-sync-start-and-scan-166/SyncCode_light.png) | [png](dark-ar/30-sync-start-and-scan-166/SyncCode_ar.png) | [png](light-ar/30-sync-start-and-scan-166/SyncCode_ar_light.png) |
+| **SyncScan**: Scanning, the same in light and dark (#166) | [png](dark-en/30-sync-start-and-scan-166/SyncScan.png) | [png](light-en/30-sync-start-and-scan-166/SyncScan_light.png) | [png](dark-ar/30-sync-start-and-scan-166/SyncScan_ar.png) | [png](light-ar/30-sync-start-and-scan-166/SyncScan_ar_light.png) |
+| **SyncScanWrong**: A code that isn't a Sync code; the camera keeps looking (#166) | [png](dark-en/30-sync-start-and-scan-166/SyncScanWrong.png) | [png](light-en/30-sync-start-and-scan-166/SyncScanWrong_light.png) | [png](dark-ar/30-sync-start-and-scan-166/SyncScanWrong_ar.png) | [png](light-ar/30-sync-start-and-scan-166/SyncScanWrong_ar_light.png) |
+| **SyncCameraOff**: Camera refused: settings, or show the code here (#166) | [png](dark-en/30-sync-start-and-scan-166/SyncCameraOff.png) | [png](light-en/30-sync-start-and-scan-166/SyncCameraOff_light.png) | [png](dark-ar/30-sync-start-and-scan-166/SyncCameraOff_ar.png) | [png](light-ar/30-sync-start-and-scan-166/SyncCameraOff_ar_light.png) |
+
+### 31-sync-agree-and-result-166 · Sync: agree, sync, done (#166)
+
+| Screen | Dark EN | Light EN | Dark AR | Light AR |
+|---|---|---|---|---|
+| **SyncConfirm**: On the phone that scanned, before anything starts (#166) | [png](dark-en/31-sync-agree-and-result-166/SyncConfirm.png) | [png](light-en/31-sync-agree-and-result-166/SyncConfirm_light.png) | [png](dark-ar/31-sync-agree-and-result-166/SyncConfirm_ar.png) | [png](light-ar/31-sync-agree-and-result-166/SyncConfirm_ar_light.png) |
+| **SyncConfirmOne**: The same, when only this phone is updated (#166) | [png](dark-en/31-sync-agree-and-result-166/SyncConfirmOne.png) | [png](light-en/31-sync-agree-and-result-166/SyncConfirmOne_light.png) | [png](dark-ar/31-sync-agree-and-result-166/SyncConfirmOne_ar.png) | [png](light-ar/31-sync-agree-and-result-166/SyncConfirmOne_ar_light.png) |
+| **SyncSecret**: First Sync only: the other phone's Passphrase (#166) | [png](dark-en/31-sync-agree-and-result-166/SyncSecret.png) | [png](light-en/31-sync-agree-and-result-166/SyncSecret_light.png) | [png](dark-ar/31-sync-agree-and-result-166/SyncSecret_ar.png) | [png](light-ar/31-sync-agree-and-result-166/SyncSecret_ar_light.png) |
+| **SyncSecretWrong**: A wrong one: 5 tries in all (#166) | [png](dark-en/31-sync-agree-and-result-166/SyncSecretWrong.png) | [png](light-en/31-sync-agree-and-result-166/SyncSecretWrong_light.png) | [png](dark-ar/31-sync-agree-and-result-166/SyncSecretWrong_ar.png) | [png](light-ar/31-sync-agree-and-result-166/SyncSecretWrong_ar_light.png) |
+| **SyncSecretCode**: Or its Recovery Code (#166) | [png](dark-en/31-sync-agree-and-result-166/SyncSecretCode.png) | [png](light-en/31-sync-agree-and-result-166/SyncSecretCode_light.png) | [png](dark-ar/31-sync-agree-and-result-166/SyncSecretCode_ar.png) | [png](light-ar/31-sync-agree-and-result-166/SyncSecretCode_ar_light.png) |
+| **SyncConnected**: Meanwhile, on the other phone (#166) | [png](dark-en/31-sync-agree-and-result-166/SyncConnected.png) | [png](light-en/31-sync-agree-and-result-166/SyncConnected_light.png) | [png](dark-ar/31-sync-agree-and-result-166/SyncConnected_ar.png) | [png](light-ar/31-sync-agree-and-result-166/SyncConnected_ar_light.png) |
+| **SyncNoPassphrase**: No Passphrase yet, on the phone that showed the code (#166) | [png](dark-en/31-sync-agree-and-result-166/SyncNoPassphrase.png) | [png](light-en/31-sync-agree-and-result-166/SyncNoPassphrase_light.png) | [png](dark-ar/31-sync-agree-and-result-166/SyncNoPassphrase_ar.png) | [png](light-ar/31-sync-agree-and-result-166/SyncNoPassphrase_ar_light.png) |
+| **SyncNoPassphraseOther**: The same moment, on the phone that scanned (#166) | [png](dark-en/31-sync-agree-and-result-166/SyncNoPassphraseOther.png) | [png](light-en/31-sync-agree-and-result-166/SyncNoPassphraseOther_light.png) | [png](dark-ar/31-sync-agree-and-result-166/SyncNoPassphraseOther_ar.png) | [png](light-ar/31-sync-agree-and-result-166/SyncNoPassphraseOther_ar_light.png) |
+| **SyncPassphraseNew**: The first export's screen, with words for a Sync; step 2 is unchanged (#166) | [png](dark-en/31-sync-agree-and-result-166/SyncPassphraseNew.png) | [png](light-en/31-sync-agree-and-result-166/SyncPassphraseNew_light.png) | [png](dark-ar/31-sync-agree-and-result-166/SyncPassphraseNew_ar.png) | [png](light-ar/31-sync-agree-and-result-166/SyncPassphraseNew_ar_light.png) |
+| **SyncProgress**: Syncing, on both phones: steps in words (#166) | [png](dark-en/31-sync-agree-and-result-166/SyncProgress.png) | [png](light-en/31-sync-agree-and-result-166/SyncProgress_light.png) | [png](dark-ar/31-sync-agree-and-result-166/SyncProgress_ar.png) | [png](light-ar/31-sync-agree-and-result-166/SyncProgress_ar_light.png) |
+| **SyncSaving**: Both are ready: Stop is gone (#166) | [png](dark-en/31-sync-agree-and-result-166/SyncSaving.png) | [png](light-en/31-sync-agree-and-result-166/SyncSaving_light.png) | [png](dark-ar/31-sync-agree-and-result-166/SyncSaving_ar.png) | [png](light-ar/31-sync-agree-and-result-166/SyncSaving_ar_light.png) |
+| **SyncDone**: Done (#166) | [png](dark-en/31-sync-agree-and-result-166/SyncDone.png) | [png](light-en/31-sync-agree-and-result-166/SyncDone_light.png) | [png](dark-ar/31-sync-agree-and-result-166/SyncDone_ar.png) | [png](light-ar/31-sync-agree-and-result-166/SyncDone_ar_light.png) |
+| **SyncDoneConflicts**: Done, with Conflicts under Ask me (#166) | [png](dark-en/31-sync-agree-and-result-166/SyncDoneConflicts.png) | [png](light-en/31-sync-agree-and-result-166/SyncDoneConflicts_light.png) | [png](dark-ar/31-sync-agree-and-result-166/SyncDoneConflicts_ar.png) | [png](light-ar/31-sync-agree-and-result-166/SyncDoneConflicts_ar_light.png) |
+| **SyncDoneNothing**: Done, with nothing new (#166) | [png](dark-en/31-sync-agree-and-result-166/SyncDoneNothing.png) | [png](light-en/31-sync-agree-and-result-166/SyncDoneNothing_light.png) | [png](dark-ar/31-sync-agree-and-result-166/SyncDoneNothing_ar.png) | [png](light-ar/31-sync-agree-and-result-166/SyncDoneNothing_ar_light.png) |
+| **SyncDoneOther**: Done, on the phone that updated the other one (#166) | [png](dark-en/31-sync-agree-and-result-166/SyncDoneOther.png) | [png](light-en/31-sync-agree-and-result-166/SyncDoneOther_light.png) | [png](dark-ar/31-sync-agree-and-result-166/SyncDoneOther_ar.png) | [png](light-ar/31-sync-agree-and-result-166/SyncDoneOther_ar_light.png) |
+
+### 32-sync-when-it-stops-166 · Sync: when it stops (#166)
+
+| Screen | Dark EN | Light EN | Dark AR | Light AR |
+|---|---|---|---|---|
+| **SyncUpdateHere**: Different versions: this phone is the older one (#166) | [png](dark-en/32-sync-when-it-stops-166/SyncUpdateHere.png) | [png](light-en/32-sync-when-it-stops-166/SyncUpdateHere_light.png) | [png](dark-ar/32-sync-when-it-stops-166/SyncUpdateHere_ar.png) | [png](light-ar/32-sync-when-it-stops-166/SyncUpdateHere_ar_light.png) |
+| **SyncUpdateThere**: Different versions: the other phone is the older one (#166) | [png](dark-en/32-sync-when-it-stops-166/SyncUpdateThere.png) | [png](light-en/32-sync-when-it-stops-166/SyncUpdateThere_light.png) | [png](dark-ar/32-sync-when-it-stops-166/SyncUpdateThere_ar.png) | [png](light-ar/32-sync-when-it-stops-166/SyncUpdateThere_ar_light.png) |
+| **SyncCantReach**: Can't connect: the hotspot steps, and the Backup file (#166) | [png](dark-en/32-sync-when-it-stops-166/SyncCantReach.png) | [png](light-en/32-sync-when-it-stops-166/SyncCantReach_light.png) | [png](dark-ar/32-sync-when-it-stops-166/SyncCantReach_ar.png) | [png](light-ar/32-sync-when-it-stops-166/SyncCantReach_ar_light.png) |
+| **SyncLocalNetworkOff**: iPhone: Local Network refused (#166) | [png](dark-en/32-sync-when-it-stops-166/SyncLocalNetworkOff.png) | [png](light-en/32-sync-when-it-stops-166/SyncLocalNetworkOff_light.png) | [png](dark-ar/32-sync-when-it-stops-166/SyncLocalNetworkOff_ar.png) | [png](light-ar/32-sync-when-it-stops-166/SyncLocalNetworkOff_ar_light.png) |
+| **SyncLost**: Cut before both were ready (#166) | [png](dark-en/32-sync-when-it-stops-166/SyncLost.png) | [png](light-en/32-sync-when-it-stops-166/SyncLost_light.png) | [png](dark-ar/32-sync-when-it-stops-166/SyncLost_ar.png) | [png](light-ar/32-sync-when-it-stops-166/SyncLost_ar_light.png) |
+| **SyncLostLate**: Cut at the last moment, on the phone that scanned (#166) | [png](dark-en/32-sync-when-it-stops-166/SyncLostLate.png) | [png](light-en/32-sync-when-it-stops-166/SyncLostLate_light.png) | [png](dark-ar/32-sync-when-it-stops-166/SyncLostLate_ar.png) | [png](light-ar/32-sync-when-it-stops-166/SyncLostLate_ar_light.png) |
+| **SyncTooMany**: Five wrong tries (#166) | [png](dark-en/32-sync-when-it-stops-166/SyncTooMany.png) | [png](light-en/32-sync-when-it-stops-166/SyncTooMany_light.png) | [png](dark-ar/32-sync-when-it-stops-166/SyncTooMany_ar.png) | [png](light-ar/32-sync-when-it-stops-166/SyncTooMany_ar_light.png) |
+| **SyncDamaged**: What arrived was changed or damaged (#166) | [png](dark-en/32-sync-when-it-stops-166/SyncDamaged.png) | [png](light-en/32-sync-when-it-stops-166/SyncDamaged_light.png) | [png](dark-ar/32-sync-when-it-stops-166/SyncDamaged_ar.png) | [png](light-ar/32-sync-when-it-stops-166/SyncDamaged_ar_light.png) |
+
+### 33-sync-lost-phone-and-new-phone-166 · Sync: a lost phone and a new phone (#166)
+
+| Screen | Dark EN | Light EN | Dark AR | Light AR |
+|---|---|---|---|---|
+| **PassphraseLostPhone**: Change Passphrase: I lost a phone, off until tapped (#166) | [png](dark-en/33-sync-lost-phone-and-new-phone-166/PassphraseLostPhone.png) | [png](light-en/33-sync-lost-phone-and-new-phone-166/PassphraseLostPhone_light.png) | [png](dark-ar/33-sync-lost-phone-and-new-phone-166/PassphraseLostPhone_ar.png) | [png](light-ar/33-sync-lost-phone-and-new-phone-166/PassphraseLostPhone_ar_light.png) |
+| **RecoveryCodeNew**: Then the new Recovery Code (#166) | [png](dark-en/33-sync-lost-phone-and-new-phone-166/RecoveryCodeNew.png) | [png](light-en/33-sync-lost-phone-and-new-phone-166/RecoveryCodeNew_light.png) | [png](dark-ar/33-sync-lost-phone-and-new-phone-166/RecoveryCodeNew_ar.png) | [png](light-ar/33-sync-lost-phone-and-new-phone-166/RecoveryCodeNew_ar_light.png) |
+| **WelcomeOther**: Welcome: a second way in (#166) | [png](dark-en/33-sync-lost-phone-and-new-phone-166/WelcomeOther.png) | [png](light-en/33-sync-lost-phone-and-new-phone-166/WelcomeOther_light.png) | [png](dark-ar/33-sync-lost-phone-and-new-phone-166/WelcomeOther_ar.png) | [png](light-ar/33-sync-lost-phone-and-new-phone-166/WelcomeOther_ar_light.png) |
+| **NewPhoneSteps**: New phone: what to do on the other one (#166) | [png](dark-en/33-sync-lost-phone-and-new-phone-166/NewPhoneSteps.png) | [png](light-en/33-sync-lost-phone-and-new-phone-166/NewPhoneSteps_light.png) | [png](dark-ar/33-sync-lost-phone-and-new-phone-166/NewPhoneSteps_ar.png) | [png](light-ar/33-sync-lost-phone-and-new-phone-166/NewPhoneSteps_ar_light.png) |
+| **NewPhoneConfirm**: New phone: after the scan, before the Passphrase (#166) | [png](dark-en/33-sync-lost-phone-and-new-phone-166/NewPhoneConfirm.png) | [png](light-en/33-sync-lost-phone-and-new-phone-166/NewPhoneConfirm_light.png) | [png](dark-ar/33-sync-lost-phone-and-new-phone-166/NewPhoneConfirm_ar.png) | [png](light-ar/33-sync-lost-phone-and-new-phone-166/NewPhoneConfirm_ar_light.png) |
+| **NewPhoneDone**: New phone: done; Lock Qirsh comes next, as today (#166) | [png](dark-en/33-sync-lost-phone-and-new-phone-166/NewPhoneDone.png) | [png](light-en/33-sync-lost-phone-and-new-phone-166/NewPhoneDone_light.png) | [png](dark-ar/33-sync-lost-phone-and-new-phone-166/NewPhoneDone_ar.png) | [png](light-ar/33-sync-lost-phone-and-new-phone-166/NewPhoneDone_ar_light.png) |
+| **NewPhoneStopped**: New phone: any stop leads back to Welcome, nothing saved (#166) | [png](dark-en/33-sync-lost-phone-and-new-phone-166/NewPhoneStopped.png) | [png](light-en/33-sync-lost-phone-and-new-phone-166/NewPhoneStopped_light.png) | [png](dark-ar/33-sync-lost-phone-and-new-phone-166/NewPhoneStopped_ar.png) | [png](light-ar/33-sync-lost-phone-and-new-phone-166/NewPhoneStopped_ar_light.png) |
+
+### 34-sync-copy-and-theme-additions-166 · Sync: copy and theme additions (#166)
+
+| Screen | Dark EN | Light EN | Dark AR | Light AR |
+|---|---|---|---|---|
+| **ThemeAdditionsSync**: Theme additions for Sync (#166) | [png](dark-en/34-sync-copy-and-theme-additions-166/ThemeAdditionsSync.png) | [png](light-en/34-sync-copy-and-theme-additions-166/ThemeAdditionsSync_light.png) | [png](dark-ar/34-sync-copy-and-theme-additions-166/ThemeAdditionsSync_ar.png) | [png](light-ar/34-sync-copy-and-theme-additions-166/ThemeAdditionsSync_ar_light.png) |
+| **SyncCopy1**: New copy, 1 of 3 (#166) | [png](dark-en/34-sync-copy-and-theme-additions-166/SyncCopy1.png) | [png](light-en/34-sync-copy-and-theme-additions-166/SyncCopy1_light.png) | [png](dark-ar/34-sync-copy-and-theme-additions-166/SyncCopy1_ar.png) | [png](light-ar/34-sync-copy-and-theme-additions-166/SyncCopy1_ar_light.png) |
+| **SyncCopy2**: New copy, 2 of 3 (#166) | [png](dark-en/34-sync-copy-and-theme-additions-166/SyncCopy2.png) | [png](light-en/34-sync-copy-and-theme-additions-166/SyncCopy2_light.png) | [png](dark-ar/34-sync-copy-and-theme-additions-166/SyncCopy2_ar.png) | [png](light-ar/34-sync-copy-and-theme-additions-166/SyncCopy2_ar_light.png) |
+| **SyncCopy3**: New copy, 3 of 3 (#166) | [png](dark-en/34-sync-copy-and-theme-additions-166/SyncCopy3.png) | [png](light-en/34-sync-copy-and-theme-additions-166/SyncCopy3_light.png) | [png](dark-ar/34-sync-copy-and-theme-additions-166/SyncCopy3_ar.png) | [png](light-ar/34-sync-copy-and-theme-additions-166/SyncCopy3_ar_light.png) |
 
 ## Logo and splash
 

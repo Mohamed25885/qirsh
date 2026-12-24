@@ -42,3 +42,13 @@ We chose this over the relay because there is no server to run, pay for or trust
 A throwaway prototype comes first: scan, connect and send about 20 MB between a real Android phone and an iPhone, on Wi-Fi and on each phone's hotspot. This is the only part nobody has tried. Two Android phones may go first, but v3 doesn't ship without the iPhone test.
 
 The packages compared are in docs/research/0005-local-sync-packages.md.
+
+## Decided with the designs (#166)
+
+Approved 2026-12-25. The screens are rows 30–34 in `docs/design/screens/`.
+
+- **Sync has its own group** on Security and backup, between Backup and Import. It isn't on the main Settings list.
+- **When neither phone has a Passphrase, only the phone that showed the code creates it.** The other then scans a new code. If both created one, the user would have two and one would lose.
+- **A connection lost after the scanning phone said it was ready has its own words**: nothing was changed on this phone, the other may already have saved, and another Sync makes them match. "Nothing was changed on either phone" could be false there (see Limits).
+- **"I lost a phone" is a switch on Change Passphrase.** The new Passphrase and Recovery Code are kept only when the user taps "I've saved it", so leaving halfway changes nothing.
+- **A new phone chooses its digits on the "Everything is here" screen**, because the Default Currency step, where they are normally chosen, is skipped.
