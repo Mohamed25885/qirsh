@@ -19,7 +19,7 @@ Future<void> openReadJob(
   ReadingJob job,
 ) async {
   final balances = await ref.read(balancesProvider.future);
-  final currency = job.draft.amount?.currency;
+  final currency = job.draft.currency;
   final start =
       balances
           .where((b) => b.account.isDefault && b.account.currency == currency)

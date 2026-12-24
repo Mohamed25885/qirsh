@@ -86,7 +86,7 @@ void main() {
     );
   });
 
-  testWidgets('the add menu offers only the v1 entries and opens them', (
+  testWidgets('the add menu offers every way in and opens them', (
     tester,
   ) async {
     await start(tester);
@@ -95,7 +95,7 @@ void main() {
     expect(find.text('Add Expense'), findsOneWidget);
     expect(find.text('New Installment Plan'), findsOneWidget);
     expect(find.text('New Trip'), findsOneWidget);
-    expect(find.text('Scan a receipt'), findsNothing);
+    expect(find.text('Scan a receipt'), findsOneWidget);
     expect(find.text('Split a bill'), findsOneWidget);
     await tap(tester, find.byKey(const Key('addMenu.trip')));
     expect(find.byType(TripFormScreen), findsOneWidget);

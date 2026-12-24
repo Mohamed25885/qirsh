@@ -192,12 +192,13 @@ class DayGroupHeader extends StatelessWidget {
 /// field, so the keyboard's own microphone dictates into it. Submitting
 /// (the keyboard's send key) hands the text to [onSubmit], and the field is
 /// cleared only when that returns true. The + opens the full form through
-/// [onAdd].
+/// [onAdd], and the scan button a receipt's photo through [onScan].
 class QuickEntryBar extends StatefulWidget {
   const QuickEntryBar({
     super.key,
     required this.onSubmit,
     required this.onAdd,
+    required this.onScan,
     this.currency,
     this.hint,
   });
@@ -210,6 +211,7 @@ class QuickEntryBar extends StatefulWidget {
 
   final Future<bool> Function(String text) onSubmit;
   final VoidCallback onAdd;
+  final VoidCallback onScan;
 
   @override
   State<QuickEntryBar> createState() => _QuickEntryBarState();
@@ -292,12 +294,27 @@ class _QuickEntryBarState extends State<QuickEntryBar> {
                   6,
                   14,
                 ),
-                // Opens the keyboard, whose own microphone dictates.
-                suffixIcon: IconButton(
-                  tooltip: context.tr('dictate'),
-                  onPressed: _focus.requestFocus,
-                  color: scheme.onSurfaceVariant,
-                  icon: const Icon(Icons.mic_none, size: 20),
+                suffixIcon: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconButton(
+                      key: const Key('quickEntryScan'),
+                      tooltip: context.tr('scan.title'),
+                      onPressed: widget.onScan,
+                      color: scheme.primary,
+                      icon: const Icon(
+                        Icons.document_scanner_outlined,
+                        size: 20,
+                      ),
+                    ),
+                    // Opens the keyboard, whose own microphone dictates.
+                    IconButton(
+                      tooltip: context.tr('dictate'),
+                      onPressed: _focus.requestFocus,
+                      color: scheme.onSurfaceVariant,
+                      icon: const Icon(Icons.mic_none, size: 20),
+                    ),
+                  ],
                 ),
               ),
             ),

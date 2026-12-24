@@ -238,6 +238,7 @@ void main() {
       tester,
       QuickEntryBar(
         onAdd: () => opened++,
+        onScan: () {},
         onSubmit: (text) async {
           submitted.add(text);
           return accept;

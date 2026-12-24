@@ -58,7 +58,7 @@ import 'package:qirsh/core/sms.dart';
 import 'package:qirsh/features/inbox/bank_messages.dart';
 import 'package:qirsh/features/inbox/inbox_providers.dart';
 import 'package:qirsh/features/inbox/inbox_screen.dart';
-import 'package:qirsh/features/reading/reading_queue.dart';
+import 'package:qirsh/features/reading/receipt_reader.dart';
 import 'package:qirsh/domain/receipt_reading.dart';
 import 'package:qirsh/domain/quick_entry_parser.dart';
 import 'package:qirsh/features/settings/bank_messages_screen.dart';
@@ -1144,7 +1144,14 @@ void main() {
               if (state == ReadingState.done) continue;
               final id = await jobs.add(Uint8List(1), DateTime(2026, 12, 13, i));
               if (state != ReadingState.waiting) {
-                await jobs.finish(id, state, const ReceiptDraft());
+                await jobs.finish(
+                  id,
+                  state,
+                  const ReceiptDraft(
+                    title: 'Blue Cup',
+                    description: 'Latte 70.00\nCheesecake 95.50',
+                  ),
+                );
               }
             }
           },
@@ -1153,6 +1160,23 @@ void main() {
         await shoot(tester, '46_home_reading');
         await open(tester, const InboxScreen());
         await shoot(tester, '46_inbox_reading');
+        await tester.tap(find.byKey(const Key('fillReading')));
+        await _drain(tester);
+        await shoot(tester, '47_receipt_partial');
+      });
+
+      testWidgets('scan a receipt $variant', (tester) async {
+        await start(
+          tester,
+          seeded: false,
+          prepare: (c) => c
+              .read(settingsRepositoryProvider)
+              .completeOnboarding(defaultCurrency: 'EGP'),
+        );
+        await _drain(tester);
+        await tester.tap(find.byKey(const Key('quickEntryScan')));
+        await settle(tester);
+        await shoot(tester, '47_scan_sheet');
       });
 
       testWidgets('bank messages $variant', (tester) async {

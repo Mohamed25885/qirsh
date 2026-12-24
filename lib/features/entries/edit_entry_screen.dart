@@ -26,6 +26,7 @@ import '../../domain/entry.dart';
 import '../../domain/entry_item.dart';
 import '../../domain/rate.dart';
 import '../installments/installments_providers.dart';
+import '../reading/read_from_note.dart';
 import '../trips/trip_rows.dart';
 import '../trips/trips_providers.dart';
 import 'category_display.dart';
@@ -272,6 +273,7 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      ReadFromNote(_entry.id, text: context.tr('scan.check')),
                       SectionCaption(context.tr('kind.${_entry.type.name}')),
                       if (_exchange) ...[
                         // Both amounts stay as they were: the rate they imply

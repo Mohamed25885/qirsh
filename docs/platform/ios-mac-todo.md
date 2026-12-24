@@ -38,3 +38,9 @@ When an item is verified, tick it here and remove the matching "unverified" note
 
 - `qirsh/background` in `ios/Runner/AppDelegate.swift` has never been compiled. Hand over a receipt and leave Qirsh at once: the read goes on for about 30 seconds and its notification comes (ADR 0061). Cut off, it starts again when Qirsh opens.
 - On iOS 26 or later, consider `BGContinuedProcessingTask` for reads that need longer.
+
+## 7. Scanning a receipt (#71)
+
+- `flutter_onnxruntime` needs **iOS 16.0**, and the project is on 15.0. Raise `IPHONEOS_DEPLOYMENT_TARGET` to 16.4 in Xcode (ADR 0032's minimum), and the Podfile's platform with it. It may also want `use_frameworks! :linkage => :static`.
+- Scan with the camera and from the gallery. The camera asks once, with the text in `Info.plist`; the gallery should not ask at all.
+- Check an iPhone photo (HEIC) can be read, and time one receipt.

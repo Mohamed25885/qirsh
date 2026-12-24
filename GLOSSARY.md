@@ -573,6 +573,11 @@ _Avoid_: SMS import (it can be a notification), alert
 A sender or app the user picks so that only its Bank Messages are read. SMS senders and apps are picked separately. With no sender picked every SMS, and with no app picked every notification of an app that looks like a bank's, passes a quick money check first (ADR 0033, ADR 0059).
 _Arabic_: مرسل متابَع (المرسلون المتابَعون)
 
+**Scan**:
+Taking or picking a photo of one receipt, to be read on the phone with OCR and rules (ADR 0062). It starts a Reading Job.
+_Arabic_: مسح إيصال
+_Avoid_: Import, capture
+
 **Reading Job**:
 A photo of a receipt that was handed over to be read. It waits in the Inbox as "Reading…", then becomes one Pending Entry, or asks the user to fill in what couldn't be read. It and its photo stay on this phone, and the photo is deleted once its Entry is confirmed or discarded (ADR 0061).
 _Arabic_: قراءة إيصال

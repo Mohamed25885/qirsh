@@ -1,6 +1,8 @@
 import 'dart:io';
 
 import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
@@ -35,6 +37,11 @@ Future<void> main() async {
     key: secrets.databaseKey,
     file: file,
     hlcNode: secrets.hlcNode,
+  );
+  LicenseRegistry.addLicense(
+    () => Stream.fromFuture(
+      rootBundle.loadString('assets/ocr/LICENSE'),
+    ).map((text) => LicenseEntryWithLineBreaks(['PP-OCRv5'], text)),
   );
   runApp(
     ProviderScope(

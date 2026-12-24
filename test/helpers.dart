@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:qirsh/core/receipt_photos.dart';
 import 'package:qirsh/domain/money.dart';
 import 'package:qirsh/domain/merge.dart';
 import 'package:qirsh/data/tables.dart';
@@ -155,6 +156,22 @@ class FakeBackgroundWork implements BackgroundWork {
   Future<void> stop() async => calls.add('stop');
 }
 
+/// The phone's camera and gallery: the photo each one gives.
+class FakeReceiptPhotos implements ReceiptPhotos {
+  Uint8List? taken, picked, left;
+
+  /// The camera is refused.
+  bool refused = false;
+
+  @override
+  Future<Uint8List?> take() async =>
+      refused ? throw StateError('refused') : taken;
+  @override
+  Future<Uint8List?> pick() async => picked;
+  @override
+  Future<Uint8List?> lost() async => left;
+}
+
 /// The real providers and repositories on an in-memory encrypted database.
 /// [overrides] swap in extra fakes, such as a counting repository.
 ProviderContainer makeContainer({
@@ -170,6 +187,7 @@ ProviderContainer makeContainer({
   FakeReminderScheduler? reminders,
   FakeBackupStore? backupStore,
   FakePhoneFiles? phoneFiles,
+  FakeReceiptPhotos? photos,
   String node = 'test-node',
 
   /// Tests skip the cold-start splash unless they are about it.
@@ -196,6 +214,7 @@ ProviderContainer makeContainer({
         reminders ?? FakeReminderScheduler(),
       ),
       backgroundWorkProvider.overrideWithValue(FakeBackgroundWork()),
+      receiptPhotosProvider.overrideWithValue(photos ?? FakeReceiptPhotos()),
       appLockStoreProvider.overrideWithValue(lockStore),
       initialAppLockProvider.overrideWithValue(
         lockStore.saved == null ? null : AppLock.fromJson(lockStore.saved!),

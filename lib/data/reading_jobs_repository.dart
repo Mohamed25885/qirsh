@@ -57,6 +57,7 @@ class ReadingJobsRepository {
         title: r.read(_jobs.title),
         description: r.read(_jobs.description),
         amount: amount == null ? null : Money(amount, r.read(_jobs.currency)!),
+        currency: r.read(_jobs.currency),
         day: day == null ? null : CalendarDay.parse(day),
         time: LocalTime.tryParse(
           r.read(_jobs.localTime),
@@ -95,13 +96,20 @@ class ReadingJobsRepository {
           title: Value(draft?.title),
           description: Value(draft?.description),
           amount: Value(draft?.amount?.minorUnits),
-          currency: Value(draft?.amount?.currency),
+          currency: Value(draft?.currency),
           day: Value(draft?.day?.toString()),
           localTime: Value(draft?.time?.clock),
           timeZone: Value(draft?.time?.zone),
         ),
       ) >
       0;
+
+  Future<Uint8List?> photoOf(String id) =>
+      (_db.selectOnly(_jobs)
+            ..addColumns([_jobs.photo])
+            ..where(_jobs.id.equals(id)))
+          .map((r) => r.read(_jobs.photo))
+          .getSingleOrNull();
 
   /// Reads it again from the start.
   Future<void> retry(String id) =>

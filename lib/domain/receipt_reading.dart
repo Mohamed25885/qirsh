@@ -30,6 +30,7 @@ final class ReceiptDraft {
     this.amount,
     this.day,
     this.time,
+    this._currency,
   });
 
   final String? title;
@@ -37,11 +38,19 @@ final class ReceiptDraft {
   /// The line items (ADR 0027).
   final String? description;
   final Money? amount;
+  final String? _currency;
+
+  /// Known without an amount too, so the form can start in it.
+  String? get currency => amount?.currency ?? _currency;
   final CalendarDay? day;
   final LocalTime? time;
 
-  ReceiptDraft withoutDay() =>
-      ReceiptDraft(title: title, description: description, amount: amount);
+  ReceiptDraft withoutDay() => ReceiptDraft(
+    title: title,
+    description: description,
+    amount: amount,
+    currency: currency,
+  );
 }
 
 /// Reads a photo of a receipt. The queue and the screens know only this, so

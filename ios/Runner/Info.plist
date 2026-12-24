@@ -105,6 +105,10 @@
 			</array>
 		</dict>
 	</dict>
+	<key>NSCameraUsageDescription</key>
+	<string>Take a photo of a receipt to read it on this phone.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Pick a photo of a receipt to read it on this phone.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Unlock Qirsh with Face ID instead of your PIN.</string>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
