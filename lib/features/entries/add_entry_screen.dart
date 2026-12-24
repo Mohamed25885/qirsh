@@ -39,6 +39,7 @@ import '../../domain/money.dart';
 import '../../domain/rate.dart';
 import '../../domain/trip.dart';
 import '../../domain/receipt_reading.dart';
+import '../../domain/receipt_rules.dart';
 import '../goals/goal_widgets.dart';
 import '../goals/goals_providers.dart';
 import '../reading/model_reading.dart';
@@ -469,39 +470,21 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
     final currency = _currency(null);
     final title = _title.text.trim();
     final paid = ref.parseMoney(_amount.text, currency)?.minorUnits ?? 0;
-    final full = paid > 0;
-    final from = BillSplit.start(currency: currency, day: _moment.day).copyWith(
-      title: title,
-      account: () => _account.id,
-      paidInFull: full,
-      taxBp: full ? 0 : null,
-      serviceBp: full ? 0 : null,
-      dishes: [
-        if (full)
-          SplitDish(
-            name: title.isEmpty ? context.tr('sharedBill') : title,
-            price: paid,
-          ),
-      ],
-      category: _categoryId,
-      description: _description.text,
-      tags: _tagIds,
-      trip: _trip.present ? _trip.value ?? '' : null,
+    final from = formSplit(
+      BillSplit.start(currency: currency, day: _moment.day).copyWith(
+        title: title,
+        account: () => _account.id,
+        category: _categoryId,
+        description: _description.text,
+        tags: _tagIds,
+        trip: _trip.present ? _trip.value ?? '' : null,
+        source: widget.read?.id ?? widget.review?.id,
+      ),
+      paid,
+      name: title.isEmpty ? context.tr('sharedBill') : title,
+      rest: widget.read == null ? null : context.tr('splitRest'),
     );
-    final drafts = ref.read(billDraftRepositoryProvider);
-    var open = from;
-    if (_splitFrom case final before?) {
-      // Its own unfinished split goes on, unless the form has changed since.
-      if (before == from.toJson()) {
-        open = await drafts.read() ?? from;
-      } else {
-        await drafts.discard();
-      }
-      if (!mounted) return;
-    }
-    final settle = _settling();
-    final saved = await openSplit(context, ref, from: open);
-    if (saved == true) await settle();
+    final saved = await openFormSplit(context, ref, from, before: _splitFrom);
     if (!mounted) return;
     if (saved == true) {
       Navigator.of(context).pop();

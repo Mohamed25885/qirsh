@@ -292,7 +292,28 @@ class EntriesRepository {
         for (final p in split.people) p.id,
       ]);
       await BillDraftRepository(_db).discard();
+      if (split.source case final source?) await _settle(source);
     });
+  }
+
+  /// Takes away what a saved split was read from: a Pending Entry, a Reading
+  /// Job or a Review Item.
+  Future<void> _settle(String source) async {
+    final pending =
+        await (_db.select(_db.entries)..where(
+              (e) =>
+                  e.id.equals(source) &
+                  e.deleted.not() &
+                  e.status.equalsValue(EntryStatus.pending),
+            ))
+            .getSingleOrNull();
+    if (pending != null) await delete(source);
+    await (_db.delete(
+      _db.readingJobs,
+    )..where((j) => j.id.equals(source))).go();
+    await (_db.delete(
+      _db.reviewItems,
+    )..where((r) => r.id.equals(source))).go();
   }
 
   /// Records a Pending Expense, which an import made: it waits in the Inbox

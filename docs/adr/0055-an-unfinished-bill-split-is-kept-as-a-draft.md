@@ -26,7 +26,15 @@ ADR 0034 says how a bill is split and that an unfinished one is kept. This one r
 
 ## Where it starts
 
-From "Split a bill" in the Add menu, and from "Split this bill" on Add Expense. The one on a receipt comes with receipts (#85). The unfinished split of an open Add Expense form is that form's bill: the form goes back to it without asking, saving the form instead discards it, and changing the form starts it anew.
+From "Split a bill" in the Add menu, and from "Split this bill" on Add Expense. The unfinished split of an open Add Expense form is that form's bill: the form goes back to it without asking, saving the form instead discards it, and changing the form starts it anew.
+
+A receipt's form has the same button, both for one that waits in the Inbox to be checked and for one that needs filling in (#85). Each line of its Description that ends in a price becomes a dish, with its quantity, and all of them can be edited. They have to come to what was paid:
+
+- the dishes alone do: nothing on top;
+- they do with the usual tax and service: those are filled in;
+- else what is missing becomes a dish of its own, "Everything else", since the reading may have missed one, and what is too much becomes the discount.
+
+With no such line, the bill is one dish, as on Add Expense. The split remembers the receipt it is from, also as a draft. Saving it discards the receipt's Pending Entry in the same step, or the bill would count twice; and a draft whose receipt was confirmed or added meanwhile is dropped.
 
 ## Contacts
 

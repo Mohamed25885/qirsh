@@ -138,6 +138,7 @@ final class BillSplit {
     this.discount = 0,
     this.tip = 0,
     this.delivery = 0,
+    this.rounding = 0,
     this.deliveredTo,
     this.deposit = 0,
     this.depositBy,
@@ -149,6 +150,7 @@ final class BillSplit {
     this.description = '',
     this.tags = const {},
     this.trip,
+    this.source,
   });
 
   /// An empty bill, with the usual tax and service of [currency].
@@ -169,6 +171,10 @@ final class BillSplit {
   final String currency;
   final CalendarDay day;
 
+  /// What it was read from, a Pending Entry, a Reading Job or a Review Item:
+  /// saving the split settles that, or the bill would count twice.
+  final String? source;
+
   /// Where it was, such as "Abou Tarek"; empty when not said.
   final String title;
   final SplitStep step;
@@ -183,6 +189,10 @@ final class BillSplit {
   final int discount;
   final int tip;
   final int delivery;
+
+  /// What a scanned receipt's printed total is over its dishes, tax and
+  /// service, or under them when negative: receipts round. Shared as tax is.
+  final int rounding;
 
   /// Who shares [delivery]; null for everyone.
   final Set<String>? deliveredTo;
@@ -271,9 +281,11 @@ final class BillSplit {
     for (final extra in [service, tax, tip]) {
       _deal(extra, weights, sums);
     }
+    _deal(rounding.abs(), weights, sums, sign: rounding.sign);
     _deal(discount, ordered, sums, sign: -1);
     _deal(delivery, {for (final id in _delivered) id: 1}, sums);
-    final total = inDishes + service + tax + tip + delivery - discount;
+    final total =
+        inDishes + service + tax + tip + delivery + rounding - discount;
     Money money(int minor) => Money(minor, currency);
     return SplitShares._(
       dishes: money(inDishes),
@@ -356,6 +368,7 @@ final class BillSplit {
       discount: same(discount),
       tip: same(tip),
       delivery: same(delivery),
+      rounding: rounding.sign * same(rounding.abs()),
       deposit: same(deposit),
     );
   }
@@ -374,6 +387,7 @@ final class BillSplit {
     int? discount,
     int? tip,
     int? delivery,
+    int? rounding,
     Set<String>? Function()? deliveredTo,
     int? deposit,
     String? Function()? depositBy,
@@ -385,6 +399,7 @@ final class BillSplit {
     String? description,
     Set<String>? tags,
     String? trip,
+    String? source,
   }) => BillSplit(
     currency: currency ?? this.currency,
     day: day ?? this.day,
@@ -399,6 +414,7 @@ final class BillSplit {
     discount: discount ?? this.discount,
     tip: tip ?? this.tip,
     delivery: delivery ?? this.delivery,
+    rounding: rounding ?? this.rounding,
     deliveredTo: deliveredTo == null ? this.deliveredTo : deliveredTo(),
     deposit: deposit ?? this.deposit,
     depositBy: depositBy == null ? this.depositBy : depositBy(),
@@ -410,6 +426,7 @@ final class BillSplit {
     description: description ?? this.description,
     tags: tags ?? this.tags,
     trip: trip ?? this.trip,
+    source: source ?? this.source,
   );
 
   String toJson() => jsonEncode({
@@ -437,6 +454,7 @@ final class BillSplit {
     'discount': discount,
     'tip': tip,
     'delivery': delivery,
+    'rounding': rounding,
     'deliveredTo': deliveredTo?.toList(),
     'deposit': deposit,
     'depositBy': depositBy,
@@ -448,6 +466,7 @@ final class BillSplit {
     'description': description,
     'tags': [...tags],
     'trip': trip,
+    'source': source,
   });
 
   factory BillSplit.fromJson(String text) {
@@ -483,6 +502,7 @@ final class BillSplit {
       discount: j['discount']! as int,
       tip: j['tip']! as int,
       delivery: j['delivery']! as int,
+      rounding: j['rounding'] as int? ?? 0,
       deliveredTo: switch (j['deliveredTo']) {
         final List<Object?> ids => Set.from(ids),
         _ => null,
@@ -497,6 +517,7 @@ final class BillSplit {
       description: j['description'] as String? ?? '',
       tags: Set.from(j['tags'] as List? ?? const []),
       trip: j['trip'] as String?,
+      source: j['source'] as String?,
     );
   }
 }

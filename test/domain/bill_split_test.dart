@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qirsh/domain/bill_split.dart';
 import 'package:qirsh/domain/calendar_day.dart';
@@ -251,6 +253,7 @@ void main() {
     expect((usd.taxBp, usd.serviceBp), (0, 0));
     final vnd = e7sebly.copyWith(tip: 550).inCurrency('VND');
     expect((vnd.dishes.first.price, vnd.tip), (95, 6));
+    expect(e7sebly.copyWith(rounding: -20).inCurrency('USD').rounding, -20);
     // Nor does a price that is all there was to pay get tax on top.
     final paid = BillSplit.start(
       currency: 'USD',
@@ -260,6 +263,23 @@ void main() {
     // What the user set stays.
     final own = e7sebly.copyWith(taxBp: 500).inCurrency('USD');
     expect((own.taxBp, own.serviceBp), (500, 0));
+  });
+
+  test('a receipt that is a little off is shared as the tax is', () {
+    for (final gap in [20, -20]) {
+      final shares = e7sebly.copyWith(rounding: gap).shares;
+      expect(
+        shares.total.minorUnits,
+        e7sebly.shares.total.minorUnits + gap,
+      );
+      expect(
+        shares.of.values.fold<int>(0, (s, m) => s + m.minorUnits),
+        shares.total.minorUnits,
+      );
+    }
+    // A draft from before it.
+    final old = (jsonDecode(e7sebly.toJson()) as Map)..remove('rounding');
+    expect(BillSplit.fromJson(jsonEncode(old)).rounding, 0);
   });
 
   test('a draft survives being written down', () {
@@ -272,6 +292,7 @@ void main() {
       trip: '',
       step: SplitStep.extras,
       delivery: 3000,
+      rounding: -20,
       deliveredTo: () => {'o'},
       deposit: 100,
       depositBy: () => 'm',

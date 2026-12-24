@@ -77,7 +77,28 @@ Future<bool?> openSplit(
   final saved = await nav.push(
     MotionPageRoute<bool>(builder: (_) => SplitScreen(split)),
   );
-  return identical(split, from) ? saved ?? false : null;
+  final own =
+      identical(split, from) ||
+      from?.source != null && split.source == from!.source;
+  return own ? saved ?? false : null;
+}
+
+/// [openSplit] for a form. Its own unfinished split goes on, unless the form
+/// has changed since: [before] is what it was opened with then.
+Future<bool?> openFormSplit(
+  BuildContext context,
+  WidgetRef ref,
+  BillSplit from, {
+  required String? before,
+}) async {
+  final drafts = ref.read(billDraftRepositoryProvider);
+  var open = from;
+  if (before == from.toJson()) {
+    open = await drafts.read() ?? from;
+  } else if (before != null) {
+    await drafts.discard();
+  }
+  return context.mounted ? openSplit(context, ref, from: open) : null;
 }
 
 class _UnfinishedSplit extends ConsumerWidget {

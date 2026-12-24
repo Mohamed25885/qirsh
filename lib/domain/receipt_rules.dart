@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'bill_split.dart';
 import 'calendar_day.dart';
 import 'language_model.dart';
 import 'money.dart';
@@ -189,14 +190,16 @@ _Row _row(double y, double height, List<(double, String)> parts) {
 }
 
 /// Western digits, and one spelling of the Arabic letters OCR mixes up.
-String _plain(String text) => Money.normaliseDigits(text)
-    // The Arabic reader also knows the Persian digits.
-    .replaceAllMapped(RegExp('[۰-۹]'), (m) => '${m[0]!.codeUnitAt(0) - 0x6f0}')
-    // The Arabic decimal mark, misread.
-    .replaceAll(RegExp(r'(?<=\d)،(?=\d)'), ',')
+String _plain(String text) => _digits(text)
     .replaceAll(RegExp('[أإآ]'), 'ا')
     .replaceAll('ى', 'ي')
     .replaceAll('ـ', '');
+
+String _digits(String text) => Money.normaliseDigits(text)
+    // The Arabic reader also knows the Persian digits.
+    .replaceAllMapped(RegExp('[۰-۹]'), (m) => '${m[0]!.codeUnitAt(0) - 0x6f0}')
+    // The Arabic decimal mark, misread.
+    .replaceAll(RegExp(r'(?<=\d)،(?=\d)'), ',');
 
 /// Without its dates; "12 40€" is 12.40; "390,0000" is a misread number, so it
 /// says nothing.
@@ -490,3 +493,161 @@ Set<CalendarDay> _allDays(String text, CalendarDay today) => {
   for (final m in _date.allMatches(text))
     ?_parseDay(m[0]!.toLowerCase(), today),
 };
+
+/// The lines of a receipt's Description that are an item and its price. The
+/// user may have changed them.
+List<SplitDish> _dishesIn(String description, int decimals) => [
+  for (final line in description.split('\n')) ?_dish(line, decimals),
+];
+
+/// The price a line ends in. A space doesn't group thousands here: "Pizza 2
+/// 150.00" is two of them.
+final _price = RegExp(
+  r'(?<![\d/:.,-])(\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{1,2})?|\d+[.,]\d{1,2}|\d{1,6})'
+  r'\s*(?:[A-Z]{3}|LE|€|\$|ج\.?\s?م)?[^\p{L}\d]*$',
+  unicode: true,
+);
+
+/// "Table 12 Persons # 3" is no dish, "Table water 20" is.
+final _seating = RegExp(
+  r'^(?:[^\p{L}\d]*(?:table|persons?|guests?|طاول[ةه]|(?:ال)?افراد)'
+  r'[^\p{L}\d]*\d+)+[^\p{L}\d]*$',
+  caseSensitive: false,
+  unicode: true,
+);
+
+/// A number on its own, not in a word as in "330ml".
+final _alone = RegExp(
+  r'(?<![\p{L}\d/:.,-])(?:\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{1,2})?|'
+  r'\d+[.,]\d{1,2}|\d{1,6})(?![\p{L}\d/:%]|[.,]\d)',
+  unicode: true,
+);
+
+/// What a table puts between its numbers and the name.
+final _filler = RegExp(
+  '(?<=\\s)(?:${_currencies.keys.join('|')}|LE|€|\\\$|ج\\.?م|[x×*.:=-]+)(?=\\s|\$)',
+);
+
+/// The dish of a [line] with a quantity, a price of one and a total, in
+/// whatever order: Arabic turns a printed table round. They are known by
+/// quantity × price = total. A receipt may cut the price of one ("12.1" is
+/// 12.16), so it may be off by one step of its last digit. Null when no order
+/// fits.
+SplitDish? _tableDish(String line, int decimals) {
+  final found = _alone.allMatches(line).toList();
+  if (found.length != 3) return null;
+  final values = [for (final m in found) _number(m[0]!, decimals)];
+  final cents = RegExp(decimals == 3 ? r'[.,](\d{1,3})$' : r'[.,](\d{1,2})$');
+  bool whole(int i) => !cents.hasMatch(found[i][0]!);
+  ({int count, int total})? best;
+  for (var c = 0; c < 3; c++) {
+    final count = values[c];
+    if (count < 1 || count > 99 || count != count.truncate()) continue;
+    for (final (one, total) in [
+      ((c + 1) % 3, (c + 2) % 3),
+      ((c + 2) % 3, (c + 1) % 3),
+    ]) {
+      final cut = cents.firstMatch(found[one][0]!)?[1];
+      final step = cut == null ? 0 : 1 / pow(10, cut.length);
+      if (values[one] <= 0 ||
+          values[total] < values[one] ||
+          (count * values[one] - values[total]).abs() > count * step + .0001) {
+        continue;
+      }
+      // "5 1.00 5.00" is five of 1.00: a quantity has no cents, if one hasn't.
+      if (best == null ||
+          (whole(c) && !whole(best.count)) ||
+          (whole(c) == whole(best.count) && count < values[best.count])) {
+        best = (count: c, total: total);
+      }
+    }
+  }
+  if (best == null) return null;
+  final name = line
+      .replaceAll(_alone, ' ')
+      .replaceAll(_filler, ' ')
+      .replaceAll(RegExp(r'\s+'), ' ')
+      .trim();
+  return name.contains(_letters)
+      ? SplitDish(
+          name: name,
+          price: (values[best.total] * pow(10, decimals)).round(),
+          quantity: values[best.count].toInt(),
+        )
+      : null;
+}
+
+SplitDish? _dish(String text, int decimals) {
+  // Its letters stay as they are written: the name is shown and shared.
+  final line = _tidy(_digits(text));
+  if (_seating.hasMatch(_plain(line)) && !line.contains(RegExp(r'\d[.,]\d'))) {
+    return null;
+  }
+  if (_tableDish(line, decimals) case final dish?) return dish;
+  final price = _price.firstMatch(line);
+  if (price == null) return null;
+  // What stands before the price: "2 Latte 70.00", "Latte 2 x 70.00".
+  var name = line.substring(0, price.start);
+  var quantity = 1;
+  final each = RegExp(r'(\d{1,2})\s*[x×*]\s*[\d.,]+\s*$').firstMatch(name);
+  // "Latte 2 35.00": the price of one stands between.
+  if (each == null) {
+    name = name.replaceFirst(RegExp(r'\s\d+[.,]\d+\s*$'), ' ');
+  }
+  final counts = [
+    ?each,
+    ?RegExp(r'^\s*(\d{1,2})\s*[x×*]?\s+').firstMatch(name),
+    ?RegExp(r'\s[x×*]?\s*(\d{1,2})\s*[x×*]?\s*$').firstMatch(name),
+  ];
+  if (counts.firstOrNull case final count? when int.parse(count[1]!) > 0) {
+    quantity = int.parse(count[1]!);
+    name = name.replaceRange(count.start, count.end, ' ');
+  }
+  // The price of one, a currency and dots that lead to the price.
+  name = name
+      .replaceAll(RegExp(r'(?:\s[\d.,]+)+\s*$'), ' ')
+      .replaceAll(RegExp(r'(?:\s(?:EGP|LE|€|\$)|[\s.:=-])+$'), '')
+      .trim();
+  final amount = (_number(price[1]!, decimals) * pow(10, decimals)).round();
+  return name.contains(_letters) && amount > 0
+      ? SplitDish(name: name, price: amount, quantity: quantity)
+      : null;
+}
+
+/// [bill] of a form that says [paid], 0 when it says nothing. It is one dish,
+/// [name], with nothing on top (ADR 0034).
+///
+/// A receipt's form also gives [rest]: the items in its Description are the
+/// dishes then. They come to [paid]: with the usual tax and service where that
+/// is what was charged, up to 1% of [paid] off, which is shown as rounding. Else
+/// what they don't explain is a line of its own, [rest]. It can be a dish the
+/// receipt's reading missed.
+BillSplit formSplit(
+  BillSplit bill,
+  int paid, {
+  required String name,
+  String? rest,
+}) {
+  final dishes = rest == null
+      ? const <SplitDish>[]
+      : _dishesIn(bill.description, Money.decimalsOf(bill.currency));
+  final sum = dishes.fold<int>(0, (sum, d) => sum + d.price);
+  final usual = bill.copyWith(dishes: dishes);
+  if (paid == 0) return usual;
+  final onTop = usual.shares.total.minorUnits - sum;
+  final gap = paid - sum - onTop;
+  if (sum != paid && onTop > 0 && gap.abs() * 100 <= paid) {
+    return usual.copyWith(rounding: gap);
+  }
+  return bill.copyWith(
+    paidInFull: true,
+    taxBp: 0,
+    serviceBp: 0,
+    dishes: [
+      ...dishes,
+      if (sum < paid)
+        SplitDish(name: dishes.isEmpty ? name : rest!, price: paid - sum),
+    ],
+    discount: sum > paid ? sum - paid : 0,
+  );
+}

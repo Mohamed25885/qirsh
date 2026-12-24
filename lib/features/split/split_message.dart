@@ -86,6 +86,7 @@ String splitMessage(
         ('tax', shares.tax.minorUnits),
         ('tip', split.tip),
         ('delivery', split.delivery),
+        ('rounding', split.rounding),
         ('discount', -split.discount),
       ])
         if (minor != 0) '${word('extra_$key')} ${amount(minor)}',
