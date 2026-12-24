@@ -129,6 +129,31 @@ class SplitExtrasStep extends ConsumerWidget {
               value: split.taxOnService,
               onChanged: (on) => onChanged(split.copyWith(taxOnService: on)),
             ),
+            if (split.rounding != 0)
+              ListTile(
+                key: const Key('extra.rounding'),
+                contentPadding: const EdgeInsetsDirectional.only(start: 16),
+                title: Text(context.tr('extra_rounding')),
+                subtitle: Text(context.tr('extra_roundingSub')),
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      say.money(split.rounding, currency),
+                      style: Theme.of(context).textTheme.bodyLarge,
+                    ),
+                    IconButton(
+                      key: const Key('removeRounding'),
+                      tooltip: context.tr(
+                        'removePerson',
+                        args: [context.tr('extra_rounding')],
+                      ),
+                      icon: const Icon(Icons.close),
+                      onPressed: () => onChanged(split.copyWith(rounding: 0)),
+                    ),
+                  ],
+                ),
+              ),
           ],
         ),
         SectionCaption(context.tr('otherExtras')),

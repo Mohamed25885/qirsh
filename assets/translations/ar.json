@@ -1140,6 +1140,8 @@
   "extra_tip": "البقشيش",
   "extra_delivery": "التوصيل",
   "extra_deposit": "العربون",
+  "extra_rounding": "فرق التقريب",
+  "extra_roundingSub": "الفرق بين إجمالي الإيصال ومجموع أصنافه وضريبته وخدمته. لو فيه صنف ناقص، احذف الفرق وأضف الصنف.",
   "deliveryAmong": "يُقسم بين",
   "whoPaidDeposit": "من دفع العربون؟",
   "pickSomeone": "اختر شخصًا",

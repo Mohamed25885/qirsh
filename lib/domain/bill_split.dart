@@ -138,6 +138,7 @@ final class BillSplit {
     this.discount = 0,
     this.tip = 0,
     this.delivery = 0,
+    this.rounding = 0,
     this.deliveredTo,
     this.deposit = 0,
     this.depositBy,
@@ -188,6 +189,10 @@ final class BillSplit {
   final int discount;
   final int tip;
   final int delivery;
+
+  /// What a scanned receipt's printed total is over its dishes, tax and
+  /// service, or under them when negative: receipts round. Shared as tax is.
+  final int rounding;
 
   /// Who shares [delivery]; null for everyone.
   final Set<String>? deliveredTo;
@@ -276,9 +281,11 @@ final class BillSplit {
     for (final extra in [service, tax, tip]) {
       _deal(extra, weights, sums);
     }
+    _deal(rounding.abs(), weights, sums, sign: rounding.sign);
     _deal(discount, ordered, sums, sign: -1);
     _deal(delivery, {for (final id in _delivered) id: 1}, sums);
-    final total = inDishes + service + tax + tip + delivery - discount;
+    final total =
+        inDishes + service + tax + tip + delivery + rounding - discount;
     Money money(int minor) => Money(minor, currency);
     return SplitShares._(
       dishes: money(inDishes),
@@ -361,6 +368,7 @@ final class BillSplit {
       discount: same(discount),
       tip: same(tip),
       delivery: same(delivery),
+      rounding: rounding.sign * same(rounding.abs()),
       deposit: same(deposit),
     );
   }
@@ -379,6 +387,7 @@ final class BillSplit {
     int? discount,
     int? tip,
     int? delivery,
+    int? rounding,
     Set<String>? Function()? deliveredTo,
     int? deposit,
     String? Function()? depositBy,
@@ -405,6 +414,7 @@ final class BillSplit {
     discount: discount ?? this.discount,
     tip: tip ?? this.tip,
     delivery: delivery ?? this.delivery,
+    rounding: rounding ?? this.rounding,
     deliveredTo: deliveredTo == null ? this.deliveredTo : deliveredTo(),
     deposit: deposit ?? this.deposit,
     depositBy: depositBy == null ? this.depositBy : depositBy(),
@@ -444,6 +454,7 @@ final class BillSplit {
     'discount': discount,
     'tip': tip,
     'delivery': delivery,
+    'rounding': rounding,
     'deliveredTo': deliveredTo?.toList(),
     'deposit': deposit,
     'depositBy': depositBy,
@@ -491,6 +502,7 @@ final class BillSplit {
       discount: j['discount']! as int,
       tip: j['tip']! as int,
       delivery: j['delivery']! as int,
+      rounding: j['rounding'] as int? ?? 0,
       deliveredTo: switch (j['deliveredTo']) {
         final List<Object?> ids => Set.from(ids),
         _ => null,

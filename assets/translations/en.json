@@ -1140,6 +1140,8 @@
   "extra_tip": "Tip",
   "extra_delivery": "Delivery",
   "extra_deposit": "Deposit",
+  "extra_rounding": "Rounding",
+  "extra_roundingSub": "The receipt's total is this far from its dishes, tax and service. If a dish is missing, remove this and add the dish.",
   "deliveryAmong": "Shared among",
   "whoPaidDeposit": "Who paid the deposit?",
   "pickSomeone": "Pick someone",

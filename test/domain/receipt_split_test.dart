@@ -117,6 +117,10 @@ void main() {
     for (final (why, paid, names, tax, discount) in [
       ('the items alone', 10000, ['Tea', 'Cake'], 0, 0),
       ('the usual tax and service', 12768, ['Tea', 'Cake'], 1400, 0),
+      ('a little more than those', 12788, ['Tea', 'Cake'], 1400, 0),
+      ('a little less than those', 12748, ['Tea', 'Cake'], 1400, 0),
+      ('1% more than those', 12896, ['Tea', 'Cake'], 1400, 0),
+      ('over 1% more', 12898, ['Tea', 'Cake', 'Rest'], 0, 0),
       ('more', 11000, ['Tea', 'Cake', 'Rest'], 0, 0),
       ('less', 9000, ['Tea', 'Cake'], 0, 1000),
     ]) {
@@ -128,6 +132,7 @@ void main() {
         expect(b.shares.total.minorUnits, paid);
         expect([for (final d in b.dishes) d.name], names);
         expect((b.taxBp, b.discount), (tax, discount));
+        expect(b.rounding, tax == 0 ? 0 : paid - 12768);
       });
     }
   });
