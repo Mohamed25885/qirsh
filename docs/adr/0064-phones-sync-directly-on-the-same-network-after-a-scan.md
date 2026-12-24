@@ -1,0 +1,44 @@
+# Phones sync directly, on the same network, after a scan
+
+v3 lets a person's own phones share the same data. ADR 0002 planned a relay on Cloudflare for this. Decided 2026-12-24: there is **no relay in v3**. The two phones connect to each other over the network they are both on, and nothing passes through a server.
+
+- **One person's phones only.** A Merge combines everything, so this is not a way to share a ledger with someone else.
+- **Every Sync starts with a scan.** One phone shows a QR code and the other scans it. The phones keep no list of each other and never look for each other on the network.
+- **Sync runs when the user asks**, not in the background. This replaces "automatic" in ADR 0007 and the v1 spec. The merge itself is the one from ADR 0044.
+- **Both sides are the Qirsh app on a phone.** No browser or desktop version is planned.
+- **The same scan sets up a new phone**, without a Backup file. Onboarding's Welcome step offers "I already use Qirsh on another phone", which brings everything over and skips the Default Currency step. Language and App Lock are still set on each phone (ADR 0011). Backups stay the way back from a lost phone.
+- **It lives in Settings**, under Security and backup: "Sync with another phone". The bottom nav doesn't change.
+- **A Sync goes both ways, or one way if the user picks that.** Both ways, each phone merges the other's data and they end up the same, apart from Conflicts waiting under Ask me. One way, only the other phone is updated and this one doesn't change. The phone showing the code picks, with both ways preselected, and the scanning phone shows the choice before it starts. Either way it is a Merge: nothing is wiped.
+- **The QR code says how to connect and holds no secret that opens the data.** A new phone is also asked for the Passphrase or the Recovery Code, so a photo of the code is not enough. The code also carries a one-time public key, so the secret is sent encrypted, to the phone whose code was scanned.
+- **The phones then share one Passphrase and Recovery Code.** The new phone keeps the other's Backup keys, and later Syncs need only the scan: holding the same data key proves both are the user's. If there is no Passphrase yet, the first Sync asks the user to create it, with the screens of the first export (ADR 0043).
+- **If the two phones have different Passphrases, the newer one wins.** The phone with the older one asks for the newer one once and uses it from then on. Otherwise a Sync could bring back a Passphrase the user had just replaced. So the Backup keys also record when they were set. Older Backup files still open with the Passphrase they were made with.
+- **Change Passphrase gets an "I lost a phone" option**, which also makes a new Recovery Code. Without it the lost phone still has the Recovery Code, and could use it for a later Backup or Sync. What was already on that phone stays there, behind its App Lock and encryption.
+- **Each Sync sends the whole database**, sealed like a Backup, not only what changed. It reuses the Backup and Merge code and can't miss a change.
+- **All or nothing.** Neither phone changes anything until both have received and checked everything they need. Each then applies its Merge in one transaction.
+- **Different database versions never sync, in either direction.** Before any data is sent, both phones stop and say so plainly: which phone needs the update, and that nothing was changed on either.
+- **When the phones can't reach each other**, Qirsh explains how to use one phone's hotspot. It doesn't turn one on itself. A Backup file with Merge Import is the fallback.
+
+We chose this over the relay because there is no server to run, pay for or trust. The cost is that phones drift apart until they are next together.
+
+## What we build it from
+
+`mobile_scanner` for the scan (the only new package), `dart:io` sockets for the connection, `sodium` for the encryption, and `BackupRepository` and `MergeRepository` for the data.
+
+## Considered Options
+
+- **The Cloudflare relay (ADR 0002)**: works when the phones are apart, but needs a server and lasting pairing. It can be added later, as the merge doesn't depend on how the data arrives.
+- **Pairing once**: saves the scan, but needs finding each other on the network and a list of phones to manage.
+- **WebRTC, or a ready-made sync package**: finding phones, crossing the internet and talking to browsers are what they add, and none is needed here. See the research note below.
+- **Sending only the changes**: smaller, but new code that can miss one. It can come later if a full copy proves slow.
+
+## Limits
+
+- Two phones can't be made to commit at the very same instant. If one dies in the moment between both being ready and both having saved, one is updated and the other isn't. No data is damaged, and the next Sync evens them out.
+- A network that keeps its devices apart, such as some hotel and café Wi-Fi, blocks this. One phone's hotspot gets around it.
+- iOS asks for local network access on the phone that connects, not on the one that listens. Android asks once the app targets Android 17 (API 37).
+
+## Before building
+
+A throwaway prototype comes first: scan, connect and send about 20 MB between a real Android phone and an iPhone, on Wi-Fi and on each phone's hotspot. This is the only part nobody has tried. Two Android phones may go first, but v3 doesn't ship without the iPhone test.
+
+The packages compared are in docs/research/0005-local-sync-packages.md.
