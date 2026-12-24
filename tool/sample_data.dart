@@ -717,6 +717,7 @@ Future<void> _addConflicts(
     final keys = await const BackupCrypto().newKeys(
       passphrase: passphrase,
       recoveryCode: BackupCrypto.newRecoveryCode(),
+      now: c.read(clockProvider)(),
     );
     Future<void> copy(
       ProviderContainer from,

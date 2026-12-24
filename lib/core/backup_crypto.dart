@@ -122,6 +122,9 @@ final class SharedKeys {
     try {
       final locks = BackupLocks.fromJson(j);
       BackupCrypto._checkCost(locks.cost);
+      // Throws when it isn't a time: a huge one could never be outdone.
+      DateTime.fromMillisecondsSinceEpoch(locks.setAt);
+      if (locks.setAt < 0) throw const FormatException();
       return SharedKeys(locks: locks, code: _wrapFrom(j['code'] as Map));
     } on Object {
       throw const BackupException(BackupProblem.notABackup);
@@ -130,7 +133,8 @@ final class SharedKeys {
 
   final BackupLocks locks;
 
-  /// The Recovery Code, locked with the data key.
+  /// The Recovery Code, locked with the data key, which also vouches for
+  /// [locks]: whoever passes them on can't change them.
   final WrappedKey code;
 
   Map<String, Object> toJson() => {
@@ -301,7 +305,8 @@ class BackupCrypto {
           'schema': schema,
           'made': made.toUtc().toIso8601String(),
           'records': records,
-          ...keys.locks.toJson(),
+          // The file needn't say when the Passphrase was set.
+          ...keys.locks.toJson()..remove('setAt'),
           'nonce': base64Encode(nonce),
         }),
       );
@@ -361,7 +366,8 @@ class BackupCrypto {
   }
 
   static void _checkCost(PassphraseCost cost) {
-    if (cost.ops < 1 ||
+    if (cost.salt.length != 16 ||
+        cost.ops < 1 ||
         cost.ops > _maxOps ||
         cost.mem < 8192 ||
         cost.mem > _maxMem) {
@@ -377,7 +383,12 @@ class BackupCrypto {
       try {
         return SharedKeys(
           locks: keys.locks,
-          code: _lock(sodium, utf8.encode(keys.recoveryCode), data),
+          code: _lock(
+            sodium,
+            utf8.encode(keys.recoveryCode),
+            data,
+            _vouched(keys.locks),
+          ),
         );
       } finally {
         data.dispose();
@@ -396,7 +407,9 @@ class BackupCrypto {
         data = sodium.secureCopy(dataKey);
         return BackupKeys(
           dataKey: dataKey,
-          recoveryCode: utf8.decode(_unlock(sodium, shared.code, data)),
+          recoveryCode: utf8.decode(
+            _unlock(sodium, shared.code, data, _vouched(shared.locks)),
+          ),
           locks: shared.locks,
         );
       } on Object {
@@ -486,19 +499,39 @@ class BackupCrypto {
         ),
       );
 
-  static WrappedKey _lock(SodiumSumo sodium, Uint8List data, SecureKey key) {
+  static Uint8List _vouched(BackupLocks locks) =>
+      utf8.encode(jsonEncode(locks.toJson()));
+
+  static WrappedKey _lock(
+    SodiumSumo sodium,
+    Uint8List data,
+    SecureKey key, [
+    Uint8List? vouched,
+  ]) {
     final aead = sodium.crypto.aeadXChaCha20Poly1305IETF;
     final nonce = _own(sodium.randombytes.buf(aead.nonceBytes));
     return (
       nonce: nonce,
-      box: _own(aead.encrypt(message: data, nonce: nonce, key: key)),
+      box: _own(
+        aead.encrypt(
+          message: data,
+          nonce: nonce,
+          key: key,
+          additionalData: vouched,
+        ),
+      ),
     );
   }
 
-  static Uint8List _unlock(SodiumSumo sodium, WrappedKey w, SecureKey key) =>
-      sodium.crypto.aeadXChaCha20Poly1305IETF.decrypt(
-        cipherText: w.box,
-        nonce: w.nonce,
-        key: key,
-      );
+  static Uint8List _unlock(
+    SodiumSumo sodium,
+    WrappedKey w,
+    SecureKey key, [
+    Uint8List? vouched,
+  ]) => sodium.crypto.aeadXChaCha20Poly1305IETF.decrypt(
+    cipherText: w.box,
+    nonce: w.nonce,
+    key: key,
+    additionalData: vouched,
+  );
 }

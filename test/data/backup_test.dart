@@ -452,38 +452,76 @@ void main() {
       }
     });
 
+    test('a wrong secret is refused', () async {
+      final shared = await crypto.share(keys);
+      for (final secret in [
+        const PassphraseSecret('not this one'),
+        RecoveryCodeSecret(BackupCrypto.newRecoveryCode()),
+      ]) {
+        await expectLater(
+          crypto.take(shared, secret),
+          refuses(BackupProblem.wrongSecret),
+        );
+      }
+    });
+
     test(
-      'a wrong secret, a changed bundle or a costly one is refused',
+      'a bundle changed on the way is refused, whatever was changed',
       () async {
-        final shared = await crypto.share(keys);
-        for (final secret in [
-          const PassphraseSecret('not this one'),
-          RecoveryCodeSecret(BackupCrypto.newRecoveryCode()),
+        final json = (await crypto.share(keys)).toJson();
+        final other = (await crypto.share(await made(DateTime.utc(2026))))
+            .toJson();
+        for (final (part, secret) in [
+          ('code', PassphraseSecret(passphrase)),
+          ('byRecoveryCode', PassphraseSecret(passphrase)),
+          ('byPassphrase', RecoveryCodeSecret(keys.recoveryCode)),
+          ('cost', RecoveryCodeSecret(keys.recoveryCode)),
+          ('setAt', PassphraseSecret(passphrase)),
         ]) {
           await expectLater(
-            crypto.take(shared, secret),
-            refuses(BackupProblem.wrongSecret),
+            crypto.take(
+              SharedKeys.fromJson({...json, part: other[part]}),
+              secret,
+            ),
+            refuses(BackupProblem.damaged),
+            reason: part,
           );
         }
-        final other = await crypto.share(await made(DateTime.utc(2026)));
-        await expectLater(
-          crypto.take(
-            SharedKeys.fromJson({
-              ...shared.toJson(),
-              'code': other.toJson()['code'],
-            }),
-            PassphraseSecret(passphrase),
-          ),
-          refuses(BackupProblem.damaged),
-        );
-        final costly = shared.toJson();
-        costly['cost'] = {...costly['cost']! as Map, 'mem': 1 << 40};
-        expect(
-          () => SharedKeys.fromJson(costly),
-          refuses(BackupProblem.notABackup),
-        );
       },
     );
+
+    test(
+      'a costly bundle, or one with impossible values, is refused',
+      () async {
+        final json = (await crypto.share(keys)).toJson();
+        final cost = json['cost']! as Map;
+        for (final bad in [
+          {
+            ...json,
+            'cost': {...cost, 'mem': 1 << 40},
+          },
+          {
+            ...json,
+            'cost': {...cost, 'salt': 'AAAA'},
+          },
+          // Would make every later Passphrase look older.
+          {...json, 'setAt': 0x7fffffffffffffff},
+          {...json, 'setAt': -1},
+          {...json, 'setAt': 'today'},
+          <String, Object>{},
+        ]) {
+          expect(
+            () => SharedKeys.fromJson(bad),
+            refuses(BackupProblem.notABackup),
+          );
+        }
+      },
+    );
+  });
+
+  test('a Backup does not say when the Passphrase was set', () async {
+    final (:file, summary: _) = await backups(await usedPhone()).export(keys);
+    expect(latin1.decode(file), isNot(contains('setAt')));
   });
 
   test('a Recovery Code is 24 characters no one misreads', () {
