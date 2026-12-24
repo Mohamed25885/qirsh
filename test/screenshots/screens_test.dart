@@ -515,6 +515,7 @@ void main() {
       testWidgets('backup $variant', (tester) async {
         final keys = (await tester.runAsync(
           () => const BackupCrypto().newKeys(
+            now: DateTime.utc(2026, 12),
             passphrase: 'ful with a lot of tahini',
             recoveryCode: 'K7QM2XRT9BHDWP4NVJ6CE8FS',
           ),

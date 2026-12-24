@@ -15,6 +15,7 @@ import 'package:qirsh/domain/calendar_day.dart';
 import 'package:qirsh/domain/installment.dart';
 import 'package:qirsh/domain/message_reader.dart';
 import 'package:qirsh/domain/money.dart';
+import 'package:qirsh/features/backup/backup_providers.dart';
 import 'package:qirsh/features/entries/entries_providers.dart';
 
 import '../helpers.dart';
@@ -30,6 +31,7 @@ void main() {
     keys = await crypto.newKeys(
       passphrase: passphrase,
       recoveryCode: BackupCrypto.newRecoveryCode(),
+      now: DateTime.utc(2026, 12),
     );
   });
   setUp(() => temp = Directory.systemTemp.createTempSync('qirsh_backup_test'));
@@ -179,7 +181,9 @@ void main() {
     expect(await jobs.watch().first, hasLength(1));
 
     final b = makeContainer();
-    await b.read(readingJobsRepositoryProvider).add(Uint8List(1), DateTime(2026));
+    await b
+        .read(readingJobsRepositoryProvider)
+        .add(Uint8List(1), DateTime(2026));
     await backups(b).replaceWith(file, const PassphraseSecret(passphrase));
     expect(await b.read(readingJobsRepositoryProvider).watch().first, isEmpty);
   });
@@ -328,19 +332,158 @@ void main() {
     expect(text, isNot(contains(keys.recoveryCode)));
   });
 
-  test('a new Passphrase takes a new data key and keeps the Recovery '
-      'Code', () async {
-    final changed = await crypto.newKeys(
-      passphrase: 'another one entirely',
-      recoveryCode: keys.recoveryCode,
+  group('changing the Passphrase', () {
+    const next = 'another one entirely';
+    late FakeBackupStore store;
+    late ProviderContainer c;
+    setUp(() {
+      store = FakeBackupStore()..savedKeys = keys;
+      c = makeContainer(backupStore: store);
+    });
+    Future<void> change({bool lostPhone = false}) => c
+        .read(backupProvider.notifier)
+        .changePassphrase(next, newRecoveryCode: lostPhone);
+
+    Future<void> opensWith(BackupSecret secret, Matcher matcher) async {
+      final (:file, summary: _) = await backups(c).export(store.savedKeys!);
+      await expectLater(
+        crypto.open(file, backups(c).readHeader(file), secret),
+        matcher,
+      );
+    }
+
+    test('takes a new data key and keeps the Recovery Code', () async {
+      await change();
+      final changed = store.savedKeys!;
+      expect(changed.dataKey, isNot(keys.dataKey));
+      expect(changed.recoveryCode, keys.recoveryCode);
+      expect(await crypto.opens(changed, next), isTrue);
+      expect(await crypto.opens(changed, passphrase), isFalse);
+      final again = BackupKeys.fromJson(
+        jsonDecode(jsonEncode(changed.toJson())) as Map<String, dynamic>,
+      );
+      expect(again.toJson(), changed.toJson());
+    });
+
+    test('after losing a phone, nothing it knew opens a new Backup', () async {
+      await change(lostPhone: true);
+      expect(store.savedKeys!.recoveryCode, isNot(keys.recoveryCode));
+      await opensWith(
+        PassphraseSecret(passphrase),
+        refuses(BackupProblem.wrongSecret),
+      );
+      await opensWith(
+        RecoveryCodeSecret(keys.recoveryCode),
+        refuses(BackupProblem.wrongSecret),
+      );
+      await opensWith(PassphraseSecret(next), completes);
+      await opensWith(
+        RecoveryCodeSecret(store.savedKeys!.recoveryCode),
+        completes,
+      );
+    });
+
+    test(
+      'makes the keys the newer ones, also when the clock went back',
+      () async {
+        final ahead = await crypto.newKeys(
+          passphrase: passphrase,
+          recoveryCode: keys.recoveryCode,
+          now: DateTime.utc(2040),
+        );
+        store.savedKeys = ahead;
+        await change();
+        expect(store.savedKeys!.locks.compareTo(ahead.locks), isPositive);
+        expect(ahead.locks.compareTo(store.savedKeys!.locks), isNegative);
+      },
     );
-    expect(changed.dataKey, isNot(keys.dataKey));
-    expect(await crypto.opens(changed, 'another one entirely'), isTrue);
-    expect(await crypto.opens(changed, passphrase), isFalse);
-    final again = BackupKeys.fromJson(
-      jsonDecode(jsonEncode(changed.toJson())) as Map<String, dynamic>,
+
+    test('older Backups still open with what they were made with', () async {
+      final (:file, summary: _) = await backups(c).export(keys);
+      await change(lostPhone: true);
+      for (final secret in [
+        PassphraseSecret(passphrase),
+        RecoveryCodeSecret(keys.recoveryCode),
+      ]) {
+        await expectLater(
+          crypto.open(file, backups(c).readHeader(file), secret),
+          completes,
+        );
+      }
+    });
+  });
+
+  group('two phones with keys of their own', () {
+    Future<BackupKeys> made(DateTime now) => crypto.newKeys(
+      passphrase: 'the other phone',
+      recoveryCode: BackupCrypto.newRecoveryCode(),
+      now: now,
     );
-    expect(again.toJson(), changed.toJson());
+    // As saved by a Qirsh that didn't record when.
+    BackupKeys undated(BackupKeys k) =>
+        BackupKeys.fromJson({...k.toJson()}..remove('setAt'));
+
+    test('agree on which keys are the newer ones', () async {
+      final a = await made(DateTime.utc(2026, 12, 1));
+      final b = await made(DateTime.utc(2026, 12, 2));
+      expect(b.locks.compareTo(a.locks), isPositive);
+      expect(a.locks.compareTo(b.locks), isNegative);
+      expect(a.locks.compareTo(BackupKeys.fromJson(a.toJson()).locks), 0);
+      expect(a.locks.compareTo(undated(b).locks), isPositive);
+      // Both undated: either may win, but both phones must say the same one.
+      final (x, y) = (undated(a).locks, undated(b).locks);
+      expect(x.compareTo(y), isNonZero);
+      expect(x.compareTo(y).sign, -y.compareTo(x).sign);
+    });
+
+    test('share one Passphrase and Recovery Code after either opens the '
+        'keys', () async {
+      final json = jsonEncode((await crypto.share(keys)).toJson());
+      expect(json, isNot(contains(keys.recoveryCode)));
+      final shared = SharedKeys.fromJson(
+        jsonDecode(json) as Map<String, dynamic>,
+      );
+      for (final secret in [
+        PassphraseSecret(passphrase),
+        RecoveryCodeSecret(BackupCrypto.formatCode(keys.recoveryCode)),
+      ]) {
+        final taken = await crypto.take(shared, secret);
+        expect(taken.toJson(), keys.toJson());
+      }
+    });
+
+    test(
+      'a wrong secret, a changed bundle or a costly one is refused',
+      () async {
+        final shared = await crypto.share(keys);
+        for (final secret in [
+          const PassphraseSecret('not this one'),
+          RecoveryCodeSecret(BackupCrypto.newRecoveryCode()),
+        ]) {
+          await expectLater(
+            crypto.take(shared, secret),
+            refuses(BackupProblem.wrongSecret),
+          );
+        }
+        final other = await crypto.share(await made(DateTime.utc(2026)));
+        await expectLater(
+          crypto.take(
+            SharedKeys.fromJson({
+              ...shared.toJson(),
+              'code': other.toJson()['code'],
+            }),
+            PassphraseSecret(passphrase),
+          ),
+          refuses(BackupProblem.damaged),
+        );
+        final costly = shared.toJson();
+        costly['cost'] = {...costly['cost']! as Map, 'mem': 1 << 40};
+        expect(
+          () => SharedKeys.fromJson(costly),
+          refuses(BackupProblem.notABackup),
+        );
+      },
+    );
   });
 
   test('a Recovery Code is 24 characters no one misreads', () {

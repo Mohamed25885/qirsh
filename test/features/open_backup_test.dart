@@ -100,6 +100,7 @@ void main() {
 
   Future<Uint8List> backup(ProviderContainer c) async {
     keys = await const BackupCrypto().newKeys(
+      now: DateTime.utc(2026, 12),
       passphrase: _passphrase,
       recoveryCode: BackupCrypto.newRecoveryCode(),
     );

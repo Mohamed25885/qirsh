@@ -82,6 +82,7 @@ Future<Uint8List> _backup(
   FakeBackupStore store,
 ) async => (await tester.runAsync(() async {
   store.savedKeys = await const BackupCrypto().newKeys(
+    now: DateTime.utc(2026, 12),
     passphrase: _passphrase,
     recoveryCode: BackupCrypto.newRecoveryCode(),
   );
@@ -264,6 +265,7 @@ void main() {
     final store = FakeBackupStore();
     store.savedKeys = await tester.runAsync(
       () => const BackupCrypto().newKeys(
+        now: DateTime.utc(2026, 12),
         passphrase: _passphrase,
         recoveryCode: BackupCrypto.newRecoveryCode(),
       ),

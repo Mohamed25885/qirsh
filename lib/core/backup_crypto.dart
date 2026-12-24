@@ -34,46 +34,108 @@ typedef WrappedKey = ({Uint8List nonce, Uint8List box});
 /// How a Passphrase becomes a key: Argon2id's salt and cost.
 typedef PassphraseCost = ({Uint8List salt, int ops, int mem});
 
-/// What locks this phone's Backups (ADR 0043): one data key, and that key
-/// locked twice, with the Passphrase and with the Recovery Code. The
-/// Passphrase itself is never kept.
+/// The data key locked twice, with the Passphrase and with the Recovery Code.
+/// It travels in every Backup: nothing in it opens anything without one of
+/// them.
+final class BackupLocks implements Comparable<BackupLocks> {
+  const BackupLocks({
+    required this.cost,
+    required this.byPassphrase,
+    required this.byRecoveryCode,
+    required this.setAt,
+  });
+
+  factory BackupLocks.fromJson(Map<String, dynamic> j) => BackupLocks(
+    cost: _costFrom(j['cost'] as Map),
+    byPassphrase: _wrapFrom(j['byPassphrase'] as Map),
+    byRecoveryCode: _wrapFrom(j['byRecoveryCode'] as Map),
+    // Not recorded before v3: those count as the oldest.
+    setAt: j['setAt'] as int? ?? 0,
+  );
+
+  final PassphraseCost cost;
+  final WrappedKey byPassphrase;
+  final WrappedKey byRecoveryCode;
+
+  /// When the user chose the Passphrase, in milliseconds since 1970 (UTC).
+  final int setAt;
+
+  Map<String, Object> toJson() => {
+    'cost': {'salt': base64Encode(cost.salt), 'ops': cost.ops, 'mem': cost.mem},
+    'byPassphrase': _wrapToJson(byPassphrase),
+    'byRecoveryCode': _wrapToJson(byRecoveryCode),
+    'setAt': setAt,
+  };
+
+  /// Zero for the same keys, else which of two phones' keys are newer and win
+  /// (ADR 0064). At the same time the box decides, so that both phones agree.
+  @override
+  int compareTo(BackupLocks other) {
+    final (mine, theirs) = (
+      base64Encode(byPassphrase.box),
+      base64Encode(other.byPassphrase.box),
+    );
+    if (mine == theirs) return 0;
+    final time = setAt.compareTo(other.setAt);
+    return time != 0 ? time : mine.compareTo(theirs);
+  }
+}
+
+/// What locks this phone's Backups (ADR 0043): one data key, and its locks.
+/// The Passphrase itself is never kept.
 final class BackupKeys {
   const BackupKeys({
     required this.dataKey,
     required this.recoveryCode,
-    required this.cost,
-    required this.byPassphrase,
-    required this.byRecoveryCode,
+    required this.locks,
   });
 
   factory BackupKeys.fromJson(Map<String, dynamic> j) => BackupKeys(
     dataKey: base64Decode(j['dataKey'] as String),
     recoveryCode: j['recoveryCode'] as String,
-    cost: _costFrom(j['cost'] as Map),
-    byPassphrase: _wrapFrom(j['byPassphrase'] as Map),
-    byRecoveryCode: _wrapFrom(j['byRecoveryCode'] as Map),
+    locks: BackupLocks.fromJson(j),
   );
 
   final Uint8List dataKey;
 
   /// 24 characters, without the dashes it is shown with.
   final String recoveryCode;
-  final PassphraseCost cost;
-  final WrappedKey byPassphrase;
-  final WrappedKey byRecoveryCode;
+  final BackupLocks locks;
 
   Map<String, Object> toJson() => {
     'dataKey': base64Encode(dataKey),
     'recoveryCode': recoveryCode,
-    ...locksToJson(),
+    ...locks.toJson(),
   };
+}
 
-  /// The part that travels in every Backup: nothing in it opens anything
-  /// without the Passphrase or the Recovery Code.
-  Map<String, Object> locksToJson() => {
-    'cost': {'salt': base64Encode(cost.salt), 'ops': cost.ops, 'mem': cost.mem},
-    'byPassphrase': _wrapToJson(byPassphrase),
-    'byRecoveryCode': _wrapToJson(byRecoveryCode),
+/// A phone's keys on their way to another of the user's phones, which opens
+/// them with the Passphrase or the Recovery Code (ADR 0064).
+///
+/// Never part of a Backup: with an old one and its old Passphrase, it would
+/// give away the Recovery Code, which opens later Backups too.
+final class SharedKeys {
+  const SharedKeys({required this.locks, required this.code});
+
+  /// Throws a [BackupException] when it isn't one.
+  factory SharedKeys.fromJson(Map<String, dynamic> j) {
+    try {
+      final locks = BackupLocks.fromJson(j);
+      BackupCrypto._checkCost(locks.cost);
+      return SharedKeys(locks: locks, code: _wrapFrom(j['code'] as Map));
+    } on Object {
+      throw const BackupException(BackupProblem.notABackup);
+    }
+  }
+
+  final BackupLocks locks;
+
+  /// The Recovery Code, locked with the data key.
+  final WrappedKey code;
+
+  Map<String, Object> toJson() => {
+    ...locks.toJson(),
+    'code': _wrapToJson(code),
   };
 }
 
@@ -100,9 +162,7 @@ final class BackupHeader {
     required this.schema,
     required this.made,
     required this.records,
-    required this._cost,
-    required this._byPassphrase,
-    required this._byRecoveryCode,
+    required this._locks,
     required this._nonce,
     required this._length,
   });
@@ -111,8 +171,7 @@ final class BackupHeader {
   final int schema;
   final DateTime made;
   final int records;
-  final PassphraseCost _cost;
-  final WrappedKey _byPassphrase, _byRecoveryCode;
+  final BackupLocks _locks;
   final Uint8List _nonce;
 
   /// Bytes before the locked contents.
@@ -171,10 +230,13 @@ class BackupCrypto {
   static String normaliseCode(String typed) =>
       typed.toUpperCase().replaceAll(RegExp('[^A-Z0-9]'), '');
 
-  /// A new data key locked with [passphrase] and [recoveryCode].
+  /// A new data key locked with [passphrase] and [recoveryCode]. Newer than
+  /// the keys it is [replacing], even when the clock went back.
   Future<BackupKeys> newKeys({
     required String passphrase,
     required String recoveryCode,
+    required DateTime now,
+    BackupKeys? replacing,
   }) async {
     final sodium = await SodiumSumoInit.init();
     return sodium.runIsolated((_, _) {
@@ -188,9 +250,15 @@ class BackupCrypto {
         return BackupKeys(
           dataKey: dataKey,
           recoveryCode: recoveryCode,
-          cost: cost,
-          byPassphrase: _lock(sodium, dataKey, byPassphrase),
-          byRecoveryCode: _lock(sodium, dataKey, byCode),
+          locks: BackupLocks(
+            cost: cost,
+            byPassphrase: _lock(sodium, dataKey, byPassphrase),
+            byRecoveryCode: _lock(sodium, dataKey, byCode),
+            setAt: max(
+              now.millisecondsSinceEpoch,
+              (replacing?.locks.setAt ?? 0) + 1,
+            ),
+          ),
         );
       } finally {
         data.dispose();
@@ -204,9 +272,9 @@ class BackupCrypto {
   Future<bool> opens(BackupKeys keys, String passphrase) async {
     final sodium = await SodiumSumoInit.init();
     return sodium.runIsolated((_, _) {
-      final key = _passphraseKey(sodium, passphrase, keys.cost);
+      final key = _passphraseKey(sodium, passphrase, keys.locks.cost);
       try {
-        _unlock(sodium, keys.byPassphrase, key);
+        _unlock(sodium, keys.locks.byPassphrase, key);
         return true;
       } on SodiumException {
         return false;
@@ -233,7 +301,7 @@ class BackupCrypto {
           'schema': schema,
           'made': made.toUtc().toIso8601String(),
           'records': records,
-          ...keys.locksToJson(),
+          ...keys.locks.toJson(),
           'nonce': base64Encode(nonce),
         }),
       );
@@ -278,9 +346,7 @@ class BackupCrypto {
         schema: j['schema'] as int,
         made: DateTime.parse(j['made'] as String),
         records: j['records'] as int,
-        cost: _costFrom(j['cost'] as Map),
-        byPassphrase: _wrapFrom(j['byPassphrase'] as Map),
-        byRecoveryCode: _wrapFrom(j['byRecoveryCode'] as Map),
+        locks: BackupLocks.fromJson(j),
         nonce: base64Decode(j['nonce'] as String),
         length: 12 + length,
       );
@@ -290,14 +356,55 @@ class BackupCrypto {
     if (header.schema > schemaVersion) {
       throw const BackupException(BackupProblem.tooNew);
     }
-    final cost = header._cost;
+    _checkCost(header._locks.cost);
+    return header;
+  }
+
+  static void _checkCost(PassphraseCost cost) {
     if (cost.ops < 1 ||
         cost.ops > _maxOps ||
         cost.mem < 8192 ||
         cost.mem > _maxMem) {
-      throw notABackup;
+      throw const BackupException(BackupProblem.notABackup);
     }
-    return header;
+  }
+
+  /// [keys] for another of the user's phones to [take].
+  Future<SharedKeys> share(BackupKeys keys) async {
+    final sodium = await SodiumSumoInit.init();
+    return sodium.runIsolated((_, _) {
+      final data = sodium.secureCopy(keys.dataKey);
+      try {
+        return SharedKeys(
+          locks: keys.locks,
+          code: _lock(sodium, utf8.encode(keys.recoveryCode), data),
+        );
+      } finally {
+        data.dispose();
+      }
+    });
+  }
+
+  /// The keys another phone [share]d, opened with [secret]. Throws a
+  /// [BackupException] when it is the wrong one.
+  Future<BackupKeys> take(SharedKeys shared, BackupSecret secret) async {
+    final sodium = await SodiumSumoInit.init();
+    return sodium.runIsolated((_, _) {
+      final dataKey = _own(_dataKey(sodium, shared.locks, secret));
+      SecureKey? data;
+      try {
+        data = sodium.secureCopy(dataKey);
+        return BackupKeys(
+          dataKey: dataKey,
+          recoveryCode: utf8.decode(_unlock(sodium, shared.code, data)),
+          locks: shared.locks,
+        );
+      } on Object {
+        throw const BackupException(BackupProblem.damaged);
+      } finally {
+        data?.dispose();
+      }
+    });
   }
 
   /// The contents of [file], opened with [secret].
@@ -308,28 +415,7 @@ class BackupCrypto {
   ) async {
     final sodium = await SodiumSumoInit.init();
     return sodium.runIsolated((_, _) {
-      final key = switch (secret) {
-        PassphraseSecret(:final text) => _passphraseKey(
-          sodium,
-          text,
-          header._cost,
-        ),
-        RecoveryCodeSecret(:final text) => _codeKey(
-          sodium,
-          normaliseCode(text),
-        ),
-      };
-      final Uint8List dataKey;
-      try {
-        dataKey = _unlock(sodium, switch (secret) {
-          PassphraseSecret() => header._byPassphrase,
-          RecoveryCodeSecret() => header._byRecoveryCode,
-        }, key);
-      } on Object {
-        throw const BackupException(BackupProblem.wrongSecret);
-      } finally {
-        key.dispose();
-      }
+      final dataKey = _dataKey(sodium, header._locks, secret);
       SecureKey? data;
       try {
         data = sodium.secureCopy(dataKey);
@@ -352,6 +438,31 @@ class BackupCrypto {
   /// [bytes] in Dart's own memory. What sodium returns lives in memory that is
   /// freed with the isolate it was made in, so handing it out crashes the app.
   static Uint8List _own(Uint8List bytes) => Uint8List.fromList(bytes);
+
+  /// The data key inside [locks], opened with [secret].
+  static Uint8List _dataKey(
+    SodiumSumo sodium,
+    BackupLocks locks,
+    BackupSecret secret,
+  ) {
+    final (key, box) = switch (secret) {
+      PassphraseSecret(:final text) => (
+        _passphraseKey(sodium, text, locks.cost),
+        locks.byPassphrase,
+      ),
+      RecoveryCodeSecret(:final text) => (
+        _codeKey(sodium, normaliseCode(text)),
+        locks.byRecoveryCode,
+      ),
+    };
+    try {
+      return _unlock(sodium, box, key);
+    } on Object {
+      throw const BackupException(BackupProblem.wrongSecret);
+    } finally {
+      key.dispose();
+    }
+  }
 
   static SecureKey _passphraseKey(
     SodiumSumo sodium,
