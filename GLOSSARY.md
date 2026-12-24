@@ -148,7 +148,7 @@ _Avoid_: Draft, unconfirmed, soft-saved
 The state of an Entry the user has accepted. Only Confirmed Entries count.
 
 **Inbox**:
-Where Pending Entries wait for the user to confirm them, edit them or discard them, once their Paid Date has come (one an edit of its Recurring Rule moved ahead waits until its day, ADR 0023). Its badge is the number of Pending Entries in it. Review Items wait here too, under "To check". Nothing in it confirms or expires by itself (ADR 0022).
+Where Pending Entries wait for the user to confirm them, edit them or discard them, once their Paid Date has come (one an edit of its Recurring Rule moved ahead waits until its day, ADR 0023). Its badge is the number of Pending Entries in it. Review Items wait here too, under "To check", and Reading Jobs under "Receipts". Nothing in it confirms or expires by itself (ADR 0022).
 
 **Import**:
 Turning text from outside Qirsh into a Pending Entry. A typed line is read by the parser, a Bank Message by its own rules (ADR 0058). Besides SMS there are three ways in: sharing text to Qirsh, opening a `qirsh://import?text=...` link (what an iOS Shortcut does), and pasting into the Inbox. Imported text is untrusted: it is length-capped, and a typed line that can't be read clearly saves nothing (ADR 0022). An unclear Bank Message becomes a Review Item.
@@ -572,6 +572,11 @@ _Avoid_: SMS import (it can be a notification), alert
 **Watched Sender**:
 A sender or app the user picks so that only its Bank Messages are read. SMS senders and apps are picked separately. With no sender picked every SMS, and with no app picked every notification of an app that looks like a bank's, passes a quick money check first (ADR 0033, ADR 0059).
 _Arabic_: مرسل متابَع (المرسلون المتابَعون)
+
+**Reading Job**:
+A photo of a receipt that was handed over to be read. It waits in the Inbox as "Reading…", then becomes one Pending Entry, or asks the user to fill in what couldn't be read. It and its photo stay on this phone, and the photo is deleted once its Entry is confirmed or discarded (ADR 0061).
+_Arabic_: قراءة إيصال
+_Avoid_: Scan (that is taking the photo), task
 
 **Possible Duplicate**:
 A Pending Entry that looks like another Entry: the same money on the same Account at about the same time (ADR 0060). The Inbox flags it and offers Drop and Keep both; Qirsh never merges or deletes it by itself (ADR 0033).

@@ -6,10 +6,15 @@ import '../../core/motion/motion.dart';
 import '../../core/motion/page_route.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/providers.dart';
+import '../../domain/receipt_reading.dart';
 import '../inbox/bank_messages.dart';
 import '../inbox/inbox_providers.dart';
+import '../inbox/inbox_screen.dart';
+import '../reading/reading_card.dart';
+import '../reading/reading_queue.dart';
 import '../reminders/reminders_providers.dart';
 import '../accounts/accounts_screen.dart';
+import '../entries/edit_entry_screen.dart';
 import '../entries/entries_providers.dart';
 import '../entries/entries_screen.dart';
 import '../entries/suggested_currency.dart';
@@ -39,11 +44,12 @@ class _MainShellState extends ConsumerState<MainShell>
     super.initState();
     _start();
     WidgetsBinding.instance.addObserver(this);
-    ref.read(reminderSchedulerProvider).onGoalTapped(_openGoal).catchError((
-      Object e,
-    ) {
-      debugPrint('Listening for notification taps failed: $e');
-    });
+    ref
+        .read(reminderSchedulerProvider)
+        .onTapped(goal: _openGoal, reading: _openReading)
+        .catchError((Object e) {
+          debugPrint('Listening for notification taps failed: $e');
+        });
   }
 
   /// A tapped notification opens its Goal, unless it is gone by now. The App
@@ -54,6 +60,30 @@ class _MainShellState extends ConsumerState<MainShell>
     if (!mounted || !goals.any((g) => g.goal.id == id)) return;
     await Navigator.of(context)
         .push(MotionPageRoute<void>(builder: (_) => GoalScreen(goalId: id)));
+  }
+
+  /// "Your receipt is ready" opens its Entry in the full form, to check and
+  /// correct; one that needs filling in opens the Add form (ADR 0061).
+  Future<void> _openReading(String id) async {
+    if (!mounted) return;
+    // Asked of the database: a provider no screen is watching answers with
+    // what it knew before, or never.
+    final entry = (await ref.read(entriesRepositoryProvider).watchPending().first)
+        .where((e) => e.id == id)
+        .firstOrNull;
+    final job = (await ref.read(readingJobsRepositoryProvider).watch().first)
+        .where((j) => j.id == id)
+        .firstOrNull;
+    if (!mounted) return;
+    if (job != null && job.state == ReadingState.partial) {
+      return openReadJob(context, ref, job);
+    }
+    await Navigator.of(context).push(
+      MotionPageRoute<void>(
+        builder: (_) =>
+            entry == null ? const InboxScreen() : EditEntryScreen(entry: entry),
+      ),
+    );
   }
 
   Future<void> _start() async {
@@ -70,6 +100,8 @@ class _MainShellState extends ConsumerState<MainShell>
       debugPrint('Purge failed: $e');
     }
     await catchUp();
+    // Receipts the app was closed on are read now (ADR 0061).
+    if (mounted) ref.read(readingQueueProvider).run();
     if (mounted) await ref.read(bankMessagesProvider).readNew(context.tr);
   }
 
@@ -79,6 +111,7 @@ class _MainShellState extends ConsumerState<MainShell>
     ref.read(catchUpProvider)();
     // The bank SMS that came while Qirsh was away (ADR 0058).
     ref.read(bankMessagesProvider).readNew(context.tr);
+    ref.read(readingQueueProvider).run();
     // A Pending Entry dated ahead joins the Inbox once its day comes (ADR 0023).
     ref.invalidate(pendingEntriesProvider);
     ref.invalidate(pendingCountProvider);
@@ -100,6 +133,7 @@ class _MainShellState extends ConsumerState<MainShell>
   Widget build(BuildContext context) {
     // Keeps the phone's Reminders equal to what is due (ADR 0024).
     ref.watch(reminderSyncProvider);
+    ref.watch(readingSweepProvider);
     // Kept alive, so an Entry made on Home is still new when Entries opens.
     ref.listen(entryChangesProvider, (_, _) {});
     return TripStartListener(child: _scaffold(context));

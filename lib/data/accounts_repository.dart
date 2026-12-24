@@ -139,9 +139,10 @@ class AccountsRepository {
     return (await _defaultWallet(currency))!;
   }
 
-  /// The default live Cash Wallet of [currency], or null when there is none.
-  Future<Account?> defaultCashWallet(String currency) =>
-      _defaultWallet(currency);
+  /// The id of the Cash Wallet that cash in [currency] goes to or comes from,
+  /// made with the first Entry on it if there is none yet.
+  Future<String> cashFor(String currency) async =>
+      (await _defaultWallet(currency))?.id ?? cashWalletId(currency);
 
   Future<Account?> _defaultWallet(String currency) =>
       (_db.select(_db.accounts)

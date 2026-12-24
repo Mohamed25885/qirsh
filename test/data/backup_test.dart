@@ -166,6 +166,22 @@ void main() {
     }
   });
 
+  test('receipts being read stay on the phone, photos and all', () async {
+    final a = await usedPhone();
+    final small = (await backups(a).export(keys)).file.length;
+    final jobs = a.read(readingJobsRepositoryProvider);
+    await jobs.add(Uint8List(2000000), DateTime.utc(2026, 12, 12));
+    final (:file, summary: _) = await backups(a).export(keys);
+    // The photo isn't left behind in the file as free space either.
+    expect(file.length, lessThan(small + 100000));
+    expect(await jobs.watch().first, hasLength(1));
+
+    final b = makeContainer();
+    await b.read(readingJobsRepositoryProvider).add(Uint8List(1), DateTime(2026));
+    await backups(b).replaceWith(file, const PassphraseSecret(passphrase));
+    expect(await b.read(readingJobsRepositoryProvider).watch().first, isEmpty);
+  });
+
   test('a Backup from an older Qirsh is brought up to date', () async {
     // A database as version 22 had it.
     final file = File('${temp.path}/old.db');

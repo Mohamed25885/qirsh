@@ -9,6 +9,7 @@ import 'package:qirsh/domain/money.dart';
 import 'package:qirsh/domain/merge.dart';
 import 'package:qirsh/data/tables.dart';
 import 'package:qirsh/data/accounts_repository.dart';
+import 'package:qirsh/core/background_work.dart';
 import 'package:qirsh/core/location_source.dart';
 import 'package:qirsh/core/bank_notifications.dart';
 import 'package:qirsh/core/sms.dart';
@@ -143,6 +144,17 @@ class FakeNotifications implements BankNotifications {
   Future<List<PhoneApp>> apps() async => installed;
 }
 
+/// Remembers whether it was asked to go on in the background.
+class FakeBackgroundWork implements BackgroundWork {
+  final calls = <String>[];
+
+  @override
+  Future<void> start(String notice, {required String channel}) async =>
+      calls.add('start');
+  @override
+  Future<void> stop() async => calls.add('stop');
+}
+
 /// The real providers and repositories on an in-memory encrypted database.
 /// [overrides] swap in extra fakes, such as a counting repository.
 ProviderContainer makeContainer({
@@ -183,6 +195,7 @@ ProviderContainer makeContainer({
       reminderSchedulerProvider.overrideWithValue(
         reminders ?? FakeReminderScheduler(),
       ),
+      backgroundWorkProvider.overrideWithValue(FakeBackgroundWork()),
       appLockStoreProvider.overrideWithValue(lockStore),
       initialAppLockProvider.overrideWithValue(
         lockStore.saved == null ? null : AppLock.fromJson(lockStore.saved!),
@@ -244,8 +257,26 @@ class FakeReminderScheduler implements ReminderScheduler {
   void Function(String goalId)? tapGoal;
 
   @override
-  Future<void> onGoalTapped(void Function(String goalId) open) async =>
-      tapGoal = open;
+  Future<void> onTapped({
+    required void Function(String goalId) goal,
+    required void Function(String jobId) reading,
+  }) async {
+    tapGoal = goal;
+    tapReading = reading;
+  }
+
+  /// Taps the notification about a read.
+  void Function(String jobId)? tapReading;
+
+  /// What was told of reads, by job.
+  final readings = <String, ({String title, String body})>{};
+
+  @override
+  Future<void> showReading(
+    String jobId, {
+    required String title,
+    required String body,
+  }) async => readings[jobId] = (title: title, body: body);
 }
 
 /// Secure storage in memory.

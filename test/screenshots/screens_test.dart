@@ -58,6 +58,9 @@ import 'package:qirsh/core/sms.dart';
 import 'package:qirsh/features/inbox/bank_messages.dart';
 import 'package:qirsh/features/inbox/inbox_providers.dart';
 import 'package:qirsh/features/inbox/inbox_screen.dart';
+import 'package:qirsh/features/reading/reading_queue.dart';
+import 'package:qirsh/domain/receipt_reading.dart';
+import 'package:qirsh/domain/quick_entry_parser.dart';
 import 'package:qirsh/features/settings/bank_messages_screen.dart';
 import 'package:qirsh/features/installments/installment_plan_screen.dart';
 import 'package:qirsh/features/installments/new_installment_screen.dart';
@@ -358,6 +361,19 @@ Future<void> _drain(WidgetTester tester) async {
   await settle(tester);
 }
 
+/// Reads for ever, so a shot can show it.
+class _NeverDone implements ReceiptReader {
+  @override
+  Future<ReceiptDraft?> read(
+    Uint8List photo,
+    QuickEntryContext known, {
+    required void Function(ReadingStep step) onStep,
+  }) {
+    onStep(ReadingStep.readingTotal);
+    return Completer<ReceiptDraft?>().future;
+  }
+}
+
 void main() {
   // Without a phase this file has nothing to do, so the normal run skips it.
   if (_phase.isEmpty) return;
@@ -410,7 +426,10 @@ void main() {
           sms: sms,
           notifications: notifications,
           // The splash holds on its finished frame, for the shot.
-          overrides: [if (splash) appReadyProvider.overrideWithValue(false)],
+          overrides: [
+            if (splash) appReadyProvider.overrideWithValue(false),
+            receiptReaderProvider.overrideWithValue(_NeverDone()),
+          ],
         );
         if (seeded) await tester.runAsync(() => _seed(c, clock));
         if (prepare != null) await tester.runAsync(() => prepare(c));
@@ -1111,6 +1130,30 @@ void main() {
         await tapKey('settingsPeople');
         await shoot(tester, '43_people');
       }, timeout: const Timeout(Duration(seconds: 60)));
+
+      testWidgets('receipts being read $variant', (tester) async {
+        await start(
+          tester,
+          seeded: false,
+          prepare: (c) async {
+            await c
+                .read(settingsRepositoryProvider)
+                .completeOnboarding(defaultCurrency: 'EGP');
+            final jobs = c.read(readingJobsRepositoryProvider);
+            for (final (i, state) in ReadingState.values.indexed) {
+              if (state == ReadingState.done) continue;
+              final id = await jobs.add(Uint8List(1), DateTime(2026, 12, 13, i));
+              if (state != ReadingState.waiting) {
+                await jobs.finish(id, state, const ReceiptDraft());
+              }
+            }
+          },
+        );
+        await _drain(tester);
+        await shoot(tester, '46_home_reading');
+        await open(tester, const InboxScreen());
+        await shoot(tester, '46_inbox_reading');
+      });
 
       testWidgets('bank messages $variant', (tester) async {
         final sms = FakeSms();

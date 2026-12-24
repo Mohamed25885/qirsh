@@ -33,3 +33,8 @@ Everything so far was built and tested on Windows, which can't build iOS. The it
 - `ContactPicker` in `ios/Runner/AppDelegate.swift` has never been compiled. In Split a bill, tap the contacts button: the phone's picker opens without a permission question, a pick adds that name, and Cancel adds nothing.
 
 When an item is verified, tick it here and remove the matching "unverified" note from the ADR or code comment.
+
+## 6. Reading a receipt after leaving Qirsh (#153)
+
+- `qirsh/background` in `ios/Runner/AppDelegate.swift` has never been compiled. Hand over a receipt and leave Qirsh at once: the read goes on for about 30 seconds and its notification comes (ADR 0061). Cut off, it starts again when Qirsh opens.
+- On iOS 26 or later, consider `BGContinuedProcessingTask` for reads that need longer.

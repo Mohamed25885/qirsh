@@ -102,9 +102,20 @@ abstract interface class ReminderScheduler {
   /// scheduled before and isn't in the list is cancelled.
   Future<void> replaceAll(List<Reminder> reminders);
 
-  /// Calls [open] with the Goal whose notification was tapped, also when that
-  /// tap started the app.
-  Future<void> onGoalTapped(void Function(String goalId) open);
+  /// Tells now what came of reading a receipt (ADR 0061). [replaceAll] leaves
+  /// it be.
+  Future<void> showReading(
+    String jobId, {
+    required String title,
+    required String body,
+  });
+
+  /// Calls [goal] or [reading] with what the tapped notification was about,
+  /// also when that tap started the app.
+  Future<void> onTapped({
+    required void Function(String goalId) goal,
+    required void Function(String jobId) reading,
+  });
 }
 
 /// The hour of the morning Reminders fire.
@@ -167,7 +178,7 @@ List<Reminder> planReminders({
     if (!at.isAfter(now)) return;
     plan.add(
       Reminder(
-        id: _id('$kind/$key/$day'),
+        id: notificationId('$kind/$key/$day'),
         at: at,
         kind: kind,
         subject: subject,
@@ -244,7 +255,7 @@ List<Reminder> planReminders({
     // One fixed day of the week for each Goal, so its notes are always 7 days
     // apart however often this is planned.
     final aMonday = CalendarDay(2024, 1, 1);
-    final weekday = _id(g.goal.id) % 7;
+    final weekday = notificationId(g.goal.id) % 7;
     var slot = today.plusDays((weekday - aMonday.daysUntil(today)) % 7);
     if (!moment(slot, goalNoteHour).isAfter(now)) slot = slot.plusDays(7);
     for (var i = 0; i < _occurrencesAhead; i++, slot = slot.plusDays(7)) {
@@ -300,7 +311,7 @@ List<GoalLine> _trueLines(GoalProgress g, CalendarDay day) {
 
 /// A fixed 31-bit number for [key] (FNV-1a), since notifications are
 /// identified by an int.
-int _id(String key) {
+int notificationId(String key) {
   var hash = 0x811c9dc5;
   for (final unit in key.codeUnits) {
     hash = ((hash ^ unit) * 0x01000193) & 0xffffffff;

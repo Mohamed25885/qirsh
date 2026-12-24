@@ -9,7 +9,7 @@ import '../../core/save_or_show_error.dart';
 import '../../core/widgets/big_money.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/widgets.dart';
-import '../../data/accounts_repository.dart';
+import '../../data/accounts_repository.dart' show AccountBalance;
 import '../../data/database.dart';
 import '../../data/providers.dart';
 import '../../domain/account.dart';
@@ -81,18 +81,11 @@ class _ConfirmState extends ConsumerState<QuickEntryConfirmScreen> {
   String _ledger(DayRateKey? conversion) =>
       conversion?.to ?? widget.parsed.amount.currency;
 
-  DayRateKey _rateKey(String home, String from) => (
-    from: from,
-    to: home,
-    day: widget.parsed.paidDate,
-  );
+  DayRateKey _rateKey(String home, String from) =>
+      (from: from, to: home, day: widget.parsed.paidDate);
 
   Future<void> _typeRate(String home, String from) async {
-    final rate = await showRateDialog(
-      context,
-      currency: from,
-      home: home,
-    );
+    final rate = await showRateDialog(context, currency: from, home: home);
     if (rate != null) {
       setState(() {
         _typedRate = rate;
@@ -145,46 +138,30 @@ class _ConfirmState extends ConsumerState<QuickEntryConfirmScreen> {
     // Add Entry form does.
     if (foreign &&
         typed == null &&
-        ref
-                .read(dayRateProvider(_rateKey(home!, _ledger(conversion))))
-                .value ==
+        ref.read(dayRateProvider(_rateKey(home!, _ledger(conversion)))).value ==
             null) {
       setState(() => _rateError = true);
       return;
     }
     final fallback = _fallbackTitle();
     final feeTitle = context.tr('foreignFee');
-    final wallets = ref.read(balancesProvider).value ?? const [];
-    final defaultWallet = wallets
-        .where(
-          (b) =>
-              b.account.type == AccountType.cashWallet &&
-              b.account.currency == p.amount.currency &&
-              b.account.isDefault,
-        )
-        .firstOrNull;
+    final entries = ref.read(entriesRepositoryProvider);
+    final accounts = ref.read(accountsRepositoryProvider);
     setState(() => _saving = true);
     final saved = await saveOrShowError(
       context,
-      () => ref
-          .read(entriesRepositoryProvider)
-          .logExpense(
-            title: _title.text.trim().isEmpty ? fallback : _title.text,
-            description: _description.text,
-            accountId:
-                p.accountId ??
-                defaultWallet?.account.id ??
-                AccountsRepository.cashWalletId(p.amount.currency),
-            amount: p.amount,
-            categoryId: _categoryId,
-            paidDate: p.paidDate,
-            dayRate: typed,
-            conversion: conversion == null ? null : _foreign.typed(conversion),
-            fee: conversion == null
-                ? null
-                : _foreign.feeAmount(ref, conversion.to),
-            feeTitle: feeTitle,
-          ),
+      () async => entries.logExpense(
+        title: _title.text.trim().isEmpty ? fallback : _title.text,
+        description: _description.text,
+        accountId: p.accountId ?? await accounts.cashFor(p.amount.currency),
+        amount: p.amount,
+        categoryId: _categoryId,
+        paidDate: p.paidDate,
+        dayRate: typed,
+        conversion: conversion == null ? null : _foreign.typed(conversion),
+        fee: conversion == null ? null : _foreign.feeAmount(ref, conversion.to),
+        feeTitle: feeTitle,
+      ),
     );
     if (!saved) {
       if (mounted) setState(() => _saving = false);
@@ -339,10 +316,7 @@ class _ConfirmState extends ConsumerState<QuickEntryConfirmScreen> {
                     ref,
                     conversion == null
                         ? null
-                        : conversionRate?.rate.convert(
-                            p.amount,
-                            conversion.to,
-                          ),
+                        : conversionRate?.rate.convert(p.amount, conversion.to),
                   ),
                   onPressed: _saving ? null : _save,
                 ),

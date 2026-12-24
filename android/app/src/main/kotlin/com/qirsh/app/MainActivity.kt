@@ -13,6 +13,7 @@ import android.provider.Settings
 import android.provider.Telephony
 import android.telephony.TelephonyManager
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -86,6 +87,13 @@ class MainActivity : FlutterFragmentActivity() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) setRecentsScreenshotEnabled(false)
     }
 
+    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        // The queue ends with its engine, so the notice must too.
+        if (ReadingService.started) stopService(Intent(this, ReadingService::class.java))
+        ReadingService.stopAsked = true
+        super.cleanUpFlutterEngine(flutterEngine)
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         // The countries of the mobile network (ADR 0012) and of the SIM card (ADR 0057).
@@ -96,6 +104,30 @@ class MainActivity : FlutterFragmentActivity() {
                 when (call.method) {
                     "networkCountry" -> result.success(phone?.networkCountryIso)
                     "homeCountry" -> result.success(phone?.simCountryIso)
+                    else -> result.notImplemented()
+                }
+            }
+        // Reading a receipt goes on after the user leaves (ADR 0061).
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "qirsh/background")
+            .setMethodCallHandler { call, result ->
+                val service = Intent(this, ReadingService::class.java)
+                when (call.method) {
+                    "start" -> try {
+                        ReadingService.stopAsked = false
+                        service.putExtra(ReadingService.NOTICE, call.argument<String>("notice"))
+                        service.putExtra(ReadingService.CHANNEL_NAME, call.argument<String>("channel"))
+                        ContextCompat.startForegroundService(this, service)
+                        result.success(null)
+                    } catch (e: IllegalStateException) {
+                        // Not from the background: the read then lasts as long as the app does.
+                        result.error("background", null, null)
+                    }
+                    "stop" -> {
+                        // Stopping one that hasn't shown its notice yet would crash the app.
+                        if (ReadingService.started) stopService(service) else ReadingService.stopAsked = true
+                        ReadingService.started = false
+                        result.success(null)
+                    }
                     else -> result.notImplemented()
                 }
             }

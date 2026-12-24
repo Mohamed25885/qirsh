@@ -26,6 +26,7 @@ import '../../data/database.dart';
 import '../../data/entries_repository.dart';
 import '../../data/providers.dart';
 import '../../data/review_items_repository.dart';
+import '../../data/reading_jobs_repository.dart';
 import '../../domain/default_title.dart';
 import '../../domain/entry.dart';
 import '../../domain/account.dart';
@@ -37,6 +38,7 @@ import '../../domain/message_reader.dart';
 import '../../domain/money.dart';
 import '../../domain/rate.dart';
 import '../../domain/trip.dart';
+import '../../domain/receipt_reading.dart';
 import '../goals/goal_widgets.dart';
 import '../goals/goals_providers.dart';
 import '../split/split_screen.dart';
@@ -74,6 +76,7 @@ class AddEntryScreen extends ConsumerStatefulWidget {
     this.moveAmount,
     this.moveTitle,
     this.review,
+    this.read,
   });
 
   /// With [startAsTransfer]: where the money goes, how much arrives and what
@@ -87,6 +90,10 @@ class AddEntryScreen extends ConsumerStatefulWidget {
   /// A Review Item to add as an Entry (ADR 0052): the form starts with what
   /// its message said, and saving it settles the item.
   final ReviewItem? review;
+
+  /// A receipt that couldn't be read completely (ADR 0061): the form starts
+  /// with what was read, and saving it settles the job.
+  final ReadingJob? read;
 
   /// Opens on Transfer, from [account] ("Move money" on an Account that
   /// can't be deleted yet).
@@ -186,6 +193,7 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
       }
     }
     if (widget.review case final item?) return _fill(item);
+    if (widget.read case final job?) return _fillRead(job.draft);
     final card = widget.payCard;
     if (card == null) {
       if (_kind == _Kind.expense) _suggestCurrency();
@@ -236,18 +244,27 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
           _external = _Side.from;
       }
     }
-    if (item.money case final amount?) {
-      if (amount.currency == _account.currency) {
-        _amount.text = ref.amountText(amount);
-      } else if (_kind == _Kind.expense) {
-        _amount.text = ref.amountText(amount);
-        _useCurrency(amount.currency);
-      }
-    }
+    if (item.money case final amount?) _fillAmount(amount);
     _edited = LocalMoment(
       CalendarDay.parse(item.day),
       LocalTime.tryParse(item.localTime, item.timeZone),
     );
+  }
+
+  void _fillAmount(Money amount) {
+    if (amount.currency == _account.currency) {
+      _amount.text = ref.amountText(amount);
+    } else if (_kind == _Kind.expense) {
+      _amount.text = ref.amountText(amount);
+      _useCurrency(amount.currency);
+    }
+  }
+
+  void _fillRead(ReceiptDraft draft) {
+    if (draft.amount case final amount?) _fillAmount(amount);
+    _title.text = draft.title ?? '';
+    _description.text = draft.description ?? '';
+    if (draft.day case final day?) _edited = LocalMoment(day, draft.time);
   }
 
   bool _titled = false;
@@ -312,6 +329,7 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
       tr: context.tr,
     );
     final description = _description.text;
+    final settle = _settling();
     final saved = await saveOrShowError(
       context,
       () => switch (_kind) {
@@ -403,10 +421,10 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
         ),
       },
     );
+    // Also when the user left meanwhile, or it could be added a second time.
+    if (saved) await settle();
     if (!mounted) return;
     if (saved) {
-      await _settleReview();
-      if (!mounted) return;
       // Its unfinished split is this same bill.
       if (_splitFrom != null) {
         await ref.read(billDraftRepositoryProvider).discard();
@@ -457,11 +475,12 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
       }
       if (!mounted) return;
     }
+    final settle = _settling();
     final saved = await openSplit(context, ref, from: open);
+    if (saved == true) await settle();
     if (!mounted) return;
     if (saved == true) {
-      await _settleReview();
-      if (mounted) Navigator.of(context).pop();
+      Navigator.of(context).pop();
       return;
     }
     setState(() {
@@ -470,11 +489,15 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
     });
   }
 
-  /// What this form was opened from is an Entry now.
-  Future<void> _settleReview() async {
-    if (widget.review case final item?) {
-      await ref.read(reviewItemsRepositoryProvider).remove(item.id);
-    }
+  /// Settles what this form was opened from, once it is an Entry.
+  Future<void> Function() _settling() {
+    final reviews = ref.read(reviewItemsRepositoryProvider);
+    final jobs = ref.read(readingJobsRepositoryProvider);
+    final review = widget.review, read = widget.read;
+    return () async {
+      if (review != null) await reviews.remove(review.id);
+      if (read != null) await jobs.remove(read.id);
+    };
   }
 
   /// A Transfer's destination: External (null), or the chosen Account, or

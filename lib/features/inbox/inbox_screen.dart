@@ -20,6 +20,7 @@ import '../../domain/calendar_day.dart';
 import '../../domain/entry_item.dart';
 import '../../domain/money.dart';
 import '../../domain/rate.dart';
+import '../../domain/receipt_reading.dart';
 import '../entries/edit_entry_screen.dart';
 import '../entries/entries_feed.dart';
 import '../entries/category_display.dart';
@@ -29,6 +30,8 @@ import '../entries/rate_dialog.dart';
 import '../installments/installments_providers.dart';
 import 'import_listener.dart';
 import 'inbox_providers.dart';
+import '../reading/reading_card.dart';
+import '../reading/reading_queue.dart';
 import '../reminders/reminder_permission.dart';
 import 'real_amount_dialog.dart';
 import 'review_card.dart';
@@ -66,6 +69,7 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
     ref.listen(pendingEntriesProvider, (_, next) => _askIfWaiting(next.value));
     final items = ref.watch(pendingEntriesProvider).value ?? [];
     final reviews = ref.watch(reviewItemsProvider).value ?? [];
+    final reading = ref.watch(readingJobsProvider).value ?? [];
     final home = ref.watch(settingsProvider).value?.defaultCurrency;
     final muted = TextStyle(
       color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -99,11 +103,23 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
           ),
         ],
       ),
-      body: items.isEmpty && reviews.isEmpty || home == null
+      body: items.isEmpty && reviews.isEmpty && reading.isEmpty || home == null
           ? emptyNote(context, 'inboxEmpty')
           : ListView(
               padding: const EdgeInsets.only(bottom: 24),
               children: [
+                if (reading.isNotEmpty) ...[
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: SectionCaption(context.tr('reading.caption')),
+                  ),
+                  if (reading.any((j) => j.state == ReadingState.waiting))
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+                      child: Text(context.tr('reading.note'), style: muted),
+                    ),
+                  for (final j in reading) ReadingCard(j, key: ValueKey(j.id)),
+                ],
                 if (reviews.isNotEmpty) ...[
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -130,7 +146,9 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
                   Padding(
                     padding: EdgeInsets.fromLTRB(
                       20,
-                      paybacks.isEmpty && reviews.isEmpty ? 4 : 20,
+                      paybacks.isEmpty && reviews.isEmpty && reading.isEmpty
+                          ? 4
+                          : 20,
                       20,
                       16,
                     ),
