@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -258,7 +259,60 @@ void main() {
     });
   }
 
+  // iPhone's Bold Text setting makes every label wider.
+  for (final width in [360.0, 375.0, 390.0, 393.0, 402.0, 430.0]) {
+    for (final bold in [false, true]) {
+      testWidgets('the theme choice never breaks a word at $width, '
+          'bold $bold', (tester) async {
+        tester.platformDispatcher.accessibilityFeaturesTestValue =
+            FakeAccessibilityFeatures(boldText: bold);
+        addTearDown(
+          tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+        );
+        await startAt(tester, Size(width, 844));
+        await tester.scrollUntilVisible(
+          find.byKey(const Key('settingsTheme')),
+          150,
+        );
+        final heights = [
+          for (final word in ['System', 'Dark', 'Light'])
+            tester.getSize(find.text(word)).height,
+        ];
+        expect(heights.toSet(), hasLength(1));
+      });
+    }
+  }
+
   for (final arabic in [false, true]) {
+    testWidgets('nor does it at a large text size '
+        '(${arabic ? 'RTL' : 'LTR'})', (tester) async {
+      await start(tester, arabic: arabic, textScale: 2);
+      await tester.runAsync(loadRealFonts);
+      tester.view.physicalSize = const Size(390, 844);
+      await settle(tester);
+      final control = find.descendant(
+        of: find.byKey(const Key('settingsTheme')),
+        matching: find.byType(InkWell),
+      );
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('settingsTheme')),
+        150,
+      );
+      for (final label in tester.widgetList<Text>(
+        find.descendant(of: control, matching: find.byType(Text)),
+      )) {
+        final words = find.text(label.data!);
+        final box = tester.renderObject<RenderParagraph>(
+          find.descendant(of: words, matching: find.byType(RichText)),
+        );
+        expect(
+          box.size.height,
+          lessThan(box.getMaxIntrinsicHeight(double.infinity) * 1.5),
+          reason: label.data,
+        );
+      }
+    });
+
     testWidgets('the Number format row fits at 320 wide, text scale 1.3 '
         '(${arabic ? 'RTL' : 'LTR'})', (tester) async {
       await start(tester, arabic: arabic, textScale: 1.3);

@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:local_auth/local_auth.dart';
 import 'package:local_auth_android/local_auth_android.dart';
@@ -156,6 +158,9 @@ abstract interface class Biometrics {
   /// Whether the user has a fingerprint or face set up on this phone.
   Future<bool> available();
 
+  /// Whether it is an iPhone's Face ID, which is then named.
+  Future<bool> isFaceId();
+
   /// Asks for it. False when it fails, is cancelled or can't be asked.
   Future<bool> authenticate(FingerprintWords words);
 }
@@ -170,6 +175,19 @@ class LocalAuthBiometrics implements Biometrics {
     try {
       return (await _auth.getAvailableBiometrics()).isNotEmpty;
     } on LocalAuthException {
+      return false;
+    }
+  }
+
+  @override
+  Future<bool> isFaceId() async {
+    if (defaultTargetPlatform != TargetPlatform.iOS) return false;
+    try {
+      // The plugin only names it while it can be used, not when it is locked
+      // out or not set up yet.
+      return await const MethodChannel('qirsh/phone').invokeMethod('faceId') ??
+          false;
+    } on Exception {
       return false;
     }
   }

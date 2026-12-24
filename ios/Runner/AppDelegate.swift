@@ -1,6 +1,9 @@
+import AppIntents
 import ContactsUI
 import Flutter
+import LocalAuthentication
 import UIKit
+import UserNotifications
 
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
@@ -11,7 +14,22 @@ import UIKit
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
+    // Reminders show while Qirsh is open, and a tap on one reaches it.
+    UNUserNotificationCenter.current().delegate = self as? UNUserNotificationCenterDelegate
+    keepOutOfICloud()
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+  }
+
+  /// The database and the model stay off iCloud, as on
+  /// Android (ADR 0008): a restored database couldn't be opened without its key.
+  private func keepOutOfICloud() {
+    guard
+      var folder = try? FileManager.default.url(
+        for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
+    else { return }
+    var values = URLResourceValues()
+    values.isExcludedFromBackup = true
+    try? folder.setResourceValues(values)
   }
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
@@ -27,12 +45,27 @@ import UIKit
       }
     }
     // Whether the on-device model fits this phone (ADR 0063).
-    // Unverified: never built on a Mac.
+    // Unverified on a phone.
     FlutterMethodChannel(
       name: "qirsh/phone",
       binaryMessenger: engineBridge.applicationRegistrar.messenger()
     ).setMethodCallHandler { call, result in
       if call.method == "longDownloads" { return result(true) }
+      if call.method == "openShortcuts" {
+        UIApplication.shared.open(URL(string: "shortcuts://")!) { result($0) }
+        return
+      }
+      if call.method == "faceId" {
+        // The type is only known after asking, whatever the answer is.
+        let context = LAContext()
+        _ = context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: nil)
+        return result(context.biometryType == .faceID)
+      }
+      if call.method == "waitingMessages" { return result(WaitingMessages.all()) }
+      if call.method == "removeMessage" {
+        if let name = call.arguments as? String { WaitingMessages.remove(name) }
+        return result(nil)
+      }
       guard call.method == "room" else { return result(FlutterMethodNotImplemented) }
       let home = URL(fileURLWithPath: NSHomeDirectory())
       let free = try? home.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
@@ -44,7 +77,7 @@ import UIKit
       ])
     }
     // Reading a receipt goes on for about 30 seconds after the user leaves (ADR 0061).
-    // Unverified: never built on a Mac.
+    // Unverified on a phone.
     FlutterMethodChannel(
       name: "qirsh/background",
       binaryMessenger: engineBridge.applicationRegistrar.messenger()
@@ -100,5 +133,69 @@ class ContactPicker: NSObject, CNContactPickerDelegate {
   private func finish(_ name: String?) {
     result?(name)
     result = nil
+  }
+}
+
+/// "Import to Qirsh" in Shortcuts: keeps a bank's message until Qirsh next
+/// opens and reads it (ADR 0033). It runs without opening Qirsh, also on a
+/// locked phone. Unverified on a phone.
+struct ImportToQirsh: AppIntent {
+  static let title: LocalizedStringResource = "Import to Qirsh"
+  static let description = IntentDescription("Keeps a bank's message for your Inbox in Qirsh.")
+  static let authenticationPolicy: IntentAuthenticationPolicy = .alwaysAllowed
+
+  @Parameter(title: "Message")
+  var text: String
+
+  func perform() async throws -> some IntentResult {
+    do { try WaitingMessages.add(text) } catch { throw NotHandedOver() }
+    return .result()
+  }
+}
+
+/// Shortcuts says so: a message must not get lost without a word.
+struct NotHandedOver: Error, CustomLocalizedStringResourceConvertible {
+  var localizedStringResource: LocalizedStringResource { "Qirsh couldn't take the message." }
+}
+
+/// The messages that wait, one file each, encrypted by iOS: one can be added
+/// while the phone is locked, but only read once it is unlocked.
+enum WaitingMessages {
+  private static func place() throws -> URL {
+    var folder = try FileManager.default.url(
+      for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true
+    ).appendingPathComponent("bank_messages", isDirectory: true)
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    var values = URLResourceValues()
+    values.isExcludedFromBackup = true
+    try folder.setResourceValues(values)
+    return folder
+  }
+
+  static func add(_ text: String) throws {
+    guard !text.isEmpty else { throw CocoaError(.fileWriteUnknown) }
+    let came = Int64(Date().timeIntervalSince1970 * 1000)
+    try Data(text.utf8).write(
+      to: place().appendingPathComponent("\(came)_\(UUID().uuidString)"),
+      options: [.atomic, .completeFileProtectionUnlessOpen])
+  }
+
+  /// Name, text and when it came (milliseconds), oldest first.
+  static func all() -> [[Any]] {
+    guard let folder = try? place(),
+      let names = try? FileManager.default.contentsOfDirectory(atPath: folder.path)
+    else { return [] }
+    return names.sorted().compactMap { name in
+      guard let came = Int64(name.prefix(while: { $0 != "_" })),
+        let text = try? String(contentsOf: folder.appendingPathComponent(name), encoding: .utf8)
+      else { return nil }
+      return [name, text, came]
+    }
+  }
+
+  static func remove(_ name: String) {
+    guard let folder = try? place() else { return }
+    try? FileManager.default.removeItem(
+      at: folder.appendingPathComponent((name as NSString).lastPathComponent))
   }
 }

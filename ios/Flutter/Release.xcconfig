@@ -1,1 +1,4 @@
 #include "Generated.xcconfig"
+// The memory the on-device model needs. If Xcode can't sign with them (a free
+// Apple ID may not), delete this line: all else works without.
+CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements

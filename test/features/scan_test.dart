@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:qirsh/core/widgets/currency_sheet.dart';
 import 'package:qirsh/core/widgets/widgets.dart';
 import 'package:qirsh/data/providers.dart';
 import 'package:qirsh/domain/calendar_day.dart';
@@ -15,6 +16,7 @@ import 'package:qirsh/domain/money.dart';
 import 'package:qirsh/domain/ocr.dart';
 import 'package:qirsh/domain/receipt_reading.dart';
 import 'package:qirsh/features/entries/edit_entry_screen.dart';
+import 'package:qirsh/features/inbox/inbox_providers.dart';
 import 'package:qirsh/features/models/model_controller.dart';
 import 'package:qirsh/features/reading/receipt_reader.dart';
 
@@ -66,12 +68,14 @@ Future<(ProviderContainer, FakeOcr)> start(
   bool arabic = false,
   double textScale = 1,
   FakeLocationSource? location,
+  FakeRateSource? rates,
   List<Override> model = const [],
 }) async {
   final ocr = FakeOcr(rows);
   final c = makeContainer(
     photos: photos,
     location: location,
+    rates: rates,
     overrides: [
       receiptReaderProvider.overrideWithValue(OcrReceiptReader(ocr)),
       ...model,
@@ -339,6 +343,105 @@ void main() {
       findsOneWidget,
     );
   });
+
+  for (final (cash, arabic) in [(true, false), (false, false), (true, true)]) {
+    testWidgets('the currency of a read receipt can be changed, paid '
+        '${cash ? 'in cash' : 'by card'}${arabic ? ', in Arabic' : ''}', (
+      tester,
+    ) async {
+      final (c, _) = await start(
+        tester,
+        FakeReceiptPhotos()..taken = photo,
+        rates: FakeRateSource()..rates['USD>EGP'] = '50',
+        arabic: arabic,
+      );
+      String? bank, card;
+      if (!cash) {
+        bank = await tester.runAsync(
+          () => c
+              .read(accountsRepositoryProvider)
+              .createBankAccountWithCards(
+                name: 'CIB',
+                currency: 'EGP',
+                cards: [(name: 'Visa', last4: '4521')],
+              ),
+        );
+        await drain(tester);
+      }
+      await tester.tap(find.byKey(const Key('quickEntryScan')));
+      await settle(tester);
+      await tester.tap(find.byKey(const Key('scan.camera')));
+      await drain(tester);
+      if (!cash) {
+        await tester.runAsync(() async {
+          final db = c.read(databaseProvider);
+          final read = await db.select(db.entries).getSingle();
+          card = (await db.select(db.debitCards).getSingle()).id;
+          await c
+              .read(entriesRepositoryProvider)
+              .update(read.id, accountId: bank, debitCard: Value(card));
+        });
+        await drain(tester);
+      }
+      await tester.tap(find.byType(InboxBanner));
+      await drain(tester);
+      await tester.tap(find.text('BLUE CUP'));
+      await drain(tester);
+      Future<void> tap(Finder f) async {
+        await tester.ensureVisible(f);
+        await tester.pumpAndSettle();
+        await tester.tap(f);
+        await drain(tester);
+      }
+
+      final pill = find.byKey(const Key('currencyPill'));
+      await tap(pill);
+      await tester.enterText(
+        find.descendant(
+          of: find.byType(CurrencySheet),
+          matching: find.byType(TextField),
+        ),
+        'USD',
+      );
+      await settle(tester);
+      await tester.tap(find.byKey(const Key('currency.USD')));
+      await drain(tester);
+      expect(
+        find.descendant(of: pill, matching: find.text('USD')),
+        findsOneWidget,
+      );
+      // What was said about the receipt covers Save until it goes.
+      await tester.pump(const Duration(seconds: 6));
+      await settle(tester);
+      await tester.tap(find.text(arabic ? 'حفظ' : 'Save'));
+      await drain(tester);
+      expect(find.byType(EditEntryScreen), findsNothing);
+      final entry = (await tester.runAsync(
+        () => latest(c, pendingEntriesProvider.future),
+      ))!.single;
+      expect(entry.paid, Money(16550, 'USD'));
+      expect(entry.title, 'BLUE CUP');
+      expect(entry.amount, cash ? entry.paid : Money(827500, 'EGP'));
+      expect(entry.original, cash ? isNull : Money(16550, 'USD'));
+      expect(entry.debitCardId, card);
+      // What else changed fails: the amount stays as it was too.
+      await tester.runAsync(() async {
+        final entries = c.read(entriesRepositoryProvider);
+        await expectLater(
+          entries.repay(
+            entry.id,
+            amount: Money(100, 'USD'),
+            accountId: entry.legs.single.accountId,
+            paidDate: entry.paidDate,
+            then: () => throw StateError('no'),
+          ),
+          throwsStateError,
+        );
+        final after = await latest(c, pendingEntriesProvider.future);
+        expect(after.single.paid, entry.paid);
+      });
+    });
+  }
 
   testWidgets('going back from the camera adds nothing', (tester) async {
     final (c, _) = await start(tester, FakeReceiptPhotos());

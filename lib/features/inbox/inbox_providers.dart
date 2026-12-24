@@ -126,7 +126,7 @@ extension ReadOnce on Ref {
 }
 
 /// Turns text from outside into a Pending Entry or a Review Item, however it arrived: shared,
-/// opened as a `qirsh://import` link, pasted (ADR 0022), or an SMS. A bank's
+/// opened as a `qirsh://` link, pasted (ADR 0022), or an SMS. A bank's
 /// message goes to the [MessageReader], a typed line to quick entry's parser.
 /// It never confirms and never throws. Only a text that waits for the on-device
 /// model is kept, until it is read (ADR 0063).
@@ -136,11 +136,11 @@ class TextImporter {
   final Ref _ref;
 
   /// [tr] names a default Title in the user's language.
-  Future<ImportResult> importLink(Uri link, Translate tr) {
+  Future<ImportResult> importLink(Uri link, Translate tr) async {
     final text = importTextFromLink(link);
     return text == null
-        ? Future.value(ImportResult.unreadable)
-        : importText(text, tr);
+        ? ImportResult.unreadable
+        : await importText(text, tr);
   }
 
   Future<ImportResult> importText(String raw, Translate tr) async {

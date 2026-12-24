@@ -200,8 +200,8 @@ class _PinEntryState extends ConsumerState<PinEntry> {
               : widget.onFingerprint == null
               ? null
               : (
-                  Icons.fingerprint,
-                  context.tr('useFingerprint'),
+                  ref.biometricIcon,
+                  ref.biometric(context, 'useFingerprint'),
                   widget.onFingerprint!,
                 ),
         ),

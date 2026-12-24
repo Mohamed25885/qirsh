@@ -1,4 +1,6 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_lock.dart';
 import '../../data/providers.dart';
@@ -16,6 +18,20 @@ final biometricsProvider = Provider<Biometrics>((ref) => LocalAuthBiometrics());
 final initialAppLockProvider = Provider<AppLock?>(
   (ref) => throw UnimplementedError('initialAppLockProvider is set in main'),
 );
+
+/// Whether the phone's own check is Face ID.
+final faceIdProvider = FutureProvider<bool>(
+  (ref) => ref.watch(biometricsProvider).isFaceId(),
+);
+
+/// How the phone's own check is named and drawn: Face ID on an iPhone that has
+/// it, a fingerprint anywhere else.
+extension BiometricWords on WidgetRef {
+  bool get _face => watch(faceIdProvider).value ?? false;
+  String biometric(BuildContext context, String key) =>
+      context.tr(_face ? 'faceId.$key' : key);
+  IconData get biometricIcon => _face ? Icons.face : Icons.fingerprint;
+}
 
 /// Whether the user has a fingerprint or face to offer.
 final fingerprintAvailableProvider = FutureProvider.autoDispose<bool>(

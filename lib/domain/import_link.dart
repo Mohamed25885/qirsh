@@ -18,9 +18,9 @@ String? cleanImportText(String raw) {
 }
 
 /// The text a `qirsh://import?text=...` link carries, or null if the link
-/// isn't exactly that: scheme `qirsh`, host `import`, no other path, port,
-/// user or fragment, and one `text` parameter and no other. Never throws:
-/// the link comes from any app on the phone (ADR 0022).
+/// isn't exactly that: one `text` parameter and no other, no path, port, user
+/// or fragment. Never throws: the link comes from any app on the phone
+/// (ADR 0022).
 String? importTextFromLink(Uri uri) {
   try {
     if (uri.scheme != 'qirsh' ||

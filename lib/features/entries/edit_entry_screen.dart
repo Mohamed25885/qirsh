@@ -11,6 +11,7 @@ import '../../core/save_or_show_error.dart';
 import '../../core/time_zones.dart';
 import '../../core/widgets/account_field_row.dart';
 import '../../core/widgets/account_sheet.dart';
+import '../../core/widgets/currency_sheet.dart';
 import '../../core/widgets/delete_button.dart';
 import '../../core/widgets/hero_amount_field.dart';
 import '../../core/widgets/pill_button.dart';
@@ -18,6 +19,7 @@ import '../../core/widgets/rows.dart';
 import '../../core/widgets/money_text.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/accounts_repository.dart';
+import '../../data/database.dart' show Account;
 import '../../data/providers.dart';
 import '../../domain/bill_split.dart';
 import '../../domain/account.dart';
@@ -89,6 +91,18 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
         EntryType.installment,
       ].contains(_entry.type));
   bool get _expense => _entry.type == EntryType.expense;
+
+  /// What the Entry was paid in, and from which Account once the user says it
+  /// was another currency than the one read.
+  late String _currency = widget.entry.paid.currency;
+  Account? _payer;
+
+  /// An import may have read the wrong currency; nothing counts yet.
+  bool get _canRepay =>
+      _expense &&
+      _singleLeg &&
+      _entry.pending &&
+      _entry.person == null;
   bool get _hasCategory =>
       _entry.type == EntryType.expense ||
       (_entry.type == EntryType.refund && _entry.refundOfEntryId == null);
@@ -110,7 +124,11 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
 
   /// The conversion a converted Entry kept (ADR 0025); null for any other.
   /// Its rate stays when the Paid Date changes, as a Day's Rate does.
-  DayRateKey? get _foreignKey => _entry.original == null
+  DayRateKey? get _foreignKey => _payer != null
+      ? _payer!.currency == _currency
+            ? null
+            : (from: _currency, to: _payer!.currency, day: _moment.day)
+      : _entry.original == null
       ? null
       : (
           from: _entry.original!.currency,
@@ -122,30 +140,34 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
     if (_saving || !_form.currentState!.validate()) return;
     setState(() => _saving = true);
     final drafts = ref.read(billDraftRepositoryProvider);
-    final currency = _entry.paid.currency;
+    final currency = _currency;
+    final payer = _payer;
     final typedAmount = _exchange
         ? null
         : ref.parseMoney(_amount.text, currency);
     final rate = _typedRate;
     // Only a change the user made is sent: the cards may not have loaded.
-    final card = _expense && _debitCardId != _entry.debitCardId
+    // Another currency forgets the card, so a picked one is said again.
+    final card = _expense && (payer != null || _debitCardId != _entry.debitCardId)
         ? Value(_debitCardId)
         : const Value<String?>.absent();
     final saved = await saveOrShowError(
       context,
-      () => ref
-          .read(entriesRepositoryProvider)
-          .update(
+      () async {
+        final entries = ref.read(entriesRepositoryProvider);
+        Future<void> update() => entries.update(
             _entry.id,
             title: _title.text,
             // An empty text removes the Description.
             description: _description.text,
             // The same amount is not a change: it isn't converted again.
-            amount: typedAmount == _entry.paid ? null : typedAmount,
-            conversion: _foreignKey == null
+            amount: payer != null || typedAmount == _entry.paid
+                ? null
+                : typedAmount,
+            conversion: payer != null || _foreignKey == null
                 ? null
                 : _foreign.typed(_foreignKey!),
-            accountId: _singleLeg ? _accountId : null,
+            accountId: _singleLeg && payer == null ? _accountId : null,
             categoryId: _hasCategory ? _categoryId : null,
             paidDate: _moment.day,
             localTime: _moment.time,
@@ -161,10 +183,23 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
             clearCoverage:
                 _entry.type == EntryType.expense && _coverage == null,
             debitCard: card,
-            dayRate: rate == null
+            dayRate: rate == null || payer != null
                 ? null
                 : DayRate(rate, _entry.dayRate!.to, RateKind.manual),
-          ),
+          );
+        await (payer == null
+            ? update()
+            : entries.repay(
+                _entry.id,
+                amount: typedAmount!,
+                accountId: payer.id,
+                paidDate: _moment.day,
+                conversion: _foreignKey == null
+                    ? null
+                    : _foreign.typed(_foreignKey!),
+                then: update,
+              ));
+      },
     );
     // Its bill is kept as it is: an unfinished split of it is over.
     if (saved && _splitFrom != null) await drafts.discard();
@@ -184,7 +219,7 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
   Future<void> _splitBill() async {
     if (_saving) return;
     setState(() => _saving = true);
-    final currency = _entry.paid.currency;
+    final currency = _currency;
     final title = _title.text.trim();
     final paid = ref.parseMoney(_amount.text, currency)?.minorUnits ?? 0;
     final from = formSplit(
@@ -252,6 +287,36 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
     if (rate != null) setState(() => _typedRate = rate);
   }
 
+  /// Says the Entry was paid in another currency. As on Add Expense, cash
+  /// comes from that currency's Cash Wallet, and any other Account stays and
+  /// is converted (ADR 0025).
+  Future<void> _pickCurrency(List<AccountBalance> accounts) async {
+    final code = await showCurrencySheet(context, selected: _currency);
+    if (code == null || code == _currency || !mounted) return;
+    if (code == _entry.paid.currency) {
+      return setState(() {
+        _currency = code;
+        _payer = null;
+        _accountId = _entry.legs.first.accountId;
+        _debitCardId = _entry.debitCardId;
+      });
+    }
+    final from = accounts
+        .where((b) => b.account.id == _accountId)
+        .firstOrNull
+        ?.account;
+    final payer = from == null || from.type == AccountType.cashWallet
+        ? await ref.read(accountsRepositoryProvider).pendingCashWallet(code)
+        : from;
+    if (!mounted) return;
+    setState(() {
+      _currency = code;
+      if (payer.id != _accountId) _debitCardId = null;
+      _payer = payer;
+      _accountId = payer.id;
+    });
+  }
+
   /// Opens the AccountSheet for an Entry paid from one Account. Only
   /// Accounts in the Entry's currency can be picked; the others are dimmed.
   Future<void> _pickAccount(
@@ -263,7 +328,11 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
         AccountSheetEntry(
           account: b.account,
           balance: b.balance,
-          enabled: b.account.currency == currency,
+          enabled: _payer == null
+              ? b.account.currency == currency
+              : !b.account.type.onlyMoves &&
+                    (b.account.type != AccountType.cashWallet ||
+                        b.account.currency == _currency),
         ),
     ];
     final picked = await showAccountSheet(
@@ -276,6 +345,9 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
     setState(() {
       _debitCardId = null;
       _accountId = picked;
+      if (_payer != null) {
+        _payer = accounts.firstWhere((b) => b.account.id == picked).account;
+      }
     });
   }
 
@@ -298,6 +370,8 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
     final chosen = accounts
         .where((b) => b.account.id == _accountId)
         .firstOrNull;
+    // A Cash Wallet that is made on saving isn't among them yet.
+    final account = chosen?.account ?? _payer;
     final stored = _entry.dayRate;
     final rate = _typedRate ?? stored?.rate;
     final kind = _typedRate != null ? RateKind.manual : stored?.kind;
@@ -344,19 +418,23 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
                         HeroAmountField(
                           key: const Key('amount'),
                           controller: _amount,
-                          currency: _entry.paid.currency,
+                          currency: _currency,
+                          currencyKey: const Key('currencyPill'),
+                          onCurrency: _canRepay && plan == null
+                              ? () => _pickCurrency(accounts)
+                              : null,
                           onChanged: (_) => setState(() {}),
                         ),
-                      if (_foreignKey != null && chosen != null)
+                      if (_foreignKey != null && account != null)
                         ForeignSpendCard(
                           spend: _foreign,
                           amount: ref.parseMoney(
                             _amount.text,
-                            _entry.paid.currency,
+                            _currency,
                           ),
                           rateKey: _foreignKey!,
-                          account: chosen.account,
-                          stored: _entry.originalRate,
+                          account: account,
+                          stored: _payer == null ? _entry.originalRate : null,
                           // Asked for on saving, or on confirming a Pending
                           // one: it is an Entry of its own.
                           showFee: false,
@@ -376,17 +454,17 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
                         ),
                       ],
                       if (_singleLeg) ...[
-                        if (chosen != null)
+                        if (account != null)
                           AccountFieldRow(
                             key: const Key('accountField'),
                             caption: context.tr('account'),
-                            icon: accountIcon(chosen.account.type),
-                            name: accountPickerName(context, chosen.account),
-                            balance: chosen.balance,
-                            owed: chosen.account.type.owesBelowZero,
-                            warn: chosen.account.type.warnsBelowZero(
-                              chosen.balance,
-                            ),
+                            icon: accountIcon(account.type),
+                            name: accountPickerName(context, account),
+                            balance: chosen?.balance,
+                            owed: account.type.owesBelowZero,
+                            warn:
+                                chosen != null &&
+                                account.type.warnsBelowZero(chosen.balance),
                             onTap: () => _pickAccount(accounts, currency),
                           )
                         else
@@ -410,7 +488,8 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
                         children: [
                           // Paid in the Default Currency: the card has the
                           // one rate there is.
-                          if (stored != null &&
+                          if (_payer == null &&
+                              stored != null &&
                               rate != null &&
                               _entry.original?.currency != stored.to)
                             NavRow(

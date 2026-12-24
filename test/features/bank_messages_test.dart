@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qirsh/core/bank_notifications.dart';
+import 'package:qirsh/core/shortcut_messages.dart';
 import 'package:qirsh/core/sms.dart';
 import 'package:qirsh/data/accounts_repository.dart';
 import 'package:qirsh/data/database.dart';
@@ -19,7 +20,18 @@ import '../helpers.dart';
 
 final now = DateTime(2026, 12, 23, 18);
 
+/// What an iPhone's Shortcuts left, made up.
+class FakeShortcutMessages implements ShortcutMessages {
+  final kept = <ShortcutMessage>[];
+
+  @override
+  Future<List<ShortcutMessage>> waiting() async => [...kept];
+  @override
+  Future<void> remove(String id) async => kept.removeWhere((m) => m.id == id);
+}
+
 void main() {
+  late FakeShortcutMessages shortcuts;
   late ProviderContainer c;
   late FakeSms sms;
   late FakeNotifications phone;
@@ -30,10 +42,12 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     sms = FakeSms();
     phone = FakeNotifications()..granted = true;
+    shortcuts = FakeShortcutMessages();
     c = makeContainer(
       clock: FakeClock()..now = now,
       sms: sms,
       notifications: phone,
+      overrides: [shortcutMessagesProvider.overrideWithValue(shortcuts)],
     );
     await c
         .read(settingsRepositoryProvider)
@@ -60,6 +74,30 @@ void main() {
   Future<List<EntryItem>> pending() =>
       latest(c, pendingEntriesProvider.future);
   Future<List<ReviewItem>> reviews() => latest(c, reviewItemsProvider.future);
+
+  test("an iPhone's messages are read when Qirsh opens, then deleted", () async {
+    for (final (i, text) in [
+      'Card **2222 was charged EGP 250.75 at Zahra Market',
+      // The automation ran twice.
+      'Card **2222 was charged EGP 250.75 at Zahra Market',
+      'Your payment of EGP 500 at Green Shop failed',
+      'Get EGP 100 off at Green Shop',
+      'Your code is 123456. Do not share it.',
+      // Too long to trust, but not lost.
+      'Your card was charged EGP 640.00 at Green Shop. ${'More. ' * 100}',
+    ].indexed) {
+      shortcuts.kept.add((
+        id: '$i',
+        text: text,
+        at: DateTime(2026, 12, 23, 18, 1, i),
+      ));
+    }
+    await read();
+    final entry = (await pending()).single;
+    expect((entry.title, entry.localTime?.clock), ('Zahra Market', '18:01'));
+    expect(await reviews(), hasLength(1));
+    expect(shortcuts.kept, isEmpty);
+  });
 
   test('a clear message becomes a Pending Entry with its time', () async {
     arrive('Card **2222 was charged EGP 250.75 at Zahra Market');

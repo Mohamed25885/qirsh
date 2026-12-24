@@ -28,6 +28,19 @@ class SegmentedControl<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    Text label(SegmentedOption<T> o) => Text(
+      o.label,
+      textAlign: TextAlign.center,
+      style: Theme.of(context).textTheme.labelLarge!.copyWith(
+        fontSize: 14,
+        fontWeight: FontWeight.w600,
+        color: !o.enabled
+            ? scheme.onSurfaceVariant
+            : o.value == selected
+            ? scheme.onSecondaryContainer
+            : scheme.onSurface,
+      ),
+    );
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
@@ -63,20 +76,13 @@ class SegmentedControl<T> extends StatelessWidget {
                         constraints: const BoxConstraints(minHeight: 36),
                         alignment: Alignment.center,
                         padding: const EdgeInsets.symmetric(horizontal: 8),
-                        child: Text(
-                          o.label,
-                          textAlign: TextAlign.center,
-                          style: Theme.of(context).textTheme.labelLarge!
-                              .copyWith(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w600,
-                                color: !o.enabled
-                                    ? scheme.onSurfaceVariant
-                                    : o.value == selected
-                                    ? scheme.onSecondaryContainer
-                                    : scheme.onSurface,
+                        child: o.label.contains(' ')
+                            ? label(o)
+                            // One word can't wrap: it shrinks before it breaks.
+                            : FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: label(o),
                               ),
-                        ),
                       ),
                     ),
                   ),

@@ -35,6 +35,7 @@ import '../reminders/reminder_permission.dart';
 import '../trips/trips_providers.dart';
 import '../trips/trips_screen.dart';
 import 'bank_messages_screen.dart';
+import 'iphone_bank_setup_screen.dart';
 import 'security_screen.dart';
 
 /// The Number format's two forced styles, shown as a sample number.
@@ -161,6 +162,8 @@ class SettingsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // It lets no app read SMS: Shortcuts hands them over (ADR 0033).
+    final iPhone = Theme.of(context).platform == TargetPlatform.iOS;
     final settings = ref.watch(settingsProvider).value;
     final theme = ref.watch(themeModeProvider).value ?? ThemeMode.system;
     final reminders = ref.watch(remindersEnabledProvider).value ?? true;
@@ -302,19 +305,24 @@ class SettingsScreen extends ConsumerWidget {
                 ),
                 onTap: () => _open(context, const ModelsScreen()),
               ),
-              // An iPhone lets no app read SMS (#81).
-              if (Theme.of(context).platform == TargetPlatform.android)
-                NavRow(
-                  key: const Key('settingsBankMessages'),
-                  icon: Icons.sms_outlined,
-                  title: context.tr('bankMessages'),
-                  value: context.tr(
-                    ref.watch(bankMessagesWorkProvider)
-                        ? 'appLockOn'
-                        : 'appLockOff',
-                  ),
-                  onTap: () => _open(context, const BankMessagesScreen()),
+              NavRow(
+                key: const Key('settingsBankMessages'),
+                icon: Icons.sms_outlined,
+                title: context.tr('bankMessages'),
+                value: iPhone
+                    ? null
+                    : context.tr(
+                        ref.watch(bankMessagesWorkProvider)
+                            ? 'appLockOn'
+                            : 'appLockOff',
+                      ),
+                onTap: () => _open(
+                  context,
+                  iPhone
+                      ? const IphoneBankSetupScreen()
+                      : const BankMessagesScreen(),
                 ),
+              ),
             ],
           ),
           _caption(
@@ -485,7 +493,13 @@ class _ChoiceRow extends StatelessWidget {
 
   double _width(BuildContext context, String text, TextStyle style) =>
       (TextPainter(
-        text: TextSpan(text: text, style: style),
+        text: TextSpan(
+          text: text,
+          // As Text does for the phone's own bold text setting.
+          style: MediaQuery.boldTextOf(context)
+              ? style.copyWith(fontWeight: FontWeight.bold)
+              : style,
+        ),
         textDirection: Directionality.of(context),
         textScaler: MediaQuery.textScalerOf(context),
       )..layout()).width;
@@ -504,7 +518,8 @@ class _ChoiceRow extends StatelessWidget {
         labels.length *
             (16 +
                 labels
-                    .map((l) => _width(context, l, segment))
+                    // Rounded up: a hair too narrow would break a word.
+                    .map((l) => _width(context, l, segment).ceilToDouble() + 1)
                     .reduce((a, b) => a > b ? a : b));
     final heading = Row(
       children: [

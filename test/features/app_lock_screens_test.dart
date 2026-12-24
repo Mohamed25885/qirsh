@@ -142,6 +142,36 @@ void main() {
     });
   }
 
+  for (final (face, words, language) in [
+    (true, 'Enter your PIN or use Face ID', 'en'),
+    (true, 'أدخل الرمز أو استخدم Face ID', 'ar'),
+    (false, 'Enter your PIN or use your fingerprint', 'en'),
+  ]) {
+    testWidgets('the lock names the check the phone has: $words', (
+      tester,
+    ) async {
+      final hash = await PlainPinHasher().hash('1234');
+      await _start(
+        tester,
+        store: FakeAppLockStore()
+          ..saved = AppLock(
+            pinHash: hash,
+            pinLength: 4,
+            fingerprint: true,
+          ).toJson(),
+        biometrics: FakeBiometrics()
+          ..face = face
+          ..passes = false,
+        language: language,
+      );
+      expect(find.text(words), findsOneWidget);
+      expect(
+        find.byIcon(face ? Icons.face : Icons.fingerprint),
+        findsOneWidget,
+      );
+    });
+  }
+
   testWidgets('it locks when Qirsh leaves the screen, over an open screen, '
       'and unlocking comes back to it', (tester) async {
     await _start(tester, store: FakeAppLockStore.on());
