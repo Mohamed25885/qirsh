@@ -490,33 +490,40 @@ void main() {
       },
     );
 
-    test(
-      'a costly bundle, or one with impossible values, is refused',
-      () async {
-        final json = (await crypto.share(keys)).toJson();
-        final cost = json['cost']! as Map;
-        for (final bad in [
+    test('a costly bundle, or one with impossible values, is refused', () async {
+      final json = (await crypto.share(keys)).toJson();
+      final cost = json['cost']! as Map;
+      for (final bad in [
+        {
+          ...json,
+          'cost': {...cost, 'mem': 1 << 40},
+        },
+        {
+          ...json,
+          'cost': {...cost, 'salt': 'AAAA'},
+        },
+        // A long box could be built to open with many Passphrases, and so test
+        // them all with one try.
+        for (final lock in ['byPassphrase', 'byRecoveryCode'])
           {
             ...json,
-            'cost': {...cost, 'mem': 1 << 40},
+            lock: {
+              ...json[lock]! as Map,
+              'box': base64Encode(Uint8List(40000)),
+            },
           },
-          {
-            ...json,
-            'cost': {...cost, 'salt': 'AAAA'},
-          },
-          // Would make every later Passphrase look older.
-          {...json, 'setAt': 0x7fffffffffffffff},
-          {...json, 'setAt': -1},
-          {...json, 'setAt': 'today'},
-          <String, Object>{},
-        ]) {
-          expect(
-            () => SharedKeys.fromJson(bad),
-            refuses(BackupProblem.notABackup),
-          );
-        }
-      },
-    );
+        // Would make every later Passphrase look older.
+        {...json, 'setAt': 0x7fffffffffffffff},
+        {...json, 'setAt': -1},
+        {...json, 'setAt': 'today'},
+        <String, Object>{},
+      ]) {
+        expect(
+          () => SharedKeys.fromJson(bad),
+          refuses(BackupProblem.notABackup),
+        );
+      }
+    });
   });
 
   test('a Backup does not say when the Passphrase was set', () async {

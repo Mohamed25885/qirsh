@@ -128,7 +128,13 @@ final class SharedKeys {
       BackupCrypto._checkCost(locks.cost);
       // Throws when it isn't a time: a huge one could never be outdone.
       DateTime.fromMillisecondsSinceEpoch(locks.setAt);
-      if (locks.setAt < 0) throw const FormatException();
+      if (locks.setAt < 0 ||
+          // A locked data key, no more: a longer box could be built to open
+          // with many Passphrases, and so test them all in one try.
+          locks.byPassphrase.box.length != 48 ||
+          locks.byRecoveryCode.box.length != 48) {
+        throw const FormatException();
+      }
       return SharedKeys(locks: locks, code: _wrapFrom(j['code'] as Map));
     } on Object {
       throw const BackupException(BackupProblem.notABackup);

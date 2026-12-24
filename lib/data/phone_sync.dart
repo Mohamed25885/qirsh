@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -62,13 +63,16 @@ class PhoneSync {
   );
 
   /// Syncs with the phone that shows [invite]. [start] tells the user which
-  /// way it goes, and nothing is sent when they say no.
+  /// way it goes, and nothing is sent when they say no. When [stop] completes
+  /// the user gave up; too late once both phones are ready.
   Future<MergeResult> join(
     Invite invite, {
     required Future<bool> Function({required bool oneWay}) start,
     required AskSecret askSecret,
+    Future<void>? stop,
   }) async {
     final link = await SyncLink.connect(await SodiumSumoInit.init(), invite);
+    unawaited(stop?.then((_) => link.cancel()));
     final result = await _closing(link, () async {
       final mine = await _keys();
       link.send(_hello(mine));
@@ -80,13 +84,13 @@ class PhoneSync {
       }
       final keys = switch (order) {
         0 => mine!,
-        > 0 => await _give(link, mine!),
-        _ => await _askOther(link, hello, askSecret),
+        > 0 => await _handOver(link, mine!),
+        _ => await _typeHere(link, hello, askSecret),
       };
       await _prove(link, keys);
       if (!oneWay) link.sendFile((await _backups.export(keys)).file);
       final file = await _receive(link, keys);
-      link.send({'ready': true});
+      link.send({'ready': true}, last: true);
       if ((await link.message())['go'] != true) throw const FormatException();
       return () => _apply(file, keys, newKeys: order < 0);
     });
@@ -105,8 +109,8 @@ class PhoneSync {
       final order = _compare(mine, hello);
       final keys = switch (order) {
         0 => mine!,
-        > 0 => await _check(link, mine!),
-        _ => await _open(link, hello, askSecret),
+        > 0 => await _checkTyped(link, mine!),
+        _ => await _openHere(link, hello, askSecret),
       };
       await _prove(link, keys);
       link.sendFile((await _backups.export(keys)).file);
@@ -116,7 +120,7 @@ class PhoneSync {
       }
       // The last word: from here both merge. One phone is first by a moment,
       // which no protocol avoids (ADR 0064).
-      link.send({'go': true});
+      link.send({'go': true}, last: true);
       return () => _apply(file, keys, newKeys: order < 0);
     });
   }
@@ -130,20 +134,21 @@ class PhoneSync {
     final Future<MergeResult?> Function() apply;
     try {
       apply = await talk();
-    } on BackupException {
-      throw const SyncException(SyncProblem.damaged);
-    } on FormatException {
-      throw const SyncException(SyncProblem.damaged);
-    } on TypeError {
-      // A message of the wrong shape.
-      throw const SyncException(SyncProblem.damaged);
+    } on Object catch (e) {
+      if (link.cancelled) throw const SyncException(SyncProblem.cancelled);
+      // A TypeError is a message of the wrong shape.
+      if (e is BackupException || e is FormatException || e is TypeError) {
+        throw const SyncException(SyncProblem.damaged);
+      }
+      rethrow;
     } finally {
       await link.close();
     }
     return apply();
   }
 
-  /// The keys come last: a failed Merge leaves everything as it was.
+  /// The keys come last: a failed Merge leaves everything as it was. A
+  /// Passphrase changed here in the meantime stays.
   Future<MergeResult?> _apply(
     Uint8List? file,
     BackupKeys keys, {
@@ -152,7 +157,12 @@ class PhoneSync {
     final result = file == null
         ? null
         : await _merge(file, RecoveryCodeSecret(keys.recoveryCode));
-    if (newKeys) await _saveKeys(keys);
+    if (newKeys) {
+      final now = await _keys();
+      if (now == null || now.locks.compareTo(keys.locks) < 0) {
+        await _saveKeys(keys);
+      }
+    }
     return result;
   }
 
@@ -191,12 +201,12 @@ class PhoneSync {
   // that could be used to guess one, only ever go to it.
 
   /// The scanning phone's keys win: the other phone's user opens them there.
-  Future<BackupKeys> _give(SyncLink link, BackupKeys mine) async {
+  Future<BackupKeys> _handOver(SyncLink link, BackupKeys mine) async {
     link.send({'keys': (await _crypto.share(mine)).toJson()});
     return mine;
   }
 
-  Future<BackupKeys> _open(
+  Future<BackupKeys> _openHere(
     SyncLink link,
     Map<String, dynamic> hello,
     AskSecret ask,
@@ -218,7 +228,7 @@ class PhoneSync {
 
   /// The showing phone's keys win: the secret is typed on the scanning phone
   /// and checked here, so a photo of the code gives nothing to guess with.
-  Future<BackupKeys> _check(SyncLink link, BackupKeys mine) async {
+  Future<BackupKeys> _checkTyped(SyncLink link, BackupKeys mine) async {
     final shared = await _crypto.share(mine);
     for (var left = maxSecretTries - 1; ; left--) {
       final secret = switch (await link.message(patience: _typing)) {
@@ -238,7 +248,7 @@ class PhoneSync {
     }
   }
 
-  Future<BackupKeys> _askOther(
+  Future<BackupKeys> _typeHere(
     SyncLink link,
     Map<String, dynamic> hello,
     AskSecret ask,
@@ -283,7 +293,14 @@ class PhoneSync {
 
   Future<Uint8List> _receive(SyncLink link, BackupKeys keys) async {
     final file = await link.file(maxBytes: maxBackupBytes);
-    await _backups.check(file, RecoveryCodeSecret(keys.recoveryCode));
+    try {
+      await _backups.check(file, RecoveryCodeSecret(keys.recoveryCode));
+    } on FileSystemException {
+      // This phone's own trouble, such as no space left.
+      rethrow;
+    } on Object {
+      throw const SyncException(SyncProblem.damaged);
+    }
     return file;
   }
 }
@@ -303,6 +320,7 @@ class ShownSync {
   Future<MergeResult?> sync({required AskSecret askSecret}) =>
       _sync._host(_listener, askSecret, oneWay: _oneWay);
 
-  /// Stops waiting: the code no longer works.
-  Future<void> close() => _listener.close();
+  /// The code no longer works, and a Sync that began with it stops, unless
+  /// both phones are ready.
+  Future<void> close() => _listener.cancel();
 }

@@ -113,7 +113,10 @@ class SyncLink {
                 messageStream: _out.stream.map(SecretStreamPlainMessage.new),
                 key: keys.tx,
               )
-              .map((m) => _frame(m.message)),
+              .map((m) {
+                _taken++;
+                return _frame(m.message);
+              }),
         )
         .then((_) => socket.close())
         // A cut line shows when reading.
@@ -188,8 +191,25 @@ class SyncLink {
   final bool _host;
   final Duration _patience;
 
-  void send(Map<String, Object?> message) =>
-      _out.add(utf8.encode(jsonEncode(message)));
+  /// How many messages the network has taken so far.
+  var _taken = 0;
+  var _cancelled = false, _final = false;
+  bool get cancelled => _cancelled;
+
+  /// [last]: from here on the other phone may merge, so it is too late to
+  /// [cancel].
+  void send(Map<String, Object?> message, {bool last = false}) {
+    if (_cancelled) throw const SyncException(SyncProblem.cancelled);
+    _final = last;
+    _out.add(utf8.encode(jsonEncode(message)));
+  }
+
+  /// The user stops it: whatever this phone waits for ends as cancelled.
+  void cancel() {
+    if (_final) return;
+    _cancelled = true;
+    _socket.destroy();
+  }
 
   Future<Map<String, dynamic>> message({Duration? patience}) async =>
       jsonDecode(utf8.decode(await _next(patience ?? _patience)))
@@ -266,10 +286,24 @@ class SyncLink {
     }
   }
 
+  /// Waits for the next message, for as long as this phone's own are still
+  /// being taken: a slow line is not a silent phone.
+  Future<bool> _arrives(Duration patience) async {
+    final next = _in.moveNext();
+    while (true) {
+      final before = _taken;
+      try {
+        return await next.timeout(patience);
+      } on TimeoutException {
+        if (_taken == before) rethrow;
+      }
+    }
+  }
+
   Future<Uint8List> _next(Duration patience) async {
     try {
       // The last, empty message says that the other phone hung up.
-      if (await _in.moveNext().timeout(patience) &&
+      if (await _arrives(patience) &&
           _in.current.tag != SecretStreamMessageTag.finalPush) {
         return _in.current.message;
       }
@@ -373,9 +407,14 @@ class SyncListener {
     final won = Completer<(SyncLink, Map<String, dynamic>)>();
     _server.listen(
       (socket) async {
+        // Nobody gets to fill the memory with connections that say nothing.
+        if (_greeting >= 16) return socket.destroy();
+        _greeting++;
         final greeted = await _greet(socket);
+        _greeting--;
         if (greeted == null) return;
         if (won.isCompleted) return greeted.$1.close();
+        _accepted = greeted.$1;
         won.complete(greeted);
         await close();
       },
@@ -395,6 +434,8 @@ class SyncListener {
     try {
       final input = _Input(socket);
       final theirs = (await input.take(32).timeout(wait))!;
+      // The secret key is gone, and using it would crash the app.
+      if (_closed) throw const SyncException(SyncProblem.cancelled);
       link = SyncLink._(
         _sodium,
         socket,
@@ -416,9 +457,22 @@ class SyncListener {
     }
   }
 
+  SyncLink? _accepted;
+  var _greeting = 0;
+  var _closed = false;
+
+  /// The code no longer works.
   Future<void> close() async {
-    await _server.close();
+    if (_closed) return;
+    _closed = true;
     _keys.secretKey.dispose();
+    await _server.close();
+  }
+
+  /// Also stops the Sync that began with it.
+  Future<void> cancel() async {
+    _accepted?.cancel();
+    await close();
   }
 }
 

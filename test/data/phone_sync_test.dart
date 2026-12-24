@@ -24,16 +24,24 @@ const _passphrase = 'four calm words here';
 /// The first thing the scanning phone sends is its public key; after that
 /// every message is a length and its bytes.
 class Wire {
-  Wire._(this._server, this._port, this.cutHost, this.cutGuest, this.damage);
+  Wire._(
+    this._server,
+    this._port,
+    this.cutHost,
+    this.cutGuest,
+    this.damage,
+    this.slow,
+  );
 
   static Future<Wire> to(
     int port, {
     int? cutHost,
     int? cutGuest,
     int? damage,
+    Duration? slow,
   }) async {
     final server = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
-    final wire = Wire._(server, port, cutHost, cutGuest, damage);
+    final wire = Wire._(server, port, cutHost, cutGuest, damage, slow);
     server.listen(wire._join);
     addTearDown(server.close);
     return wire;
@@ -47,6 +55,9 @@ class Wire {
 
   /// Changes a byte of this message of the scanning phone.
   final int? damage;
+
+  /// How long each message takes.
+  final Duration? slow;
 
   int fromHost = 0, fromGuest = 0;
   final seen = BytesBuilder();
@@ -93,6 +104,7 @@ class Wire {
           if (opening == 0 && first > 0 && fromGuest - 1 == damage) {
             message[length - 1] ^= 1;
           }
+          if (slow case final wait?) await Future<void>.delayed(wait);
           to.add(message);
           waiting = waiting.sublist(length);
           opening = 0;
@@ -186,12 +198,15 @@ void main() {
     AskSecret? guestAsk,
     Future<bool> Function({required bool oneWay})? start,
     Future<Wire> Function(int port)? through,
+    void Function(ShownSync host)? shown,
+    Future<void>? stop,
   }) async {
     final host = await sync(a).show(
       oneWay: oneWay,
       addresses: ['127.0.0.1'],
       bind: InternetAddress.loopbackIPv4,
     );
+    shown?.call(host);
     final wire = await through?.call(host.invite.port);
     final invite = Invite.parse(
       Invite(
@@ -202,17 +217,23 @@ void main() {
     );
     Future<Object?> settle(Future<Object?> f) =>
         f.then<Object?>((r) => r, onError: (Object e) => e);
+    final showing = settle(host.sync(askSecret: hostAsk ?? neverAsked));
     final results = await Future.wait([
-      settle(host.sync(askSecret: hostAsk ?? neverAsked)),
+      showing,
       settle(
         sync(b).join(
           invite,
           start: start ?? ({required oneWay}) async => true,
           askSecret: guestAsk ?? neverAsked,
+          stop: stop,
         ),
       ).whenComplete(() async {
-        // A phone that never got through leaves the code on screen.
-        await host.close();
+        // A phone that never got through leaves the code on screen, until the
+        // user closes it.
+        await showing.timeout(
+          const Duration(seconds: 1),
+          onTimeout: host.close,
+        );
       }),
     ]).timeout(const Duration(seconds: 25));
     return (results[0], results[1]);
@@ -369,22 +390,48 @@ void main() {
     await phones();
     final (before, before2) = (await a.data(), await b.data());
     final schema = b.c.read(databaseProvider).schemaVersion;
-    final host = await sync(a).show(
-      oneWay: false,
-      addresses: ['127.0.0.1'],
-      bind: InternetAddress.loopbackIPv4,
-    );
-    final showing = expectLater(
-      host.sync(askSecret: neverAsked),
-      throwsA(problem(SyncProblem.updateThisPhone)),
-    );
-    final link = await SyncLink.connect(sodium, host.invite);
-    link.send({'schema': schema + 1, 'setAt': 0, 'box': ''});
-    expect((await link.message())['schema'], schema);
-    await showing;
-    // Nothing but the greeting ever came.
-    await expectLater(link.message(), throwsA(problem(SyncProblem.lost)));
-    await link.close();
+    for (final (theirs, expected) in [
+      (schema + 1, SyncProblem.updateThisPhone),
+      (schema - 1, SyncProblem.updateOtherPhone),
+    ]) {
+      final host = await sync(a).show(
+        oneWay: false,
+        addresses: ['127.0.0.1'],
+        bind: InternetAddress.loopbackIPv4,
+      );
+      final showing = expectLater(
+        host.sync(askSecret: neverAsked),
+        throwsA(problem(expected)),
+      );
+      final link = await SyncLink.connect(sodium, host.invite);
+      link.send({'schema': theirs, 'setAt': 0, 'box': ''});
+      expect((await link.message())['schema'], schema);
+      await showing;
+      // Nothing but the greeting ever came.
+      await expectLater(link.message(), throwsA(problem(SyncProblem.lost)));
+      await link.close();
+
+      // The same on the phone that scans.
+      final listener = await SyncListener.open(
+        sodium,
+        addresses: ['127.0.0.1'],
+        bind: InternetAddress.loopbackIPv4,
+      );
+      final accepted = listener.accept();
+      final scanning = expectLater(
+        sync(b).join(
+          listener.invite,
+          start: ({required oneWay}) => fail('It must not get this far'),
+          askSecret: neverAsked,
+        ),
+        throwsA(problem(expected)),
+      );
+      final (other, _) = await accepted;
+      other.send({'schema': theirs, 'setAt': 0, 'box': '', 'oneWay': false});
+      await scanning;
+      await expectLater(other.message(), throwsA(problem(SyncProblem.lost)));
+      await other.close();
+    }
     expect(await a.data(), before);
     expect(await b.data(), before2);
   });
@@ -419,6 +466,120 @@ void main() {
     for (final i in [0, 1, 2, 3, 4, ready - 1, ready]) {
       await cut(cutGuest: i);
     }
+  });
+
+  test('a line cut while the keys are handed over changes nothing, the keys '
+      'included', () async {
+    for (final hostWins in [true, false]) {
+      await phones(
+        hostKeys: hostWins ? newer : null,
+        guestKeys: hostWins ? null : newer,
+      );
+      final (before, before2) = (await a.data(), await b.data());
+      for (final (cutHost, cutGuest) in [
+        (2, null),
+        (3, null),
+        (null, 2),
+        (null, 3),
+      ]) {
+        final why = 'host wins $hostWins, host $cutHost, guest $cutGuest';
+        AskSecret typed() =>
+            types([const PassphraseSecret('the newer passphrase')]);
+        final (host, guest) = await run(
+          hostAsk: hostWins ? null : typed(),
+          guestAsk: hostWins ? typed() : null,
+          through: (port) =>
+              Wire.to(port, cutHost: cutHost, cutGuest: cutGuest),
+        );
+        expect(host, isA<SyncException>(), reason: why);
+        expect(guest, isA<SyncException>(), reason: why);
+        expect(await a.data(), before, reason: why);
+        expect(await b.data(), before2, reason: why);
+        final older = hostWins ? b : a;
+        expect((await keysOf(older))!.toJson(), keys.toJson(), reason: why);
+      }
+    }
+  });
+
+  group('stopping it', () {
+    test('on the phone that shows the code', () async {
+      await phones();
+      final (before, before2) = (await a.data(), await b.data());
+      late ShownSync showing;
+      final (host, guest) = await run(
+        shown: (s) => showing = s,
+        start: ({required oneWay}) async {
+          await showing.close();
+          return true;
+        },
+      );
+      expect(host, problem(SyncProblem.cancelled));
+      expect(guest, problem(SyncProblem.lost));
+      expect(await a.data(), before);
+      expect(await b.data(), before2);
+    });
+
+    test('on the phone that scanned', () async {
+      await phones();
+      final (before, before2) = (await a.data(), await b.data());
+      final stop = Completer<void>();
+      final (host, guest) = await run(
+        stop: stop.future,
+        start: ({required oneWay}) async {
+          stop.complete();
+          return true;
+        },
+      );
+      expect(host, problem(SyncProblem.lost));
+      expect(guest, problem(SyncProblem.cancelled));
+      expect(await a.data(), before);
+      expect(await b.data(), before2);
+    });
+  });
+
+  test('a Passphrase changed during the Sync is kept', () async {
+    await phones(hostKeys: newer);
+    final newest = await crypto.newKeys(
+      passphrase: 'changed just now',
+      recoveryCode: keys.recoveryCode,
+      now: DateTime.utc(2027),
+    );
+    final (_, guest) = await run(
+      guestAsk: ({triesLeft}) async {
+        await give(b, newest);
+        return const PassphraseSecret('the newer passphrase');
+      },
+    );
+    expect(guest, (changed: 1, conflicts: 0));
+    expect((await keysOf(b))!.toJson(), newest.toJson());
+  });
+
+  test('a slow line is not a silent phone', () async {
+    final listener = await SyncListener.open(
+      sodium,
+      addresses: ['127.0.0.1'],
+      bind: InternetAddress.loopbackIPv4,
+      patience: const Duration(seconds: 1),
+    );
+    final wire = await Wire.to(
+      listener.invite.port,
+      slow: const Duration(milliseconds: 5),
+    );
+    final accepted = listener.accept();
+    final guest = await SyncLink.connect(
+      sodium,
+      Invite(['127.0.0.1'], wire.port, listener.invite.key),
+    );
+    guest.send({'hello': true});
+    final (host, _) = await accepted;
+    final watch = Stopwatch()..start();
+    host.sendFile(Uint8List(20 * 1024 * 1024));
+    final ready = host.message();
+    await guest.file(maxBytes: maxBackupBytes);
+    expect(watch.elapsed, greaterThan(const Duration(milliseconds: 1500)));
+    guest.send({'ready': true});
+    expect(await ready, {'ready': true});
+    await Future.wait([host.close(), guest.close()]);
   });
 
   test('one phone stopping after both were ready is evened out by the next '
@@ -542,6 +703,30 @@ void main() {
       await link.close();
     });
 
+    test('a sealed file that is no database', () async {
+      await phones();
+      final before = await a.data();
+      for (final length in [10, 5000]) {
+        final (link, showing) = await stranger(SyncProblem.damaged);
+        link.send(hello(keys));
+        await link.message();
+        link
+          ..send({'proof': base64Encode(link.proof(keys.dataKey))})
+          ..sendFile(
+            await crypto.seal(
+              Uint8List(length),
+              keys: keys,
+              schema: a.c.read(databaseProvider).schemaVersion,
+              made: DateTime(2026),
+              records: 1,
+            ),
+          );
+        await showing;
+        await link.close();
+      }
+      expect(await a.data(), before);
+    });
+
     test('a file the shared keys do not open', () async {
       await phones();
       final before = await a.data();
@@ -580,6 +765,29 @@ void main() {
       await showing;
       await link.close();
     });
+  });
+
+  test('a phone that speaks only after the code was closed is hung up '
+      'on', () async {
+    final listener = await SyncListener.open(
+      sodium,
+      addresses: ['127.0.0.1'],
+      bind: InternetAddress.loopbackIPv4,
+    );
+    final ended = expectLater(
+      listener.accept(),
+      throwsA(problem(SyncProblem.cancelled)),
+    );
+    final late = await Socket.connect('127.0.0.1', listener.invite.port);
+    late.done.ignore();
+    final hungUp = late.drain<void>().then((_) {}, onError: (_) {});
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    await listener.close();
+    await ended;
+    // The one-time key is gone by now: using it would crash the app.
+    late.add(sodium.crypto.kx.keyPair().publicKey);
+    await hungUp;
+    late.destroy();
   });
 
   test('closing the code ends the wait', () async {
