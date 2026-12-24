@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart' show debugPrint;
@@ -20,6 +22,7 @@ import '../entries/category_display.dart';
 import '../entries/entries_providers.dart';
 import '../entries/local_time_row.dart';
 import '../quick_entry/quick_entry.dart';
+import '../reading/reading_queue.dart';
 
 /// The Inbox: Pending Entries, live (ADR 0022), whose Paid Date has come.
 /// A Pending one an edit moved ahead of today waits until its day
@@ -125,7 +128,8 @@ extension ReadOnce on Ref {
 /// Turns text from outside into a Pending Entry or a Review Item, however it arrived: shared,
 /// opened as a `qirsh://import` link, pasted (ADR 0022), or an SMS. A bank's
 /// message goes to the [MessageReader], a typed line to quick entry's parser.
-/// It never confirms, never throws, and never keeps the text.
+/// It never confirms and never throws. Only a text that waits for the on-device
+/// model is kept, until it is read (ADR 0063).
 class TextImporter {
   TextImporter(this._ref);
 
@@ -215,7 +219,7 @@ class TextImporter {
             came,
           );
         case UnclearMessage():
-          return await _review(reading, came);
+          return await _review(reading, came, text);
         case MessageDraft():
           try {
             await _savePending(reading, came, tr);
@@ -243,8 +247,23 @@ class TextImporter {
     }
   }
 
-  Future<ImportResult> _review(UnclearMessage message, LocalMoment came) async {
-    await _ref.read(reviewItemsRepositoryProvider).add(message, came);
+  /// [text] waits encrypted for the on-device model, if there is one, and is
+  /// deleted once it was read (ADR 0063).
+  Future<ImportResult> _review(
+    UnclearMessage message,
+    LocalMoment came, [
+    String? text,
+  ]) async {
+    final queue = _ref.read(readingQueueProvider);
+    // It can't tell whose card it was, say.
+    final asks =
+        text != null &&
+        {ReviewReason.kind, ReviewReason.amount}.contains(message.reason) &&
+        await queue.hasModel();
+    await _ref
+        .read(reviewItemsRepositoryProvider)
+        .add(message, came, text: asks ? text : null);
+    if (asks) unawaited(queue.run());
     return ImportResult.review;
   }
 

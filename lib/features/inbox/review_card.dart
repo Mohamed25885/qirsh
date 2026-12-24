@@ -59,6 +59,14 @@ class _ReviewCardState extends ConsumerState<ReviewCard> {
       arabicIndicDigits: ref.arabicIndic,
     );
     final amount = item.money;
+    String kindName(MessageKind? kind) => context.tr(switch (kind) {
+      null => 'reviewUnknown',
+      MessageKind.withdrawal ||
+      MessageKind.transferIn ||
+      MessageKind.transferOut => 'messageKind.${kind.name}',
+      _ => 'kind.${kind.name}',
+    });
+    final suggestion = item.suggestion;
     final about = CalendarDay.parse(item.day);
     final reversal = item.reason == ReviewReason.reversal;
     final cancels = reversal && amount != null
@@ -84,7 +92,10 @@ class _ReviewCardState extends ConsumerState<ReviewCard> {
             .where(
               (b) =>
                   b.account.type != AccountType.cashWallet &&
-                  b.account.currency == (item.currency ?? b.account.currency),
+                  b.account.currency ==
+                      (item.currency ??
+                          suggestion?.amount?.currency ??
+                          b.account.currency),
             )
             .firstOrNull
             ?.account ??
@@ -105,14 +116,7 @@ class _ReviewCardState extends ConsumerState<ReviewCard> {
               icon: Icons.help_outline,
               title: item.kind == null && amount == null && account == null
                   ? context.tr('reviewUnclassified')
-                  : context.tr(switch (item.kind) {
-                      null => 'reviewUnknown',
-                      MessageKind.withdrawal ||
-                      MessageKind.transferIn ||
-                      MessageKind.transferOut =>
-                        'messageKind.${item.kind!.name}',
-                      final kind => 'kind.${kind.name}',
-                    }),
+                  : kindName(item.kind),
               subtitle: [
                 if (amount != null) money(amount),
                 day(about),
@@ -141,6 +145,31 @@ class _ReviewCardState extends ConsumerState<ReviewCard> {
                 style: theme.textTheme.bodyMedium,
               ),
             ),
+            if (item.message != null || suggestion != null)
+              Padding(
+                key: const Key('modelSuggestion'),
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
+                child: Text(
+                  suggestion == null
+                      ? context.tr('models.asking')
+                      : context.tr(
+                          'models.suggests',
+                          args: [
+                            [
+                              if (suggestion.kind != null)
+                                kindName(suggestion.kind),
+                              if (suggestion.amount case final amount?)
+                                money(amount),
+                              if (suggestion.title case final title?)
+                                isolate(title),
+                            ].join(' · '),
+                          ],
+                        ),
+                  style: theme.textTheme.bodyMedium!.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
               child: Wrap(

@@ -9,6 +9,18 @@ import 'database.dart';
 extension ReviewItemMoney on ReviewItem {
   /// What its message said was paid, when it was certain.
   Money? get money => amount == null ? null : Money(amount!, currency!);
+
+  /// What the on-device model made of it (ADR 0063).
+  MessageSuggestion? get suggestion =>
+      suggestedKind == null && suggestedAmount == null && suggestedTitle == null
+      ? null
+      : (
+          kind: suggestedKind,
+          amount: suggestedAmount == null
+              ? null
+              : Money(suggestedAmount!, suggestedCurrency!),
+          title: suggestedTitle,
+        );
 }
 
 /// The Bank Messages that need the user (ADR 0052). They stay on this phone:
@@ -26,13 +38,15 @@ class ReviewItemsRepository {
           ]))
           .watch();
 
-  /// Keeps what [message] was sure of. [at] is when it came.
-  Future<void> add(UnclearMessage message, LocalMoment at) => _db
+  /// Keeps what [message] was sure of. [at] is when it came. Its [text] is
+  /// kept only for the on-device model to read.
+  Future<void> add(UnclearMessage message, LocalMoment at, {String? text}) => _db
       .into(_db.reviewItems)
       .insert(
         ReviewItemsCompanion.insert(
           id: const Uuid().v4(),
           reason: message.reason,
+          message: Value(text),
           kind: Value(message.kind),
           amount: Value(message.amount?.minorUnits),
           currency: Value(message.amount?.currency),
@@ -41,6 +55,39 @@ class ReviewItemsRepository {
           localTime: Value(message.day == at.day ? at.time?.clock : null),
           timeZone: Value(message.day == at.day ? at.time?.zone : null),
         ),
+      );
+
+  /// One whose text waits for the model, now counted as asked once more.
+  Future<({String id, int tries, String text})?> takeMessage() =>
+      _db.transaction(() async {
+        final next =
+            await (_db.select(_db.reviewItems)
+                  ..where((r) => r.message.isNotNull())
+                  ..limit(1))
+                .getSingleOrNull();
+        if (next == null) return null;
+        final tries = next.tries + 1;
+        await (_db.update(_db.reviewItems)..where((r) => r.id.equals(next.id)))
+            .write(ReviewItemsCompanion(tries: Value(tries)));
+        return (id: next.id, tries: tries, text: next.message!);
+      });
+
+  /// Deletes its text, and keeps what the model made of it.
+  Future<void> settle(String id, MessageSuggestion? suggestion) =>
+      (_db.update(_db.reviewItems)..where((r) => r.id.equals(id))).write(
+        ReviewItemsCompanion(
+          message: const Value(null),
+          suggestedKind: Value(suggestion?.kind),
+          suggestedAmount: Value(suggestion?.amount?.minorUnits),
+          suggestedCurrency: Value(suggestion?.amount?.currency),
+          suggestedTitle: Value(suggestion?.title),
+        ),
+      );
+
+  /// Deletes every text that waits: there is no model to read them.
+  Future<void> dropMessages() =>
+      (_db.update(_db.reviewItems)..where((r) => r.message.isNotNull())).write(
+        const ReviewItemsCompanion(message: Value(null)),
       );
 
   Future<void> remove(String id) =>

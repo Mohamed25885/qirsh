@@ -316,6 +316,19 @@ class ReviewItems extends Table {
   TextColumn get localTime => text().nullable()();
   TextColumn get timeZone => text().nullable()();
 
+  /// Its text, only while it waits for the on-device model (ADR 0063). Never in
+  /// a Backup.
+  TextColumn get message => text().nullable()();
+
+  /// How often the model was asked: one that keeps closing the app is given up.
+  IntColumn get tries => integer().withDefault(const Constant(0))();
+
+  /// What the model made of it, for the user to judge.
+  TextColumn get suggestedKind => textEnum<MessageKind>().nullable()();
+  IntColumn get suggestedAmount => integer().nullable()();
+  TextColumn get suggestedCurrency => text().nullable()();
+  TextColumn get suggestedTitle => text().nullable()();
+
   @override
   Set<Column> get primaryKey => {id};
 }
@@ -343,6 +356,12 @@ class ReadingJobs extends Table {
   TextColumn get day => text().nullable()();
   TextColumn get localTime => text().nullable()();
   TextColumn get timeZone => text().nullable()();
+
+  /// Where the on-device model read something else (ADR 0063).
+  TextColumn get otherTitle => text().nullable()();
+  IntColumn get otherAmount => integer().nullable()();
+  TextColumn get otherCurrency => text().nullable()();
+  TextColumn get otherDay => text().nullable()();
 
   @override
   Set<Column> get primaryKey => {id};

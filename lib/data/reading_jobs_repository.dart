@@ -50,6 +50,15 @@ class ReadingJobsRepository {
 
   ReadingJob _job(TypedResult r) {
     final amount = r.read(_jobs.amount), day = r.read(_jobs.day);
+    final otherAmount = r.read(_jobs.otherAmount);
+    final otherDay = r.read(_jobs.otherDay);
+    final other = ReceiptDraft(
+      title: r.read(_jobs.otherTitle),
+      amount: otherAmount == null
+          ? null
+          : Money(otherAmount, r.read(_jobs.otherCurrency)!),
+      day: otherDay == null ? null : CalendarDay.parse(otherDay),
+    );
     return (
       id: r.read(_jobs.id)!,
       state: r.readWithConverter(_jobs.state)!,
@@ -63,6 +72,7 @@ class ReadingJobsRepository {
           r.read(_jobs.localTime),
           r.read(_jobs.timeZone),
         ),
+        other: other.isEmpty ? null : other,
       ),
     );
   }
@@ -100,6 +110,10 @@ class ReadingJobsRepository {
           day: Value(draft?.day?.toString()),
           localTime: Value(draft?.time?.clock),
           timeZone: Value(draft?.time?.zone),
+          otherTitle: Value(draft?.other?.title),
+          otherAmount: Value(draft?.other?.amount?.minorUnits),
+          otherCurrency: Value(draft?.other?.amount?.currency),
+          otherDay: Value(draft?.other?.day?.toString()),
         ),
       ) >
       0;

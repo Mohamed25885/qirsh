@@ -69,7 +69,13 @@ class BackupRepository {
         );
         // Receipts still being read stay on this phone (ADR 0061). Vacuumed,
         // so the photos leave the file and don't only become free space in it.
-        final left = await _db.customUpdate('DELETE FROM backup.reading_jobs');
+        // Neither does a Bank Message that waits for the model (ADR 0063).
+        final left =
+            await _db.customUpdate('DELETE FROM backup.reading_jobs') +
+            await _db.customUpdate(
+              'UPDATE backup.review_items SET message = NULL '
+              'WHERE message IS NOT NULL',
+            );
         if (left > 0) await _db.customStatement('VACUUM backup');
         // It has every change made here until then, for the phone that merges it.
         await _db.customStatement(

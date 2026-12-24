@@ -41,6 +41,7 @@ import '../../domain/trip.dart';
 import '../../domain/receipt_reading.dart';
 import '../goals/goal_widgets.dart';
 import '../goals/goals_providers.dart';
+import '../reading/model_reading.dart';
 import '../reading/read_from_note.dart';
 import '../split/split_screen.dart';
 import '../trips/trip_rows.dart';
@@ -221,7 +222,11 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
 
   /// Starts with what a Bank Message said for certain.
   void _fill(ReviewItem item) {
-    _kind = switch (item.kind) {
+    // Where it didn't, what the on-device model suggests (ADR 0063).
+    final suggestion = item.suggestion;
+    final kind = item.kind ?? suggestion?.kind;
+    _title.text = suggestion?.title ?? '';
+    _kind = switch (kind) {
       null || MessageKind.expense => _Kind.expense,
       MessageKind.income => _Kind.income,
       MessageKind.refund => _Kind.refund,
@@ -232,12 +237,16 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
         (b) => b.account.id != _account.id &&
             b.account.currency == _account.currency,
       );
-      switch (item.kind) {
+      switch (kind) {
         case MessageKind.withdrawal:
           final cash = others.where((b) => b.account.isDefault).firstOrNull;
           _toAccount = cash?.account;
           if (cash == null) _external = _Side.to;
         case MessageKind.transferOut:
+          _external = _Side.to;
+        case MessageKind.cardPayment
+            when _account.type != AccountType.creditCard:
+          // Paid from here, to a card the message didn't match.
           _external = _Side.to;
         default:
           // It came into this Account; where from is the user's to say.
@@ -245,7 +254,9 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
           _external = _Side.from;
       }
     }
-    if (item.money case final amount?) _fillAmount(amount);
+    if (item.money ?? suggestion?.amount case final amount?) {
+      _fillAmount(amount);
+    }
     _edited = LocalMoment(
       CalendarDay.parse(item.day),
       LocalTime.tryParse(item.localTime, item.timeZone),
@@ -254,12 +265,20 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
 
   void _fillAmount(Money amount) {
     if (amount.currency == _account.currency) {
+      _spendCurrency = null;
       _amount.text = ref.amountText(amount);
     } else if (_kind == _Kind.expense) {
       _amount.text = ref.amountText(amount);
       _useCurrency(amount.currency);
     }
   }
+
+  /// Takes over one thing the on-device model read otherwise.
+  void _pickRead(ReceiptDraft part) => setState(() {
+    if (part.amount case final amount?) _fillAmount(amount);
+    if (part.title case final title?) _title.text = title;
+    if (part.day case final day?) _edited = LocalMoment(day, null);
+  });
 
   void _fillRead(ReceiptDraft draft) {
     if (draft.amount case final amount?) {
@@ -1025,8 +1044,30 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
                           text: context.tr(
                             job.state == ReadingState.nothing
                                 ? 'reading.nothingTitle'
+                                : job.draft.other != null
+                                ? 'reading.differsBody'
                                 : 'scan.partial',
                           ),
+                        ),
+                      if (widget.read case final job?
+                          when job.draft.other != null)
+                        ModelReading(
+                          job.draft,
+                          money: (amount) => moneyLine(
+                            amount,
+                            context.locale.toString(),
+                            arabicIndic: ref.arabicIndic,
+                            marks: ref.marks,
+                          ),
+                          day: (d) => formatDay(
+                            DateTime(d.year, d.month, d.day),
+                            context.locale.toString(),
+                            arabicIndicDigits: ref.arabicIndic,
+                          ),
+                          takes: (amount) =>
+                              _kind == _Kind.expense ||
+                              amount.currency == _account.currency,
+                          onPicked: _pickRead,
                         ),
                       // The canvas has no AMOUNT caption; an Exchange still
                       // says which side this is.

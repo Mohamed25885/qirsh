@@ -24,7 +24,7 @@ The photo goes as soon as its Entry stops waiting: confirmed, discarded or repla
 
 The queue knows only `ReceiptReader`: a photo in, a draft out, and a call at each step. An OCR engine with rules, or a model, goes behind it (#71, #70). A reader must do its heavy work away from the main isolate.
 
-**Only photos are queued.** A typed line and a Bank Message are read by rules at once (ADR 0052), so there is nothing to wait for.
+**Only photos are queued.** A typed line and a Bank Message are read by rules at once (ADR 0052), so there is nothing to wait for. With the on-device model beta on, a Bank Message the rules can't settle waits here too, after the receipts (ADR 0063).
 
 ## After the user leaves Qirsh
 

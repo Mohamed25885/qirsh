@@ -565,12 +565,12 @@ _Arabic_: نموذج الرؤية
 _Avoid_: OCR (in the app's words), scanner, camera model
 
 **Review Item**:
-What the Inbox shows when a Bank Message may be about money but Qirsh can't tell what happened. It holds only the details that were read and why it needs a look, never the message's text. It is not an Entry and changes no balance until the user makes it one or drops it (ADR 0052).
+What the Inbox shows when a Bank Message may be about money but Qirsh can't tell what happened. It holds only the details that were read, why it needs a look and what the On-device Model suggests. It has the message's text only while it waits for that model, never in a Backup (ADR 0063). It is not an Entry and changes no balance until the user makes it one or drops it (ADR 0052).
 _Arabic_: عنصر للمراجعة
 _Avoid_: Unknown transaction, unclassified Entry
 
 **Bank Message**:
-A bank's SMS or a banking app's notification that Qirsh reads on the phone into a Pending Entry. It is never kept: one that clearly isn't a transaction is dropped without a trace, and one that may be becomes a Review Item (ADR 0033, ADR 0052).
+A bank's SMS or a banking app's notification that Qirsh reads on the phone into a Pending Entry. It is not kept once it is read: one that clearly isn't a transaction is dropped without a trace, and one that may be becomes a Review Item (ADR 0033, ADR 0052).
 _Arabic_: رسالة بنك (رسائل البنك)
 _Avoid_: SMS import (it can be a notification), alert
 
