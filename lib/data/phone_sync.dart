@@ -92,8 +92,9 @@ class PhoneSync {
       if (!oneWay) link.sendFile((await _backups.export(keys)).file);
       final file = await _receive(link, keys);
       link.send({'ready': true}, last: true);
-      if ((await link.message(patience: _longer))['go'] != true)
+      if ((await link.message(patience: _longer))['go'] != true) {
         throw const FormatException();
+      }
       return () => _apply(file, keys, newKeys: order < 0);
     });
     return result!;
