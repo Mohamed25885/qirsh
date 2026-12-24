@@ -425,6 +425,7 @@ Future<Uint8List> conflictingBackup(
   );
   final dinner = await spend('Dinner'), uber = await spend('Uber');
   final keys = await const BackupCrypto().newKeys(
+    now: DateTime.utc(2026, 12),
     passphrase: passphrase,
     recoveryCode: BackupCrypto.newRecoveryCode(),
   );

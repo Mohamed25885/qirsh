@@ -14,6 +14,8 @@ A Backup holds every record, delete markers included, in one `.qirsh` file the u
 - **A Passphrase** needs 8 characters that are not the same few repeated. The meter says how strong it is, and never blocks a weak one.
 - **The Recovery Code** is 24 characters without the ones that look alike (0 and O, 1 and I). It carries about 120 bits, so it needs no slow hashing. It can be saved as a QR code picture, copied, and shown again from the Security screen.
 - **Changing the Passphrase** needs the current one and also makes a new data key, so the old Passphrase can't open later Backups. The Recovery Code stays, so the one already on paper keeps working. Backups made before keep the Passphrase they were made with. (Amended 2026-12-24, for v3: an "I lost a phone" option also makes a new Recovery Code, ADR 0064.)
+- **The phone records when its keys were set** (added for v3, #165; a Backup file doesn't say it), so that two phones agree on which are newer. Keys saved before that count as the oldest. Changing the Passphrase always makes newer ones, even when the phone's clock went back.
+- **The Recovery Code never goes into a Backup file**, not even locked. Otherwise an old Backup and its old Passphrase would give away the code, which opens later Backups too. A phone that joins by Sync gets it in a separate bundle, locked with the data key. That lock also covers the rest of the bundle, so nobody passing it on can change it.
 - **Losing both** means the Backup can't be opened by anyone. The app says so where the code is shown.
 
 ## Replace Import

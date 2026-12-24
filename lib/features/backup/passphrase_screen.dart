@@ -9,6 +9,7 @@ import '../../core/widgets/info_banner.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/secret_field.dart';
 import '../../core/widgets/strength_meter.dart';
+import '../../data/providers.dart';
 import '../../domain/passphrase_strength.dart';
 import 'backup_providers.dart';
 
@@ -66,6 +67,7 @@ class _PassphraseScreenState extends ConsumerState<PassphraseScreen> {
         result = await crypto.newKeys(
           passphrase: passphrase,
           recoveryCode: BackupCrypto.newRecoveryCode(),
+          now: ref.read(clockProvider)(),
         );
       }
     });

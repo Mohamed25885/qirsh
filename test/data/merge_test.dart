@@ -48,6 +48,7 @@ class Phone {
   }
 
   late final Future<BackupKeys> keys = const BackupCrypto().newKeys(
+    now: DateTime.utc(2026, 12),
     passphrase: 'four calm words here',
     recoveryCode: BackupCrypto.newRecoveryCode(),
   );
