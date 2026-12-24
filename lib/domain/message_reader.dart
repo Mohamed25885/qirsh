@@ -170,7 +170,8 @@ RegExp _words(String pattern) => RegExp(pattern);
 final _code = _words(
   r'(\botp|\bpasscode|\bpassword|\bcode|(رمز|كود)(\s(الموافقه|العمليه|المرجع))?|كلمه السر|كلمه المرور|الرقم السري|لمره واحده)'
   r'([\s:#.-]*|[^\d.]{0,60}(\bis|هو|:)\s*)\d{4,8}\b'
-  r'|\b\d{4,8}\b\s*(is|as|هو)\s[^\d.]{0,30}(otp|code|password|رمز|كود)',
+  r'|\b\d{4,8}\b\s*(is|as|هو)\s[^\d.]{0,30}(otp|code|password|رمز|كود)'
+  r'|(\b(use|enter)|استخدم|ادخل|اكتب)\s\d{4,8}\b',
 );
 
 /// A code a real payment carries, after what was paid. Before it, it is one to
@@ -195,6 +196,31 @@ final _done = _words(
   r'|(?<!\S)(تم|تمت)\s',
 );
 
+/// Money moved, whatever else the message says. "On every transaction" is an
+/// advert's.
+final _happened = _words(
+  r'(?<!\bbe )\b(debited|credited|deducted|withdrew|withdrawn|trx|txn)\b'
+  r'|(?<!\b(every|each|per|any|next|first|all)\s)\btransaction\b'
+  r'|(?<!(?<!\S)(كل|اي|اول)\s)(?<!\S)(ال)?(عمليه|حركه|معامله)(?!\S)',
+);
+
+/// A movement with its amount right next to it, which an advert seldom has.
+final _paidAmount = _words(
+  r'\b(purchase|payment|withdrawal|transfer)\s(of\s|for\s)?¤|\bpurchase at\b.{0,40}¤'
+  r'|\bpaid\s¤|^\s*¤\s(at|عند|لدي)\s|(?<!\S)شراء\s.{0,40}\sب(مبلغ|قيمه)\s¤'
+  r'|¤\s((was|has been)\s)?(spent|paid|sent|received)\b'
+  r'|(?<!\S)(شراء|سحب|دفع|تحويل|حواله)\s(ب?(مبلغ|قيمه)\s)?¤',
+);
+
+/// A number that looks like money, in a currency the rules can't read.
+final _unreadAmount = _words(
+  r'(?<!\d|\d[.,:/]|\b(at|until)\s|الساعه\s)\d[\d,]*\.\d{2,3}(?![\d.:/]|\s?[ap]m\b)|(?<![\d,])\d{1,3}(,\d{3})+'
+  r'|(\bamount\b|مبلغ|قيمه)\D{0,12}\d|[$€£¥₹₦₩₫₺₽]\s?\d',
+);
+
+/// "Call 19666": a number, but not an amount.
+final _hotline = _words(r'(\b(call|sms|dial|contact)\b|اتصل|كلمنا)\D{0,15}\d+');
+
 final _bankWord = _words(r'\b(card|account|acct|bank)\b|بطاق|حساب|بنك');
 
 final _reversal = _words(
@@ -204,8 +230,8 @@ final _reversal = _words(
 
 final _rejected = _words(
   r'\b(declined|rejected|failed|unsuccessful|refused|insufficient)\b'
-  r'|\b(not|unable to|could ?n.t)\s(been\s|be\s)?(complete|process|approve|authori[sz]e|successful)'
-  r'|رفض|مرفوض|فشل|تعذر|غير كاف|(?<!\S)لم\s(تتم|يتم|تنجح)',
+  r'|\b(not|unable to|(could|did) ?n.t)\s(been\s|be\s)?(go through|complete|process|approve|authori[sz]e|successful)'
+  r'|رفض|مرفوض|فشل|(?<!\S)ما?تمتش|تعذر|غير كاف|(?<!\S)لم\s(تتم|يتم|تنجح)',
 );
 
 final _taken = _words(r'\b(debited|charged|deducted|taken)\b|خصم');
@@ -295,13 +321,13 @@ final _amount = RegExp(
 
 /// Words before an amount that is a balance or a limit, not the payment.
 final _balance = _words(
-  r'balance|available|limit|\b(avl|bal)\b|رصيد|متاح|الحد',
+  r'balance|available|limit|\b(avl|bal)\b|(?<!شحن\S{0,3}\s)رصيد|متاح|الحد',
 );
 
 /// Between a balance's word and an amount, these make it unsure which it is:
 /// "balance after purchase EGP 90".
 final _movement = _words(
-  r'purchase|withdraw|payment|transfer|شراء|خصم|سحب|تحويل'
+  r'purchase|withdraw|payment|transfer|(debited|deducted|charged)\s(for|with|by)\b|شراء|خصم|سحب|تحويل'
   // "Balance after the transaction EGP 500" is only a balance.
   r'|transaction\s(of|for)|عمليه\s\S',
 );
@@ -400,6 +426,12 @@ class _Message {
     );
   }
 
+  /// A number that looks like money, but isn't a balance or a limit.
+  bool get hasUnreadAmount => _unreadAmount.allMatches(words).any((n) {
+    final before = words.substring(n.start < 30 ? 0 : n.start - 30, n.start);
+    return !_balance.hasMatch(before.split(RegExp(r'\d')).last);
+  });
+
   bool has(RegExp pattern) => pattern.hasMatch(words);
 
   /// [number] as banks print it, whatever the user's Number format: the last
@@ -467,26 +499,31 @@ final class RuleMessageReader implements MessageReader {
     String? sender,
   }) {
     final m = _Message(text);
-    // The money check: an amount, or a card's digits.
-    if (m.amounts.isEmpty && !m.hasBalance && m.tails.isEmpty) {
+    // Every NotMoney here has a reason of its own. A message with an amount and
+    // none of them is asked about, however strange its wording (ADR 0052).
+    final happened = m.has(_happened);
+    final unreadAmount =
+        m.amounts.isEmpty &&
+        (!m.hasBalance && m.hasUnreadAmount ||
+            happened &&
+                m.words.replaceAll(_hotline, '').contains(RegExp(r'\d')));
+    // No amount, and no card's digits.
+    if (m.amounts.isEmpty && !m.hasBalance && m.tails.isEmpty && !unreadAmount) {
       return const NotMoney();
     }
     final done = m.has(_done);
     if (m.isCode) return const NotMoney();
-    if (!done &&
-        (_advert.hasMatch(m.all) && m.tails.isEmpty || m.has(_statement))) {
+    // With a payment in it too, it is asked about, and never made a draft.
+    final advert = !done && m.tails.isEmpty && _advert.hasMatch(m.all);
+    final statement = !done && m.has(_statement);
+    if (!happened && (advert && !m.has(_paidAmount) || statement)) {
       return const NotMoney();
     }
-    // A friend's text comes from a number; a bank's sender has a name.
+    // A friend's text.
     if (!done &&
         m.tails.isEmpty &&
         !m.has(_bankWord) &&
-        !((sender ?? '').contains(RegExp('[$_letter]')) &&
-            (_kind(m) != null ||
-                m.has(_otherMove) ||
-                m.has(_transfer) ||
-                m.has(_rejected) ||
-                m.has(_reversal)))) {
+        !_isBusiness(sender ?? '')) {
       return const NotMoney();
     }
 
@@ -512,9 +549,12 @@ final class RuleMessageReader implements MessageReader {
           ? ask(ReviewReason.kind)
           : const NotMoney();
     }
-    final kind = m.has(_future) || m.has(_doubt) ? null : _kind(m);
+    final kind =
+        advert || statement || m.has(_future) || m.has(_doubt)
+        ? null
+        : _kind(m);
     // Only a balance or a limit: nothing moved.
-    if (m.amounts.isEmpty && m.hasBalance && kind == null) {
+    if (m.amounts.isEmpty && m.hasBalance && kind == null && !unreadAmount) {
       return const NotMoney();
     }
     if (amount == null) return ask(ReviewReason.amount, kind);
@@ -537,6 +577,11 @@ final class RuleMessageReader implements MessageReader {
       categoryId: RuleQuickEntryParser.categoryOf(title, context),
     );
   }
+
+  /// A name, or a short code such as 19555. A friend has a phone number.
+  static bool _isBusiness(String sender) =>
+      sender.contains(RegExp('[$_letter]')) ||
+      RegExp(r'^\d{3,6}$').hasMatch(sender.trim());
 
   static MessageKind? _kind(_Message m) {
     if (m.has(_otherMove)) return null;

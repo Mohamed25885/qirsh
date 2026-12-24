@@ -247,6 +247,67 @@ void main() {
     }
   });
 
+  test('an amount is dropped only for a reason the rules can name', () {
+    for (final (text, want) in [
+      // Wording the rules don't know.
+      ('EGP 90 NOON REF 5512', '? kind null EGP 9000 bank'),
+      ('جالك 650 جنيه من أحمد', '? kind null EGP 65000 bank'),
+      // An amount they can't read.
+      ('Trx Rs.450.75 at Noon', '? amount null null bank'),
+      ('Rs 1500 withdrawn at Main St', '? amount withdrawal null bank'),
+      ('حركة بقيمة 75 كرونة', '? amount null null bank'),
+      // A real payment that has an advert's or a balance's words.
+      ('Trx EGP 90 at Offer Store', '? kind null EGP 9000 bank'),
+      ('Purchase of EGP 90 at Offer Store', '? kind null EGP 9000 bank'),
+      ('Your txn of EGP 90 earned you 10% rewards', '? kind null EGP 9000 bank'),
+      ('Wallet balance debited for EGP 10', '? amount null null bank'),
+      ('Paid EGP 90 at Offer Store', '? kind null EGP 9000 bank'),
+      ('POS purchase at Offer Store EGP 90', '? kind null EGP 9000 bank'),
+      ('EGP 90 at Win Market 5% VAT included', '? kind null EGP 9000 bank'),
+      ('شراء من متجر العروض بمبلغ 90 جنيه', '? kind null EGP 9000 bank'),
+      ('Rs.450.75 spent at Noon', '? amount expense null bank'),
+      // An advert or a statement may ask, but is never taken for a payment.
+      ('Enjoy 20% off your transaction of EGP 500 or more at Noon', '? kind null EGP 50000 bank'),
+      ('استمتع بخصم 20% عند شراء بمبلغ 500 جنيه في كارفور', '? kind null EGP 50000 bank'),
+      ('كشف حساب بطاقتك: اجمالي عملية الشراء 5000 جنيه تاريخ الاستحقاق 05/01', '? kind null EGP 500000 bank'),
+      // A hotline is not a one-time code.
+      ('تم شراء بمبلغ 90 جنيه ببطاقة 1111 عند نون. اتصل 19666 لتاكيد العملية', 'expense EGP 9000 bank'),
+      ('Card 1111 charged EGP 90 at Noon. Call 19666 to verify', 'expense EGP 9000 bank'),
+      // A balance after the payment is still a balance.
+      ('EGP 90 debited from card 1111 at Noon. Balance after amount deducted EGP 500', 'expense EGP 9000 bank'),
+      ('شحنت رصيد 200 جنيه من حسابك 1111', '? kind null EGP 20000 bank'),
+      // Reasons it can name.
+      ('استخدم 448120 لتأكيد دفع 230 جنيه في نون. الكود صالح 5 دقايق', 'drop'),
+      ('Use 448120 to confirm a payment of EGP 230', 'drop'),
+      ('عمليتك بمبلغ 230 جنيه في نون متمتش عشان الرصيد مش كفاية', 'drop'),
+      ('Get 5% cashback on every transaction over EGP 500', 'drop'),
+      ('Your OTP is 482913. EGP 90 will be debited', 'drop'),
+      ('Your OTP is 482913 to have EGP 500 debited from your card 1111 at Noon', 'drop'),
+      ('482913 is your OTP. EGP 500 is being debited from your account', 'drop'),
+      ('Enter 482913 to complete your EGP 230 payment', 'drop'),
+      ('ادخل 482913 لإتمام دفع 230 جنيه في نون', 'drop'),
+      ('Your payment of EGP 90 at Noon did not go through', 'drop'),
+      ('Your balance is EGP 500', 'drop'),
+      ('Your balance is EGP 500 as of 14.30. Points 1,200', 'drop'),
+      ('Your balance is Rs 1,500.00', 'drop'),
+      ('رصيدك الحالي 1,250.00', 'drop'),
+      ('Your card limit was raised to 50,000', 'drop'),
+      ('To report a transaction call 19666', 'drop'),
+      ('Our branch opens at 10.00 tomorrow', 'drop'),
+      ('Our branch on 26 July St. opens at 9', 'drop'),
+    ]) {
+      expect(say(read(text, sender: 'Nile')), want, reason: text);
+    }
+  });
+
+  test('a short code is a business, a phone number is a friend', () {
+    const text = 'EGP 90 NOON REF 5512';
+    expect(say(read(text, sender: '19555')), '? kind null EGP 9000 null');
+    for (final friend in ['+201000000000', '010 0000 0000', '', null]) {
+      expect(say(read(text, sender: friend)), 'drop', reason: '$friend');
+    }
+  });
+
   test('a Title is the shop and never a number of the message', () {
     for (final (text, title) in [
       ('Card 2222 was charged EGP 5 at Noon Ref 123456789 Call 19666', 'Noon'),

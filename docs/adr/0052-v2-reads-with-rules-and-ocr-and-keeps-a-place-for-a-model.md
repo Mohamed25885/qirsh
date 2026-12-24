@@ -29,6 +29,8 @@ Decided by the user on 2026-12-22.
 | Maybe about money, but unclear | Puts a **Review Item** in the Inbox |
 | A rejected payment that says money was taken | Puts a **Review Item** in the Inbox and asks |
 
+**Amended 2026-12-24 (approved by the user): a message with an amount is dropped only for a reason the rules can name.** The reasons are a one-time code, an advert, a statement or reminder, a declined payment that took nothing, only a balance or a limit, and a friend's text. Anything else becomes a Review Item, also when its wording is unknown or its amount can't be read. Before this, a message the rules didn't recognise was dropped without a word. A message that looks like an advert or a statement but also shows a payment is asked about, and never becomes a Pending Entry by itself. Measured in the app, on the 236 messages of docs/research/0007 (section 9.5) that were unseen until then: 102 real transactions lost before, 8 after. The price is more Review Items.
+
 **The message's text is never kept, not even a part of it**, also when Qirsh is unsure. A Review Item holds only what was read: the possible type, amount and currency, date and time, the Account if it is certain, and why it needs a look. If nothing could be read, it says "Unclassified possible financial notification" with the time. So nothing important is lost without a word, and Qirsh never becomes an archive of private bank messages.
 
 ## Why

@@ -9,7 +9,7 @@
 - **Kinds:** Expense, Income (a salary), Refund, a Transfer in or out (the other side is External), and a cash withdrawal (a Transfer to the default Cash Wallet). Paying a card off is always a Review Item, because the message can't say which Account paid.
 - **A declined payment makes nothing** (approved by the user, 2026-12-23). One that says the money was taken anyway is a Review Item.
 - **A reversal is not a Refund** (approved by the user, 2026-12-23). The Inbox shows it with the newest Expense or withdrawal of the same amount from the last month, on the same Account when that is known, and asks whether to cancel it. A hold that was released is asked about the same way. Cancelling deletes it, with Undo.
-- **Who sent it** matters only for a short message with no card and no bank wording, such as "EGP 90 spent at …": it is read from a sender with a name, and taken for a friend's text from a phone number.
+- **Who sent it** matters only for a message with no card and no bank wording, such as "EGP 90 spent at …": it is read from a sender with a name or a short code of 3 to 6 digits (amended 2026-12-24), and taken for a friend's text from a phone number.
 - **The Title** is the shop's name when the message says one, and never holds a number of 4 digits or more, so no code or reference is kept.
 - **Numbers** are read as banks print them, whatever the Number format: the last mark is the decimal unless exactly three digits follow it.
 - A message over the 500-character cap, or with control characters, is not trusted: it becomes an unclassified Review Item if it seems to be about money.
