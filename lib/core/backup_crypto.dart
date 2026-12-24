@@ -67,18 +67,22 @@ final class BackupLocks implements Comparable<BackupLocks> {
     'setAt': setAt,
   };
 
-  /// Zero for the same keys, else which of two phones' keys are newer and win
-  /// (ADR 0064). At the same time the box decides, so that both phones agree.
+  KeysMark get mark => (setAt: setAt, box: base64Encode(byPassphrase.box));
+
   @override
-  int compareTo(BackupLocks other) {
-    final (mine, theirs) = (
-      base64Encode(byPassphrase.box),
-      base64Encode(other.byPassphrase.box),
-    );
-    if (mine == theirs) return 0;
-    final time = setAt.compareTo(other.setAt);
-    return time != 0 ? time : mine.compareTo(theirs);
-  }
+  int compareTo(BackupLocks other) => compareKeys(mark, other.mark);
+}
+
+/// Enough of a phone's keys to say which are newer, and no more: nobody can
+/// try Passphrases on it.
+typedef KeysMark = ({int setAt, String box});
+
+/// Zero for the same keys, else which of two phones' keys are newer and win
+/// (ADR 0064). At the same time the box decides, so that both phones agree.
+int compareKeys(KeysMark a, KeysMark b) {
+  if (a.box == b.box) return 0;
+  final time = a.setAt.compareTo(b.setAt);
+  return time != 0 ? time : a.box.compareTo(b.box);
 }
 
 /// What locks this phone's Backups (ADR 0043): one data key, and its locks.
@@ -124,7 +128,13 @@ final class SharedKeys {
       BackupCrypto._checkCost(locks.cost);
       // Throws when it isn't a time: a huge one could never be outdone.
       DateTime.fromMillisecondsSinceEpoch(locks.setAt);
-      if (locks.setAt < 0) throw const FormatException();
+      if (locks.setAt < 0 ||
+          // A locked data key, no more: a longer box could be built to open
+          // with many Passphrases, and so test them all in one try.
+          locks.byPassphrase.box.length != 48 ||
+          locks.byRecoveryCode.box.length != 48) {
+        throw const FormatException();
+      }
       return SharedKeys(locks: locks, code: _wrapFrom(j['code'] as Map));
     } on Object {
       throw const BackupException(BackupProblem.notABackup);

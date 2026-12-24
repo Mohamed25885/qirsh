@@ -9,7 +9,7 @@ import 'package:flutter_sharing_intent/flutter_sharing_intent.dart';
 import 'package:flutter_sharing_intent/model/sharing_file.dart';
 import 'package:path_provider/path_provider.dart';
 
-import '../backup/backup_providers.dart' show maxBackupBytes;
+import '../../data/backup_repository.dart' show maxBackupBytes;
 
 /// Where text and files from other apps arrive (ADR 0022, 0043). The streams
 /// include what started the app. Nothing here is trusted: every text goes
