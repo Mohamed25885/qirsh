@@ -1,6 +1,7 @@
 import AppIntents
 import ContactsUI
 import Flutter
+import LocalAuthentication
 import UIKit
 import UserNotifications
 
@@ -53,6 +54,12 @@ import UserNotifications
       if call.method == "openShortcuts" {
         UIApplication.shared.open(URL(string: "shortcuts://")!) { result($0) }
         return
+      }
+      if call.method == "faceId" {
+        // The type is only known after asking, whatever the answer is.
+        let context = LAContext()
+        _ = context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: nil)
+        return result(context.biometryType == .faceID)
       }
       if call.method == "waitingMessages" { return result(WaitingMessages.all()) }
       if call.method == "removeMessage" {

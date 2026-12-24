@@ -344,19 +344,27 @@ void main() {
     );
   });
 
-  for (final cash in [true, false]) {
+  for (final (cash, arabic) in [(true, false), (false, false), (true, true)]) {
     testWidgets('the currency of a read receipt can be changed, paid '
-        '${cash ? 'in cash' : 'by card'}', (tester) async {
+        '${cash ? 'in cash' : 'by card'}${arabic ? ', in Arabic' : ''}', (
+      tester,
+    ) async {
       final (c, _) = await start(
         tester,
         FakeReceiptPhotos()..taken = photo,
         rates: FakeRateSource()..rates['USD>EGP'] = '50',
+        arabic: arabic,
       );
+      String? bank, card;
       if (!cash) {
-        await tester.runAsync(
+        bank = await tester.runAsync(
           () => c
               .read(accountsRepositoryProvider)
-              .createBankAccount(name: 'CIB', currency: 'EGP'),
+              .createBankAccountWithCards(
+                name: 'CIB',
+                currency: 'EGP',
+                cards: [(name: 'Visa', last4: '4521')],
+              ),
         );
         await drain(tester);
       }
@@ -364,6 +372,17 @@ void main() {
       await settle(tester);
       await tester.tap(find.byKey(const Key('scan.camera')));
       await drain(tester);
+      if (!cash) {
+        await tester.runAsync(() async {
+          final db = c.read(databaseProvider);
+          final read = await db.select(db.entries).getSingle();
+          card = (await db.select(db.debitCards).getSingle()).id;
+          await c
+              .read(entriesRepositoryProvider)
+              .update(read.id, accountId: bank, debitCard: Value(card));
+        });
+        await drain(tester);
+      }
       await tester.tap(find.byType(InboxBanner));
       await drain(tester);
       await tester.tap(find.text('BLUE CUP'));
@@ -391,15 +410,10 @@ void main() {
         find.descendant(of: pill, matching: find.text('USD')),
         findsOneWidget,
       );
-      if (!cash) {
-        await tap(find.byKey(const Key('accountField')));
-        await tester.tap(find.text('CIB').last);
-        await drain(tester);
-      }
       // What was said about the receipt covers Save until it goes.
       await tester.pump(const Duration(seconds: 6));
       await settle(tester);
-      await tester.tap(find.text('Save'));
+      await tester.tap(find.text(arabic ? 'حفظ' : 'Save'));
       await drain(tester);
       expect(find.byType(EditEntryScreen), findsNothing);
       final entry = (await tester.runAsync(
@@ -409,6 +423,23 @@ void main() {
       expect(entry.title, 'BLUE CUP');
       expect(entry.amount, cash ? entry.paid : Money(827500, 'EGP'));
       expect(entry.original, cash ? isNull : Money(16550, 'USD'));
+      expect(entry.debitCardId, card);
+      // What else changed fails: the amount stays as it was too.
+      await tester.runAsync(() async {
+        final entries = c.read(entriesRepositoryProvider);
+        await expectLater(
+          entries.repay(
+            entry.id,
+            amount: Money(100, 'USD'),
+            accountId: entry.legs.single.accountId,
+            paidDate: entry.paidDate,
+            then: () => throw StateError('no'),
+          ),
+          throwsStateError,
+        );
+        final after = await latest(c, pendingEntriesProvider.future);
+        expect(after.single.paid, entry.paid);
+      });
     });
   }
 

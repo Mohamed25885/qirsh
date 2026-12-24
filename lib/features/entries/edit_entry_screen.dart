@@ -147,25 +147,15 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
         : ref.parseMoney(_amount.text, currency);
     final rate = _typedRate;
     // Only a change the user made is sent: the cards may not have loaded.
-    final card = _expense && _debitCardId != _entry.debitCardId
+    // Another currency forgets the card, so a picked one is said again.
+    final card = _expense && (payer != null || _debitCardId != _entry.debitCardId)
         ? Value(_debitCardId)
         : const Value<String?>.absent();
     final saved = await saveOrShowError(
       context,
       () async {
         final entries = ref.read(entriesRepositoryProvider);
-        if (payer != null) {
-          await entries.repay(
-            _entry.id,
-            amount: typedAmount!,
-            accountId: payer.id,
-            paidDate: _moment.day,
-            conversion: _foreignKey == null
-                ? null
-                : _foreign.typed(_foreignKey!),
-          );
-        }
-        await entries.update(
+        Future<void> update() => entries.update(
             _entry.id,
             title: _title.text,
             // An empty text removes the Description.
@@ -197,6 +187,18 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
                 ? null
                 : DayRate(rate, _entry.dayRate!.to, RateKind.manual),
           );
+        await (payer == null
+            ? update()
+            : entries.repay(
+                _entry.id,
+                amount: typedAmount!,
+                accountId: payer.id,
+                paidDate: _moment.day,
+                conversion: _foreignKey == null
+                    ? null
+                    : _foreign.typed(_foreignKey!),
+                then: update,
+              ));
       },
     );
     // Its bill is kept as it is: an unfinished split of it is over.

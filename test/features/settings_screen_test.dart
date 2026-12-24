@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -283,6 +284,35 @@ void main() {
   }
 
   for (final arabic in [false, true]) {
+    testWidgets('nor does it at a large text size '
+        '(${arabic ? 'RTL' : 'LTR'})', (tester) async {
+      await start(tester, arabic: arabic, textScale: 2);
+      await tester.runAsync(loadRealFonts);
+      tester.view.physicalSize = const Size(390, 844);
+      await settle(tester);
+      final control = find.descendant(
+        of: find.byKey(const Key('settingsTheme')),
+        matching: find.byType(InkWell),
+      );
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('settingsTheme')),
+        150,
+      );
+      for (final label in tester.widgetList<Text>(
+        find.descendant(of: control, matching: find.byType(Text)),
+      )) {
+        final words = find.text(label.data!);
+        final box = tester.renderObject<RenderParagraph>(
+          find.descendant(of: words, matching: find.byType(RichText)),
+        );
+        expect(
+          box.size.height,
+          lessThan(box.getMaxIntrinsicHeight(double.infinity) * 1.5),
+          reason: label.data,
+        );
+      }
+    });
+
     testWidgets('the Number format row fits at 320 wide, text scale 1.3 '
         '(${arabic ? 'RTL' : 'LTR'})', (tester) async {
       await start(tester, arabic: arabic, textScale: 1.3);

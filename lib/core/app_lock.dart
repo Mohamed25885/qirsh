@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:local_auth/local_auth.dart';
 import 'package:local_auth_android/local_auth_android.dart';
@@ -182,10 +183,11 @@ class LocalAuthBiometrics implements Biometrics {
   Future<bool> isFaceId() async {
     if (defaultTargetPlatform != TargetPlatform.iOS) return false;
     try {
-      return (await _auth.getAvailableBiometrics()).contains(
-        BiometricType.face,
-      );
-    } on LocalAuthException {
+      // The plugin only names it while it can be used, not when it is locked
+      // out or not set up yet.
+      return await const MethodChannel('qirsh/phone').invokeMethod('faceId') ??
+          false;
+    } on Exception {
       return false;
     }
   }

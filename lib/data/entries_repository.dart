@@ -2116,15 +2116,16 @@ class EntriesRepository {
   });
 
   /// Corrects what a Pending Expense was paid: [amount] in any currency, from
-  /// [accountId]. An import may have read the wrong one. It is converted as a new one is, at
-  /// [conversion] if given (ADR 0025); what its old amount was worth is
-  /// forgotten.
+  /// [accountId]. An import may have read the wrong one. It is converted as a
+  /// new one is, at [conversion] if given (ADR 0025); what its old amount was
+  /// worth is forgotten. [then] is what else changes: both are saved, or none.
   Future<void> repay(
     String id, {
     required Money amount,
     required String accountId,
     required CalendarDay paidDate,
     DayRate? conversion,
+    Future<void> Function()? then,
   }) async {
     final entry = await requirePending(id);
     if (entry.type != EntryType.expense ||
@@ -2173,6 +2174,7 @@ class EntriesRepository {
         ),
       );
       await _bringBackAccounts();
+      await then?.call();
     });
   }
 

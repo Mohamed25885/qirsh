@@ -142,9 +142,10 @@ void main() {
     });
   }
 
-  for (final (face, words) in [
-    (true, 'Enter your PIN or use Face ID'),
-    (false, 'Enter your PIN or use your fingerprint'),
+  for (final (face, words, language) in [
+    (true, 'Enter your PIN or use Face ID', 'en'),
+    (true, 'أدخل الرمز أو استخدم Face ID', 'ar'),
+    (false, 'Enter your PIN or use your fingerprint', 'en'),
   ]) {
     testWidgets('the lock names the check the phone has: $words', (
       tester,
@@ -161,6 +162,7 @@ void main() {
         biometrics: FakeBiometrics()
           ..face = face
           ..passes = false,
+        language: language,
       );
       expect(find.text(words), findsOneWidget);
       expect(
