@@ -47,6 +47,30 @@ void main() {
         ('Table water', 2, 2000),
       ],
     );
+    // Words of a table's seats are also in dishes, and a currency is no name.
+    expect(
+      dishes(
+        split(
+          'بيتزا أفراد 120\n'
+          'بيتزا أفراد 2 60 120\n'
+          'طاولة مشويات 350\n'
+          'Guest 2 menu 200\n'
+          'Coffee 2 35.00 70.00 SAR',
+          0,
+        ),
+      ),
+      [
+        ('بيتزا أفراد', 1, 12000),
+        ('بيتزا أفراد', 2, 12000),
+        ('طاولة مشويات', 1, 35000),
+        ('Guest 2 menu', 1, 20000),
+        ('Coffee', 2, 7000),
+      ],
+    );
+    // Three decimals, and a price of one that was cut.
+    expect(dishes(split('4.000 1.333 3 Coffee', 0, currency: 'KWD')), [
+      ('Coffee', 3, 4000),
+    ]);
     // Three numbers that don't fit are read as before: the last is the price.
     expect(dishes(split('Combo 3 20.00 95.00', 0)), [('Combo', 3, 9500)]);
   });

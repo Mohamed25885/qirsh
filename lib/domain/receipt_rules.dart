@@ -508,9 +508,10 @@ final _price = RegExp(
   unicode: true,
 );
 
-/// "Table 12 Persons # 3" is no dish, "Table water 20.00" is.
+/// "Table 12 Persons # 3" is no dish, "Table water 20" is.
 final _seating = RegExp(
-  r'^\W*(?:table|persons?|guests?|طاول[ةه]|(?:ال)?افراد)\W*\d',
+  r'^(?:[^\p{L}\d]*(?:table|persons?|guests?|طاول[ةه]|(?:ال)?افراد)'
+  r'[^\p{L}\d]*\d+)+[^\p{L}\d]*$',
   caseSensitive: false,
   unicode: true,
 );
@@ -521,7 +522,11 @@ final _alone = RegExp(
   r'\d+[.,]\d{1,2}|\d{1,6})(?![\p{L}\d/:%]|[.,]\d)',
   unicode: true,
 );
-final _cents = RegExp(r'[.,](\d{1,2})$');
+
+/// What a table puts between its numbers and the name.
+final _filler = RegExp(
+  '(?<=\\s)(?:${_currencies.keys.join('|')}|LE|€|\\\$|ج\\.?م|[x×*.:=-]+)(?=\\s|\$)',
+);
 
 /// The dish of a [line] with a quantity, a price of one and a total, in
 /// whatever order: Arabic turns a printed table round. They are known by
@@ -532,7 +537,8 @@ SplitDish? _tableDish(String line, int decimals) {
   final found = _alone.allMatches(line).toList();
   if (found.length != 3) return null;
   final values = [for (final m in found) _number(m[0]!, decimals)];
-  bool whole(int i) => !_cents.hasMatch(found[i][0]!);
+  final cents = RegExp(decimals == 3 ? r'[.,](\d{1,3})$' : r'[.,](\d{1,2})$');
+  bool whole(int i) => !cents.hasMatch(found[i][0]!);
   ({int count, int total})? best;
   for (var c = 0; c < 3; c++) {
     final count = values[c];
@@ -541,8 +547,8 @@ SplitDish? _tableDish(String line, int decimals) {
       ((c + 1) % 3, (c + 2) % 3),
       ((c + 2) % 3, (c + 1) % 3),
     ]) {
-      final cents = _cents.firstMatch(found[one][0]!)?[1];
-      final step = cents == null ? 0 : 1 / pow(10, cents.length);
+      final cut = cents.firstMatch(found[one][0]!)?[1];
+      final step = cut == null ? 0 : 1 / pow(10, cut.length);
       if (values[one] <= 0 ||
           values[total] < values[one] ||
           (count * values[one] - values[total]).abs() > count * step + .0001) {
@@ -559,7 +565,7 @@ SplitDish? _tableDish(String line, int decimals) {
   if (best == null) return null;
   final name = line
       .replaceAll(_alone, ' ')
-      .replaceAll(RegExp(r'(?<=\s)(?:EGP|LE|€|\$|ج\.?م|[x×*.:=-]+)(?=\s|$)'), ' ')
+      .replaceAll(_filler, ' ')
       .replaceAll(RegExp(r'\s+'), ' ')
       .trim();
   return name.contains(_letters)
