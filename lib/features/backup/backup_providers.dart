@@ -10,12 +10,10 @@ import '../../data/backup_repository.dart';
 import '../../core/device_preferences.dart';
 import '../../data/database.dart';
 import '../../data/merge_repository.dart';
+import '../../data/phone_sync.dart';
 import '../../data/providers.dart';
 import '../../domain/calendar_day.dart';
 import '../../domain/merge.dart';
-
-/// Far above any Backup: 10,000 Entries take about 5 MB.
-const maxBackupBytes = 256 * 1024 * 1024;
 
 /// The phone's own save and open dialogs. Tests use a fake.
 abstract interface class PhoneFiles {
@@ -150,6 +148,18 @@ class BackupNotifier extends AsyncNotifier<BackupState> {
     await ref.read(catchUpProvider)();
   }
 }
+
+final phoneSyncProvider = Provider((ref) {
+  final backup = ref.watch(backupProvider.notifier);
+  return PhoneSync(
+    crypto: ref.watch(backupCryptoProvider),
+    backups: ref.watch(backupRepositoryProvider),
+    schema: ref.watch(databaseProvider).schemaVersion,
+    keys: ref.watch(backupStoreProvider).keys,
+    saveKeys: backup.saveKeys,
+    merge: backup.mergeWith,
+  );
+});
 
 /// What a Merge does when both sides changed a record. A Device preference:
 /// it says how this phone imports, and a Merge must not change it

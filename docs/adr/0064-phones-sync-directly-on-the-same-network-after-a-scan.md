@@ -24,6 +24,19 @@ We chose this over the relay because there is no server to run, pay for or trust
 
 `mobile_scanner` for the scan (the only new package), `dart:io` sockets for the connection, `sodium` for the encryption, and `BackupRepository` and `MergeRepository` for the data.
 
+## How the two phones talk
+
+Added with #167. `SyncLink` is the connection and `PhoneSync` the conversation.
+
+1. **Connect.** The scanning phone tries every address in the code at once. libsodium's key exchange, with the public key from the code, gives each direction its own key, and its secret stream carries every message. The code is used up once a phone that knows the public key has spoken. Anything else that connects is passed over.
+2. **Greet.** Each says its database version, when its keys were set, and the locked data key without its salt. That is enough to see which keys are newer, and no help in guessing a Passphrase.
+3. **Agree on the keys**, if they differ. Only the phone whose code was scanned is known for sure, so a secret, or keys someone could guess on, only ever goes to that phone. If its keys win, the secret is typed on the scanning phone and checked by the one showing the code. If the scanning phone's keys win, it hands them over still locked, and the secret is typed on the phone showing the code. After five wrong tries the user has to scan again.
+4. **Prove.** Each shows that it holds the data key, with a code made from a key derived from it and both one-time public keys. It can't be used on another connection or sent back.
+5. **Send and check.** Each file is opened and brought up to date in a temporary place before the phone says it is ready.
+6. **Ready, then go.** The scanning phone says it is ready, and the other answers with "go" and merges. A cut before "go" changes nothing on either phone. A cut of "go" itself is the moment described under Limits. New keys are saved after the Merge.
+
+A file is at most 256 MB, as for a Backup. A phone that is silent for a minute has left, or five minutes where its user may be reading or typing.
+
 ## Considered Options
 
 - **The Cloudflare relay (ADR 0002)**: works when the phones are apart, but needs a server and lasting pairing. It can be added later, as the merge doesn't depend on how the data arrives.

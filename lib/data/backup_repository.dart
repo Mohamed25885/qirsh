@@ -3,7 +3,6 @@ import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
-
 import '../core/backup_crypto.dart';
 import '../core/device_secrets.dart';
 import '../domain/hlc.dart';
@@ -11,6 +10,9 @@ import '../domain/merge.dart';
 import 'database.dart';
 import 'merge_repository.dart';
 import 'tables.dart';
+
+/// Far above any Backup: 10,000 Entries take about 5 MB.
+const maxBackupBytes = 256 * 1024 * 1024;
 
 /// When a Backup was made, and how many records it holds.
 typedef BackupSummary = ({DateTime made, int records});
@@ -147,6 +149,11 @@ class BackupRepository {
       await _db.customStatement('DETACH DATABASE backup');
     }
   });
+
+  /// Opens [file] and changes nothing. Throws a [BackupException] when it can't
+  /// be merged.
+  Future<void> check(Uint8List file, BackupSecret secret) =>
+      _withBackup(file, secret, (_, _) async {});
 
   /// Opens [file] into a temporary database at this app's schema version, and
   /// gives [use] that database's file and key.
