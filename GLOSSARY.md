@@ -610,8 +610,8 @@ _Arabic_: طبق (الأطباق)
 _Avoid_: Item, order
 
 **Extras**:
-What comes on top of a Bill Split's Dishes: tax, service, discount, tip, delivery and the Deposit.
-_Arabic_: الإضافات
+What comes on top of a Bill Split's Dishes: tax, service, discount, tip, delivery and the Deposit. A scanned receipt can add a **Rounding**: the gap of up to 1% between its printed total and its Dishes, tax and service.
+_Arabic_: الإضافات (Rounding: فرق التقريب)
 _Avoid_: Adjustments, fees (a **Fee** is something else)
 
 **Deposit** (Bill Split):
