@@ -407,13 +407,14 @@ class SyncListener {
     final won = Completer<(SyncLink, Map<String, dynamic>)>();
     _server.listen(
       (socket) async {
-        // Nobody gets to fill the memory with connections that say nothing.
-        if (_greeting >= 16) return socket.destroy();
-        _greeting++;
+        // Connections that say nothing must not fill the memory, nor keep the
+        // real phone out: it speaks at once, so the oldest makes room.
+        if (_waiting.length >= 16) _waiting.first.destroy();
+        _waiting.add(socket);
         final greeted = await _greet(socket);
-        _greeting--;
+        _waiting.remove(socket);
         if (greeted == null) return;
-        if (won.isCompleted) return greeted.$1.close();
+        if (_closed || won.isCompleted) return greeted.$1.close();
         _accepted = greeted.$1;
         won.complete(greeted);
         await close();
@@ -458,7 +459,7 @@ class SyncListener {
   }
 
   SyncLink? _accepted;
-  var _greeting = 0;
+  final _waiting = <Socket>{};
   var _closed = false;
 
   /// The code no longer works.

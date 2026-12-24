@@ -35,7 +35,7 @@ Added with #167. `SyncLink` is the connection and `PhoneSync` the conversation.
 5. **Send and check.** Each file is opened and brought up to date in a temporary place before the phone says it is ready.
 6. **Ready, then go.** The scanning phone says it is ready, and the other answers with "go". Then both merge. Until then the user can stop it on either phone. A cut before "go" changes nothing on either phone. A cut of "go" itself is the moment described under Limits. New keys are saved after the Merge.
 
-A file is at most 256 MB, as for a Backup. A phone that is silent for a minute has left, or five minutes where its user may be reading or typing. A slow line is not a silent phone: while data still moves, the phones keep waiting.
+A file is at most 256 MB, as for a Backup. A phone that is silent for a minute has left, or five minutes where its user may be reading or typing, or a slow line may still be delivering.
 
 ## Considered Options
 

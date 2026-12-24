@@ -19,8 +19,9 @@ typedef AskSecret = Future<BackupSecret?> Function({int? triesLeft});
 /// After this many wrong ones the user has to scan again.
 const maxSecretTries = 5;
 
-/// How long the other phone waits for its user to read and type.
-const _typing = Duration(minutes: 5);
+/// How long a phone waits where the other user may be reading or typing, or a
+/// slow line may still be delivering a file.
+const _longer = Duration(minutes: 5);
 
 /// The Sync (ADR 0064): two phones on one network swap sealed copies of their
 /// data and each merges the other's. The scanning phone always speaks first.
@@ -91,7 +92,8 @@ class PhoneSync {
       if (!oneWay) link.sendFile((await _backups.export(keys)).file);
       final file = await _receive(link, keys);
       link.send({'ready': true}, last: true);
-      if ((await link.message())['go'] != true) throw const FormatException();
+      if ((await link.message(patience: _longer))['go'] != true)
+        throw const FormatException();
       return () => _apply(file, keys, newKeys: order < 0);
     });
     return result!;
@@ -115,7 +117,7 @@ class PhoneSync {
       await _prove(link, keys);
       link.sendFile((await _backups.export(keys)).file);
       final file = oneWay ? null : await _receive(link, keys);
-      if ((await link.message())['ready'] != true) {
+      if ((await link.message(patience: _longer))['ready'] != true) {
         throw const FormatException();
       }
       // The last word: from here both merge. One phone is first by a moment,
@@ -211,7 +213,7 @@ class PhoneSync {
     Map<String, dynamic> hello,
     AskSecret ask,
   ) async {
-    final shared = _sharedIn(await link.message(patience: _typing), hello);
+    final shared = _sharedIn(await link.message(patience: _longer), hello);
     int? left;
     while (true) {
       final secret = await ask(triesLeft: left);
@@ -231,7 +233,7 @@ class PhoneSync {
   Future<BackupKeys> _checkTyped(SyncLink link, BackupKeys mine) async {
     final shared = await _crypto.share(mine);
     for (var left = maxSecretTries - 1; ; left--) {
-      final secret = switch (await link.message(patience: _typing)) {
+      final secret = switch (await link.message(patience: _longer)) {
         {'passphrase': final String text} => PassphraseSecret(text),
         {'code': final String text} => RecoveryCodeSecret(text),
         _ => throw const FormatException(),
@@ -285,7 +287,7 @@ class PhoneSync {
   static Future<void> _prove(SyncLink link, BackupKeys keys) async {
     link.send({'proof': base64Encode(link.proof(keys.dataKey))});
     // The other user may still be typing.
-    final theirs = await link.message(patience: _typing);
+    final theirs = await link.message(patience: _longer);
     if (!link.proves(base64Decode(theirs['proof'] as String), keys.dataKey)) {
       throw const SyncException(SyncProblem.damaged);
     }

@@ -790,6 +790,46 @@ void main() {
     late.destroy();
   });
 
+  Future<SyncListener> listen() => SyncListener.open(
+    sodium,
+    addresses: ['127.0.0.1'],
+    bind: InternetAddress.loopbackIPv4,
+  );
+
+  test('idle connections do not keep the real phone out', () async {
+    final listener = await listen();
+    final accepted = listener.accept();
+    for (var i = 0; i < 40; i++) {
+      final idle = await Socket.connect('127.0.0.1', listener.invite.port);
+      idle.done.ignore();
+      addTearDown(idle.destroy);
+    }
+    final guest = await SyncLink.connect(sodium, listener.invite);
+    guest.send({'hello': true});
+    final (host, hello) = await accepted.timeout(const Duration(seconds: 5));
+    expect(hello, {'hello': true});
+    await Future.wait([host.close(), guest.close()]);
+  });
+
+  test('no Sync starts once the code was closed, however close the '
+      'call', () async {
+    for (var i = 0; i < 60; i++) {
+      final listener = await listen();
+      SyncLink? started;
+      final ended = listener.accept().then<void>(
+        (r) => started = r.$1,
+        onError: (_) {},
+      );
+      final guest = await SyncLink.connect(sodium, listener.invite);
+      guest.send({'hello': true});
+      await Future<void>.delayed(Duration(microseconds: i * 100));
+      await listener.cancel();
+      await ended;
+      expect(started?.cancelled ?? true, isTrue, reason: '$i');
+      unawaited(guest.close());
+    }
+  });
+
   test('closing the code ends the wait', () async {
     a = Phone('a');
     final host = await sync(a).show(
