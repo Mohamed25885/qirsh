@@ -386,6 +386,38 @@ void main() {
     });
   });
 
+  for (final arabic in [false, true]) {
+    testWidgets('a receipt a little off shows it, and it can be removed'
+        '${arabic ? ', in Arabic' : ''}', (tester) async {
+      await phone(
+        tester,
+        arabic: arabic,
+        draft: BillSplit.start(currency: 'EGP', day: CalendarDay(2026, 12, 19))
+            .copyWith(
+              step: SplitStep.extras,
+              people: const [SplitPerson('o', 'Omar')],
+              dishes: const [
+                SplitDish(name: 'Koshari', price: 10000, eaters: [splitMe, 'o']),
+              ],
+              rounding: 20,
+            ),
+      );
+      await openMenu(tester);
+      await tap(tester, 'continueSplit');
+      String total() =>
+          tester.widget<Text>(find.byKey(const Key('splitSum'))).data!;
+      expect(total(), contains('127.88'));
+      expect(
+        said(tester, find.byKey(const Key('extra.rounding'))),
+        contains('0.20'),
+      );
+      expect(tester.takeException(), isNull);
+      await tap(tester, 'removeRounding');
+      expect(find.byKey(const Key('extra.rounding')), findsNothing);
+      expect(total(), contains('127.68'));
+    });
+  }
+
   testWidgets('a double tap on Next does not finish the split, and a name '
       'left in the field counts', (tester) async {
     final c = await phone(

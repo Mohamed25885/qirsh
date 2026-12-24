@@ -613,11 +613,9 @@ SplitDish? _dish(String text, int decimals) {
 ///
 /// A receipt's form also gives [rest]: the items in its Description are the
 /// dishes then. They come to [paid]: with the usual tax and service where that
-/// is what was charged, else what they don't explain is a line of its own,
-/// [rest]. It can be a dish the receipt's reading missed.
-///
-/// shortcut: a total rounded after tax and service doesn't match them exactly,
-/// so those are in [rest] too; allow a difference when receipts show it often.
+/// is what was charged, up to 1% of [paid] off, which is shown as rounding. Else
+/// what they don't explain is a line of its own, [rest]. It can be a dish the
+/// receipt's reading missed.
 BillSplit formSplit(
   BillSplit bill,
   int paid, {
@@ -629,8 +627,11 @@ BillSplit formSplit(
       : _dishesIn(bill.description, Money.decimalsOf(bill.currency));
   final sum = dishes.fold<int>(0, (sum, d) => sum + d.price);
   final usual = bill.copyWith(dishes: dishes);
-  if (paid == 0 || sum != paid && usual.shares.total.minorUnits == paid) {
-    return usual;
+  if (paid == 0) return usual;
+  final onTop = usual.shares.total.minorUnits - sum;
+  final gap = paid - sum - onTop;
+  if (sum != paid && onTop > 0 && gap.abs() * 100 <= paid) {
+    return usual.copyWith(rounding: gap);
   }
   return bill.copyWith(
     paidInFull: true,

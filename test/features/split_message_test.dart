@@ -108,6 +108,10 @@ Omar EGP 98.20 · Paid EGP 50.00 deposit''');
     );
   });
 
+  test('a receipt that is a little off says by how much', () {
+    expect(said(bill.copyWith(rounding: 20)), contains('\nRounding 0.20\n'));
+  });
+
   test('a bill with no place, a discount', () {
     expect(
       said(bill.copyWith(title: '', discount: 1000)),

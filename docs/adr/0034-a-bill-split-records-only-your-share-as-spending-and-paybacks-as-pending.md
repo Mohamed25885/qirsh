@@ -45,6 +45,10 @@ The breakdown goes out as plain text through the phone's share sheet (WhatsApp o
 - The words of a language the app isn't in are read straight from its translations file: `easy_localization` keeps only the app's own (ADR 0010).
 - Sharing saves nothing and finishes nothing. It uses `share_plus`, which adds no permission.
 
+## A receipt that is a little off (added 2026-12-24, #85)
+
+Receipts round, so their dishes, tax and service may not come to the printed total. A gap of up to 1% of that total is allowed (the user's choice). It is a line of its own, "Rounding", shared in proportion to the dishes as tax is, so the split still comes to exactly what was printed. It is shown, never hidden in the tax: 1% of a big bill can be a cheap dish the scan missed. The user can remove it and add the dish. Over 1%, what the dishes don't explain is "Everything else", as before.
+
 ## Alternatives not taken
 
 - **A receivable Account per person, or a new kind of leg.** External already means money that leaves or comes from outside without being spending or Income; tagging its legs with a Person gives the People view without a new ledger concept.
