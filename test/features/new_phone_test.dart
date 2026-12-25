@@ -13,6 +13,7 @@ import 'package:qirsh/data/providers.dart';
 import 'package:qirsh/features/backup/backup_providers.dart';
 import 'package:qirsh/features/home/home_screen.dart';
 import 'package:qirsh/features/onboarding/onboarding_screen.dart';
+import 'package:qirsh/features/onboarding/setting_up.dart';
 import 'package:qirsh/features/sync/new_phone_screen.dart';
 import 'package:qirsh/features/sync/sync_phone.dart';
 import 'package:qirsh/features/sync/sync_widgets.dart';

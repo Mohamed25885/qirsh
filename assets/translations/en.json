@@ -1380,7 +1380,7 @@
   "newPhoneAskBody": "Your Accounts, Entries, Trips, Goals and Default Currency come over from the other phone, which keeps them too.",
   "newPhoneStart": "Set up this phone",
   "newPhoneDone": "Everything is here",
-  "newPhoneDoneBody": {"zero": "No records, with {currency} as your Default Currency.", "one": "1 record, with {currency} as your Default Currency.", "other": "{n} records, with {currency} as your Default Currency."},
+  "newPhoneDoneBody": {"zero": "No records, with {currency} as your Default Currency.", "one": "1 record, with {currency} as your Default Currency.", "two": "{n} records, with {currency} as your Default Currency.", "few": "{n} records, with {currency} as your Default Currency.", "many": "{n} records, with {currency} as your Default Currency.", "other": "{n} records, with {currency} as your Default Currency."},
   "newPhoneDigits": "Digits are set on each phone",
   "backToWelcome": "Back to Welcome"
 }

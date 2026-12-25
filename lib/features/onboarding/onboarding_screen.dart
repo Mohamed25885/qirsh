@@ -29,6 +29,7 @@ import '../app_lock/app_lock_providers.dart';
 import '../app_lock/pin_flow_screen.dart';
 import '../sync/new_phone_screen.dart';
 import '../sync/sync_widgets.dart';
+import 'setting_up.dart';
 
 const _quickCurrencies = ['EGP', 'USD', 'EUR', 'SAR', 'AED'];
 const _steps = 3;

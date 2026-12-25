@@ -367,15 +367,8 @@ class _SyncScreenState extends ConsumerState<SyncScreen> {
   Widget get _cancel => _button('cancel', _close, kind: PillKind.ghost);
 
   /// The way out of a Sync that stopped.
-  Widget _out({PillKind kind = PillKind.ghost}) => _button(
-    widget.newPhone
-        ? 'backToWelcome'
-        : kind == PillKind.ghost
-        ? 'cancel'
-        : 'ok',
-    _close,
-    kind: kind,
-  );
+  Widget _out([String label = 'cancel', PillKind kind = PillKind.ghost]) =>
+      _button(widget.newPhone ? 'backToWelcome' : label, _close, kind: kind);
 
   Widget get _scanButton =>
       _button('syncScan', _scan, icon: Icons.qr_code_scanner);
@@ -753,7 +746,7 @@ class _SyncScreenState extends ConsumerState<SyncScreen> {
         ),
       ],
     );
-    final ok = [_out(kind: PillKind.primary)];
+    final ok = [_out('ok', PillKind.primary)];
     final again = [_button('tryAgain', _again), _out()];
     return switch (_problem) {
       SyncProblem.cannotConnect => _cantReach(context, onClose: _close),

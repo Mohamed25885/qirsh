@@ -5,6 +5,7 @@ import 'package:flutter/services.dart' show Uint8List;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../onboarding/setting_up.dart';
 import '../../core/widgets/snackbars.dart';
 import '../../data/providers.dart';
 import '../../domain/default_title.dart';
@@ -150,7 +151,9 @@ class _ImportListenerState extends ConsumerState<ImportListener> {
 
   @override
   Widget build(BuildContext context) {
-    if (ref.watch(settingsProvider).value != null && !_ready.isCompleted) {
+    if (ref.watch(settingsProvider).value != null &&
+        !ref.watch(settingUpProvider) &&
+        !_ready.isCompleted) {
       _ready.complete();
     }
     ref.listen(_canAskProvider, (_, can) {

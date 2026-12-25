@@ -10,8 +10,8 @@ import 'sync_screen.dart';
 import 'sync_widgets.dart';
 
 /// "I already use Qirsh on another phone" (canvas NewPhoneSteps, ADR 0064):
-/// what to do there, then the scan. Pops what arrived, or null when nothing
-/// did, whatever the reason.
+/// what to do there, then the scan. Pops what arrived, or null after any
+/// stop.
 class NewPhoneScreen extends StatelessWidget {
   const NewPhoneScreen({super.key});
 

@@ -166,17 +166,6 @@ final settingsProvider = StreamProvider<AppSetting?>(
   (ref) => ref.watch(settingsRepositoryProvider).watch(),
 );
 
-/// Whether a new phone is getting everything from the other one. The settings
-/// come with the data, but Onboarding still has a step or two to go (#169).
-final settingUpProvider = NotifierProvider<SettingUp, bool>(SettingUp.new);
-
-class SettingUp extends Notifier<bool> {
-  @override
-  bool build() => false;
-
-  void set(bool on) => state = on;
-}
-
 /// Every Account but the Goal Accounts with its balance, live. Shared by Home,
 /// the Accounts tab and the Expense form, so it lives here (ADR 0006). Goal
 /// Accounts are never offered for spending (ADR 0026), so only what moves or

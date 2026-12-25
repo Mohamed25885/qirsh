@@ -15,6 +15,7 @@ import 'features/inbox/import_listener.dart';
 import 'features/splash/splash_screen.dart';
 import 'features/shell/main_shell.dart';
 import 'features/onboarding/onboarding_screen.dart';
+import 'features/onboarding/setting_up.dart';
 
 /// The app, with its translations. Call `EasyLocalization.ensureInitialized()`
 /// before showing it.
