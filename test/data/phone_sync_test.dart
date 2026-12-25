@@ -685,7 +685,7 @@ void main() {
           guest,
           anyOf(
             problem(SyncProblem.lost),
-            if (i == 4) problem(SyncProblem.lostLate),
+            problem(i == 4 ? SyncProblem.lostLate : SyncProblem.lost),
           ),
           reason: '$i',
         );
