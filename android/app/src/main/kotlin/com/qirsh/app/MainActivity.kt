@@ -7,12 +7,14 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.ContactsContract
 import android.provider.Settings
 import android.provider.Telephony
 import android.telephony.TelephonyManager
+import android.view.WindowManager
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import io.flutter.embedding.android.FlutterFragmentActivity
@@ -132,7 +134,7 @@ class MainActivity : FlutterFragmentActivity() {
                     else -> result.notImplemented()
                 }
             }
-        // Whether the on-device model fits this phone (ADR 0063).
+        // Whether the on-device model fits this phone (ADR 0063), and what a Sync needs (ADR 0064).
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "qirsh/phone")
             .setMethodCallHandler { call, result ->
                 if (call.method == "longDownloads") {
@@ -147,6 +149,25 @@ class MainActivity : FlutterFragmentActivity() {
                             "freeSpace" to filesDir.usableSpace,
                         )
                     )
+                } else if (call.method == "keepScreenOn") {
+                    if (call.arguments == true) {
+                        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                    } else {
+                        window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                    }
+                    result.success(null)
+                } else if (call.method == "openAppSettings") {
+                    try {
+                        startActivity(
+                            Intent(
+                                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                Uri.fromParts("package", packageName, null),
+                            )
+                        )
+                        result.success(null)
+                    } catch (e: ActivityNotFoundException) {
+                        result.error("settings", null, null)
+                    }
                 } else {
                     result.notImplemented()
                 }

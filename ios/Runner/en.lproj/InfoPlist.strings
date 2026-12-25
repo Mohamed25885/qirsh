@@ -1,0 +1,5 @@
+/* Why Qirsh asks, in the phone's language. Info.plist holds the English too. */
+"NSCameraUsageDescription" = "Scan the code of your other phone, or take a photo of a receipt. Both are read on this phone.";
+"NSLocalNetworkUsageDescription" = "Reach your other phone when you sync them. Nothing goes over the internet.";
+"NSPhotoLibraryUsageDescription" = "Pick a photo of a receipt to read it on this phone.";
+"NSFaceIDUsageDescription" = "Unlock Qirsh with Face ID instead of your PIN.";

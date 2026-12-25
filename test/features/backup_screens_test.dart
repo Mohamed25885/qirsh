@@ -315,6 +315,66 @@ void main() {
     );
   });
 
+  for (final language in ['en', 'ar']) {
+    testWidgets('a lost phone: the new Passphrase and Recovery Code are kept '
+        'only once the code is saved ($language)', (tester) async {
+      final store = FakeBackupStore();
+      store.savedKeys = await tester.runAsync(
+        () => const BackupCrypto().newKeys(
+          now: DateTime.utc(2026, 12),
+          passphrase: _passphrase,
+          recoveryCode: BackupCrypto.newRecoveryCode(),
+        ),
+      );
+      final before = store.savedKeys!;
+      await _open(tester, store: store, language: language);
+      await _tap(tester, _row('changePassphrase'));
+      await tester.enterText(_row('currentPassphrase'), _passphrase);
+      await tester.enterText(_row('passphrase'), 'another four words here');
+      await tester.enterText(
+        _row('repeatPassphrase'),
+        'another four words here',
+      );
+      await _tap(tester, _row('lostPhone'));
+      Future<String> toCode() async {
+        await tester.tap(find.byType(PillButton));
+        await _until(
+          tester,
+          () => find.byType(RecoveryCodeScreen).evaluate().isNotEmpty,
+        );
+        final screen = tester.widget<RecoveryCodeScreen>(
+          find.byType(RecoveryCodeScreen),
+        );
+        expect(screen.replaces, isTrue);
+        return screen.code;
+      }
+
+      expect(await toCode(), isNot(before.recoveryCode));
+      await tester.tap(find.byType(CloseButton));
+      await settle(tester);
+      expect(find.byType(PassphraseScreen), findsOneWidget);
+      expect(store.savedKeys, same(before));
+
+      final code = await toCode();
+      expect(store.savedKeys, same(before));
+      await tester.tap(find.byType(PillButton).last);
+      await _until(
+        tester,
+        () => find.byType(PassphraseScreen).evaluate().isEmpty,
+      );
+      expect(store.savedKeys!.recoveryCode, code);
+      expect(
+        await tester.runAsync(
+          () => const BackupCrypto().opens(
+            store.savedKeys!,
+            'another four words here',
+          ),
+        ),
+        isTrue,
+      );
+    });
+  }
+
   /// The Security screen of a phone with three Conflicts in the picked file.
   Future<ProviderContainer> conflicted(
     WidgetTester tester, {

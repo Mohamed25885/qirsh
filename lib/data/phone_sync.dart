@@ -16,6 +16,9 @@ export 'sync_link.dart' show Invite, SyncException, SyncProblem;
 /// they give up. [triesLeft] is null the first time.
 typedef AskSecret = Future<BackupSecret?> Function({int? triesLeft});
 
+/// How far a Sync is. From [saving] on it is too late to stop it.
+enum SyncStep { connected, copying, checking, saving }
+
 /// After this many wrong ones the user has to scan again.
 const maxSecretTries = 5;
 
@@ -65,15 +68,17 @@ class PhoneSync {
 
   /// Syncs with the phone that shows [invite]. [start] tells the user which
   /// way it goes, and nothing is sent when they say no. When [stop] completes
-  /// the user gave up; too late once both phones are ready.
+  /// the user gave up; too late from [SyncStep.saving] on.
   Future<MergeResult> join(
     Invite invite, {
     required Future<bool> Function({required bool oneWay}) start,
     required AskSecret askSecret,
     Future<void>? stop,
+    void Function(SyncStep step)? onStep,
   }) async {
     final link = await SyncLink.connect(await SodiumSumoInit.init(), invite);
     unawaited(stop?.then((_) => link.cancel()));
+    onStep?.call(SyncStep.connected);
     final result = await _closing(link, () async {
       final mine = await _keys();
       link.send(_hello(mine));
@@ -89,11 +94,17 @@ class PhoneSync {
         _ => await _typeHere(link, hello, askSecret),
       };
       await _prove(link, keys);
+      onStep?.call(SyncStep.copying);
       if (!oneWay) link.sendFile((await _backups.export(keys)).file);
-      final file = await _receive(link, keys);
+      final file = await _receive(link, keys, onStep);
       link.send({'ready': true}, last: true);
-      if ((await link.message(patience: _longer))['go'] != true) {
-        throw const FormatException();
+      onStep?.call(SyncStep.saving);
+      try {
+        if ((await link.message(patience: _longer))['go'] != true) {
+          throw const FormatException();
+        }
+      } on Object {
+        throw const SyncException(SyncProblem.lostLate);
       }
       return () => _apply(file, keys, newKeys: order < 0);
     });
@@ -104,8 +115,10 @@ class PhoneSync {
     SyncListener listener,
     AskSecret askSecret, {
     required bool oneWay,
+    void Function(SyncStep step)? onStep,
   }) async {
     final (link, hello) = await listener.accept();
+    onStep?.call(SyncStep.connected);
     return _closing(link, () async {
       final mine = await _keys();
       link.send({..._hello(mine), 'oneWay': oneWay});
@@ -116,14 +129,16 @@ class PhoneSync {
         _ => await _openHere(link, hello, askSecret),
       };
       await _prove(link, keys);
+      onStep?.call(SyncStep.copying);
       link.sendFile((await _backups.export(keys)).file);
-      final file = oneWay ? null : await _receive(link, keys);
+      final file = oneWay ? null : await _receive(link, keys, onStep);
       if ((await link.message(patience: _longer))['ready'] != true) {
         throw const FormatException();
       }
       // The last word: from here both merge. One phone is first by a moment,
       // which no protocol avoids (ADR 0064).
       link.send({'go': true}, last: true);
+      onStep?.call(SyncStep.saving);
       return () => _apply(file, keys, newKeys: order < 0);
     });
   }
@@ -294,8 +309,13 @@ class PhoneSync {
     }
   }
 
-  Future<Uint8List> _receive(SyncLink link, BackupKeys keys) async {
+  Future<Uint8List> _receive(
+    SyncLink link,
+    BackupKeys keys,
+    void Function(SyncStep step)? onStep,
+  ) async {
     final file = await link.file(maxBytes: maxBackupBytes);
+    onStep?.call(SyncStep.checking);
     try {
       await _backups.check(file, RecoveryCodeSecret(keys.recoveryCode));
     } on FileSystemException {
@@ -320,8 +340,10 @@ class ShownSync {
   Invite get invite => _listener.invite;
 
   /// Waits for the scan and syncs. Null when only the other phone is updated.
-  Future<MergeResult?> sync({required AskSecret askSecret}) =>
-      _sync._host(_listener, askSecret, oneWay: _oneWay);
+  Future<MergeResult?> sync({
+    required AskSecret askSecret,
+    void Function(SyncStep step)? onStep,
+  }) => _sync._host(_listener, askSecret, oneWay: _oneWay, onStep: onStep);
 
   /// The code no longer works, and a Sync that began with it stops, unless
   /// both phones are ready.

@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/digits.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/snackbars.dart';
+import '../../core/widgets/step_guide.dart';
 
 /// How to have an iPhone hand the bank's messages to Qirsh (canvas
 /// `IosBankSetup`, ADR 0033): no app there can read them itself, so the user
@@ -51,55 +52,25 @@ class IphoneBankSetupScreen extends ConsumerWidget {
                   for (var i = 1; i <= 5; i++)
                     Padding(
                       padding: const EdgeInsets.only(top: 24),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        spacing: 14,
-                        children: [
-                          CircleAvatar(
-                            radius: 15,
-                            backgroundColor:
-                                theme.colorScheme.secondaryContainer,
-                            foregroundColor:
-                                theme.colorScheme.onSecondaryContainer,
-                            child: Text(
-                              ref.digits('$i'),
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  context.tr('iphoneBank.step$i'),
-                                  style: theme.textTheme.bodyLarge!.copyWith(
-                                    fontWeight: FontWeight.w600,
-                                  ),
+                      child: GuideStep(
+                        number: i,
+                        title: context.tr('iphoneBank.step$i'),
+                        hint: context.tr('iphoneBank.step${i}Hint'),
+                        // What the Shortcuts app shows.
+                        child: i == 2 || i == 4
+                            ? Padding(
+                                padding: const EdgeInsets.fromLTRB(
+                                  12,
+                                  10,
+                                  12,
+                                  0,
                                 ),
-                                Text(
-                                  context.tr('iphoneBank.step${i}Hint'),
-                                  style: muted,
+                                child: Text(
+                                  context.tr('iphoneBank.step${i}Shown'),
+                                  style: theme.textTheme.bodyLarge,
                                 ),
-                                // What the Shortcuts app shows.
-                                if (i == 2 || i == 4)
-                                  Padding(
-                                    padding: const EdgeInsets.fromLTRB(
-                                      12,
-                                      10,
-                                      12,
-                                      0,
-                                    ),
-                                    child: Text(
-                                      context.tr('iphoneBank.step${i}Shown'),
-                                      style: theme.textTheme.bodyLarge,
-                                    ),
-                                  ),
-                              ],
-                            ),
-                          ),
-                        ],
+                              )
+                            : null,
                       ),
                     ),
                 ],

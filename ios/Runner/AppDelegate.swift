@@ -55,6 +55,15 @@ import UserNotifications
         UIApplication.shared.open(URL(string: "shortcuts://")!) { result($0) }
         return
       }
+      // A Sync (ADR 0064).
+      if call.method == "keepScreenOn" {
+        UIApplication.shared.isIdleTimerDisabled = call.arguments as? Bool ?? false
+        return result(nil)
+      }
+      if call.method == "openAppSettings" {
+        UIApplication.shared.open(URL(string: UIApplication.openSettingsURLString)!)
+        return result(nil)
+      }
       if call.method == "faceId" {
         // The type is only known after asking, whatever the answer is.
         let context = LAContext()

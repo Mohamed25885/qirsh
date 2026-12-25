@@ -3,23 +3,29 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/backup_crypto.dart';
+import '../../core/motion/page_route.dart';
 import '../../core/save_or_show_error.dart';
 import '../../core/widgets/captioned_field.dart';
 import '../../core/widgets/info_banner.dart';
 import '../../core/widgets/pill_button.dart';
+import '../../core/widgets/rows.dart';
 import '../../core/widgets/secret_field.dart';
 import '../../core/widgets/strength_meter.dart';
+import '../../core/widgets/widgets.dart';
 import '../../data/providers.dart';
 import '../../domain/passphrase_strength.dart';
 import 'backup_providers.dart';
+import 'recovery_code_screen.dart';
 
 /// Chooses the Passphrase (canvas PassphraseSet), or changes it (canvas
 /// PassphraseChange) when [current] is set. Setting pops the new keys, which
-/// nothing keeps yet; changing saves them and pops true.
+/// nothing keeps yet; changing saves them and pops true. [forSync]: the first
+/// one is for a Sync, not a Backup (canvas SyncPassphraseNew).
 class PassphraseScreen extends ConsumerStatefulWidget {
-  const PassphraseScreen({super.key, this.current});
+  const PassphraseScreen({super.key, this.current, this.forSync = false});
 
   final BackupKeys? current;
+  final bool forSync;
 
   @override
   ConsumerState<PassphraseScreen> createState() => _PassphraseScreenState();
@@ -31,6 +37,10 @@ class _PassphraseScreenState extends ConsumerState<PassphraseScreen> {
   final _repeat = TextEditingController();
   bool _busy = false;
   bool _wrongCurrent = false;
+
+  /// A lost phone knows the Recovery Code too, so it changes as well (canvas
+  /// PassphraseLostPhone).
+  bool _lostPhone = false;
 
   bool get _changing => widget.current != null;
 
@@ -57,11 +67,30 @@ class _PassphraseScreenState extends ConsumerState<PassphraseScreen> {
     final passphrase = _passphrase.text;
     final navigator = Navigator.of(context);
     Object? result;
-    final worked = await saveOrShowError(context, () async {
+    var wrong = false;
+    await saveOrShowError(context, () async {
       final crypto = ref.read(backupCryptoProvider);
       if (_changing) {
-        if (!await crypto.opens(widget.current!, _current.text)) return;
-        await ref.read(backupProvider.notifier).changePassphrase(passphrase);
+        if (!await crypto.opens(widget.current!, _current.text)) {
+          wrong = true;
+          return;
+        }
+        final backup = ref.read(backupProvider.notifier);
+        final keys = await backup.changedKeys(
+          passphrase,
+          newRecoveryCode: _lostPhone,
+        );
+        // Kept only once the new code is: leaving halfway changes nothing.
+        if (_lostPhone) {
+          final saved = await navigator.push<bool>(
+            MotionPageRoute(
+              builder: (_) =>
+                  RecoveryCodeScreen(code: keys.recoveryCode, replaces: true),
+            ),
+          );
+          if (saved != true) return;
+        }
+        await backup.saveKeys(keys);
         result = true;
       } else {
         result = await crypto.newKeys(
@@ -75,7 +104,7 @@ class _PassphraseScreenState extends ConsumerState<PassphraseScreen> {
     if (result != null) return navigator.pop(result);
     setState(() {
       _busy = false;
-      _wrongCurrent = worked;
+      _wrongCurrent = wrong;
     });
   }
 
@@ -100,7 +129,13 @@ class _PassphraseScreenState extends ConsumerState<PassphraseScreen> {
               : Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(context.tr('protectBackup')),
+                    Text(
+                      context.tr(
+                        widget.forSync
+                            ? 'syncCreatePassphrase'
+                            : 'protectBackup',
+                      ),
+                    ),
                     Text(
                       context.tr('passphraseStep'),
                       style: theme.textTheme.bodySmall!.copyWith(
@@ -133,7 +168,11 @@ class _PassphraseScreenState extends ConsumerState<PassphraseScreen> {
                       const SizedBox(height: 20),
                     ] else ...[
                       Text(
-                        context.tr('passphraseIntro'),
+                        context.tr(
+                          widget.forSync
+                              ? 'syncPassphraseIntro'
+                              : 'passphraseIntro',
+                        ),
                         style: theme.textTheme.bodyLarge,
                       ),
                       const SizedBox(height: 20),
@@ -176,12 +215,35 @@ class _PassphraseScreenState extends ConsumerState<PassphraseScreen> {
                       ),
                     ),
                     const SizedBox(height: 20),
+                    if (_changing) ...[
+                      InsetGroupedRows(
+                        children: [
+                          ToggleRow(
+                            key: const Key('lostPhone'),
+                            icon: Icons.smartphone_outlined,
+                            title: context.tr('lostPhone'),
+                            subtitle: context.tr('lostPhoneSub'),
+                            value: _lostPhone,
+                            onChanged: _busy
+                                ? null
+                                : (on) => setState(() => _lostPhone = on),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                    ],
                     InfoBanner(
                       icon: _changing
                           ? Icons.info_outline
                           : Icons.shield_outlined,
                       text: context.tr(
-                        _changing ? 'oldBackupsNote' : 'passphraseNote',
+                        _lostPhone
+                            ? 'lostPhoneNote'
+                            : _changing
+                            ? 'oldBackupsNote'
+                            : widget.forSync
+                            ? 'syncPassphraseNote'
+                            : 'passphraseNote',
                       ),
                     ),
                   ],
@@ -191,7 +253,9 @@ class _PassphraseScreenState extends ConsumerState<PassphraseScreen> {
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
                 child: PillButton(
                   label: context.tr(
-                    _changing ? 'changePassphrase' : 'continueToCode',
+                    _changing && !_lostPhone
+                        ? 'changePassphrase'
+                        : 'continueToCode',
                   ),
                   onPressed: ready ? _done : null,
                 ),

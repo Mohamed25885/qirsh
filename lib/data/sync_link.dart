@@ -18,6 +18,10 @@ enum SyncProblem {
   /// The connection was cut, or the other phone stopped or went silent.
   lost,
 
+  /// As [lost], but on the phone that scanned, after it said that it is ready:
+  /// nothing changed here, and the other phone may already have saved.
+  lostLate,
+
   /// The user stopped it on this phone.
   cancelled,
   updateThisPhone,
@@ -124,28 +128,38 @@ class SyncLink {
   }
 
   /// Connects to the phone that shows [invite], on every address at once: the
-  /// first to answer wins.
+  /// first to answer wins. A refusal may pass (an iPhone refuses while it still
+  /// asks for the local network), so each is tried again until [reach] is up.
   static Future<SyncLink> connect(
     Sodium sodium,
     Invite invite, {
     Duration patience = syncPatience,
+    Duration reach = const Duration(seconds: 15),
   }) async {
     final won = Completer<Socket>();
-    var left = invite.addresses.length;
-    for (final address in invite.addresses) {
-      Socket.connect(
-        address,
-        invite.port,
-        timeout: const Duration(seconds: 15),
-      ).then(
-        (s) => won.isCompleted ? s.destroy() : won.complete(s),
-        onError: (_) {
-          if (--left == 0 && !won.isCompleted) {
-            won.completeError(const SyncException(SyncProblem.cannotConnect));
-          }
-        },
-      );
+    final time = Stopwatch()..start();
+    Future<void> reachAt(String address) async {
+      while (!won.isCompleted && time.elapsed < reach) {
+        try {
+          final socket = await Socket.connect(
+            address,
+            invite.port,
+            timeout: reach - time.elapsed,
+          );
+          return won.isCompleted ? socket.destroy() : won.complete(socket);
+        } on IOException {
+          await Future<void>.delayed(const Duration(seconds: 1));
+        }
+      }
     }
+
+    unawaited(
+      Future.wait(invite.addresses.map(reachAt)).then((_) {
+        if (!won.isCompleted) {
+          won.completeError(const SyncException(SyncProblem.cannotConnect));
+        }
+      }),
+    );
     final socket = await won.future;
     socket.done.ignore();
     final mine = sodium.crypto.kx.keyPair();

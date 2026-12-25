@@ -44,9 +44,12 @@ class CaptionedField extends StatelessWidget {
         if (errorText != null)
           Padding(
             padding: const EdgeInsetsDirectional.only(start: 16, top: 8),
-            child: Text(
-              errorText!,
-              style: Theme.of(context).inputDecorationTheme.errorStyle,
+            child: Semantics(
+              liveRegion: true,
+              child: Text(
+                errorText!,
+                style: Theme.of(context).inputDecorationTheme.errorStyle,
+              ),
             ),
           ),
       ],

@@ -1,4 +1,4 @@
-import 'package:easy_localization/easy_localization.dart';
+import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:material_ui/material_ui.dart';
 
 /// A Passphrase or Recovery Code field: hidden, with an eye to show it, and
@@ -43,6 +43,8 @@ class _SecretFieldState extends State<SecretField> {
       obscureText: widget.hidden && !_shown,
       // The keyboard must not learn or fix a secret.
       autocorrect: false,
+      // A Recovery Code reads left to right in Arabic too.
+      textDirection: widget.hidden ? null : TextDirection.ltr,
       enableSuggestions: false,
       textCapitalization: widget.hidden
           ? TextCapitalization.none

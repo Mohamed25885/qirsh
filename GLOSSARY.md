@@ -487,7 +487,7 @@ _Arabic_: محوّل إلى الأهداف
 The check that opens Qirsh: a PIN of 4 to 6 digits, with the phone's fingerprint or face beside it when the user turns that on. It asks at launch and whenever Qirsh comes back to the screen. A Device preference, off until the user sets a PIN; only the PIN's hash is stored (ADR 0042).
 
 **Passphrase**:
-The user's secret that protects the data for Backups and for a Sync with a new phone. Chosen at the first export, at least 8 characters; Qirsh can't recover it (ADR 0043).
+The user's secret that protects the data for Backups and for a Sync with a new phone. Chosen at the first export or Sync, at least 8 characters; Qirsh can't recover it (ADR 0043).
 _Avoid_: Password, PIN
 
 **Recovery Code**:

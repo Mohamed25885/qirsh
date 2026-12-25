@@ -109,7 +109,9 @@
 		</dict>
 	</dict>
 	<key>NSCameraUsageDescription</key>
-	<string>Take a photo of a receipt to read it on this phone.</string>
+	<string>Scan the code of your other phone, or take a photo of a receipt. Both are read on this phone.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Reach your other phone when you sync them. Nothing goes over the internet.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Pick a photo of a receipt to read it on this phone.</string>
 	<key>NSFaceIDUsageDescription</key>
