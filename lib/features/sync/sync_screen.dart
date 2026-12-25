@@ -221,7 +221,7 @@ class _SyncScreenState extends ConsumerState<SyncScreen> {
   }
 
   void _step(_Try t, SyncStep step) {
-    // At once, so a tap on Stop can't come in between.
+    // At once, for [_stop].
     t.step = step;
     _set(t, () {
       if (step != SyncStep.connected) {
@@ -293,9 +293,13 @@ class _SyncScreenState extends ConsumerState<SyncScreen> {
 
   @override
   Widget build(BuildContext context) => PopScope(
-    canPop: _stage != _Stage.progress || _try.step != SyncStep.saving,
+    canPop: !_help && !_saving,
     onPopInvokedWithResult: (popped, _) {
-      if (popped) _leave();
+      if (popped) {
+        _leave();
+      } else if (_help) {
+        _closeHelp();
+      }
     },
     child: FadeThroughSwitcher(
       id: _help ? 'help' : _stage,
@@ -324,6 +328,14 @@ class _SyncScreenState extends ConsumerState<SyncScreen> {
       },
     ),
   );
+
+  /// Too late to stop.
+  bool get _saving => _stage == _Stage.progress && _try.step == SyncStep.saving;
+
+  /// The tap may come just before the button goes.
+  void _stop() {
+    if (!_saving) _close();
+  }
 
   void _closeHelp() => setState(() => _help = false);
 
@@ -594,7 +606,7 @@ class _SyncScreenState extends ConsumerState<SyncScreen> {
     final step = _try.step!;
     final saving = step == SyncStep.saving;
     return SyncPage(
-      actions: [if (!saving) _button('syncStop', _close, kind: PillKind.ghost)],
+      actions: [if (!saving) _button('syncStop', _stop, kind: PillKind.ghost)],
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(8, 72, 8, 24),

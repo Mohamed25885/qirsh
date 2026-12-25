@@ -16,7 +16,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <!-- The model's download goes on while Qirsh is closed (ADR 0063). -->
     <uses-permission android:name="android.permission.RUN_USER_INITIATED_JOBS"/>
-    <!-- Scanning a Sync's code (ADR 0064): asked for only when the user taps to scan. -->
+    <!-- Scanning a Sync's code (ADR 0064): asked for only when the user taps to scan,
+         or to take a photo of a receipt. -->
     <uses-permission android:name="android.permission.CAMERA"/>
     <uses-feature android:name="android.hardware.camera" android:required="false"/>
     <uses-feature android:name="android.hardware.telephony" android:required="false"/>

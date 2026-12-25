@@ -31,7 +31,12 @@ class _SyncStartScreenState extends State<SyncStartScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(context.tr('syncRow'))),
+    appBar: AppBar(
+      title: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(context.tr('syncRow')),
+      ),
+    ),
     body: SafeArea(
       top: false,
       child: Column(

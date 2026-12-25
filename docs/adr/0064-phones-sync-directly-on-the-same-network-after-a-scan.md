@@ -72,4 +72,5 @@ Approved 2026-12-25. The screens are rows 30–34 in `docs/design/screens/`.
 - **The reader can't report to Google.** ML Kit sends usage figures in the background. The services that would send them are taken out of the Android manifest, so a scan leaves nothing on the network.
 - **Connecting is retried for 15 seconds.** An iPhone refuses the connection while its "find devices on your local network" question is open, so the first tries fail for a user who is about to allow it.
 - **A refused Local Network on an iPhone looks like phones that can't reach each other.** iOS doesn't tell the app that it was refused. That screen therefore has a way to the phone's settings on a scanning iPhone, and there is no screen of its own for it.
-- **A phone that fails on its own**, such as one with no space left, has its own words in the layout of "The Sync stopped". While saving they don't promise that the other phone is unchanged.
+- **A phone that fails on its own**, such as one with no space left, has its own words in the layout of "The Sync stopped". Once it is saving they don't promise that nothing changed, on either phone.
+- **Taking a photo of a receipt asks for the camera on Android now**, as it did on the iPhone. An app that declares the camera permission has to. When it is refused, the message points to the Gallery, as before.

@@ -1363,7 +1363,7 @@
   "newRecoveryCodeBody": "It replaces the old one. The old code still opens the Backups you already have.",
   "newRecoveryCodeNote": "Nothing changes until you tap “I've saved it”.",
   "syncFailedBody": "Something went wrong on this phone, so nothing was changed on either phone. Check that it has free space, then try again.",
-  "syncFailedLateBody": "This phone couldn't save what arrived, so nothing was changed here. The other one may already have saved. Check that this phone has free space, then sync again and they'll match.",
+  "syncFailedLateBody": "This phone couldn't finish saving what arrived. The other one may already have saved. Check that this phone has free space, then sync again and they'll match.",
   "syncBothChange": "Both phones are updated",
   "syncOneChanges": "Only this phone is updated"
 }

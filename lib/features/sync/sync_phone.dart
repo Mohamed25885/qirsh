@@ -63,10 +63,24 @@ class _CameraState extends State<_Camera> {
     formats: const [BarcodeFormat.qrCode],
   );
 
+  // The package leaves this to whoever makes the controller.
+  late final _life = AppLifecycleListener(
+    onInactive: () {
+      if (_controller.value.hasCameraPermission) unawaited(_controller.stop());
+    },
+    onResume: () {
+      final now = _controller.value;
+      if (now.hasCameraPermission && !now.isStarting) {
+        unawaited(_controller.start());
+      }
+    },
+  );
+
   @override
   void initState() {
     super.initState();
     _controller.addListener(_look);
+    _life;
   }
 
   void _look() {
@@ -76,6 +90,7 @@ class _CameraState extends State<_Camera> {
 
   @override
   void dispose() {
+    _life.dispose();
     _controller.removeListener(_look);
     unawaited(_controller.dispose());
     super.dispose();

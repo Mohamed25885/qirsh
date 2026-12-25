@@ -29,7 +29,10 @@ class SyncPage extends StatelessWidget {
         ? null
         : AppBar(
             leading: CloseButton(onPressed: onClose),
-            title: title == null ? null : Text(title!),
+            // Whole, if smaller, on a small phone with large text.
+            title: title == null
+                ? null
+                : FittedBox(fit: BoxFit.scaleDown, child: Text(title!)),
           ),
     body: SafeArea(
       child: Column(
@@ -259,7 +262,7 @@ class SyncSteps extends StatelessWidget {
             if (saves || step != SyncStep.saving)
               Semantics(
                 container: true,
-                checked: step.index < now.index,
+                checked: step.index < now.index ? true : null,
                 liveRegion: step == now,
                 child: Padding(
                   padding: const EdgeInsets.symmetric(

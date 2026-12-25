@@ -440,6 +440,14 @@ void _tests(String language) {
     await settle(tester);
     expect(find.byType(SyncCode), findsOneWidget);
 
+    // The phone's own back closes the help too, not the code.
+    await tap(tester, find.text(t('syncCantConnectLink')));
+    expect(text('syncCantReach'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await settle(tester);
+    expect(find.byType(SyncCode), findsOneWidget);
+    expect(talk.stopped, isFalse);
+
     await tap(tester, find.text(t('syncCantConnectLink')));
     talk.step(SyncStep.connected);
     await settle(tester);
@@ -453,6 +461,20 @@ void _tests(String language) {
     expect(find.byType(SyncStartScreen), findsNothing);
     expect(find.byType(SecurityScreen), findsOneWidget);
     expect(talk.stopped, isTrue);
+  });
+
+  testWidgets('Stop does nothing once both phones are ready', (tester) async {
+    await open(tester);
+    final talk = await show(tester);
+    talk.step(SyncStep.checking);
+    await settle(tester);
+    // The tap comes before the button is gone.
+    talk.step(SyncStep.saving);
+    await tester.tap(pill('syncStop'));
+    await settle(tester);
+    expect(text('syncAlmost'), findsOneWidget);
+    await ends(tester, talk, (changed: 1, conflicts: 0));
+    expect(text('syncDone'), findsOneWidget);
   });
 
   testWidgets('no network at all when showing the code', (tester) async {

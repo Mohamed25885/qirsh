@@ -679,7 +679,16 @@ void main() {
           through: (port) => Wire.to(port, damage: i),
         );
         expect(host, problem(SyncProblem.damaged), reason: '$i');
-        expect(guest, problem(SyncProblem.lost), reason: '$i');
+        // By the fourth message everything may have arrived there already, and
+        // then it has said that it is ready.
+        expect(
+          guest,
+          anyOf(
+            problem(SyncProblem.lost),
+            if (i == 4) problem(SyncProblem.lostLate),
+          ),
+          reason: '$i',
+        );
       }
       expect(await a.data(), before);
       expect(await b.data(), before2);
