@@ -1,0 +1,5 @@
+/* Why Qirsh asks, in the phone's language. Info.plist holds the English too. */
+"NSCameraUsageDescription" = "لمسح رمز هاتفك الآخر أو تصوير إيصال. كلاهما يُقرأ على هذا الهاتف.";
+"NSLocalNetworkUsageDescription" = "للوصول إلى هاتفك الآخر عند مزامنتهما. لا شيء يمر عبر الإنترنت.";
+"NSPhotoLibraryUsageDescription" = "لاختيار صورة إيصال وقراءتها على هذا الهاتف.";
+"NSFaceIDUsageDescription" = "لفتح قرش ببصمة الوجه بدلًا من رمز PIN.";

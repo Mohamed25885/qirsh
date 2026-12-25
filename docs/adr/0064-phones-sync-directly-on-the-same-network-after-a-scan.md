@@ -65,3 +65,11 @@ Approved 2026-12-25. The screens are rows 30–34 in `docs/design/screens/`.
 - **A connection lost after the scanning phone said it was ready has its own words**: nothing was changed on this phone, the other may already have saved, and another Sync makes them match. "Nothing was changed on either phone" could be false there (see Limits).
 - **"I lost a phone" is a switch on Change Passphrase.** The new Passphrase and Recovery Code are kept only when the user taps "I've saved it", so leaving halfway changes nothing.
 - **A new phone chooses its digits on the "Everything is here" screen**, because the Default Currency step, where they are normally chosen, is skipped.
+
+## Decided while building the screens (#168)
+
+- **The code reader is inside the app.** `mobile_scanner` can use Google Play Services' copy instead, which saves about 16 MB, but that one may need a download at the first scan, and the phones may have no internet. The bundled reader works offline and on phones without Google.
+- **The reader can't report to Google.** ML Kit sends usage figures in the background. The services that would send them are taken out of the Android manifest, so a scan leaves nothing on the network.
+- **Connecting is retried for 15 seconds.** An iPhone refuses the connection while its "find devices on your local network" question is open, so the first tries fail for a user who is about to allow it.
+- **A refused Local Network on an iPhone looks like phones that can't reach each other.** iOS doesn't tell the app that it was refused. That screen therefore has a way to the phone's settings on a scanning iPhone, and there is no screen of its own for it.
+- **A phone that fails on its own**, such as one with no space left, has its own words in the layout of "The Sync stopped". While saving they don't promise that the other phone is unchanged.

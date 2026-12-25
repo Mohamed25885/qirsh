@@ -340,9 +340,12 @@ void main() {
       store = FakeBackupStore()..savedKeys = keys;
       c = makeContainer(backupStore: store);
     });
-    Future<void> change({bool lostPhone = false}) => c
-        .read(backupProvider.notifier)
-        .changePassphrase(next, newRecoveryCode: lostPhone);
+    Future<void> change({bool lostPhone = false}) async {
+      final backup = c.read(backupProvider.notifier);
+      await backup.saveKeys(
+        await backup.changedKeys(next, newRecoveryCode: lostPhone),
+      );
+    }
 
     Future<void> opensWith(BackupSecret secret, Matcher matcher) async {
       final (:file, summary: _) = await backups(c).export(store.savedKeys!);

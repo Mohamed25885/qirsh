@@ -18,6 +18,7 @@ import '../backup/conflicts_screen.dart';
 import '../backup/import_flow.dart';
 import '../backup/passphrase_screen.dart';
 import '../backup/recovery_code_screen.dart';
+import '../sync/sync_start_screen.dart';
 
 /// Security and backup, from Settings (canvas Security).
 class SecurityScreen extends ConsumerWidget {
@@ -188,6 +189,20 @@ class _BackupRowsState extends ConsumerState<_BackupRows> {
                 },
               ),
             ],
+          ],
+        ),
+        const SizedBox(height: 16),
+        SectionCaption(context.tr('sync')),
+        InsetGroupedRows(
+          children: [
+            NavRow(
+              key: const Key('syncRow'),
+              icon: Icons.sync,
+              iconColor: Theme.of(context).colorScheme.primary,
+              title: context.tr('syncRow'),
+              subtitle: context.tr('syncRowSub'),
+              onTap: () => _open<void>(const SyncStartScreen()),
+            ),
           ],
         ),
         const SizedBox(height: 16),

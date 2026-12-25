@@ -8,16 +8,23 @@ import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../core/backup_crypto.dart';
 import '../../core/save_or_show_error.dart';
+import '../../core/widgets/info_banner.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/snackbars.dart';
 import 'backup_providers.dart';
 
 /// The Recovery Code as a QR code and as text (canvas RecoveryCode). "I've
-/// saved it" pops true; leaving any other way pops null.
+/// saved it" pops true; leaving any other way pops null. One that [replaces]
+/// the old code says so (canvas RecoveryCodeNew).
 class RecoveryCodeScreen extends ConsumerWidget {
-  const RecoveryCodeScreen({super.key, required this.code});
+  const RecoveryCodeScreen({
+    super.key,
+    required this.code,
+    this.replaces = false,
+  });
 
   final String code;
+  final bool replaces;
 
   QrPainter get _qr => QrPainter(
     data: BackupCrypto.formatCode(code),
@@ -45,11 +52,12 @@ class RecoveryCodeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final shown = BackupCrypto.formatCode(code);
-    final amber = theme.colorScheme.error;
     return Scaffold(
       appBar: AppBar(
         leading: const CloseButton(),
-        title: Text(context.tr('yourRecoveryCode')),
+        title: Text(
+          context.tr(replaces ? 'newRecoveryCode' : 'yourRecoveryCode'),
+        ),
       ),
       // Down here, so "Copied" shows above it instead of over it.
       bottomNavigationBar: SafeArea(
@@ -65,7 +73,7 @@ class RecoveryCodeScreen extends ConsumerWidget {
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
         children: [
           Text(
-            context.tr('recoveryCodeIntro'),
+            context.tr(replaces ? 'newRecoveryCodeBody' : 'recoveryCodeIntro'),
             style: theme.textTheme.bodyLarge,
           ),
           const SizedBox(height: 24),
@@ -137,24 +145,11 @@ class RecoveryCodeScreen extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: 20),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-            decoration: BoxDecoration(
-              color: theme.colorScheme.surfaceContainer,
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(Icons.warning_amber_rounded, size: 20, color: amber),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    context.tr('loseBothWarning'),
-                    style: theme.textTheme.bodyMedium,
-                  ),
-                ),
-              ],
+          InfoBanner(
+            icon: replaces ? Icons.info_outline : Icons.warning_amber_rounded,
+            iconColour: replaces ? null : theme.colorScheme.error,
+            text: context.tr(
+              replaces ? 'newRecoveryCodeNote' : 'loseBothWarning',
             ),
           ),
         ],

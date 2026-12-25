@@ -90,6 +90,11 @@ import 'package:qirsh/features/backup/opened_backup_sheet.dart';
 import 'package:qirsh/features/backup/passphrase_screen.dart';
 import 'package:qirsh/features/backup/recovery_code_screen.dart';
 import 'package:qirsh/features/settings/security_screen.dart';
+import 'package:qirsh/data/merge_repository.dart';
+import 'package:qirsh/data/phone_sync.dart';
+import 'package:qirsh/features/sync/sync_phone.dart';
+import 'package:qirsh/features/sync/sync_screen.dart';
+import 'package:qirsh/features/sync/sync_start_screen.dart';
 import 'package:qirsh/features/splash/splash_screen.dart';
 import 'package:qirsh/features/trips/end_trip_screen.dart';
 import 'package:qirsh/features/trips/trip_form_screen.dart';
@@ -99,8 +104,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 
 import 'package:flutter_riverpod/misc.dart' show Override;
+
 import '../helpers.dart';
 import '../model_helpers.dart';
+import '../sync_helpers.dart';
 import '../widget_helpers.dart';
 
 const _phase = String.fromEnvironment('SHOTS');
@@ -581,6 +588,145 @@ void main() {
           await tester.pump(const Duration(milliseconds: 50));
         }
         await shoot(tester, '28_passphrase_wrong');
+      });
+
+      testWidgets('sync $variant', (tester) async {
+        final keys = (await tester.runAsync(
+          () => const BackupCrypto().newKeys(
+            now: DateTime.utc(2026, 12),
+            passphrase: 'ful with a lot of tahini',
+            recoveryCode: 'K7QM2XRT9BHDWP4NVJ6CE8FS',
+          ),
+        ))!;
+        final sync = FakePhoneSync();
+        final phone = FakeSyncPhone();
+        await start(
+          tester,
+          backupStore: FakeBackupStore()
+            ..savedKeys = keys
+            ..last = (made: DateTime(2026, 12, 20), records: 2418),
+          overrides: [
+            phoneSyncProvider.overrideWithValue(sync),
+            syncPhoneProvider.overrideWithValue(phone),
+          ],
+        );
+        Future<void> shot(String board) => shoot(tester, '30_$board');
+        Future<void> type(Finder field, String text) async {
+          await tester.enterText(field, text);
+          await _drain(tester);
+        }
+
+        Future<FakeTalk> begin({
+          bool scans = false,
+          bool oneWay = false,
+        }) async {
+          await open(tester, SyncScreen(scans: scans, oneWay: oneWay));
+          if (!scans) return sync.talk;
+          phone.onCode!(syncInvite.toString());
+          await _drain(tester);
+          return sync.talk;
+        }
+
+        await open(tester, const SyncStartScreen());
+        await shot('SyncStart');
+
+        // The phone that shows the code.
+        var talk = await begin();
+        await shot('SyncCode');
+        talk.step(SyncStep.connected);
+        await shot('SyncConnected');
+        unawaited(talk.ask());
+        await _drain(tester);
+        await type(find.byType(SecretField), 'four words12');
+        await shot('SyncSecret');
+        await tester.tap(find.byType(PillButton).first);
+        await _drain(tester);
+        unawaited(talk.ask(triesLeft: 4));
+        await _drain(tester);
+        await shot('SyncSecretWrong');
+        await tester.tap(find.byType(PillButton).last);
+        await _drain(tester);
+        await type(find.byType(SecretField), '7KQ2-M9XF-PL4C-WD8R-');
+        await shot('SyncSecretCode');
+        for (final (step, board) in [
+          (SyncStep.copying, 'SyncProgress'),
+          (SyncStep.saving, 'SyncSaving'),
+        ]) {
+          talk.step(step);
+          await shot(board);
+        }
+        talk.end.complete((changed: 34, conflicts: 0));
+        await shot('SyncDone');
+        await back(tester);
+        for (final (MergeResult? result, board) in [
+          ((changed: 34, conflicts: 3), 'SyncDoneConflicts'),
+          ((changed: 0, conflicts: 0), 'SyncDoneNothing'),
+          (null, 'SyncDoneOther'),
+        ]) {
+          talk = await begin(oneWay: result == null);
+          talk.end.complete(result);
+          await shot(board);
+          await back(tester);
+        }
+
+        // The phone that scans.
+        await open(tester, const SyncScreen(scans: true, oneWay: false));
+        await shot('SyncScan');
+        phone.onCode!('not ours');
+        await shot('SyncScanWrong');
+        phone.onNoCamera!();
+        await shot('SyncCameraOff');
+        await back(tester);
+        for (final oneWay in [false, true]) {
+          talk = await begin(scans: true);
+          unawaited(talk.start(oneWay: oneWay));
+          await shot(oneWay ? 'SyncConfirmOne' : 'SyncConfirm');
+          await back(tester);
+        }
+
+        for (final (scans, problem, board) in [
+          (false, SyncProblem.noPassphrase, 'SyncNoPassphrase'),
+          (true, SyncProblem.noPassphrase, 'SyncNoPassphraseOther'),
+          (true, SyncProblem.updateThisPhone, 'SyncUpdateHere'),
+          (true, SyncProblem.updateOtherPhone, 'SyncUpdateThere'),
+          (true, SyncProblem.cannotConnect, 'SyncCantReach'),
+          (true, SyncProblem.lost, 'SyncLost'),
+          (true, SyncProblem.lostLate, 'SyncLostLate'),
+          (true, SyncProblem.wrongSecret, 'SyncTooMany'),
+          (true, SyncProblem.damaged, 'SyncDamaged'),
+        ]) {
+          talk = await begin(scans: scans);
+          talk.fails(problem);
+          await shot(board);
+          await back(tester);
+        }
+
+        await open(tester, const SecurityScreen());
+        await shot('SecuritySync');
+        await open(tester, const PassphraseScreen(forSync: true));
+        await type(find.byKey(const Key('passphrase')), 'koshary with it');
+        await type(
+          find.byKey(const Key('repeatPassphrase')),
+          'koshary with it',
+        );
+        await shot('SyncPassphraseNew');
+        await back(tester);
+        await open(tester, PassphraseScreen(current: keys));
+        await type(
+          find.byKey(const Key('currentPassphrase')),
+          'ful and tahini',
+        );
+        for (final key in ['passphrase', 'repeatPassphrase']) {
+          await type(find.byKey(Key(key)), 'koshary with crispy onions');
+        }
+        await tester.tap(find.byKey(const Key('lostPhone')));
+        await shot('PassphraseLostPhone');
+        await back(tester);
+        await open(
+          tester,
+          RecoveryCodeScreen(code: keys.recoveryCode, replaces: true),
+        );
+        await shot('RecoveryCodeNew');
       });
 
       testWidgets('conflicts $variant', (tester) async {
@@ -1158,7 +1304,10 @@ void main() {
             final jobs = c.read(readingJobsRepositoryProvider);
             for (final (i, state) in ReadingState.values.indexed) {
               if (state == ReadingState.done) continue;
-              final id = await jobs.add(Uint8List(1), DateTime(2026, 12, 13, i));
+              final id = await jobs.add(
+                Uint8List(1),
+                DateTime(2026, 12, 13, i),
+              );
               if (state != ReadingState.waiting) {
                 await jobs.finish(
                   id,
@@ -1316,7 +1465,11 @@ void main() {
         await open(tester, const InboxScreen());
         await shoot(tester, '44_inbox_to_check');
         await back(tester);
-        for (final (sender, count) in [('CIB', 12), ('NBE', 5), ('BanqueMisr', 2)]) {
+        for (final (sender, count) in [
+          ('CIB', 12),
+          ('NBE', 5),
+          ('BanqueMisr', 2),
+        ]) {
           for (var i = 0; i < count; i++) {
             sms.messages.add(
               Sms(sender: sender, text: '', at: DateTime(2026, 12, 12)),
@@ -1382,8 +1535,18 @@ void main() {
       testWidgets('goals $variant', (tester) async {
         final byName = <String, GoalFacts>{};
         final name = arabic
-            ? (vietnam: 'فيتنام', house: 'البيت', japan: 'اليابان', laptop: 'لابتوب')
-            : (vietnam: 'Vietnam', house: 'House', japan: 'Japan', laptop: 'Laptop');
+            ? (
+                vietnam: 'فيتنام',
+                house: 'البيت',
+                japan: 'اليابان',
+                laptop: 'لابتوب',
+              )
+            : (
+                vietnam: 'Vietnam',
+                house: 'House',
+                japan: 'Japan',
+                laptop: 'Laptop',
+              );
         await start(
           tester,
           seeded: false,
@@ -1400,14 +1563,38 @@ void main() {
                 );
             final repo = c.read(goalsRepositoryProvider);
             for (final (name, target, date, affordable, parent, moves) in [
-              (name.vietnam, egp(20000), CalendarDay(2027, 3, 22), null, cib,
-                [(10, 8000), (11, 4000), (12, 2000)]),
-              (name.house, egp(24000), CalendarDay(2027, 6, 30), egp(1500), cib,
-                [(12, 500)]),
-              (name.laptop, egp(5000), CalendarDay(2026, 12, 1), null, cib,
-                [(10, 4200)]),
-              (name.japan, Money(150000, 'USD'), CalendarDay(2027, 8, 31), null,
-                null, [(11, 17255), (12, 7395)]),
+              (
+                name.vietnam,
+                egp(20000),
+                CalendarDay(2027, 3, 22),
+                null,
+                cib,
+                [(10, 8000), (11, 4000), (12, 2000)],
+              ),
+              (
+                name.house,
+                egp(24000),
+                CalendarDay(2027, 6, 30),
+                egp(1500),
+                cib,
+                [(12, 500)],
+              ),
+              (
+                name.laptop,
+                egp(5000),
+                CalendarDay(2026, 12, 1),
+                null,
+                cib,
+                [(10, 4200)],
+              ),
+              (
+                name.japan,
+                Money(150000, 'USD'),
+                CalendarDay(2027, 8, 31),
+                null,
+                null,
+                [(11, 17255), (12, 7395)],
+              ),
             ]) {
               final id = await repo.create(
                 name: name,
@@ -1498,10 +1685,20 @@ void main() {
             final repo = c.read(goalsRepositoryProvider);
             final today = CalendarDay(2026, 12, 13);
             for (final (i, every, amount, parent, moves) in [
-              (0, GoalEvery.week, egp(500), null,
-                [(11, 22, 5500), (12, 1, 500), (12, 13, 300)]),
-              (1, GoalEvery.month, egp(3000), cib,
-                [(10, 5, 3000), (11, 5, 3000), (12, 5, 3000)]),
+              (
+                0,
+                GoalEvery.week,
+                egp(500),
+                null,
+                [(11, 22, 5500), (12, 1, 500), (12, 13, 300)],
+              ),
+              (
+                1,
+                GoalEvery.month,
+                egp(3000),
+                cib,
+                [(10, 5, 3000), (11, 5, 3000), (12, 5, 3000)],
+              ),
             ]) {
               final id = await repo.create(
                 name: names[i],
@@ -1591,10 +1788,9 @@ void main() {
                 trip: i == 0 ? (tripId: null) : null,
               );
               ids.add(id);
-              final facts = (await repo
-                      .watchAll(CalendarDay(2026, 12, 13))
-                      .first)
-                  .firstWhere((g) => g.goal.id == id);
+              final facts =
+                  (await repo.watchAll(CalendarDay(2026, 12, 13)).first)
+                      .firstWhere((g) => g.goal.id == id);
               await entries.logTransfer(
                 title: names[i],
                 fromAccountId: cib,

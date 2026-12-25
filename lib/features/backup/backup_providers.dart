@@ -96,26 +96,25 @@ class BackupNotifier extends AsyncNotifier<BackupState> {
     state = AsyncData((keys: keys, last: state.value?.last));
   }
 
-  /// Locks later Backups with [passphrase]. A new data key too, so whoever
-  /// knows the old Passphrase can't open them. The Recovery Code stays, unless
-  /// a lost phone has it and the user wants a [newRecoveryCode].
-  Future<void> changePassphrase(
+  /// Keys that lock later Backups with [passphrase], for [saveKeys]. A new data
+  /// key too, so whoever knows the old Passphrase can't open them. The Recovery
+  /// Code stays, unless a lost phone has it and the user wants a
+  /// [newRecoveryCode].
+  Future<BackupKeys> changedKeys(
     String passphrase, {
     bool newRecoveryCode = false,
   }) async {
     final keys = (await future).keys!;
-    await saveKeys(
-      await ref
-          .read(backupCryptoProvider)
-          .newKeys(
-            passphrase: passphrase,
-            recoveryCode: newRecoveryCode
-                ? BackupCrypto.newRecoveryCode()
-                : keys.recoveryCode,
-            now: ref.read(clockProvider)(),
-            replacing: keys,
-          ),
-    );
+    return ref
+        .read(backupCryptoProvider)
+        .newKeys(
+          passphrase: passphrase,
+          recoveryCode: newRecoveryCode
+              ? BackupCrypto.newRecoveryCode()
+              : keys.recoveryCode,
+          now: ref.read(clockProvider)(),
+          replacing: keys,
+        );
   }
 
   /// Makes a Backup and lets the user save it. False when they cancel.
