@@ -463,7 +463,13 @@ void main() {
         through: (port) => Wire.to(port, cutHost: cutHost, cutGuest: cutGuest),
       );
       expect(host, isA<SyncException>(), reason: why);
-      expect(guest, problem(ends), reason: why);
+      // Once all of the other file is here, it may have said that it is ready.
+      final mayBeLate = cutGuest != null && cutGuest > 2;
+      expect(
+        guest,
+        anyOf(problem(ends), problem(mayBeLate ? SyncProblem.lostLate : ends)),
+        reason: why,
+      );
       expect(await a.data(), before, reason: why);
       expect(await b.data(), before2, reason: why);
     }
