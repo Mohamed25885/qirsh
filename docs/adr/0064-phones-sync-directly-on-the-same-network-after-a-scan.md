@@ -74,3 +74,9 @@ Approved 2026-12-25. The screens are rows 30–34 in `docs/design/screens/`.
 - **A refused Local Network on an iPhone looks like phones that can't reach each other.** iOS doesn't tell the app that it was refused. That screen therefore has a way to the phone's settings on a scanning iPhone, and there is no screen of its own for it.
 - **A phone that fails on its own**, such as one with no space left, has its own words in the layout of "The Sync stopped". Once it is saving they don't promise that nothing changed, on either phone.
 - **Taking a photo of a receipt asks for the camera on Android now**, as it did on the iPhone. An app that declares the camera permission has to. When it is refused, the message points to the Gallery, as before.
+
+## Decided while building the new phone (#169)
+
+- **A new phone runs the same Sync as any other.** It has only the built-in Categories, whose stamps are the oldest possible, so nothing of it wins. It keeps its own identity for its stamps, and makes no Cash Wallet of its own.
+- **Onboarding stays open after the data arrived**, for the digits and the App Lock suggestion. If Qirsh is closed in between, it opens on Home: the data is complete, and both are in Settings.
+- **"Use a Backup file instead" isn't offered on a new phone**, and neither is showing a code there. Importing comes after Onboarding, and a new phone has nothing to give.

@@ -729,6 +729,49 @@ void main() {
         await shot('RecoveryCodeNew');
       });
 
+      testWidgets('new phone $variant', (tester) async {
+        final sync = FakePhoneSync();
+        final phone = FakeSyncPhone();
+        final c = await start(
+          tester,
+          seeded: false,
+          overrides: [
+            phoneSyncProvider.overrideWithValue(sync),
+            syncPhoneProvider.overrideWithValue(phone),
+          ],
+        );
+        Future<void> tapLast() async {
+          await tester.tap(find.byType(PillButton).last);
+          await _drain(tester);
+        }
+
+        Future<void> scan() async {
+          await tapLast();
+          await tapLast();
+          phone.onCode!(syncInvite.toString());
+          await _drain(tester);
+        }
+
+        await shoot(tester, '33_WelcomeOther');
+        await tapLast();
+        await shoot(tester, '33_NewPhoneSteps');
+        await back(tester);
+        await scan();
+        sync.talk.fails(SyncProblem.lost);
+        await shoot(tester, '33_NewPhoneStopped');
+        await tapLast();
+        await scan();
+        unawaited(sync.talk.start(oneWay: false));
+        await shoot(tester, '33_NewPhoneConfirm');
+        await tester.runAsync(
+          () => c
+              .read(settingsRepositoryProvider)
+              .completeOnboarding(defaultCurrency: 'EGP'),
+        );
+        sync.talk.end.complete((changed: 2418, conflicts: 0));
+        await shoot(tester, '33_NewPhoneDone');
+      });
+
       testWidgets('conflicts $variant', (tester) async {
         const passphrase = 'ful with a lot of tahini';
         final c = await start(

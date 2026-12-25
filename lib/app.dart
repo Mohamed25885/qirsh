@@ -15,6 +15,7 @@ import 'features/inbox/import_listener.dart';
 import 'features/splash/splash_screen.dart';
 import 'features/shell/main_shell.dart';
 import 'features/onboarding/onboarding_screen.dart';
+import 'features/onboarding/setting_up.dart';
 
 /// The app, with its translations. Call `EasyLocalization.ensureInitialized()`
 /// before showing it.
@@ -91,15 +92,17 @@ class _App extends ConsumerWidget {
       darkTheme: qirshTheme(Brightness.dark),
       debugShowCheckedModeBanner: false,
       home: switch (settings) {
-        AsyncData(value: null) => OnboardingScreen(
-          suggestion: switch (ref.watch(_homeProvider).value) {
-            (:final country, :final currency) => (
-              currency: currency,
-              country: countryName(country, context.locale.languageCode),
-            ),
-            null => null,
-          },
-        ),
+        AsyncData(:final value)
+            when value == null || ref.watch(settingUpProvider) =>
+          OnboardingScreen(
+            suggestion: switch (ref.watch(_homeProvider).value) {
+              (:final country, :final currency) => (
+                currency: currency,
+                country: countryName(country, context.locale.languageCode),
+              ),
+              null => null,
+            },
+          ),
         AsyncData() => const MainShell(),
         // Most likely the database couldn't be opened (for example its key
         // is gone). Details go to the log, not to the screen.

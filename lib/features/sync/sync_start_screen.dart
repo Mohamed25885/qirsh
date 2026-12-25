@@ -7,6 +7,7 @@ import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/radio_option.dart';
 import '../../core/widgets/widgets.dart';
 import 'sync_screen.dart';
+import 'sync_widgets.dart';
 
 /// Sync with another phone, from Security and backup (canvas SyncStart, ADR
 /// 0064): show a code on this phone, and which way it goes, or scan one.
@@ -30,76 +31,50 @@ class _SyncStartScreenState extends State<SyncStartScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Text(context.tr('syncRow')),
+  Widget build(BuildContext context) => SyncPage(
+    title: context.tr('syncRow'),
+    back: true,
+    onClose: () => Navigator.of(context).pop(),
+    actions: [
+      PillButton(
+        icon: Icons.qr_code,
+        label: context.tr('syncShow'),
+        onPressed: () => _open(scans: false),
       ),
-    ),
-    body: SafeArea(
-      top: false,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Expanded(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(16, 6, 16, 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(4, 0, 4, 22),
-                    child: Text(
-                      context.tr('syncIntro'),
-                      style: Theme.of(context).textTheme.bodyLarge,
-                    ),
-                  ),
-                  SectionCaption(context.tr('syncShowCaption')),
-                  RadioOption(
-                    title: context.tr('syncBoth'),
-                    subtitle: context.tr('syncBothSub'),
-                    selected: !_oneWay,
-                    onTap: () => setState(() => _oneWay = false),
-                  ),
-                  const SizedBox(height: 10),
-                  RadioOption(
-                    title: context.tr('syncOther'),
-                    subtitle: context.tr('syncOtherSub'),
-                    selected: _oneWay,
-                    onTap: () => setState(() => _oneWay = true),
-                  ),
-                  const SizedBox(height: 20),
-                  InfoBanner(
-                    icon: Icons.smartphone_outlined,
-                    text: context.tr('syncOwnNote'),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: 8,
-              children: [
-                PillButton(
-                  icon: Icons.qr_code,
-                  label: context.tr('syncShow'),
-                  onPressed: () => _open(scans: false),
-                ),
-                PillButton(
-                  kind: PillKind.outlined,
-                  icon: Icons.qr_code_scanner,
-                  label: context.tr('syncScan'),
-                  onPressed: () => _open(scans: true),
-                ),
-              ],
-            ),
-          ),
-        ],
+      PillButton(
+        kind: PillKind.outlined,
+        icon: Icons.qr_code_scanner,
+        label: context.tr('syncScan'),
+        onPressed: () => _open(scans: true),
       ),
-    ),
+    ],
+    children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(4, 6, 4, 22),
+        child: Text(
+          context.tr('syncIntro'),
+          style: Theme.of(context).textTheme.bodyLarge,
+        ),
+      ),
+      SectionCaption(context.tr('syncShowCaption')),
+      RadioOption(
+        title: context.tr('syncBoth'),
+        subtitle: context.tr('syncBothSub'),
+        selected: !_oneWay,
+        onTap: () => setState(() => _oneWay = false),
+      ),
+      const SizedBox(height: 10),
+      RadioOption(
+        title: context.tr('syncOther'),
+        subtitle: context.tr('syncOtherSub'),
+        selected: _oneWay,
+        onTap: () => setState(() => _oneWay = true),
+      ),
+      const SizedBox(height: 20),
+      InfoBanner(
+        icon: Icons.smartphone_outlined,
+        text: context.tr('syncOwnNote'),
+      ),
+    ],
   );
 }
