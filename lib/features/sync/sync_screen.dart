@@ -61,15 +61,25 @@ class _Try {
 }
 
 /// A Sync on this phone, from the code to how it ended (ADR 0064). Pops true
-/// when the user is through with it, null when they only went back.
+/// when the user is through with it, null when they only went back. On a new
+/// phone it pops what arrived as soon as it did, and null after any stop.
 class SyncScreen extends ConsumerStatefulWidget {
-  const SyncScreen({super.key, required this.scans, required this.oneWay});
+  const SyncScreen({super.key, required this.scans, required this.oneWay})
+    : newPhone = false;
+
+  /// During Onboarding: this phone has nothing yet, so it scans.
+  const SyncScreen.newPhone({super.key})
+    : scans = true,
+      oneWay = false,
+      newPhone = true;
 
   /// This phone scans the other one's code, instead of showing its own.
   final bool scans;
 
   /// With a code of its own: only the other phone is updated.
   final bool oneWay;
+
+  final bool newPhone;
 
   @override
   ConsumerState<SyncScreen> createState() => _SyncScreenState();
@@ -132,7 +142,7 @@ class _SyncScreenState extends ConsumerState<SyncScreen> {
     unawaited(_phone.keepScreenOn(false));
   }
 
-  void _close([bool? over]) => Navigator.of(context).pop(over);
+  void _close([Object? result]) => Navigator.of(context).pop(result);
 
   /// A new try: nothing is left of the last one.
   _Try _begin(_Stage stage) {
@@ -191,6 +201,9 @@ class _SyncScreenState extends ConsumerState<SyncScreen> {
   Future<void> _run(_Try t, Future<MergeResult?> Function(_Try t) talk) async {
     try {
       final result = await talk(t);
+      if (widget.newPhone && mounted && _try == t && !t.stop.isCompleted) {
+        return _close(result);
+      }
       _set(t, () {
         _result = result;
         _stage = _Stage.done;
@@ -352,6 +365,18 @@ class _SyncScreenState extends ConsumerState<SyncScreen> {
   );
 
   Widget get _cancel => _button('cancel', _close, kind: PillKind.ghost);
+
+  /// The way out of a Sync that stopped.
+  Widget _out({PillKind kind = PillKind.ghost}) => _button(
+    widget.newPhone
+        ? 'backToWelcome'
+        : kind == PillKind.ghost
+        ? 'cancel'
+        : 'ok',
+    _close,
+    kind: kind,
+  );
+
   Widget get _scanButton =>
       _button('syncScan', _scan, icon: Icons.qr_code_scanner);
 
@@ -527,12 +552,15 @@ class _SyncScreenState extends ConsumerState<SyncScreen> {
         _inSettings = true;
         unawaited(_phone.openSettings());
       }),
-      _button(
-        'syncShowInstead',
-        _show,
-        kind: PillKind.outlined,
-        icon: Icons.qr_code,
-      ),
+      if (widget.newPhone)
+        _out()
+      else
+        _button(
+          'syncShowInstead',
+          _show,
+          kind: PillKind.outlined,
+          icon: Icons.qr_code,
+        ),
     ],
     children: [
       SyncMessage(
@@ -559,6 +587,11 @@ class _SyncScreenState extends ConsumerState<SyncScreen> {
     final theme = Theme.of(context);
     final policy = ref.watch(conflictPolicyProvider).value;
     final started = _try.start!.isCompleted;
+    final ask = widget.newPhone
+        ? 'newPhoneAsk'
+        : _onlyHere
+        ? 'syncAskOne'
+        : 'syncAskBoth';
     return SyncPage(
       onClose: _close,
       actions: [
@@ -566,6 +599,8 @@ class _SyncScreenState extends ConsumerState<SyncScreen> {
           label: context.tr(
             started
                 ? 'working'
+                : widget.newPhone
+                ? 'newPhoneStart'
                 : _onlyHere
                 ? 'syncUpdateThis'
                 : 'syncStart',
@@ -575,28 +610,27 @@ class _SyncScreenState extends ConsumerState<SyncScreen> {
         _cancel,
       ],
       children: [
-        SyncQuestion(
-          title: context.tr(_onlyHere ? 'syncAskOne' : 'syncAskBoth'),
-          body: context.tr(_onlyHere ? 'syncAskOneBody' : 'syncAskBothBody'),
-        ),
-        PhonePair(oneWay: _onlyHere),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(8, 16, 8, 0),
-          child: Text(
-            context.tr(
-              'syncPolicy',
-              args: [
-                context.tr(
-                  policy == ConflictPolicy.askMe ? 'askMe' : 'newerWins',
-                ),
-              ],
-            ),
-            style: theme.textTheme.bodyMedium!.copyWith(
-              fontSize: 13,
-              color: theme.colorScheme.onSurfaceVariant,
+        SyncQuestion(title: context.tr(ask), body: context.tr('${ask}Body')),
+        // Whatever the other phone picked, a new one has nothing to give.
+        PhonePair(oneWay: _onlyHere || widget.newPhone),
+        if (!widget.newPhone)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(8, 16, 8, 0),
+            child: Text(
+              context.tr(
+                'syncPolicy',
+                args: [
+                  context.tr(
+                    policy == ConflictPolicy.askMe ? 'askMe' : 'newerWins',
+                  ),
+                ],
+              ),
+              style: theme.textTheme.bodyMedium!.copyWith(
+                fontSize: 13,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
             ),
           ),
-        ),
       ],
     );
   }
@@ -719,8 +753,8 @@ class _SyncScreenState extends ConsumerState<SyncScreen> {
         ),
       ],
     );
-    final ok = [_button('ok', _close)];
-    final again = [_button('tryAgain', _again), _cancel];
+    final ok = [_out(kind: PillKind.primary)];
+    final again = [_button('tryAgain', _again), _out()];
     return switch (_problem) {
       SyncProblem.cannotConnect => _cantReach(context, onClose: _close),
       SyncProblem.updateThisPhone => page(
@@ -739,7 +773,7 @@ class _SyncScreenState extends ConsumerState<SyncScreen> {
         Icons.key_outlined,
         'syncNoPassphraseOther',
         'syncNoPassphraseOtherBody',
-        [_scanButton, _cancel],
+        [_scanButton, _out()],
         stopped: false,
       ),
       SyncProblem.noPassphrase => page(
@@ -758,7 +792,7 @@ class _SyncScreenState extends ConsumerState<SyncScreen> {
             _scanButton
           else
             _button('syncShow', _show, icon: Icons.qr_code),
-          _cancel,
+          _out(),
         ],
       ),
       SyncProblem.lost => page(
@@ -795,7 +829,10 @@ class _SyncScreenState extends ConsumerState<SyncScreen> {
         onClose: onClose,
         actions: [
           _button('tryAgain', _again),
-          _button('cancel', onClose, kind: PillKind.ghost),
+          if (widget.newPhone)
+            _out()
+          else
+            _button('cancel', onClose, kind: PillKind.ghost),
         ],
         children: [
           Padding(
@@ -842,13 +879,15 @@ class _SyncScreenState extends ConsumerState<SyncScreen> {
                   subtitle: context.tr('openPhoneSettings'),
                   onTap: _phone.openSettings,
                 ),
-              NavRow(
-                key: const Key('syncUseBackup'),
-                icon: Icons.insert_drive_file_outlined,
-                title: context.tr('syncUseBackup'),
-                subtitle: context.tr('syncUseBackupSub'),
-                onTap: () => _close(true),
-              ),
+              // Importing one comes after Onboarding.
+              if (!widget.newPhone)
+                NavRow(
+                  key: const Key('syncUseBackup'),
+                  icon: Icons.insert_drive_file_outlined,
+                  title: context.tr('syncUseBackup'),
+                  subtitle: context.tr('syncUseBackupSub'),
+                  onTap: () => _close(true),
+                ),
             ],
           ),
         ],

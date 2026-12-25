@@ -1365,5 +1365,22 @@
   "syncFailedBody": "Something went wrong on this phone, so nothing was changed on either phone. Check that it has free space, then try again.",
   "syncFailedLateBody": "This phone couldn't finish saving what arrived. The other one may already have saved. Check that this phone has free space, then sync again and they'll match.",
   "syncBothChange": "Both phones are updated",
-  "syncOneChanges": "Only this phone is updated"
+  "syncOneChanges": "Only this phone is updated",
+  "welcomeOther": "I already use Qirsh on another phone",
+  "newPhone": "Bring everything from your other phone",
+  "newPhone1": "On the other phone, open Settings",
+  "newPhone1Sub": "Then Security and backup, then Sync with another phone",
+  "newPhone2": "Tap Show the code",
+  "newPhone2Sub": "Either choice there works",
+  "newPhone3": "Scan it with this phone",
+  "newPhone3Sub": "You'll need the other phone's Passphrase",
+  "newPhoneScan": "Scan the code",
+  "sameWifi": "Both phones need to be on the same Wi-Fi.",
+  "newPhoneAsk": "Set up this phone?",
+  "newPhoneAskBody": "Your Accounts, Entries, Trips, Goals and Default Currency come over from the other phone, which keeps them too.",
+  "newPhoneStart": "Set up this phone",
+  "newPhoneDone": "Everything is here",
+  "newPhoneDoneBody": {"zero": "No records, with {currency} as your Default Currency.", "one": "1 record, with {currency} as your Default Currency.", "other": "{n} records, with {currency} as your Default Currency."},
+  "newPhoneDigits": "Digits are set on each phone",
+  "backToWelcome": "Back to Welcome"
 }

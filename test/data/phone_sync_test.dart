@@ -311,6 +311,71 @@ void main() {
     });
   });
 
+  group('a new phone', () {
+    Future<String> phones() async {
+      a = Phone('a');
+      b = Phone('b');
+      await a.c
+          .read(settingsRepositoryProvider)
+          .completeOnboarding(defaultCurrency: 'EGP');
+      await give(a, keys);
+      return a.spend('Before', 10);
+    }
+
+    AskSecret typed() => types([const PassphraseSecret(_passphrase)]);
+
+    for (final oneWay in [true, false]) {
+      test('ends up as the other one, which does not change '
+          '(${oneWay ? 'one way' : 'both ways'})', () async {
+        final id = await phones();
+        final before = await a.data();
+        final (host, guest) = await run(oneWay: oneWay, guestAsk: typed());
+        expect(host, oneWay ? isNull : (changed: 0, conflicts: 0));
+        expect((guest! as MergeResult).conflicts, 0);
+        expect(await a.data(), before);
+        // The Default Currency, the one Cash Wallet, everything.
+        expect(await b.data(), before);
+        expect((await keysOf(b))!.toJson(), keys.toJson());
+
+        // Later both change something, and the scan is enough.
+        a.at(10);
+        b.at(20);
+        await a.edit(id, 11);
+        await a.spend('From a', 1);
+        await b.edit(id, 12);
+        final own = await b.spend('From b', 2);
+        expect(
+          (await b.entries()).firstWhere((e) => e.id == own).hlc,
+          endsWith('b'),
+        );
+        final (host2, guest2) = await run();
+        expect((host2! as MergeResult).conflicts, 0);
+        expect((guest2! as MergeResult).conflicts, 0);
+        expect(await a.data(), await b.data());
+        expect(await a.amount(id), 12);
+        expect(await a.entries(), hasLength(3));
+      });
+    }
+
+    test('keeps nothing of a Sync that did not work', () async {
+      await phones();
+      final empty = await b.data();
+      final wrong = await run(
+        guestAsk: ({triesLeft}) async => const PassphraseSecret('wrong'),
+      );
+      expect(wrong.$2, problem(SyncProblem.wrongSecret));
+      final cut = await run(
+        guestAsk: typed(),
+        through: (port) => Wire.to(port, cutHost: 4),
+      );
+      expect(cut.$2, isA<SyncException>());
+      final gaveUp = await run(guestAsk: types([null]));
+      expect(gaveUp.$2, problem(SyncProblem.cancelled));
+      expect(await b.data(), empty);
+      expect(await keysOf(b), isNull);
+    });
+  });
+
   group('two phones with different keys', () {
     test('the older ones give way, typed on the scanning phone', () async {
       await phones(hostKeys: newer);

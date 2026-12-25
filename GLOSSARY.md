@@ -539,7 +539,7 @@ Settings that describe one phone, such as the language, the digits (Western or A
 _Avoid_: Local settings
 
 **Onboarding**:
-The three steps shown on first launch: Welcome (the language), Default Currency and digits, and an App Lock suggestion. The language and the digits are Device preferences, saved as soon as they are picked. The Default Currency is a Money setting, saved with the Cash Wallet when the last step ends. Back keeps the choices. Until App Lock exists, its step shows "Set a PIN" disabled and marked "Coming soon", and "Not now" finishes Onboarding (ADR 0011).
+The three steps shown on first launch: Welcome (the language), Default Currency and digits, and an App Lock suggestion. The language and the digits are Device preferences, saved as soon as they are picked. The Default Currency is a Money setting, saved with the Cash Wallet when the last step ends. Back keeps the choices. A phone that gets everything from the user's other phone by a Sync skips the Default Currency, which comes with the data, and picks its digits after that (ADR 0011, 0064).
 _Avoid_: Setup, wizard, sign-up
 
 **Quick currency chips**:

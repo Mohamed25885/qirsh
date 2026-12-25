@@ -5,13 +5,14 @@ import 'package:qr_flutter/qr_flutter.dart';
 import '../../core/widgets/coin_mark.dart';
 import '../../data/phone_sync.dart';
 
-/// A screen of the Sync: an optional app bar with a close button, a body that
-/// scrolls, and the [actions] pinned under it.
+/// A screen of the Sync: an optional app bar with a close button, or a [back]
+/// arrow, a body that scrolls, and the [actions] pinned under it.
 class SyncPage extends StatelessWidget {
   const SyncPage({
     super.key,
     this.title,
     this.onClose,
+    this.back = false,
     required this.children,
     this.actions = const [],
   });
@@ -20,6 +21,7 @@ class SyncPage extends StatelessWidget {
 
   /// Null while it can't be closed: then there is no app bar.
   final VoidCallback? onClose;
+  final bool back;
   final List<Widget> children;
   final List<Widget> actions;
 
@@ -28,7 +30,9 @@ class SyncPage extends StatelessWidget {
     appBar: onClose == null
         ? null
         : AppBar(
-            leading: CloseButton(onPressed: onClose),
+            leading: back
+                ? BackButton(onPressed: onClose)
+                : CloseButton(onPressed: onClose),
             // Whole, if smaller, on a small phone with large text.
             title: title == null
                 ? null
@@ -62,13 +66,13 @@ class SyncPage extends StatelessWidget {
   );
 }
 
-/// The title at the top of a screen that asks something: 26 light, over a line
-/// or two. Read out when the screen comes.
+/// The title at the top of a screen that asks something: 26 light, mostly over
+/// a line or two. Read out when the screen comes.
 class SyncQuestion extends StatelessWidget {
-  const SyncQuestion({super.key, required this.title, required this.body});
+  const SyncQuestion({super.key, required this.title, this.body});
 
   final String title;
-  final String body;
+  final String? body;
 
   @override
   Widget build(BuildContext context) {
@@ -90,7 +94,8 @@ class SyncQuestion extends StatelessWidget {
               ),
             ),
           ),
-          Text(body, style: text.bodyMedium!.copyWith(fontSize: 15)),
+          if (body case final body?)
+            Text(body, style: text.bodyMedium!.copyWith(fontSize: 15)),
         ],
       ),
     );

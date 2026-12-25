@@ -8,22 +8,27 @@ import '../../core/currency_names.dart';
 import '../../core/digits.dart';
 import '../../core/format_money.dart';
 import '../../core/languages.dart';
+import '../../core/motion/page_route.dart';
 import '../../core/save_or_show_error.dart';
 import '../../core/widgets/big_money.dart';
 import '../../core/widgets/captioned_field.dart';
 import '../../core/widgets/coin_mark.dart';
 import '../../core/widgets/qirsh_mark.dart';
 import '../../core/widgets/currency_sheet.dart';
+import '../../core/widgets/info_banner.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/radio_option.dart';
 import '../../core/widgets/rows.dart';
 import '../../core/widgets/segmented_control.dart';
 import '../../core/widgets/step_dots.dart';
 import '../../core/widgets/widgets.dart';
+import '../../data/merge_repository.dart';
 import '../../data/providers.dart';
 import '../../domain/money.dart';
 import '../app_lock/app_lock_providers.dart';
 import '../app_lock/pin_flow_screen.dart';
+import '../sync/new_phone_screen.dart';
+import '../sync/sync_widgets.dart';
 
 const _quickCurrencies = ['EGP', 'USD', 'EUR', 'SAR', 'AED'];
 const _steps = 3;
@@ -46,7 +51,9 @@ double _topGap(BuildContext context, double canvas, {double above = 0}) {
 /// digits, and a suggestion to lock the app. The language and digits are
 /// Device preferences, saved as soon as they are picked (ADR 0011); the
 /// Default Currency is a Money setting, saved with the Cash Wallet when the
-/// last step ends. The app then switches to Home on its own.
+/// last step ends. The app then switches to Home on its own. A phone that gets
+/// everything from another one skips the Default Currency, which comes with the
+/// rest (ADR 0064).
 class OnboardingScreen extends ConsumerStatefulWidget {
   /// [suggestion] is the currency, and the name of the country it came from,
   /// the phone is in (ADR 0012). It is chosen to begin with and
@@ -65,7 +72,25 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   late String _currency = widget.suggestion?.currency ?? 'EGP';
   bool _saving = false;
 
+  /// What came from the other phone. Then step 2 says so (canvas
+  /// NewPhoneDone), and there is nothing to go back to before it.
+  MergeResult? _arrived;
+
   void _go(int step) => setState(() => _step = step);
+
+  Future<void> _fromOtherPhone() async {
+    // Home would come with the settings, before this is over.
+    final settingUp = ref.read(settingUpProvider.notifier)..set(true);
+    final arrived = await Navigator.of(context).push<MergeResult>(
+      MotionPageRoute(builder: (_) => const NewPhoneScreen()),
+    );
+    if (arrived == null) return settingUp.set(false);
+    if (!mounted) return;
+    setState(() {
+      _arrived = arrived;
+      _step = 1;
+    });
+  }
 
   Future<void> _finish() async {
     // Checked here as well as on the button: a second tap can arrive before
@@ -76,6 +101,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     final saved = await saveOrShowError(context, () async {
       // Keeps the language shown now, even if it was only the phone's.
       await context.setLocale(context.locale);
+      if (_arrived != null) {
+        return ref.read(settingUpProvider.notifier).set(false);
+      }
       await ref
           .read(settingsRepositoryProvider)
           .completeOnboarding(defaultCurrency: _currency);
@@ -97,18 +125,31 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   @override
   Widget build(BuildContext context) {
     final (body, actions) = switch (_step) {
-      0 => (_welcome(context), _continueButton(1)),
+      0 => (
+        _welcome(context),
+        [
+          ..._continueButton(1),
+          const SizedBox(height: 10),
+          PillButton(
+            label: context.tr('welcomeOther'),
+            kind: PillKind.ghost,
+            onPressed: _fromOtherPhone,
+          ),
+        ],
+      ),
+      1 when _arrived != null => (_arrivedStep(context), _continueButton(2)),
       1 => (_currencyStep(context), _continueButton(2)),
       _ => (_lockStep(context), _lockButtons(context)),
     };
+    final first = _step == (_arrived == null ? 0 : 1);
     return PopScope(
       // The phone's back goes to the step before, not out of the app.
-      canPop: _step == 0,
+      canPop: first,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _go(_step - 1);
       },
       child: Scaffold(
-        appBar: _step == 0
+        appBar: first
             ? null
             : AppBar(
                 automaticallyImplyLeading: false,
@@ -290,19 +331,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               ),
           ],
         ),
-        CaptionedField(
-          caption: context.tr('digits'),
-          // Shown as themselves, so they read the same in every language.
-          child: SegmentedControl<bool>(
-            options: [
-              SegmentedOption(false, context.tr('digitsWestern')),
-              SegmentedOption(true, context.tr('digitsArabicIndic')),
-            ],
-            selected: ref.arabicIndic,
-            onChanged: (on) =>
-                ref.read(arabicIndicDigitsProvider.notifier).set(on),
-          ),
-        ),
+        _digits(context),
         const SizedBox(height: 10),
         InsetGroupedRows(
           children: [
@@ -329,6 +358,59 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               ),
             ),
           ],
+        ),
+        const SizedBox(height: 16),
+      ],
+    );
+  }
+
+  Widget _digits(BuildContext context) => CaptionedField(
+    caption: context.tr('digits'),
+    // Shown as themselves, so they read the same in every language.
+    child: SegmentedControl<bool>(
+      options: [
+        SegmentedOption(false, context.tr('digitsWestern')),
+        SegmentedOption(true, context.tr('digitsArabicIndic')),
+      ],
+      selected: ref.arabicIndic,
+      onChanged: (on) => ref.read(arabicIndicDigitsProvider.notifier).set(on),
+    ),
+  );
+
+  Widget _arrivedStep(BuildContext context) {
+    final records = _arrived!.changed;
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SyncMessage(
+          icon: Icons.check,
+          title: context.tr('newPhoneDone'),
+          body: ref.digits(
+            context.plural(
+              'newPhoneDoneBody',
+              records,
+              namedArgs: {
+                'n': NumberFormat('#,##0', 'en').format(records),
+                'currency':
+                    ref.watch(settingsProvider).value?.defaultCurrency ?? '',
+              },
+            ),
+          ),
+        ),
+        _digits(context),
+        Padding(
+          padding: const EdgeInsetsDirectional.fromSTEB(4, 10, 4, 14),
+          child: Text(
+            context.tr('newPhoneDigits'),
+            style: theme.textTheme.bodySmall!.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+        InfoBanner(
+          icon: Icons.key_outlined,
+          text: context.tr('syncSharedKeys'),
         ),
         const SizedBox(height: 16),
       ],

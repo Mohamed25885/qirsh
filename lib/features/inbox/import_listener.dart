@@ -42,6 +42,7 @@ Future<void> importAndReport(
 final _canAskProvider = Provider(
   (ref) =>
       ref.watch(settingsProvider).value != null &&
+      !ref.watch(settingUpProvider) &&
       !ref.watch(appLockProvider.select((s) => s.locked)) &&
       !ref.watch(splashPendingProvider) &&
       !ref.watch(importingProvider),
