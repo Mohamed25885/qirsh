@@ -700,10 +700,12 @@ final class ReceiptLine {
     final quantity = answer.quantity;
     if (total <= 0 || quantity != null && !_isQuantity(quantity)) return null;
     // With more numbers than these three, one can be the shop's own code.
-    if (numbers.length < 4) {
-      for (var i = 0; i < numbers.length; i++) {
-        if (i != quantity && _value(i) > total) return null;
-      }
+    final others = [
+      for (var i = 0; i < numbers.length; i++)
+        if (i != quantity && i != answer.total) _value(i) <= total,
+    ];
+    if (numbers.length > 3 ? !others.contains(true) : others.contains(false)) {
+      return null;
     }
     return SplitDish(
       name: name,
@@ -757,6 +759,7 @@ SplitDish? _receiptDish(String text, int decimals, int paid) {
     return null;
   }
   if (!read._isUnclear) {
+    if (minor(count - 1) == 0) return null;
     return SplitDish(
       name: read.name,
       price: minor(count - 1),
@@ -765,9 +768,12 @@ SplitDish? _receiptDish(String text, int decimals, int paid) {
           : 1,
     );
   }
+  // A price has cents where any number of its line has them.
+  final cents = read.numbers.indexed.any((n) => read._hasCents(n.$1));
   final prices = [
     for (var i = 0; i < count; i++)
-      if (paid == 0 || minor(i) <= paid) minor(i),
+      if ((read._hasCents(i) || !cents) && (paid == 0 || minor(i) <= paid))
+        minor(i),
   ];
   return prices.isEmpty
       ? null

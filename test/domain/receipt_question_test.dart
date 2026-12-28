@@ -149,6 +149,12 @@ void main() {
         const LineAnswer(shape: '<>>>', total: 3, quantity: 2),
       );
       expect(dishes(b), [('Rice', 3, 4000)]);
+      // One of the others must still be a price of one.
+      final wrong = withAnswer(
+        split('1001 Rice 50 3 40'),
+        const LineAnswer(shape: '<>>>', total: 3, quantity: 2),
+      );
+      expect(wrong.dishes.single.check, isTrue);
       expect(b.unclear, isEmpty);
     });
 
@@ -188,7 +194,13 @@ void main() {
 
   test('a number before a name reads as a price only if it can be one', () {
     expect(dishes(split('2 70.00 كفتة')), [('كفتة', 2, 7000)]);
-    expect(dishes(split('70.00 2 كفتة', 5000)).first, ('كفتة', 1, 200));
+    // Not the shop's own code, and a free line is no dish.
+    expect(dishes(split('1001 70.00 2 كفتة', 150000)).first, (
+      'كفتة',
+      1,
+      7000,
+    ));
+    expect(dishes(split('Bread 2 0.00')), isEmpty);
   });
 
   test('skipping marks the lines, and a dish the user changes is clear', () {
