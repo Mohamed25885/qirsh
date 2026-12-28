@@ -41,6 +41,7 @@ final class SplitDish {
     this.line,
     this.check = false,
     this.isRest = false,
+    this.layout,
   });
 
   final String name;
@@ -66,6 +67,10 @@ final class SplitDish {
   /// What the other dishes don't explain of the receipt's total.
   final bool isRest;
 
+  /// The saved answer that filled it in without asking (ADR 0066), until the
+  /// user edits it.
+  final String? layout;
+
   /// How much of a Partial Split has someone; 100 when it is right.
   int get assigned => percents?.values.fold<int>(0, (s, p) => s + p) ?? 100;
 
@@ -76,12 +81,14 @@ final class SplitDish {
     required String name,
     required int price,
     required int quantity,
+    String? layout,
   }) => SplitDish(
     name: name,
     price: price,
     quantity: quantity,
     eaters: eaters,
     percents: percents,
+    layout: layout,
   );
 
   /// This, a guess for the user to look at.
@@ -120,6 +127,7 @@ final class SplitDish {
     line: line,
     check: check,
     isRest: isRest,
+    layout: layout,
   );
 }
 
@@ -506,6 +514,7 @@ final class BillSplit {
           'line': d.line,
           'check': d.check,
           'isRest': d.isRest,
+          'layout': d.layout,
         },
     ],
     'taxBp': taxBp,
@@ -558,6 +567,7 @@ final class BillSplit {
             line: d['line'] as String?,
             check: d['check'] as bool? ?? false,
             isRest: d['isRest'] as bool? ?? false,
+            layout: d['layout'] as String?,
           ),
       ],
       taxBp: j['taxBp']! as int,

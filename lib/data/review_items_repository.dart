@@ -39,14 +39,21 @@ class ReviewItemsRepository {
           .watch();
 
   /// Keeps what [message] was sure of. [at] is when it came. Its [text] is
-  /// kept only for the on-device model to read.
-  Future<void> add(UnclearMessage message, LocalMoment at, {String? text}) => _db
+  /// kept only for the on-device model to read, and [wording] is the id of how
+  /// it was written.
+  Future<void> add(
+    UnclearMessage message,
+    LocalMoment at, {
+    String? text,
+    String? wording,
+  }) => _db
       .into(_db.reviewItems)
       .insert(
         ReviewItemsCompanion.insert(
           id: const Uuid().v4(),
           reason: message.reason,
           message: Value(text),
+          wording: Value(wording),
           kind: Value(message.kind),
           amount: Value(message.amount?.minorUnits),
           currency: Value(message.amount?.currency),

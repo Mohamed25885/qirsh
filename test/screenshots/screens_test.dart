@@ -1337,6 +1337,46 @@ void main() {
         await shoot(tester, '43_people');
       }, timeout: const Timeout(Duration(seconds: 60)));
 
+      testWidgets('saved answers $variant', (tester) async {
+        await start(
+          tester,
+          seeded: false,
+          prepare: (c) async {
+            await c
+                .read(settingsRepositoryProvider)
+                .completeOnboarding(defaultCurrency: 'EGP');
+            final answers = c.read(savedAnswersRepositoryProvider);
+            // Invented shops.
+            for (final (shop, times) in [
+              (arabic ? 'مشويات النيل' : 'Nile Grill', 3),
+              (arabic ? 'كافيه الدلتا' : 'Delta Cafe', 1),
+            ]) {
+              for (var i = 0; i < times; i++) {
+                await answers.rememberLayout(
+                  shop,
+                  const LineAnswer(shape: '<>>', total: 0, quantity: 2),
+                );
+              }
+            }
+            await answers.rememberWording('a', MessageKind.expense);
+            await answers.rememberWording('b', null);
+          },
+        );
+        await tester.tap(find.byKey(const Key('openSettings')));
+        await _drain(tester);
+        final row = find.byKey(const Key('settingsSavedAnswers'));
+        await tester.scrollUntilVisible(
+          row,
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.ensureVisible(row);
+        await _drain(tester);
+        await tester.tap(row);
+        await _drain(tester);
+        await shoot(tester, '50_saved_answers');
+      }, timeout: const Timeout(Duration(seconds: 60)));
+
       testWidgets('unclear receipt lines $variant', (tester) async {
         await start(
           tester,

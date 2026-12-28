@@ -21,6 +21,7 @@ import 'reading_jobs_repository.dart';
 import 'rates_repository.dart';
 import 'recurring_repository.dart';
 import 'review_items_repository.dart';
+import 'saved_answers_repository.dart';
 import 'settings_repository.dart';
 import 'tags_repository.dart';
 import 'trips_repository.dart';
@@ -133,6 +134,13 @@ final readingJobsRepositoryProvider = Provider(
 
 final categoryRulesRepositoryProvider = Provider(
   (ref) => CategoryRulesRepository(
+    ref.watch(databaseProvider),
+    ref.watch(hlcClockProvider),
+  ),
+);
+
+final savedAnswersRepositoryProvider = Provider(
+  (ref) => SavedAnswersRepository(
     ref.watch(databaseProvider),
     ref.watch(hlcClockProvider),
   ),

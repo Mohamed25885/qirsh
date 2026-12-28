@@ -280,6 +280,47 @@ class CategoryRules extends Table with SyncRecord {
   TextColumn get categoryId => text().references(Categories, #id)();
 }
 
+/// How a shop prints its receipt lines, as the user showed it (ADR 0066). Its
+/// id comes from the shop's name and [shape], so two phones share one record.
+class ReceiptLayouts extends Table with SyncRecord {
+  TextColumn get shop => text()();
+
+  /// Where a line's numbers stand around the name: `ReceiptLine.shape`.
+  TextColumn get shape => text()();
+
+  /// Which of the numbers is the total, and which the quantity.
+  IntColumn get total => integer()();
+  IntColumn get quantity => integer().nullable()();
+
+  /// How many answers in a row were the same.
+  IntColumn get matches => integer()();
+}
+
+/// What a bank's way of writing means, as the user showed it (ADR 0066). Its
+/// id is made from the sender and the wording: neither can be read back from
+/// it, and nothing else of a message is here.
+class BankWordings extends Table with SyncRecord {
+  /// Null for no transaction at all.
+  TextColumn get kind => textEnum<MessageKind>().nullable()();
+
+  /// An Account it was about, to name it by in the list.
+  TextColumn get accountId => text().nullable()();
+  IntColumn get matches => integer()();
+}
+
+/// The Pending Entries that a learned wording made, until the user has dealt
+/// with them. Not a record: it only tells whether the wording was right.
+class WordingEntries extends Table {
+  TextColumn get entryId => text()();
+  TextColumn get wordingId => text()();
+
+  /// What it was made as.
+  TextColumn get type => textEnum<EntryType>()();
+
+  @override
+  Set<Column> get primaryKey => {entryId};
+}
+
 /// Someone the user splits bills with (ADR 0034): only a name, never a contact.
 /// Splitting a bill with them stamps the row again, so the newest stamp is who
 /// was split with last.
@@ -328,6 +369,9 @@ class ReviewItems extends Table {
   IntColumn get suggestedAmount => integer().nullable()();
   TextColumn get suggestedCurrency => text().nullable()();
   TextColumn get suggestedTitle => text().nullable()();
+
+  /// The id of its [BankWordings], which holds nothing of its text (ADR 0066).
+  TextColumn get wording => text().nullable()();
 
   @override
   Set<Column> get primaryKey => {id};

@@ -2,6 +2,8 @@
 
 **Status:** accepted (2026-12-23), for v2 (#78). It builds ADR 0033 the way ADR 0052 decided: rules read the messages, with no model, and an unclear one becomes a Review Item.
 
+**Amended 2026-12-28:** Qirsh remembers what a bank's way of writing meant, still without keeping any of its text (ADR 0066).
+
 ## Reading
 
 - **One reader.** `MessageReader` takes a message's text, what the user has (Accounts, cards, Categories) and the sender, and gives one of three answers: not money, a draft, or unclear. `RuleMessageReader` is the only one now; a model can be put behind the same interface later. Shared, linked and pasted text that is written like a bank's message goes through it too. A typed line still goes to quick entry's parser.

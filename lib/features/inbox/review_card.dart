@@ -24,6 +24,15 @@ import '../entries/entries_providers.dart';
 import '../entries/entry_undo.dart';
 import 'inbox_providers.dart';
 
+/// What a Bank Message was about, in words.
+String messageKindName(BuildContext context, MessageKind kind) =>
+    context.tr(switch (kind) {
+      MessageKind.withdrawal ||
+      MessageKind.transferIn ||
+      MessageKind.transferOut => 'messageKind.${kind.name}',
+      _ => 'kind.${kind.name}',
+    });
+
 /// One Review Item (ADR 0052): what its message said for certain, why it needs
 /// the user, and what to do. A reversal shows the payment it seems to cancel;
 /// any other opens the Add form, filled in with what was read.
@@ -59,14 +68,11 @@ class _ReviewCardState extends ConsumerState<ReviewCard> {
       arabicIndicDigits: ref.arabicIndic,
     );
     final amount = item.money;
-    String kindName(MessageKind? kind) => context.tr(switch (kind) {
-      null => 'reviewUnknown',
-      MessageKind.withdrawal ||
-      MessageKind.transferIn ||
-      MessageKind.transferOut => 'messageKind.${kind.name}',
-      _ => 'kind.${kind.name}',
-    });
+    String kindName(MessageKind? kind) => kind == null
+        ? context.tr('reviewUnknown')
+        : messageKindName(context, kind);
     final suggestion = item.suggestion;
+    final last = ref.watch(bankWordingsProvider).value?[item.wording];
     final about = CalendarDay.parse(item.day);
     final reversal = item.reason == ReviewReason.reversal;
     final cancels = reversal && amount != null
@@ -80,10 +86,14 @@ class _ReviewCardState extends ConsumerState<ReviewCard> {
             accountId: item.accountId,
           )
         : null;
-    Future<void> remove() => saveOrShowError(
-      context,
-      () => ref.read(reviewItemsRepositoryProvider).remove(item.id),
-    );
+    Future<void> remove() => saveOrShowError(context, () async {
+      final answers = ref.read(savedAnswersRepositoryProvider);
+      final reviews = ref.read(reviewItemsRepositoryProvider);
+      if (item.wording case final wording?) {
+        await answers.rememberWording(wording, null, accountId: item.accountId);
+      }
+      await reviews.remove(item.id);
+    });
     // Where the form starts when the message didn't say: not with cash, which
     // no bank writes about.
     final start =
@@ -145,7 +155,23 @@ class _ReviewCardState extends ConsumerState<ReviewCard> {
                 style: theme.textTheme.bodyMedium,
               ),
             ),
-            if (item.message != null || suggestion != null)
+            if (last != null && last.matches > 0)
+              Padding(
+                key: const Key('lastTime'),
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
+                child: Text(
+                  last.kind == null
+                      ? context.tr('savedAnswers.dropSuggested')
+                      : context.tr(
+                          'savedAnswers.lastTime',
+                          args: [kindName(last.kind)],
+                        ),
+                  style: theme.textTheme.bodyMedium!.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              )
+            else if (item.message != null || suggestion != null)
               Padding(
                 key: const Key('modelSuggestion'),
                 padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),

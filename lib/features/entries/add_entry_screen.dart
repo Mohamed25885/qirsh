@@ -44,6 +44,7 @@ import '../goals/goal_widgets.dart';
 import '../goals/goals_providers.dart';
 import '../reading/model_reading.dart';
 import '../reading/read_from_note.dart';
+import '../inbox/inbox_providers.dart';
 import '../split/split_screen.dart';
 import '../trips/trip_rows.dart';
 import '../trips/trips_providers.dart';
@@ -225,7 +226,9 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
   void _fill(ReviewItem item) {
     // Where it didn't, what the on-device model suggests (ADR 0063).
     final suggestion = item.suggestion;
-    final kind = item.kind ?? suggestion?.kind;
+    // Before both, what the user said it was last time (ADR 0066).
+    final last = ref.read(bankWordingsProvider).value?[item.wording];
+    final kind = last?.kind ?? item.kind ?? suggestion?.kind;
     _title.text = suggestion?.title ?? '';
     _kind = switch (kind) {
       null || MessageKind.expense => _Kind.expense,
@@ -496,12 +499,52 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
     });
   }
 
+  /// What the message of [item] turned out to mean, or null when no message
+  /// could: money between two Accounts of the user's own, or not about the
+  /// Account it named.
+  MessageKind? _meant(ReviewItem item) {
+    final accounts = ref.read(balancesProvider).value ?? [];
+    final to = _kind == _Kind.transfer ? _to(accounts) : null;
+    final (kind, about) = switch (_kind) {
+      _Kind.expense => (MessageKind.expense, _account),
+      _Kind.income => (MessageKind.income, _account),
+      _Kind.refund => (MessageKind.refund, _account),
+      _Kind.exchange => (null, null),
+      _Kind.transfer when _fromExternal => (
+        to?.type == AccountType.creditCard && item.accountId == to?.id
+            ? MessageKind.cardPayment
+            : MessageKind.transferIn,
+        to,
+      ),
+      _Kind.transfer when to == null => (MessageKind.transferOut, _account),
+      _Kind.transfer when to!.type == AccountType.creditCard => (
+        // Only one that names the card says which card was paid.
+        item.accountId == to.id ? MessageKind.cardPayment : null,
+        to,
+      ),
+      _Kind.transfer when to!.isDefault => (MessageKind.withdrawal, _account),
+      _Kind.transfer => (null, null),
+    };
+    return item.accountId == null || item.accountId == about?.id ? kind : null;
+  }
+
   /// Settles what this form was opened from, once it is an Entry.
   Future<void> Function() _settling() {
     final reviews = ref.read(reviewItemsRepositoryProvider);
     final jobs = ref.read(readingJobsRepositoryProvider);
+    final answers = ref.read(savedAnswersRepositoryProvider);
     final review = widget.review, read = widget.read;
+    final meant = review == null ? null : _meant(review);
     return () async {
+      if (review?.wording case final wording?) {
+        await (meant == null
+            ? answers.doubtWording(wording)
+            : answers.rememberWording(
+                wording,
+                meant,
+                accountId: review!.accountId,
+              ));
+      }
       if (review != null) await reviews.remove(review.id);
       if (read != null) await jobs.remove(read.id);
     };

@@ -36,6 +36,7 @@ import '../trips/trips_providers.dart';
 import '../trips/trips_screen.dart';
 import 'bank_messages_screen.dart';
 import 'iphone_bank_setup_screen.dart';
+import 'saved_answers_screen.dart';
 import 'security_screen.dart';
 
 /// The Number format's two forced styles, shown as a sample number.
@@ -284,9 +285,7 @@ class SettingsScreen extends ConsumerWidget {
                 key: const Key('settingsInstallmentPlans'),
                 icon: Icons.percent,
                 title: context.tr('installmentPlans'),
-                value: count(
-                  ref.watch(installmentPlansProvider).value?.length,
-                ),
+                value: count(ref.watch(installmentPlansProvider).value?.length),
                 onTap: () => _open(context, const InstallmentPlansScreen()),
               ),
             ],
@@ -322,6 +321,12 @@ class SettingsScreen extends ConsumerWidget {
                       ? const IphoneBankSetupScreen()
                       : const BankMessagesScreen(),
                 ),
+              ),
+              NavRow(
+                key: const Key('settingsSavedAnswers'),
+                icon: Icons.lightbulb_outline,
+                title: context.tr('savedAnswers.title'),
+                onTap: () => _open(context, const SavedAnswersScreen()),
               ),
             ],
           ),

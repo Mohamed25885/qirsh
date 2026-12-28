@@ -4,12 +4,33 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/digits.dart';
 import '../../core/format_money.dart';
+import '../../core/save_or_show_error.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/qirsh_sheet.dart';
+import '../../data/providers.dart';
+import '../../data/saved_answers_repository.dart';
 import '../../domain/bill_split.dart';
+import '../../domain/default_title.dart';
+import '../../domain/entry.dart';
 import '../../domain/money.dart';
 import '../../domain/receipt_rules.dart';
+import '../entries/category_display.dart';
+import '../entries/entries_providers.dart';
 import 'split_text.dart';
+
+/// The shop [split] is from, to know its receipts by; empty while it only has
+/// the title every Expense starts with.
+String shopOf(BuildContext context, WidgetRef ref, BillSplit split) {
+  final category = (ref.read(categoriesProvider).value ?? [])
+      .where((c) => c.id == split.category)
+      .firstOrNull;
+  final unnamed = defaultTitle(
+    type: EntryType.expense,
+    categoryLabel: category == null ? null : categoryLabel(context, category),
+    tr: context.tr,
+  );
+  return split.title == unnamed ? '' : split.title;
+}
 
 /// Asks about the lines of a receipt whose numbers can't be told apart
 /// (ADR 0065).
@@ -19,12 +40,29 @@ class UnclearLinesCard extends ConsumerWidget {
   final BillSplit split;
   final ValueChanged<BillSplit> onChanged;
 
-  Future<void> _ask(BuildContext context) async {
-    final answered = await showQirshSheet<BillSplit>(
+  Future<void> _ask(BuildContext context, WidgetRef ref) async {
+    final answers = ref.read(savedAnswersRepositoryProvider);
+    final shop = shopOf(context, ref, split);
+    final shape = ReceiptLine.of(
+      split.unclear.first.line!,
+      Money.decimalsOf(split.currency),
+    ).shape;
+    final last = (await answers.layoutsOf(shop))
+        .where((l) => l.shape == shape && l.matches > 0)
+        .firstOrNull;
+    if (!context.mounted) return;
+    final answered = await showQirshSheet<(BillSplit, LineAnswer?)>(
       context,
-      builder: (_) => _LineQuestion(split),
+      builder: (_) => _LineQuestion(split, last?.answer),
     );
-    if (answered != null && context.mounted) onChanged(answered);
+    if (answered == null || !context.mounted) return;
+    onChanged(answered.$1);
+    if (answered.$2 case final answer?) {
+      await saveOrShowError(
+        context,
+        () => answers.rememberLayout(shop, answer),
+      );
+    }
   }
 
   @override
@@ -74,7 +112,7 @@ class UnclearLinesCard extends ConsumerWidget {
             PillButton(
               key: const Key('sortLines'),
               label: context.tr('receiptLines.sort'),
-              onPressed: () => _ask(context),
+              onPressed: () => _ask(context, ref),
             ),
             PillButton(
               key: const Key('skipLines'),
@@ -120,11 +158,15 @@ class CheckNote extends StatelessWidget {
 
 /// Which number of the first unclear line is the total, then which is the
 /// quantity, then what that makes of every line printed the same way. Closes
-/// with the bill to use, or null when it is left alone.
+/// with the bill to use and the answer to remember, or null when it is left
+/// alone.
 class _LineQuestion extends ConsumerStatefulWidget {
-  const _LineQuestion(this.split);
+  const _LineQuestion(this.split, this.last);
 
   final BillSplit split;
+
+  /// The answer for this shop before: it starts with what that makes.
+  final LineAnswer? last;
 
   @override
   ConsumerState<_LineQuestion> createState() => _LineQuestionState();
@@ -136,8 +178,8 @@ class _LineQuestionState extends ConsumerState<_LineQuestion> {
     _line,
     Money.decimalsOf(widget.split.currency),
   );
-  int? _total;
-  LineAnswer? _answer;
+  late int? _total = widget.last?.total;
+  late LineAnswer? _answer = widget.last;
 
   void _quantityIs(int? index) => setState(
     () => _answer = LineAnswer(
@@ -163,14 +205,14 @@ class _LineQuestionState extends ConsumerState<_LineQuestion> {
 
   Text _title(BuildContext context, String text) => Text(
     text,
-    style: Theme.of(context).textTheme.titleLarge!.copyWith(
-      fontSize: 20,
-      fontWeight: FontWeight.w600,
-    ),
+    style: Theme.of(context).textTheme.titleLarge!
+        .copyWith(fontSize: 20, fontWeight: FontWeight.w600),
   );
 
-  TextStyle _muted(BuildContext context) =>
-      Theme.of(context).textTheme.bodyMedium!.copyWith(
+  TextStyle _muted(BuildContext context) => Theme.of(context)
+      .textTheme
+      .bodyMedium!
+      .copyWith(
         fontSize: 13,
         color: Theme.of(context).colorScheme.onSurfaceVariant,
       );
@@ -284,7 +326,7 @@ class _LineQuestionState extends ConsumerState<_LineQuestion> {
           kind: PillKind.ghost,
           label: context.tr('receiptLines.skip'),
           onPressed: () =>
-              Navigator.of(context).pop(widget.split.skipUnclear()),
+              Navigator.of(context).pop((widget.split.skipUnclear(), null)),
         )
       else
         PillButton(
@@ -352,9 +394,11 @@ class _LineQuestionState extends ConsumerState<_LineQuestion> {
       PillButton(
         key: const Key('useAnswer'),
         label: context.tr('receiptLines.use'),
-        onPressed: () => Navigator.of(
-          context,
-        ).pop(withAnswer(split, answer, rest: context.tr('splitRest'))),
+        onPressed: () => Navigator.of(context).pop((
+          withAnswer(split, answer, rest: context.tr('splitRest')),
+          // One that fits no line teaches nothing.
+          dishes.every((d) => d.check) ? null : answer,
+        )),
       ),
       PillButton(
         key: const Key('changeAnswer'),

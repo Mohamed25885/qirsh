@@ -11,6 +11,8 @@ import '../../core/time_zones.dart';
 import '../../data/database.dart';
 import '../../data/providers.dart';
 import '../../data/rate_source.dart';
+import '../../data/tables.dart';
+import '../../domain/bank_wording.dart';
 import '../../domain/calendar_day.dart';
 import '../../domain/default_title.dart';
 import '../../domain/entry.dart';
@@ -18,6 +20,7 @@ import '../../domain/entry_item.dart';
 import '../../domain/import_link.dart';
 import '../../domain/message_reader.dart';
 import '../../domain/possible_duplicate.dart';
+import '../../domain/quick_entry_parser.dart';
 import '../entries/category_display.dart';
 import '../entries/entries_providers.dart';
 import '../entries/local_time_row.dart';
@@ -82,10 +85,9 @@ final pendingCountProvider = StreamProvider<int>(
 
 /// How many of them are Paybacks: Home's banner says those on their own.
 final pendingPaybacksProvider = Provider<int>(
-  (ref) =>
-      (ref.watch(pendingEntriesProvider).value ?? const [])
-          .where((e) => e.isPayback)
-          .length,
+  (ref) => (ref.watch(pendingEntriesProvider).value ?? const [])
+      .where((e) => e.isPayback)
+      .length,
 );
 
 Stream<List<EntryItem>> _dueNow(Ref ref) =>
@@ -100,6 +102,11 @@ Stream<List<EntryItem>> _dueNow(Ref ref) =>
 /// What came of an import: a Pending Entry ([added]), a Review Item
 /// ([review]), or nothing.
 enum ImportResult { added, review, unreadable, notReady, failed }
+
+/// What the user taught Qirsh about how their banks write, by its id.
+final bankWordingsProvider = StreamProvider<Map<String, BankWording>>(
+  (ref) => ref.watch(savedAnswersRepositoryProvider).watchWordings(),
+);
 
 /// The Review Items waiting in the Inbox (ADR 0052), live.
 final reviewItemsProvider = StreamProvider<List<ReviewItem>>(
@@ -138,9 +145,7 @@ class TextImporter {
   /// [tr] names a default Title in the user's language.
   Future<ImportResult> importLink(Uri link, Translate tr) async {
     final text = importTextFromLink(link);
-    return text == null
-        ? ImportResult.unreadable
-        : await importText(text, tr);
+    return text == null ? ImportResult.unreadable : await importText(text, tr);
   }
 
   Future<ImportResult> importText(String raw, Translate tr) async {
@@ -177,7 +182,10 @@ class TextImporter {
           .logPendingExpense(
             title: title,
             accountId:
-                parsed.accountId ?? await _ref.read(accountsRepositoryProvider).cashFor(parsed.amount.currency),
+                parsed.accountId ??
+                await _ref
+                    .read(accountsRepositoryProvider)
+                    .cashFor(parsed.amount.currency),
             amount: parsed.amount,
             categoryId: parsed.categoryId,
             paidDate: parsed.paidDate,
@@ -219,7 +227,13 @@ class TextImporter {
             came,
           );
         case UnclearMessage():
-          return await _review(reading, came, text);
+          final wording = reading.reason == ReviewReason.kind
+              ? _wordingOf(text, sender)
+              : null;
+          if (await _addLearned(reading, wording, known, came, tr)) {
+            return ImportResult.added;
+          }
+          return await _review(reading, came, text, wording);
         case MessageDraft():
           try {
             await _savePending(reading, came, tr);
@@ -247,12 +261,65 @@ class TextImporter {
     }
   }
 
+  /// The id of how [text] is written. Another bank can mean something else by
+  /// the same words, so it is the [sender]'s own.
+  static String? _wordingOf(String text, String? sender) {
+    final wording = bankWording(text);
+    return wording == null
+        ? null
+        : stableId(
+            'bankWording/${normaliseKeyword(sender?.trim() ?? '')}/$wording',
+          );
+  }
+
+  /// Makes a Pending Entry of a message that is written in a way the user has
+  /// taught Qirsh (ADR 0066). One that was no transaction is still shown.
+  Future<bool> _addLearned(
+    UnclearMessage message,
+    String? wording,
+    QuickEntryContext known,
+    LocalMoment came,
+    Translate tr,
+  ) async {
+    if (wording == null) return false;
+    final answers = _ref.read(savedAnswersRepositoryProvider);
+    final kind = (await answers.learnedWording(wording))?.kind;
+    final UnclearMessage(:amount, :accountId) = message;
+    final account = known.accounts.where((a) => a.id == accountId).firstOrNull;
+    if (kind == null ||
+        amount == null ||
+        account == null ||
+        kind != MessageKind.expense && amount.currency != account.currency) {
+      return false;
+    }
+    try {
+      final id = await _savePending(
+        MessageDraft(
+          kind: kind,
+          amount: amount,
+          accountId: account.id,
+          day: message.day,
+          categoryId: known.categoryIds['other'],
+        ),
+        came,
+        tr,
+      );
+      await answers.madeEntry(wording, id);
+      return true;
+    } on Object catch (error) {
+      // No rate, say: the user settles it.
+      debugPrint('A learned wording was not used: ${error.runtimeType}');
+      return false;
+    }
+  }
+
   /// [text] waits encrypted for the on-device model, if there is one, and is
   /// deleted once it was read (ADR 0063).
   Future<ImportResult> _review(
     UnclearMessage message,
     LocalMoment came, [
     String? text,
+    String? wording,
   ]) async {
     final queue = _ref.read(readingQueueProvider);
     // It can't tell whose card it was, say.
@@ -262,12 +329,13 @@ class TextImporter {
         await queue.hasModel();
     await _ref
         .read(reviewItemsRepositoryProvider)
-        .add(message, came, text: asks ? text : null);
+        .add(message, came, text: asks ? text : null, wording: wording);
     if (asks) unawaited(queue.run());
     return ImportResult.review;
   }
 
-  Future<void> _savePending(
+  /// Its id.
+  Future<String> _savePending(
     MessageDraft draft,
     LocalMoment came,
     Translate tr,
@@ -287,7 +355,7 @@ class TextImporter {
             tr: tr,
           );
     const pending = EntryStatus.pending;
-    Future<void> transfer({String? from, String? to}) => entries.logTransfer(
+    Future<String> transfer({String? from, String? to}) => entries.logTransfer(
       title: tr(
         kind == MessageKind.withdrawal
             ? 'messageKind.withdrawal'
@@ -300,7 +368,7 @@ class TextImporter {
       localTime: time,
       status: pending,
     );
-    await switch (kind) {
+    return switch (kind) {
       MessageKind.expense => entries.logPendingExpense(
         title: titled(EntryType.expense),
         accountId: accountId,
@@ -328,7 +396,9 @@ class TextImporter {
       ),
       MessageKind.withdrawal => transfer(
         from: accountId,
-        to: await _ref.read(accountsRepositoryProvider).cashFor(amount.currency),
+        to: await _ref
+            .read(accountsRepositoryProvider)
+            .cashFor(amount.currency),
       ),
       MessageKind.transferIn => transfer(to: accountId),
       MessageKind.transferOut => transfer(from: accountId),

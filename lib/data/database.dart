@@ -49,6 +49,9 @@ part 'database.g.dart';
     BillDrafts,
     ReviewItems,
     ReadingJobs,
+    ReceiptLayouts,
+    BankWordings,
+    WordingEntries,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -98,7 +101,7 @@ class AppDatabase extends _$AppDatabase {
       notifyUpdates({for (final t in allTables) TableUpdate.onTable(t)});
 
   @override
-  int get schemaVersion => 38;
+  int get schemaVersion => 39;
 
   /// Gives each Entry saved before Titles existed its Category's name, else
   /// its type's. A built-in Category's or a type's name is fixed English text,
@@ -425,6 +428,13 @@ class AppDatabase extends _$AppDatabase {
         ]) {
           await m.addColumn(readingJobs, c);
         }
+      }
+      // v39 (#161, ADR 0066). A table made above has the column already.
+      if (from < 39) {
+        await m.createTable(receiptLayouts);
+        await m.createTable(bankWordings);
+        await m.createTable(wordingEntries);
+        if (from >= 36) await m.addColumn(reviewItems, reviewItems.wording);
       }
     },
     onCreate: (m) async {

@@ -13741,6 +13741,17 @@ class $ReviewItemsTable extends ReviewItems
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _wordingMeta = const VerificationMeta(
+    'wording',
+  );
+  @override
+  late final GeneratedColumn<String> wording = GeneratedColumn<String>(
+    'wording',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -13758,6 +13769,7 @@ class $ReviewItemsTable extends ReviewItems
     suggestedAmount,
     suggestedCurrency,
     suggestedTitle,
+    wording,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -13853,6 +13865,12 @@ class $ReviewItemsTable extends ReviewItems
         ),
       );
     }
+    if (data.containsKey('wording')) {
+      context.handle(
+        _wordingMeta,
+        wording.isAcceptableOrUnknown(data['wording']!, _wordingMeta),
+      );
+    }
     return context;
   }
 
@@ -13928,6 +13946,10 @@ class $ReviewItemsTable extends ReviewItems
         DriftSqlType.string,
         data['${effectivePrefix}suggested_title'],
       ),
+      wording: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}wording'],
+      ),
     );
   }
 
@@ -13979,6 +14001,9 @@ class ReviewItem extends DataClass implements Insertable<ReviewItem> {
   final int? suggestedAmount;
   final String? suggestedCurrency;
   final String? suggestedTitle;
+
+  /// The id of its [BankWordings], which holds nothing of its text (ADR 0066).
+  final String? wording;
   const ReviewItem({
     required this.id,
     required this.reason,
@@ -13995,6 +14020,7 @@ class ReviewItem extends DataClass implements Insertable<ReviewItem> {
     this.suggestedAmount,
     this.suggestedCurrency,
     this.suggestedTitle,
+    this.wording,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -14044,6 +14070,9 @@ class ReviewItem extends DataClass implements Insertable<ReviewItem> {
     if (!nullToAbsent || suggestedTitle != null) {
       map['suggested_title'] = Variable<String>(suggestedTitle);
     }
+    if (!nullToAbsent || wording != null) {
+      map['wording'] = Variable<String>(wording);
+    }
     return map;
   }
 
@@ -14084,6 +14113,9 @@ class ReviewItem extends DataClass implements Insertable<ReviewItem> {
       suggestedTitle: suggestedTitle == null && nullToAbsent
           ? const Value.absent()
           : Value(suggestedTitle),
+      wording: wording == null && nullToAbsent
+          ? const Value.absent()
+          : Value(wording),
     );
   }
 
@@ -14116,6 +14148,7 @@ class ReviewItem extends DataClass implements Insertable<ReviewItem> {
         json['suggestedCurrency'],
       ),
       suggestedTitle: serializer.fromJson<String?>(json['suggestedTitle']),
+      wording: serializer.fromJson<String?>(json['wording']),
     );
   }
   @override
@@ -14143,6 +14176,7 @@ class ReviewItem extends DataClass implements Insertable<ReviewItem> {
       'suggestedAmount': serializer.toJson<int?>(suggestedAmount),
       'suggestedCurrency': serializer.toJson<String?>(suggestedCurrency),
       'suggestedTitle': serializer.toJson<String?>(suggestedTitle),
+      'wording': serializer.toJson<String?>(wording),
     };
   }
 
@@ -14162,6 +14196,7 @@ class ReviewItem extends DataClass implements Insertable<ReviewItem> {
     Value<int?> suggestedAmount = const Value.absent(),
     Value<String?> suggestedCurrency = const Value.absent(),
     Value<String?> suggestedTitle = const Value.absent(),
+    Value<String?> wording = const Value.absent(),
   }) => ReviewItem(
     id: id ?? this.id,
     reason: reason ?? this.reason,
@@ -14186,6 +14221,7 @@ class ReviewItem extends DataClass implements Insertable<ReviewItem> {
     suggestedTitle: suggestedTitle.present
         ? suggestedTitle.value
         : this.suggestedTitle,
+    wording: wording.present ? wording.value : this.wording,
   );
   ReviewItem copyWithCompanion(ReviewItemsCompanion data) {
     return ReviewItem(
@@ -14212,6 +14248,7 @@ class ReviewItem extends DataClass implements Insertable<ReviewItem> {
       suggestedTitle: data.suggestedTitle.present
           ? data.suggestedTitle.value
           : this.suggestedTitle,
+      wording: data.wording.present ? data.wording.value : this.wording,
     );
   }
 
@@ -14232,7 +14269,8 @@ class ReviewItem extends DataClass implements Insertable<ReviewItem> {
           ..write('suggestedKind: $suggestedKind, ')
           ..write('suggestedAmount: $suggestedAmount, ')
           ..write('suggestedCurrency: $suggestedCurrency, ')
-          ..write('suggestedTitle: $suggestedTitle')
+          ..write('suggestedTitle: $suggestedTitle, ')
+          ..write('wording: $wording')
           ..write(')'))
         .toString();
   }
@@ -14254,6 +14292,7 @@ class ReviewItem extends DataClass implements Insertable<ReviewItem> {
     suggestedAmount,
     suggestedCurrency,
     suggestedTitle,
+    wording,
   );
   @override
   bool operator ==(Object other) =>
@@ -14273,7 +14312,8 @@ class ReviewItem extends DataClass implements Insertable<ReviewItem> {
           other.suggestedKind == this.suggestedKind &&
           other.suggestedAmount == this.suggestedAmount &&
           other.suggestedCurrency == this.suggestedCurrency &&
-          other.suggestedTitle == this.suggestedTitle);
+          other.suggestedTitle == this.suggestedTitle &&
+          other.wording == this.wording);
 }
 
 class ReviewItemsCompanion extends UpdateCompanion<ReviewItem> {
@@ -14292,6 +14332,7 @@ class ReviewItemsCompanion extends UpdateCompanion<ReviewItem> {
   final Value<int?> suggestedAmount;
   final Value<String?> suggestedCurrency;
   final Value<String?> suggestedTitle;
+  final Value<String?> wording;
   final Value<int> rowid;
   const ReviewItemsCompanion({
     this.id = const Value.absent(),
@@ -14309,6 +14350,7 @@ class ReviewItemsCompanion extends UpdateCompanion<ReviewItem> {
     this.suggestedAmount = const Value.absent(),
     this.suggestedCurrency = const Value.absent(),
     this.suggestedTitle = const Value.absent(),
+    this.wording = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   ReviewItemsCompanion.insert({
@@ -14327,6 +14369,7 @@ class ReviewItemsCompanion extends UpdateCompanion<ReviewItem> {
     this.suggestedAmount = const Value.absent(),
     this.suggestedCurrency = const Value.absent(),
     this.suggestedTitle = const Value.absent(),
+    this.wording = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        reason = Value(reason),
@@ -14347,6 +14390,7 @@ class ReviewItemsCompanion extends UpdateCompanion<ReviewItem> {
     Expression<int>? suggestedAmount,
     Expression<String>? suggestedCurrency,
     Expression<String>? suggestedTitle,
+    Expression<String>? wording,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -14365,6 +14409,7 @@ class ReviewItemsCompanion extends UpdateCompanion<ReviewItem> {
       if (suggestedAmount != null) 'suggested_amount': suggestedAmount,
       if (suggestedCurrency != null) 'suggested_currency': suggestedCurrency,
       if (suggestedTitle != null) 'suggested_title': suggestedTitle,
+      if (wording != null) 'wording': wording,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -14385,6 +14430,7 @@ class ReviewItemsCompanion extends UpdateCompanion<ReviewItem> {
     Value<int?>? suggestedAmount,
     Value<String?>? suggestedCurrency,
     Value<String?>? suggestedTitle,
+    Value<String?>? wording,
     Value<int>? rowid,
   }) {
     return ReviewItemsCompanion(
@@ -14403,6 +14449,7 @@ class ReviewItemsCompanion extends UpdateCompanion<ReviewItem> {
       suggestedAmount: suggestedAmount ?? this.suggestedAmount,
       suggestedCurrency: suggestedCurrency ?? this.suggestedCurrency,
       suggestedTitle: suggestedTitle ?? this.suggestedTitle,
+      wording: wording ?? this.wording,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -14461,6 +14508,9 @@ class ReviewItemsCompanion extends UpdateCompanion<ReviewItem> {
     if (suggestedTitle.present) {
       map['suggested_title'] = Variable<String>(suggestedTitle.value);
     }
+    if (wording.present) {
+      map['wording'] = Variable<String>(wording.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -14485,6 +14535,7 @@ class ReviewItemsCompanion extends UpdateCompanion<ReviewItem> {
           ..write('suggestedAmount: $suggestedAmount, ')
           ..write('suggestedCurrency: $suggestedCurrency, ')
           ..write('suggestedTitle: $suggestedTitle, ')
+          ..write('wording: $wording, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -15417,6 +15468,1205 @@ class ReadingJobsCompanion extends UpdateCompanion<ReadingJobRow> {
   }
 }
 
+class $ReceiptLayoutsTable extends ReceiptLayouts
+    with TableInfo<$ReceiptLayoutsTable, ReceiptLayout> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ReceiptLayoutsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _hlcMeta = const VerificationMeta('hlc');
+  @override
+  late final GeneratedColumn<String> hlc = GeneratedColumn<String>(
+    'hlc',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedMeta = const VerificationMeta(
+    'deleted',
+  );
+  @override
+  late final GeneratedColumn<bool> deleted = GeneratedColumn<bool>(
+    'deleted',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("deleted" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _shopMeta = const VerificationMeta('shop');
+  @override
+  late final GeneratedColumn<String> shop = GeneratedColumn<String>(
+    'shop',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _shapeMeta = const VerificationMeta('shape');
+  @override
+  late final GeneratedColumn<String> shape = GeneratedColumn<String>(
+    'shape',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _totalMeta = const VerificationMeta('total');
+  @override
+  late final GeneratedColumn<int> total = GeneratedColumn<int>(
+    'total',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _quantityMeta = const VerificationMeta(
+    'quantity',
+  );
+  @override
+  late final GeneratedColumn<int> quantity = GeneratedColumn<int>(
+    'quantity',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _matchesMeta = const VerificationMeta(
+    'matches',
+  );
+  @override
+  late final GeneratedColumn<int> matches = GeneratedColumn<int>(
+    'matches',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    hlc,
+    deleted,
+    shop,
+    shape,
+    total,
+    quantity,
+    matches,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'receipt_layouts';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ReceiptLayout> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('hlc')) {
+      context.handle(
+        _hlcMeta,
+        hlc.isAcceptableOrUnknown(data['hlc']!, _hlcMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_hlcMeta);
+    }
+    if (data.containsKey('deleted')) {
+      context.handle(
+        _deletedMeta,
+        deleted.isAcceptableOrUnknown(data['deleted']!, _deletedMeta),
+      );
+    }
+    if (data.containsKey('shop')) {
+      context.handle(
+        _shopMeta,
+        shop.isAcceptableOrUnknown(data['shop']!, _shopMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_shopMeta);
+    }
+    if (data.containsKey('shape')) {
+      context.handle(
+        _shapeMeta,
+        shape.isAcceptableOrUnknown(data['shape']!, _shapeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_shapeMeta);
+    }
+    if (data.containsKey('total')) {
+      context.handle(
+        _totalMeta,
+        total.isAcceptableOrUnknown(data['total']!, _totalMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_totalMeta);
+    }
+    if (data.containsKey('quantity')) {
+      context.handle(
+        _quantityMeta,
+        quantity.isAcceptableOrUnknown(data['quantity']!, _quantityMeta),
+      );
+    }
+    if (data.containsKey('matches')) {
+      context.handle(
+        _matchesMeta,
+        matches.isAcceptableOrUnknown(data['matches']!, _matchesMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_matchesMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ReceiptLayout map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ReceiptLayout(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      hlc: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}hlc'],
+      )!,
+      deleted: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}deleted'],
+      )!,
+      shop: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}shop'],
+      )!,
+      shape: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}shape'],
+      )!,
+      total: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}total'],
+      )!,
+      quantity: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}quantity'],
+      ),
+      matches: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}matches'],
+      )!,
+    );
+  }
+
+  @override
+  $ReceiptLayoutsTable createAlias(String alias) {
+    return $ReceiptLayoutsTable(attachedDatabase, alias);
+  }
+}
+
+class ReceiptLayout extends DataClass implements Insertable<ReceiptLayout> {
+  final String id;
+  final String hlc;
+  final bool deleted;
+  final String shop;
+
+  /// Where a line's numbers stand around the name: `ReceiptLine.shape`.
+  final String shape;
+
+  /// Which of the numbers is the total, and which the quantity.
+  final int total;
+  final int? quantity;
+
+  /// How many answers in a row were the same.
+  final int matches;
+  const ReceiptLayout({
+    required this.id,
+    required this.hlc,
+    required this.deleted,
+    required this.shop,
+    required this.shape,
+    required this.total,
+    this.quantity,
+    required this.matches,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['hlc'] = Variable<String>(hlc);
+    map['deleted'] = Variable<bool>(deleted);
+    map['shop'] = Variable<String>(shop);
+    map['shape'] = Variable<String>(shape);
+    map['total'] = Variable<int>(total);
+    if (!nullToAbsent || quantity != null) {
+      map['quantity'] = Variable<int>(quantity);
+    }
+    map['matches'] = Variable<int>(matches);
+    return map;
+  }
+
+  ReceiptLayoutsCompanion toCompanion(bool nullToAbsent) {
+    return ReceiptLayoutsCompanion(
+      id: Value(id),
+      hlc: Value(hlc),
+      deleted: Value(deleted),
+      shop: Value(shop),
+      shape: Value(shape),
+      total: Value(total),
+      quantity: quantity == null && nullToAbsent
+          ? const Value.absent()
+          : Value(quantity),
+      matches: Value(matches),
+    );
+  }
+
+  factory ReceiptLayout.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ReceiptLayout(
+      id: serializer.fromJson<String>(json['id']),
+      hlc: serializer.fromJson<String>(json['hlc']),
+      deleted: serializer.fromJson<bool>(json['deleted']),
+      shop: serializer.fromJson<String>(json['shop']),
+      shape: serializer.fromJson<String>(json['shape']),
+      total: serializer.fromJson<int>(json['total']),
+      quantity: serializer.fromJson<int?>(json['quantity']),
+      matches: serializer.fromJson<int>(json['matches']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'hlc': serializer.toJson<String>(hlc),
+      'deleted': serializer.toJson<bool>(deleted),
+      'shop': serializer.toJson<String>(shop),
+      'shape': serializer.toJson<String>(shape),
+      'total': serializer.toJson<int>(total),
+      'quantity': serializer.toJson<int?>(quantity),
+      'matches': serializer.toJson<int>(matches),
+    };
+  }
+
+  ReceiptLayout copyWith({
+    String? id,
+    String? hlc,
+    bool? deleted,
+    String? shop,
+    String? shape,
+    int? total,
+    Value<int?> quantity = const Value.absent(),
+    int? matches,
+  }) => ReceiptLayout(
+    id: id ?? this.id,
+    hlc: hlc ?? this.hlc,
+    deleted: deleted ?? this.deleted,
+    shop: shop ?? this.shop,
+    shape: shape ?? this.shape,
+    total: total ?? this.total,
+    quantity: quantity.present ? quantity.value : this.quantity,
+    matches: matches ?? this.matches,
+  );
+  ReceiptLayout copyWithCompanion(ReceiptLayoutsCompanion data) {
+    return ReceiptLayout(
+      id: data.id.present ? data.id.value : this.id,
+      hlc: data.hlc.present ? data.hlc.value : this.hlc,
+      deleted: data.deleted.present ? data.deleted.value : this.deleted,
+      shop: data.shop.present ? data.shop.value : this.shop,
+      shape: data.shape.present ? data.shape.value : this.shape,
+      total: data.total.present ? data.total.value : this.total,
+      quantity: data.quantity.present ? data.quantity.value : this.quantity,
+      matches: data.matches.present ? data.matches.value : this.matches,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ReceiptLayout(')
+          ..write('id: $id, ')
+          ..write('hlc: $hlc, ')
+          ..write('deleted: $deleted, ')
+          ..write('shop: $shop, ')
+          ..write('shape: $shape, ')
+          ..write('total: $total, ')
+          ..write('quantity: $quantity, ')
+          ..write('matches: $matches')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, hlc, deleted, shop, shape, total, quantity, matches);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ReceiptLayout &&
+          other.id == this.id &&
+          other.hlc == this.hlc &&
+          other.deleted == this.deleted &&
+          other.shop == this.shop &&
+          other.shape == this.shape &&
+          other.total == this.total &&
+          other.quantity == this.quantity &&
+          other.matches == this.matches);
+}
+
+class ReceiptLayoutsCompanion extends UpdateCompanion<ReceiptLayout> {
+  final Value<String> id;
+  final Value<String> hlc;
+  final Value<bool> deleted;
+  final Value<String> shop;
+  final Value<String> shape;
+  final Value<int> total;
+  final Value<int?> quantity;
+  final Value<int> matches;
+  final Value<int> rowid;
+  const ReceiptLayoutsCompanion({
+    this.id = const Value.absent(),
+    this.hlc = const Value.absent(),
+    this.deleted = const Value.absent(),
+    this.shop = const Value.absent(),
+    this.shape = const Value.absent(),
+    this.total = const Value.absent(),
+    this.quantity = const Value.absent(),
+    this.matches = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ReceiptLayoutsCompanion.insert({
+    required String id,
+    required String hlc,
+    this.deleted = const Value.absent(),
+    required String shop,
+    required String shape,
+    required int total,
+    this.quantity = const Value.absent(),
+    required int matches,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       hlc = Value(hlc),
+       shop = Value(shop),
+       shape = Value(shape),
+       total = Value(total),
+       matches = Value(matches);
+  static Insertable<ReceiptLayout> custom({
+    Expression<String>? id,
+    Expression<String>? hlc,
+    Expression<bool>? deleted,
+    Expression<String>? shop,
+    Expression<String>? shape,
+    Expression<int>? total,
+    Expression<int>? quantity,
+    Expression<int>? matches,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (hlc != null) 'hlc': hlc,
+      if (deleted != null) 'deleted': deleted,
+      if (shop != null) 'shop': shop,
+      if (shape != null) 'shape': shape,
+      if (total != null) 'total': total,
+      if (quantity != null) 'quantity': quantity,
+      if (matches != null) 'matches': matches,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ReceiptLayoutsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? hlc,
+    Value<bool>? deleted,
+    Value<String>? shop,
+    Value<String>? shape,
+    Value<int>? total,
+    Value<int?>? quantity,
+    Value<int>? matches,
+    Value<int>? rowid,
+  }) {
+    return ReceiptLayoutsCompanion(
+      id: id ?? this.id,
+      hlc: hlc ?? this.hlc,
+      deleted: deleted ?? this.deleted,
+      shop: shop ?? this.shop,
+      shape: shape ?? this.shape,
+      total: total ?? this.total,
+      quantity: quantity ?? this.quantity,
+      matches: matches ?? this.matches,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (hlc.present) {
+      map['hlc'] = Variable<String>(hlc.value);
+    }
+    if (deleted.present) {
+      map['deleted'] = Variable<bool>(deleted.value);
+    }
+    if (shop.present) {
+      map['shop'] = Variable<String>(shop.value);
+    }
+    if (shape.present) {
+      map['shape'] = Variable<String>(shape.value);
+    }
+    if (total.present) {
+      map['total'] = Variable<int>(total.value);
+    }
+    if (quantity.present) {
+      map['quantity'] = Variable<int>(quantity.value);
+    }
+    if (matches.present) {
+      map['matches'] = Variable<int>(matches.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ReceiptLayoutsCompanion(')
+          ..write('id: $id, ')
+          ..write('hlc: $hlc, ')
+          ..write('deleted: $deleted, ')
+          ..write('shop: $shop, ')
+          ..write('shape: $shape, ')
+          ..write('total: $total, ')
+          ..write('quantity: $quantity, ')
+          ..write('matches: $matches, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $BankWordingsTable extends BankWordings
+    with TableInfo<$BankWordingsTable, BankWording> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $BankWordingsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _hlcMeta = const VerificationMeta('hlc');
+  @override
+  late final GeneratedColumn<String> hlc = GeneratedColumn<String>(
+    'hlc',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedMeta = const VerificationMeta(
+    'deleted',
+  );
+  @override
+  late final GeneratedColumn<bool> deleted = GeneratedColumn<bool>(
+    'deleted',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("deleted" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<MessageKind?, String> kind =
+      GeneratedColumn<String>(
+        'kind',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      ).withConverter<MessageKind?>($BankWordingsTable.$converterkindn);
+  static const VerificationMeta _accountIdMeta = const VerificationMeta(
+    'accountId',
+  );
+  @override
+  late final GeneratedColumn<String> accountId = GeneratedColumn<String>(
+    'account_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _matchesMeta = const VerificationMeta(
+    'matches',
+  );
+  @override
+  late final GeneratedColumn<int> matches = GeneratedColumn<int>(
+    'matches',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    hlc,
+    deleted,
+    kind,
+    accountId,
+    matches,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'bank_wordings';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<BankWording> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('hlc')) {
+      context.handle(
+        _hlcMeta,
+        hlc.isAcceptableOrUnknown(data['hlc']!, _hlcMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_hlcMeta);
+    }
+    if (data.containsKey('deleted')) {
+      context.handle(
+        _deletedMeta,
+        deleted.isAcceptableOrUnknown(data['deleted']!, _deletedMeta),
+      );
+    }
+    if (data.containsKey('account_id')) {
+      context.handle(
+        _accountIdMeta,
+        accountId.isAcceptableOrUnknown(data['account_id']!, _accountIdMeta),
+      );
+    }
+    if (data.containsKey('matches')) {
+      context.handle(
+        _matchesMeta,
+        matches.isAcceptableOrUnknown(data['matches']!, _matchesMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_matchesMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  BankWording map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return BankWording(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      hlc: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}hlc'],
+      )!,
+      deleted: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}deleted'],
+      )!,
+      kind: $BankWordingsTable.$converterkindn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}kind'],
+        ),
+      ),
+      accountId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}account_id'],
+      ),
+      matches: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}matches'],
+      )!,
+    );
+  }
+
+  @override
+  $BankWordingsTable createAlias(String alias) {
+    return $BankWordingsTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<MessageKind, String, String> $converterkind =
+      const EnumNameConverter<MessageKind>(MessageKind.values);
+  static JsonTypeConverter2<MessageKind?, String?, String?> $converterkindn =
+      JsonTypeConverter2.asNullable($converterkind);
+}
+
+class BankWording extends DataClass implements Insertable<BankWording> {
+  final String id;
+  final String hlc;
+  final bool deleted;
+
+  /// Null for no transaction at all.
+  final MessageKind? kind;
+
+  /// An Account it was about, to name it by in the list.
+  final String? accountId;
+  final int matches;
+  const BankWording({
+    required this.id,
+    required this.hlc,
+    required this.deleted,
+    this.kind,
+    this.accountId,
+    required this.matches,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['hlc'] = Variable<String>(hlc);
+    map['deleted'] = Variable<bool>(deleted);
+    if (!nullToAbsent || kind != null) {
+      map['kind'] = Variable<String>(
+        $BankWordingsTable.$converterkindn.toSql(kind),
+      );
+    }
+    if (!nullToAbsent || accountId != null) {
+      map['account_id'] = Variable<String>(accountId);
+    }
+    map['matches'] = Variable<int>(matches);
+    return map;
+  }
+
+  BankWordingsCompanion toCompanion(bool nullToAbsent) {
+    return BankWordingsCompanion(
+      id: Value(id),
+      hlc: Value(hlc),
+      deleted: Value(deleted),
+      kind: kind == null && nullToAbsent ? const Value.absent() : Value(kind),
+      accountId: accountId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(accountId),
+      matches: Value(matches),
+    );
+  }
+
+  factory BankWording.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return BankWording(
+      id: serializer.fromJson<String>(json['id']),
+      hlc: serializer.fromJson<String>(json['hlc']),
+      deleted: serializer.fromJson<bool>(json['deleted']),
+      kind: $BankWordingsTable.$converterkindn.fromJson(
+        serializer.fromJson<String?>(json['kind']),
+      ),
+      accountId: serializer.fromJson<String?>(json['accountId']),
+      matches: serializer.fromJson<int>(json['matches']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'hlc': serializer.toJson<String>(hlc),
+      'deleted': serializer.toJson<bool>(deleted),
+      'kind': serializer.toJson<String?>(
+        $BankWordingsTable.$converterkindn.toJson(kind),
+      ),
+      'accountId': serializer.toJson<String?>(accountId),
+      'matches': serializer.toJson<int>(matches),
+    };
+  }
+
+  BankWording copyWith({
+    String? id,
+    String? hlc,
+    bool? deleted,
+    Value<MessageKind?> kind = const Value.absent(),
+    Value<String?> accountId = const Value.absent(),
+    int? matches,
+  }) => BankWording(
+    id: id ?? this.id,
+    hlc: hlc ?? this.hlc,
+    deleted: deleted ?? this.deleted,
+    kind: kind.present ? kind.value : this.kind,
+    accountId: accountId.present ? accountId.value : this.accountId,
+    matches: matches ?? this.matches,
+  );
+  BankWording copyWithCompanion(BankWordingsCompanion data) {
+    return BankWording(
+      id: data.id.present ? data.id.value : this.id,
+      hlc: data.hlc.present ? data.hlc.value : this.hlc,
+      deleted: data.deleted.present ? data.deleted.value : this.deleted,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      accountId: data.accountId.present ? data.accountId.value : this.accountId,
+      matches: data.matches.present ? data.matches.value : this.matches,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BankWording(')
+          ..write('id: $id, ')
+          ..write('hlc: $hlc, ')
+          ..write('deleted: $deleted, ')
+          ..write('kind: $kind, ')
+          ..write('accountId: $accountId, ')
+          ..write('matches: $matches')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, hlc, deleted, kind, accountId, matches);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is BankWording &&
+          other.id == this.id &&
+          other.hlc == this.hlc &&
+          other.deleted == this.deleted &&
+          other.kind == this.kind &&
+          other.accountId == this.accountId &&
+          other.matches == this.matches);
+}
+
+class BankWordingsCompanion extends UpdateCompanion<BankWording> {
+  final Value<String> id;
+  final Value<String> hlc;
+  final Value<bool> deleted;
+  final Value<MessageKind?> kind;
+  final Value<String?> accountId;
+  final Value<int> matches;
+  final Value<int> rowid;
+  const BankWordingsCompanion({
+    this.id = const Value.absent(),
+    this.hlc = const Value.absent(),
+    this.deleted = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.accountId = const Value.absent(),
+    this.matches = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  BankWordingsCompanion.insert({
+    required String id,
+    required String hlc,
+    this.deleted = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.accountId = const Value.absent(),
+    required int matches,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       hlc = Value(hlc),
+       matches = Value(matches);
+  static Insertable<BankWording> custom({
+    Expression<String>? id,
+    Expression<String>? hlc,
+    Expression<bool>? deleted,
+    Expression<String>? kind,
+    Expression<String>? accountId,
+    Expression<int>? matches,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (hlc != null) 'hlc': hlc,
+      if (deleted != null) 'deleted': deleted,
+      if (kind != null) 'kind': kind,
+      if (accountId != null) 'account_id': accountId,
+      if (matches != null) 'matches': matches,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  BankWordingsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? hlc,
+    Value<bool>? deleted,
+    Value<MessageKind?>? kind,
+    Value<String?>? accountId,
+    Value<int>? matches,
+    Value<int>? rowid,
+  }) {
+    return BankWordingsCompanion(
+      id: id ?? this.id,
+      hlc: hlc ?? this.hlc,
+      deleted: deleted ?? this.deleted,
+      kind: kind ?? this.kind,
+      accountId: accountId ?? this.accountId,
+      matches: matches ?? this.matches,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (hlc.present) {
+      map['hlc'] = Variable<String>(hlc.value);
+    }
+    if (deleted.present) {
+      map['deleted'] = Variable<bool>(deleted.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(
+        $BankWordingsTable.$converterkindn.toSql(kind.value),
+      );
+    }
+    if (accountId.present) {
+      map['account_id'] = Variable<String>(accountId.value);
+    }
+    if (matches.present) {
+      map['matches'] = Variable<int>(matches.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BankWordingsCompanion(')
+          ..write('id: $id, ')
+          ..write('hlc: $hlc, ')
+          ..write('deleted: $deleted, ')
+          ..write('kind: $kind, ')
+          ..write('accountId: $accountId, ')
+          ..write('matches: $matches, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $WordingEntriesTable extends WordingEntries
+    with TableInfo<$WordingEntriesTable, WordingEntry> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $WordingEntriesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _entryIdMeta = const VerificationMeta(
+    'entryId',
+  );
+  @override
+  late final GeneratedColumn<String> entryId = GeneratedColumn<String>(
+    'entry_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _wordingIdMeta = const VerificationMeta(
+    'wordingId',
+  );
+  @override
+  late final GeneratedColumn<String> wordingId = GeneratedColumn<String>(
+    'wording_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<EntryType, String> type =
+      GeneratedColumn<String>(
+        'type',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<EntryType>($WordingEntriesTable.$convertertype);
+  @override
+  List<GeneratedColumn> get $columns => [entryId, wordingId, type];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'wording_entries';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<WordingEntry> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('entry_id')) {
+      context.handle(
+        _entryIdMeta,
+        entryId.isAcceptableOrUnknown(data['entry_id']!, _entryIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_entryIdMeta);
+    }
+    if (data.containsKey('wording_id')) {
+      context.handle(
+        _wordingIdMeta,
+        wordingId.isAcceptableOrUnknown(data['wording_id']!, _wordingIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_wordingIdMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {entryId};
+  @override
+  WordingEntry map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return WordingEntry(
+      entryId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}entry_id'],
+      )!,
+      wordingId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}wording_id'],
+      )!,
+      type: $WordingEntriesTable.$convertertype.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}type'],
+        )!,
+      ),
+    );
+  }
+
+  @override
+  $WordingEntriesTable createAlias(String alias) {
+    return $WordingEntriesTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<EntryType, String, String> $convertertype =
+      const EnumNameConverter<EntryType>(EntryType.values);
+}
+
+class WordingEntry extends DataClass implements Insertable<WordingEntry> {
+  final String entryId;
+  final String wordingId;
+
+  /// What it was made as.
+  final EntryType type;
+  const WordingEntry({
+    required this.entryId,
+    required this.wordingId,
+    required this.type,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['entry_id'] = Variable<String>(entryId);
+    map['wording_id'] = Variable<String>(wordingId);
+    {
+      map['type'] = Variable<String>(
+        $WordingEntriesTable.$convertertype.toSql(type),
+      );
+    }
+    return map;
+  }
+
+  WordingEntriesCompanion toCompanion(bool nullToAbsent) {
+    return WordingEntriesCompanion(
+      entryId: Value(entryId),
+      wordingId: Value(wordingId),
+      type: Value(type),
+    );
+  }
+
+  factory WordingEntry.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return WordingEntry(
+      entryId: serializer.fromJson<String>(json['entryId']),
+      wordingId: serializer.fromJson<String>(json['wordingId']),
+      type: $WordingEntriesTable.$convertertype.fromJson(
+        serializer.fromJson<String>(json['type']),
+      ),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'entryId': serializer.toJson<String>(entryId),
+      'wordingId': serializer.toJson<String>(wordingId),
+      'type': serializer.toJson<String>(
+        $WordingEntriesTable.$convertertype.toJson(type),
+      ),
+    };
+  }
+
+  WordingEntry copyWith({
+    String? entryId,
+    String? wordingId,
+    EntryType? type,
+  }) => WordingEntry(
+    entryId: entryId ?? this.entryId,
+    wordingId: wordingId ?? this.wordingId,
+    type: type ?? this.type,
+  );
+  WordingEntry copyWithCompanion(WordingEntriesCompanion data) {
+    return WordingEntry(
+      entryId: data.entryId.present ? data.entryId.value : this.entryId,
+      wordingId: data.wordingId.present ? data.wordingId.value : this.wordingId,
+      type: data.type.present ? data.type.value : this.type,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('WordingEntry(')
+          ..write('entryId: $entryId, ')
+          ..write('wordingId: $wordingId, ')
+          ..write('type: $type')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(entryId, wordingId, type);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is WordingEntry &&
+          other.entryId == this.entryId &&
+          other.wordingId == this.wordingId &&
+          other.type == this.type);
+}
+
+class WordingEntriesCompanion extends UpdateCompanion<WordingEntry> {
+  final Value<String> entryId;
+  final Value<String> wordingId;
+  final Value<EntryType> type;
+  final Value<int> rowid;
+  const WordingEntriesCompanion({
+    this.entryId = const Value.absent(),
+    this.wordingId = const Value.absent(),
+    this.type = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  WordingEntriesCompanion.insert({
+    required String entryId,
+    required String wordingId,
+    required EntryType type,
+    this.rowid = const Value.absent(),
+  }) : entryId = Value(entryId),
+       wordingId = Value(wordingId),
+       type = Value(type);
+  static Insertable<WordingEntry> custom({
+    Expression<String>? entryId,
+    Expression<String>? wordingId,
+    Expression<String>? type,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (entryId != null) 'entry_id': entryId,
+      if (wordingId != null) 'wording_id': wordingId,
+      if (type != null) 'type': type,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  WordingEntriesCompanion copyWith({
+    Value<String>? entryId,
+    Value<String>? wordingId,
+    Value<EntryType>? type,
+    Value<int>? rowid,
+  }) {
+    return WordingEntriesCompanion(
+      entryId: entryId ?? this.entryId,
+      wordingId: wordingId ?? this.wordingId,
+      type: type ?? this.type,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (entryId.present) {
+      map['entry_id'] = Variable<String>(entryId.value);
+    }
+    if (wordingId.present) {
+      map['wording_id'] = Variable<String>(wordingId.value);
+    }
+    if (type.present) {
+      map['type'] = Variable<String>(
+        $WordingEntriesTable.$convertertype.toSql(type.value),
+      );
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('WordingEntriesCompanion(')
+          ..write('entryId: $entryId, ')
+          ..write('wordingId: $wordingId, ')
+          ..write('type: $type, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -15452,6 +16702,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $BillDraftsTable billDrafts = $BillDraftsTable(this);
   late final $ReviewItemsTable reviewItems = $ReviewItemsTable(this);
   late final $ReadingJobsTable readingJobs = $ReadingJobsTable(this);
+  late final $ReceiptLayoutsTable receiptLayouts = $ReceiptLayoutsTable(this);
+  late final $BankWordingsTable bankWordings = $BankWordingsTable(this);
+  late final $WordingEntriesTable wordingEntries = $WordingEntriesTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -15483,6 +16736,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     billDrafts,
     reviewItems,
     readingJobs,
+    receiptLayouts,
+    bankWordings,
+    wordingEntries,
   ];
 }
 
@@ -25376,6 +26632,7 @@ typedef $$ReviewItemsTableCreateCompanionBuilder =
       Value<int?> suggestedAmount,
       Value<String?> suggestedCurrency,
       Value<String?> suggestedTitle,
+      Value<String?> wording,
       Value<int> rowid,
     });
 typedef $$ReviewItemsTableUpdateCompanionBuilder =
@@ -25395,6 +26652,7 @@ typedef $$ReviewItemsTableUpdateCompanionBuilder =
       Value<int?> suggestedAmount,
       Value<String?> suggestedCurrency,
       Value<String?> suggestedTitle,
+      Value<String?> wording,
       Value<int> rowid,
     });
 
@@ -25484,6 +26742,11 @@ class $$ReviewItemsTableFilterComposer
     column: $table.suggestedTitle,
     builder: (column) => ColumnFilters(column),
   );
+
+  ColumnFilters<String> get wording => $composableBuilder(
+    column: $table.wording,
+    builder: (column) => ColumnFilters(column),
+  );
 }
 
 class $$ReviewItemsTableOrderingComposer
@@ -25569,6 +26832,11 @@ class $$ReviewItemsTableOrderingComposer
     column: $table.suggestedTitle,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get wording => $composableBuilder(
+    column: $table.wording,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$ReviewItemsTableAnnotationComposer
@@ -25633,6 +26901,9 @@ class $$ReviewItemsTableAnnotationComposer
     column: $table.suggestedTitle,
     builder: (column) => column,
   );
+
+  GeneratedColumn<String> get wording =>
+      $composableBuilder(column: $table.wording, builder: (column) => column);
 }
 
 class $$ReviewItemsTableTableManager
@@ -25681,6 +26952,7 @@ class $$ReviewItemsTableTableManager
                 Value<int?> suggestedAmount = const Value.absent(),
                 Value<String?> suggestedCurrency = const Value.absent(),
                 Value<String?> suggestedTitle = const Value.absent(),
+                Value<String?> wording = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ReviewItemsCompanion(
                 id: id,
@@ -25698,6 +26970,7 @@ class $$ReviewItemsTableTableManager
                 suggestedAmount: suggestedAmount,
                 suggestedCurrency: suggestedCurrency,
                 suggestedTitle: suggestedTitle,
+                wording: wording,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -25717,6 +26990,7 @@ class $$ReviewItemsTableTableManager
                 Value<int?> suggestedAmount = const Value.absent(),
                 Value<String?> suggestedCurrency = const Value.absent(),
                 Value<String?> suggestedTitle = const Value.absent(),
+                Value<String?> wording = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ReviewItemsCompanion.insert(
                 id: id,
@@ -25734,6 +27008,7 @@ class $$ReviewItemsTableTableManager
                 suggestedAmount: suggestedAmount,
                 suggestedCurrency: suggestedCurrency,
                 suggestedTitle: suggestedTitle,
+                wording: wording,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -26197,6 +27472,677 @@ typedef $$ReadingJobsTableProcessedTableManager =
       ReadingJobRow,
       PrefetchHooks Function()
     >;
+typedef $$ReceiptLayoutsTableCreateCompanionBuilder =
+    ReceiptLayoutsCompanion Function({
+      required String id,
+      required String hlc,
+      Value<bool> deleted,
+      required String shop,
+      required String shape,
+      required int total,
+      Value<int?> quantity,
+      required int matches,
+      Value<int> rowid,
+    });
+typedef $$ReceiptLayoutsTableUpdateCompanionBuilder =
+    ReceiptLayoutsCompanion Function({
+      Value<String> id,
+      Value<String> hlc,
+      Value<bool> deleted,
+      Value<String> shop,
+      Value<String> shape,
+      Value<int> total,
+      Value<int?> quantity,
+      Value<int> matches,
+      Value<int> rowid,
+    });
+
+class $$ReceiptLayoutsTableFilterComposer
+    extends Composer<_$AppDatabase, $ReceiptLayoutsTable> {
+  $$ReceiptLayoutsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get hlc => $composableBuilder(
+    column: $table.hlc,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get shop => $composableBuilder(
+    column: $table.shop,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get shape => $composableBuilder(
+    column: $table.shape,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get total => $composableBuilder(
+    column: $table.total,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get quantity => $composableBuilder(
+    column: $table.quantity,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get matches => $composableBuilder(
+    column: $table.matches,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$ReceiptLayoutsTableOrderingComposer
+    extends Composer<_$AppDatabase, $ReceiptLayoutsTable> {
+  $$ReceiptLayoutsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get hlc => $composableBuilder(
+    column: $table.hlc,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get shop => $composableBuilder(
+    column: $table.shop,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get shape => $composableBuilder(
+    column: $table.shape,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get total => $composableBuilder(
+    column: $table.total,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get quantity => $composableBuilder(
+    column: $table.quantity,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get matches => $composableBuilder(
+    column: $table.matches,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ReceiptLayoutsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ReceiptLayoutsTable> {
+  $$ReceiptLayoutsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get hlc =>
+      $composableBuilder(column: $table.hlc, builder: (column) => column);
+
+  GeneratedColumn<bool> get deleted =>
+      $composableBuilder(column: $table.deleted, builder: (column) => column);
+
+  GeneratedColumn<String> get shop =>
+      $composableBuilder(column: $table.shop, builder: (column) => column);
+
+  GeneratedColumn<String> get shape =>
+      $composableBuilder(column: $table.shape, builder: (column) => column);
+
+  GeneratedColumn<int> get total =>
+      $composableBuilder(column: $table.total, builder: (column) => column);
+
+  GeneratedColumn<int> get quantity =>
+      $composableBuilder(column: $table.quantity, builder: (column) => column);
+
+  GeneratedColumn<int> get matches =>
+      $composableBuilder(column: $table.matches, builder: (column) => column);
+}
+
+class $$ReceiptLayoutsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ReceiptLayoutsTable,
+          ReceiptLayout,
+          $$ReceiptLayoutsTableFilterComposer,
+          $$ReceiptLayoutsTableOrderingComposer,
+          $$ReceiptLayoutsTableAnnotationComposer,
+          $$ReceiptLayoutsTableCreateCompanionBuilder,
+          $$ReceiptLayoutsTableUpdateCompanionBuilder,
+          (
+            ReceiptLayout,
+            BaseReferences<_$AppDatabase, $ReceiptLayoutsTable, ReceiptLayout>,
+          ),
+          ReceiptLayout,
+          PrefetchHooks Function()
+        > {
+  $$ReceiptLayoutsTableTableManager(
+    _$AppDatabase db,
+    $ReceiptLayoutsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ReceiptLayoutsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ReceiptLayoutsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ReceiptLayoutsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> hlc = const Value.absent(),
+                Value<bool> deleted = const Value.absent(),
+                Value<String> shop = const Value.absent(),
+                Value<String> shape = const Value.absent(),
+                Value<int> total = const Value.absent(),
+                Value<int?> quantity = const Value.absent(),
+                Value<int> matches = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ReceiptLayoutsCompanion(
+                id: id,
+                hlc: hlc,
+                deleted: deleted,
+                shop: shop,
+                shape: shape,
+                total: total,
+                quantity: quantity,
+                matches: matches,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String hlc,
+                Value<bool> deleted = const Value.absent(),
+                required String shop,
+                required String shape,
+                required int total,
+                Value<int?> quantity = const Value.absent(),
+                required int matches,
+                Value<int> rowid = const Value.absent(),
+              }) => ReceiptLayoutsCompanion.insert(
+                id: id,
+                hlc: hlc,
+                deleted: deleted,
+                shop: shop,
+                shape: shape,
+                total: total,
+                quantity: quantity,
+                matches: matches,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ReceiptLayoutsTable, ReceiptLayout>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $ReceiptLayoutsTable,
+                    ReceiptLayout
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ReceiptLayoutsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ReceiptLayoutsTable,
+      ReceiptLayout,
+      $$ReceiptLayoutsTableFilterComposer,
+      $$ReceiptLayoutsTableOrderingComposer,
+      $$ReceiptLayoutsTableAnnotationComposer,
+      $$ReceiptLayoutsTableCreateCompanionBuilder,
+      $$ReceiptLayoutsTableUpdateCompanionBuilder,
+      (
+        ReceiptLayout,
+        BaseReferences<_$AppDatabase, $ReceiptLayoutsTable, ReceiptLayout>,
+      ),
+      ReceiptLayout,
+      PrefetchHooks Function()
+    >;
+typedef $$BankWordingsTableCreateCompanionBuilder =
+    BankWordingsCompanion Function({
+      required String id,
+      required String hlc,
+      Value<bool> deleted,
+      Value<MessageKind?> kind,
+      Value<String?> accountId,
+      required int matches,
+      Value<int> rowid,
+    });
+typedef $$BankWordingsTableUpdateCompanionBuilder =
+    BankWordingsCompanion Function({
+      Value<String> id,
+      Value<String> hlc,
+      Value<bool> deleted,
+      Value<MessageKind?> kind,
+      Value<String?> accountId,
+      Value<int> matches,
+      Value<int> rowid,
+    });
+
+class $$BankWordingsTableFilterComposer
+    extends Composer<_$AppDatabase, $BankWordingsTable> {
+  $$BankWordingsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get hlc => $composableBuilder(
+    column: $table.hlc,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<MessageKind?, MessageKind, String> get kind =>
+      $composableBuilder(
+        column: $table.kind,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<String> get accountId => $composableBuilder(
+    column: $table.accountId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get matches => $composableBuilder(
+    column: $table.matches,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$BankWordingsTableOrderingComposer
+    extends Composer<_$AppDatabase, $BankWordingsTable> {
+  $$BankWordingsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get hlc => $composableBuilder(
+    column: $table.hlc,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get accountId => $composableBuilder(
+    column: $table.accountId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get matches => $composableBuilder(
+    column: $table.matches,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$BankWordingsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $BankWordingsTable> {
+  $$BankWordingsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get hlc =>
+      $composableBuilder(column: $table.hlc, builder: (column) => column);
+
+  GeneratedColumn<bool> get deleted =>
+      $composableBuilder(column: $table.deleted, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<MessageKind?, String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<String> get accountId =>
+      $composableBuilder(column: $table.accountId, builder: (column) => column);
+
+  GeneratedColumn<int> get matches =>
+      $composableBuilder(column: $table.matches, builder: (column) => column);
+}
+
+class $$BankWordingsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $BankWordingsTable,
+          BankWording,
+          $$BankWordingsTableFilterComposer,
+          $$BankWordingsTableOrderingComposer,
+          $$BankWordingsTableAnnotationComposer,
+          $$BankWordingsTableCreateCompanionBuilder,
+          $$BankWordingsTableUpdateCompanionBuilder,
+          (
+            BankWording,
+            BaseReferences<_$AppDatabase, $BankWordingsTable, BankWording>,
+          ),
+          BankWording,
+          PrefetchHooks Function()
+        > {
+  $$BankWordingsTableTableManager(_$AppDatabase db, $BankWordingsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$BankWordingsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$BankWordingsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$BankWordingsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> hlc = const Value.absent(),
+                Value<bool> deleted = const Value.absent(),
+                Value<MessageKind?> kind = const Value.absent(),
+                Value<String?> accountId = const Value.absent(),
+                Value<int> matches = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => BankWordingsCompanion(
+                id: id,
+                hlc: hlc,
+                deleted: deleted,
+                kind: kind,
+                accountId: accountId,
+                matches: matches,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String hlc,
+                Value<bool> deleted = const Value.absent(),
+                Value<MessageKind?> kind = const Value.absent(),
+                Value<String?> accountId = const Value.absent(),
+                required int matches,
+                Value<int> rowid = const Value.absent(),
+              }) => BankWordingsCompanion.insert(
+                id: id,
+                hlc: hlc,
+                deleted: deleted,
+                kind: kind,
+                accountId: accountId,
+                matches: matches,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$BankWordingsTable, BankWording>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $BankWordingsTable,
+                    BankWording
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$BankWordingsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $BankWordingsTable,
+      BankWording,
+      $$BankWordingsTableFilterComposer,
+      $$BankWordingsTableOrderingComposer,
+      $$BankWordingsTableAnnotationComposer,
+      $$BankWordingsTableCreateCompanionBuilder,
+      $$BankWordingsTableUpdateCompanionBuilder,
+      (
+        BankWording,
+        BaseReferences<_$AppDatabase, $BankWordingsTable, BankWording>,
+      ),
+      BankWording,
+      PrefetchHooks Function()
+    >;
+typedef $$WordingEntriesTableCreateCompanionBuilder =
+    WordingEntriesCompanion Function({
+      required String entryId,
+      required String wordingId,
+      required EntryType type,
+      Value<int> rowid,
+    });
+typedef $$WordingEntriesTableUpdateCompanionBuilder =
+    WordingEntriesCompanion Function({
+      Value<String> entryId,
+      Value<String> wordingId,
+      Value<EntryType> type,
+      Value<int> rowid,
+    });
+
+class $$WordingEntriesTableFilterComposer
+    extends Composer<_$AppDatabase, $WordingEntriesTable> {
+  $$WordingEntriesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get entryId => $composableBuilder(
+    column: $table.entryId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get wordingId => $composableBuilder(
+    column: $table.wordingId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<EntryType, EntryType, String> get type =>
+      $composableBuilder(
+        column: $table.type,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+}
+
+class $$WordingEntriesTableOrderingComposer
+    extends Composer<_$AppDatabase, $WordingEntriesTable> {
+  $$WordingEntriesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get entryId => $composableBuilder(
+    column: $table.entryId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get wordingId => $composableBuilder(
+    column: $table.wordingId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get type => $composableBuilder(
+    column: $table.type,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$WordingEntriesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $WordingEntriesTable> {
+  $$WordingEntriesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get entryId =>
+      $composableBuilder(column: $table.entryId, builder: (column) => column);
+
+  GeneratedColumn<String> get wordingId =>
+      $composableBuilder(column: $table.wordingId, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<EntryType, String> get type =>
+      $composableBuilder(column: $table.type, builder: (column) => column);
+}
+
+class $$WordingEntriesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $WordingEntriesTable,
+          WordingEntry,
+          $$WordingEntriesTableFilterComposer,
+          $$WordingEntriesTableOrderingComposer,
+          $$WordingEntriesTableAnnotationComposer,
+          $$WordingEntriesTableCreateCompanionBuilder,
+          $$WordingEntriesTableUpdateCompanionBuilder,
+          (
+            WordingEntry,
+            BaseReferences<_$AppDatabase, $WordingEntriesTable, WordingEntry>,
+          ),
+          WordingEntry,
+          PrefetchHooks Function()
+        > {
+  $$WordingEntriesTableTableManager(
+    _$AppDatabase db,
+    $WordingEntriesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$WordingEntriesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$WordingEntriesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$WordingEntriesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> entryId = const Value.absent(),
+                Value<String> wordingId = const Value.absent(),
+                Value<EntryType> type = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => WordingEntriesCompanion(
+                entryId: entryId,
+                wordingId: wordingId,
+                type: type,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String entryId,
+                required String wordingId,
+                required EntryType type,
+                Value<int> rowid = const Value.absent(),
+              }) => WordingEntriesCompanion.insert(
+                entryId: entryId,
+                wordingId: wordingId,
+                type: type,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$WordingEntriesTable, WordingEntry>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $WordingEntriesTable,
+                    WordingEntry
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$WordingEntriesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $WordingEntriesTable,
+      WordingEntry,
+      $$WordingEntriesTableFilterComposer,
+      $$WordingEntriesTableOrderingComposer,
+      $$WordingEntriesTableAnnotationComposer,
+      $$WordingEntriesTableCreateCompanionBuilder,
+      $$WordingEntriesTableUpdateCompanionBuilder,
+      (
+        WordingEntry,
+        BaseReferences<_$AppDatabase, $WordingEntriesTable, WordingEntry>,
+      ),
+      WordingEntry,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -26254,4 +28200,10 @@ class $AppDatabaseManager {
       $$ReviewItemsTableTableManager(_db, _db.reviewItems);
   $$ReadingJobsTableTableManager get readingJobs =>
       $$ReadingJobsTableTableManager(_db, _db.readingJobs);
+  $$ReceiptLayoutsTableTableManager get receiptLayouts =>
+      $$ReceiptLayoutsTableTableManager(_db, _db.receiptLayouts);
+  $$BankWordingsTableTableManager get bankWordings =>
+      $$BankWordingsTableTableManager(_db, _db.bankWordings);
+  $$WordingEntriesTableTableManager get wordingEntries =>
+      $$WordingEntriesTableTableManager(_db, _db.wordingEntries);
 }

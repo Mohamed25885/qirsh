@@ -76,9 +76,7 @@ void main() {
           );
       await seed?.call();
       for (final m in messages) {
-        await c
-            .read(textImporterProvider)
-            .importMessage(m, (k) => k, at: came);
+        await c.read(textImporterProvider).importMessage(m, (k) => k, at: came);
       }
     });
     await pumpQirsh(
@@ -96,9 +94,8 @@ void main() {
   Future<List<EntryItem>> entries(WidgetTester tester) async =>
       (await tester.runAsync(() => latest(c, entryItemsProvider.future)))!;
   Future<int> reviews(WidgetTester tester) async =>
-      (await tester.runAsync(
-        () => latest(c, reviewItemsProvider.future),
-      ))!.length;
+      (await tester.runAsync(() => latest(c, reviewItemsProvider.future)))!
+          .length;
 
   for (final arabic in [false, true]) {
     testWidgets('the review cards fit at 1.3 (${arabic ? 'RTL' : 'LTR'})', (
@@ -173,32 +170,34 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('Bank Messages and its senders fit (${arabic ? 'RTL' : 'LTR'})',
-        (tester) async {
-      await start(
-        tester,
-        const BankMessagesScreen(),
-        arabic: arabic,
-        textScale: 1.3,
-      );
-      sms.messages.addAll([
-        for (final s in ['CIB', 'CIB', 'NBE'])
-          Sms(sender: s, text: 'x', at: c.read(clockProvider)()),
-      ]);
-      await tester.tap(find.byKey(const Key('bankSms')));
-      await settle(tester);
-      await see(tester, find.byKey(const Key('watchedSenders')));
-      await tester.tap(find.byKey(const Key('watchedSenders')));
-      await settle(tester);
-      expect(tester.takeException(), isNull);
-      await see(tester, find.byKey(const Key('sender:NBE')));
-      await tester.tap(find.byKey(const Key('sender:NBE')));
-      await tester.pump();
-      await tester.tap(find.byKey(const Key('sendersDone')));
-      await settle(tester);
-      expect(c.read(watchedSendersProvider).value, {'NBE'});
-      expect(find.textContaining('NBE'), findsOneWidget);
-    });
+    testWidgets(
+      'Bank Messages and its senders fit (${arabic ? 'RTL' : 'LTR'})',
+      (tester) async {
+        await start(
+          tester,
+          const BankMessagesScreen(),
+          arabic: arabic,
+          textScale: 1.3,
+        );
+        sms.messages.addAll([
+          for (final s in ['CIB', 'CIB', 'NBE'])
+            Sms(sender: s, text: 'x', at: c.read(clockProvider)()),
+        ]);
+        await tester.tap(find.byKey(const Key('bankSms')));
+        await settle(tester);
+        await see(tester, find.byKey(const Key('watchedSenders')));
+        await tester.tap(find.byKey(const Key('watchedSenders')));
+        await settle(tester);
+        expect(tester.takeException(), isNull);
+        await see(tester, find.byKey(const Key('sender:NBE')));
+        await tester.tap(find.byKey(const Key('sender:NBE')));
+        await tester.pump();
+        await tester.tap(find.byKey(const Key('sendersDone')));
+        await settle(tester);
+        expect(c.read(watchedSendersProvider).value, {'NBE'});
+        expect(find.textContaining('NBE'), findsOneWidget);
+      },
+    );
   }
 
   testWidgets('a sender whose SMS comes while the list is open joins it', (
@@ -252,7 +251,9 @@ void main() {
     await start(
       tester,
       const InboxScreen(),
-      messages: ['We received your credit card payment of EGP 300 on card 2222'],
+      messages: [
+        'We received your credit card payment of EGP 300 on card 2222',
+      ],
     );
     expect(find.text('Card Payment'), findsOneWidget);
     await tester.tap(find.byKey(const Key('addFromReview')));
@@ -263,25 +264,27 @@ void main() {
     expect((await entries(tester)).single.type, EntryType.cardPayment);
   });
 
-  testWidgets('a withdrawal from an unknown card fills in the right way round',
-      (tester) async {
-    await start(
-      tester,
-      const InboxScreen(),
-      messages: ['ATM withdrawal of EGP 500 from card 9999'],
-    );
-    await tester.tap(find.byKey(const Key('addFromReview')));
-    await settle(tester);
-    await tester.enterText(find.byKey(const Key('title')), 'Cash');
-    await tester.tap(find.text('Save'));
-    await settle(tester);
-    final legs = (await entries(tester)).single.legs;
-    expect(
-      {for (final l in legs) l.accountId: l.amount.minorUnits},
-      {card: -50000, AccountsRepository.cashWalletId('EGP'): 50000},
-    );
-    expect(await reviews(tester), 0);
-  });
+  testWidgets(
+    'a withdrawal from an unknown card fills in the right way round',
+    (tester) async {
+      await start(
+        tester,
+        const InboxScreen(),
+        messages: ['ATM withdrawal of EGP 500 from card 9999'],
+      );
+      await tester.tap(find.byKey(const Key('addFromReview')));
+      await settle(tester);
+      await tester.enterText(find.byKey(const Key('title')), 'Cash');
+      await tester.tap(find.text('Save'));
+      await settle(tester);
+      final legs = (await entries(tester)).single.legs;
+      expect(
+        {for (final l in legs) l.accountId: l.amount.minorUnits},
+        {card: -50000, AccountsRepository.cashWalletId('EGP'): 50000},
+      );
+      expect(await reviews(tester), 0);
+    },
+  );
 
   for (final arabic in [false, true]) {
     testWidgets('a Possible Duplicate is flagged (${arabic ? 'RTL' : 'LTR'})', (
@@ -365,6 +368,44 @@ void main() {
     await settle(tester);
     expect(await reviews(tester), 0);
     expect(find.text('Nothing is waiting'), findsOneWidget);
+  });
+
+  const held = 'A hold of EGP 90 on card 2222 is pending at Zamzam';
+
+  testWidgets('an answer is suggested next time, and dismissing is one too', (
+    tester,
+  ) async {
+    await start(tester, const InboxScreen(), messages: [held]);
+    expect(find.byKey(const Key('lastTime')), findsNothing);
+    await tester.tap(find.byKey(const Key('addFromReview')));
+    await settle(tester);
+    await tester.tap(find.text('Income'));
+    await settle(tester);
+    await tester.enterText(find.byKey(const Key('title')), 'Zamzam');
+    await tester.tap(find.text('Save'));
+    await settle(tester);
+
+    Future<void> again() async {
+      await tester.runAsync(
+        () => c.read(textImporterProvider).importMessage(held, (k) => k),
+      );
+      await settle(tester);
+    }
+
+    await again();
+    expect(find.text('Last time: Income.'), findsOneWidget);
+    // The form starts with it.
+    await tester.tap(find.byKey(const Key('addFromReview')));
+    await settle(tester);
+    expect(find.text('Add Income'), findsOneWidget);
+    await tester.pageBack();
+    await settle(tester);
+
+    await tester.tap(find.byKey(const Key('dismissReview')));
+    await settle(tester);
+    await again();
+    expect(find.textContaining('not a transaction'), findsOneWidget);
+    expect(await reviews(tester), 1);
   });
 
   testWidgets('Home says how many to check; opening Qirsh reads the SMS', (
