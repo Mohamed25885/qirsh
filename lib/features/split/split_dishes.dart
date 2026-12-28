@@ -14,6 +14,7 @@ import '../../core/widgets/widgets.dart';
 import '../../domain/bill_split.dart';
 import '../../domain/money.dart';
 import 'split_text.dart';
+import 'unclear_lines.dart';
 
 /// The dishes of a bill and who shared each one.
 class SplitDishesStep extends ConsumerWidget {
@@ -94,6 +95,7 @@ class SplitDishesStep extends ConsumerWidget {
           context.tr(split.dishes.isEmpty ? 'noDishesYet' : 'dishesNote'),
           style: muted,
         ),
+        if (split.unclear.isNotEmpty) UnclearLinesCard(split, onChanged),
         for (final (i, dish) in split.dishes.indexed)
           Card(
             key: Key('dish.$i'),
@@ -126,6 +128,14 @@ class SplitDishesStep extends ConsumerWidget {
                     ),
                   ),
                 ),
+                if (dish.check)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: CheckNote(
+                      context.tr('receiptLines.checkPrice'),
+                      key: Key('checkDish.$i'),
+                    ),
+                  ),
                 Padding(
                   padding: const EdgeInsetsDirectional.only(start: 16, end: 4),
                   child: Row(
@@ -298,7 +308,7 @@ class _DishFormState extends ConsumerState<_DishForm> {
                 ? null
                 : () => Navigator.of(context).pop(
                     (widget.dish ?? const SplitDish(name: '', price: 0))
-                        .copyWith(
+                        .settledAs(
                           name: _name.text.trim().isEmpty
                               ? ref.digits(
                                   context.tr(

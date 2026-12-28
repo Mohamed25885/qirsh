@@ -70,6 +70,7 @@ import 'package:qirsh/features/reading/receipt_reader.dart';
 import 'package:qirsh/domain/language_model.dart';
 import 'package:qirsh/domain/receipt_reading.dart';
 import 'package:qirsh/domain/quick_entry_parser.dart';
+import 'package:qirsh/domain/receipt_rules.dart';
 import 'package:qirsh/features/settings/bank_messages_screen.dart';
 import 'package:qirsh/features/settings/iphone_bank_setup_screen.dart';
 import 'package:qirsh/features/installments/installment_plan_screen.dart';
@@ -1334,6 +1335,62 @@ void main() {
         await shoot(tester, '43_settings_people');
         await tapKey('settingsPeople');
         await shoot(tester, '43_people');
+      }, timeout: const Timeout(Duration(seconds: 60)));
+
+      testWidgets('unclear receipt lines $variant', (tester) async {
+        await start(
+          tester,
+          seeded: false,
+          prepare: (c) async {
+            await c
+                .read(settingsRepositoryProvider)
+                .completeOnboarding(defaultCurrency: 'EGP');
+            final omar = await c
+                .read(peopleRepositoryProvider)
+                .named(arabic ? 'عمر' : 'Omar');
+            await c
+                .read(billDraftRepositoryProvider)
+                .save(
+                  formSplit(
+                    BillSplit.start(
+                      currency: 'EGP',
+                      day: CalendarDay(2026, 12, 12),
+                    ).copyWith(
+                      step: SplitStep.dishes,
+                      people: [omar],
+                      // Invented, as every receipt here is.
+                      description: arabic
+                          ? '40 كفتة 12 2\n45 أرز 14 3\n9 سلطة 8 1.5'
+                          : '40 Kofta 12 2\n45 Rice 14 3\n9 Salad 8 1.5',
+                    ),
+                    0,
+                    name: 'Bill',
+                    rest: 'Rest',
+                  ),
+                );
+          },
+        );
+        Future<void> tapKey(String key) async {
+          await tester.ensureVisible(find.byKey(Key(key)));
+          await _drain(tester);
+          await tester.tap(find.byKey(Key(key)));
+          await _drain(tester);
+        }
+
+        await tapKey('quickEntryAdd');
+        await tapKey('addMenu.split');
+        await tapKey('continueSplit');
+        await shoot(tester, '49_unclear_lines');
+        await tapKey('sortLines');
+        await shoot(tester, '49_which_total');
+        await tapKey('lineNumber.0');
+        await shoot(tester, '49_which_quantity');
+        await tapKey('lineNumber.2');
+        await shoot(tester, '49_is_this_right');
+        await tapKey('useAnswer');
+        await tester.ensureVisible(find.byKey(const Key('checkDish.2')));
+        await _drain(tester);
+        await shoot(tester, '49_check_dish');
       }, timeout: const Timeout(Duration(seconds: 60)));
 
       testWidgets('receipts being read $variant', (tester) async {

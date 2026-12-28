@@ -250,7 +250,9 @@ class _SplitScreenState extends ConsumerState<SplitScreen> {
     final split = _split.step == SplitStep.whoPaid
         ? withAccounts(_split, _accounts(ref.read(balancesProvider)))
         : _split;
-    _set(split.copyWith(step: step));
+    // Past the dishes, what comes on top builds on their prices.
+    final next = split.copyWith(step: step);
+    _set(step.index > SplitStep.dishes.index ? next.skipUnclear() : next);
   }
 
   void _next(SplitStep next) async {

@@ -71,7 +71,7 @@ void main() {
     expect(dishes(split('4.000 1.333 3 Coffee', 0, currency: 'KWD')), [
       ('Coffee', 3, 4000),
     ]);
-    // Three numbers that don't fit are read as before: the last is the price.
+    // Three numbers that don't fit: the last is the price until the user says.
     expect(dishes(split('Combo 3 20.00 95.00', 0)), [('Combo', 3, 9500)]);
   });
 

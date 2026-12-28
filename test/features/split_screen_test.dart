@@ -11,6 +11,7 @@ import 'package:qirsh/data/providers.dart';
 import 'package:qirsh/domain/bill_split.dart';
 import 'package:qirsh/domain/calendar_day.dart';
 import 'package:qirsh/domain/entry.dart';
+import 'package:qirsh/domain/receipt_rules.dart';
 import 'package:qirsh/features/entries/entries_providers.dart';
 import 'package:qirsh/features/inbox/inbox_screen.dart';
 
@@ -791,5 +792,128 @@ void main() {
     await tap(tester, 'splitNext');
     expect(find.text('Dinner'), findsOneWidget);
     expect(find.byKey(const Key('splitThisBill')), findsOneWidget);
+  });
+
+  /// The split of an invented receipt, at its dishes.
+  BillSplit receipt(String items, {int paid = 0}) => formSplit(
+    BillSplit.start(currency: 'EGP', day: CalendarDay(2026, 12, 22)).copyWith(
+      step: SplitStep.dishes,
+      people: const [SplitPerson('omar', 'Omar')],
+      description: items,
+    ),
+    paid,
+    name: 'Bill',
+    rest: 'Everything else',
+  );
+  Future<void> openDraft(WidgetTester tester) async {
+    await openMenu(tester);
+    await tap(tester, 'continueSplit');
+  }
+
+  for (final arabic in [false, true]) {
+    testWidgets('one answer sorts out a receipt${arabic ? ', in Arabic' : ''}', (
+      tester,
+    ) async {
+      await phone(
+        tester,
+        arabic: arabic,
+        draft: receipt('40 كفتة 12 2\n45 أرز 14 3\n9 سلطة 8 1.5\nTea 5.00'),
+      );
+      await openDraft(tester);
+      expect(said(tester, find.byKey(const Key('unclearLines'))), contains('3'));
+      await tap(tester, 'sortLines');
+      expect(said(tester, find.byKey(const Key('lineRead'))), '40 كفتة 12 2');
+      // The buttons run as the line does, also on an English phone.
+      expect(
+        tester.getCenter(find.byKey(const Key('lineNumber.0'))).dx,
+        greaterThan(
+          tester.getCenter(find.byKey(const Key('lineNumber.2'))).dx,
+        ),
+      );
+      await tap(tester, 'lineNumber.0');
+      // The total can't be the quantity too.
+      expect(
+        tester
+            .widget<OutlinedButton>(find.byKey(const Key('lineNumber.0')))
+            .onPressed,
+        isNull,
+      );
+      await tap(tester, 'lineNumber.2');
+      expect(
+        said(tester, find.byKey(const Key('lineResult.0'))),
+        allOf(contains('كفتة ×2'), contains('40.00')),
+      );
+      expect(find.byKey(const Key('lineMisfit.0')), findsNothing);
+      expect(find.byKey(const Key('lineMisfit.2')), findsOneWidget);
+      // Nothing is used yet, and another answer can be given.
+      await tap(tester, 'changeAnswer');
+      await tap(tester, 'lineNumber.0');
+      await tap(tester, 'lineNumber.2');
+      await tap(tester, 'useAnswer');
+      expect(find.byKey(const Key('unclearLines')), findsNothing);
+      expect(
+        said(tester, find.byKey(const Key('dish.1'))),
+        allOf(contains('أرز ×3'), contains('45.00')),
+      );
+      expect(find.byKey(const Key('checkDish.1')), findsNothing);
+      // The one it didn't fit is marked until the user has seen to it.
+      expect(find.byKey(const Key('checkDish.2')), findsOneWidget);
+      await tap(tester, 'editDish.2');
+      await tap(tester, 'saveDish');
+      expect(find.byKey(const Key('checkDish.2')), findsNothing);
+    });
+  }
+
+  testWidgets('of two numbers, the other is a quantity or a price', (
+    tester,
+  ) async {
+    await phone(tester, draft: receipt('70.00 Kofta 2'));
+    await openDraft(tester);
+    await tap(tester, 'sortLines');
+    await tap(tester, 'lineNumber.0');
+    await tap(tester, 'otherIsPrice');
+    expect(
+      said(tester, find.byKey(const Key('lineResult.0'))),
+      allOf(contains('Kofta'), isNot(contains('×'))),
+    );
+    await tap(tester, 'changeAnswer');
+    await tap(tester, 'lineNumber.0');
+    await tap(tester, 'otherIsQuantity');
+    await tap(tester, 'useAnswer');
+    expect(said(tester, find.byKey(const Key('dish.0'))), contains('Kofta ×2'));
+  });
+
+  testWidgets('skipping marks the lines, and closing the question does not', (
+    tester,
+  ) async {
+    await phone(tester, draft: receipt('40 Kofta 12 2'));
+    await openDraft(tester);
+    await tap(tester, 'sortLines');
+    await tester.tapAt(const Offset(10, 10));
+    await settle(tester);
+    expect(find.byKey(const Key('unclearLines')), findsOneWidget);
+    expect(find.byKey(const Key('checkDish.0')), findsNothing);
+    await tap(tester, 'skipLines');
+    expect(find.byKey(const Key('unclearLines')), findsNothing);
+    expect(find.byKey(const Key('checkDish.0')), findsOneWidget);
+  });
+
+  testWidgets('a clear receipt never asks', (tester) async {
+    await phone(tester, draft: receipt('24 Kofta 12 2'));
+    await openDraft(tester);
+    expect(find.byKey(const Key('unclearLines')), findsNothing);
+    expect(find.byKey(const Key('checkDish.0')), findsNothing);
+  });
+
+  testWidgets('going on without an answer is skipping', (tester) async {
+    final c = await phone(tester, draft: receipt('40 Kofta 12 2'));
+    await openDraft(tester);
+    await tapChip(tester, 'ate.0', 'Omar');
+    await tap(tester, 'splitNext');
+    final draft = await tester.runAsync(
+      () => c.read(billDraftRepositoryProvider).read(),
+    );
+    expect(draft!.unclear, isEmpty);
+    expect(draft.dishes.single.check, isTrue);
   });
 }
