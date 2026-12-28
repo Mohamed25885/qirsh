@@ -190,10 +190,11 @@ _Row _row(double y, double height, List<(double, String)> parts) {
 }
 
 /// Western digits, and one spelling of the Arabic letters OCR mixes up.
-String _plain(String text) => _digits(text)
-    .replaceAll(RegExp('[أإآ]'), 'ا')
-    .replaceAll('ى', 'ي')
-    .replaceAll('ـ', '');
+String _plain(String text) =>
+    _digits(text)
+        .replaceAll(RegExp('[أإآ]'), 'ا')
+        .replaceAll('ى', 'ي')
+        .replaceAll('ـ', '');
 
 String _digits(String text) => Money.normaliseDigits(text)
     // The Arabic reader also knows the Persian digits.
@@ -494,12 +495,6 @@ Set<CalendarDay> _allDays(String text, CalendarDay today) => {
     ?_parseDay(m[0]!.toLowerCase(), today),
 };
 
-/// The lines of a receipt's Description that are an item and its price. The
-/// user may have changed them.
-List<SplitDish> _dishesIn(String description, int decimals) => [
-  for (final line in description.split('\n')) ?_dish(line, decimals),
-];
-
 /// The price a line ends in. A space doesn't group thousands here: "Pizza 2
 /// 150.00" is two of them.
 final _price = RegExp(
@@ -583,7 +578,6 @@ SplitDish? _dish(String text, int decimals) {
   if (_seating.hasMatch(_plain(line)) && !line.contains(RegExp(r'\d[.,]\d'))) {
     return null;
   }
-  if (_tableDish(line, decimals) case final dish?) return dish;
   final price = _price.firstMatch(line);
   if (price == null) return null;
   // What stands before the price: "2 Latte 70.00", "Latte 2 x 70.00".
@@ -614,26 +608,174 @@ SplitDish? _dish(String text, int decimals) {
       : null;
 }
 
-/// [bill] of a form that says [paid], 0 when it says nothing. It is one dish,
-/// [name], with nothing on top (ADR 0034).
-///
-/// A receipt's form also gives [rest]: the items in its Description are the
-/// dishes then. They come to [paid]: with the usual tax and service where that
-/// is what was charged, up to 1% of [paid] off, which is shown as rounding. Else
-/// what they don't explain is a line of its own, [rest]. It can be a dish the
-/// receipt's reading missed.
-BillSplit formSplit(
+/// What a size is measured in: "Coke 330 ml" has no quantity in it.
+final _size = RegExp(
+  r'^\s?(?:ml|cl|l|g|gm|gr|kg|مل|لتر|جم|جرام|كجم)(?![\p{L}\d])',
+  caseSensitive: false,
+  unicode: true,
+);
+
+/// The numbers of a receipt's line, and where they stand around its name. The
+/// lines of a receipt that are printed the same way have the same [shape].
+final class UnclearLine {
+  UnclearLine._(this.name, this.numbers, this.shape, this._decimals);
+
+  factory UnclearLine.of(String text, int decimals) {
+    final line = _tidy(_digits(text));
+    final found = [
+      for (final m in _alone.allMatches(line))
+        if (!_size.hasMatch(line.substring(m.end))) m,
+    ];
+    // As long as the line, so the name stands where it stood.
+    var name = line;
+    for (final m in found) {
+      name = name.replaceRange(m.start, m.end, ' ' * (m.end - m.start));
+    }
+    name = name.replaceAllMapped(_filler, (m) => ' ' * m[0]!.length);
+    final start = name.indexOf(_letters);
+    return UnclearLine._(
+      name.replaceAll(RegExp(r'\s+'), ' ').trim(),
+      [for (final m in found) m[0]!],
+      [for (final m in found) m.start < start ? '<' : '>'].join(),
+      decimals,
+    );
+  }
+
+  final String name;
+
+  /// As printed, in Western digits.
+  final List<String> numbers;
+
+  /// `<` for each number before the name and `>` for each after it.
+  final String shape;
+  final int _decimals;
+
+  double _value(int i) => _number(numbers[i], _decimals);
+
+  bool _hasCents(int i) => numbers[i].contains(RegExp('[.,]'));
+
+  /// Whether nothing says which number is the total. The total comes last,
+  /// unless a number before it is larger or the other numbers don't make it.
+  bool get _isUnclear {
+    if (!name.contains(_letters) || numbers.length < 2) return false;
+    final last = numbers.length - 1, total = _value(last);
+    if (numbers.length > 2) {
+      return ![
+        for (var a = 0; a < last; a++)
+          for (var b = a + 1; b < last; b++) _value(a) * _value(b),
+      ].any((made) => (made - total).abs() < .0001);
+    }
+    return total < _value(0) && (_hasCents(0) || !_hasCents(last));
+  }
+
+  /// The dish that [answer] makes of this, null when it can't be right: the
+  /// quantity is whole, and one costs no more than the line does.
+  SplitDish? _as(LineAnswer answer) {
+    final total = _value(answer.total);
+    final count = answer.quantity == null ? 1.0 : _value(answer.quantity!);
+    if (total <= 0 || count < 1 || count > 99 || count != count.truncate()) {
+      return null;
+    }
+    for (var i = 0; i < numbers.length; i++) {
+      if (i != answer.quantity && _value(i) > total) return null;
+    }
+    return SplitDish(
+      name: name,
+      price: (total * pow(10, _decimals)).round(),
+      quantity: count.toInt(),
+    );
+  }
+}
+
+/// What the user said about the numbers of one [UnclearLine]: it holds for
+/// every line of the same [shape] (ADR 0065).
+final class LineAnswer {
+  const LineAnswer({required this.shape, required this.total, this.quantity});
+
+  final String shape;
+
+  /// Which of the numbers is the total.
+  final int total;
+
+  /// Which is the quantity; null when the other one is the price of one.
+  final int? quantity;
+}
+
+/// The dish of a receipt's [text]; with its line when that is unclear.
+SplitDish? _receiptDish(String text, int decimals) {
+  final line = _tidy(_digits(text));
+  if (_tableDish(line, decimals) case final dish?) return dish;
+  final guess = _dish(text, decimals);
+  final read = UnclearLine.of(text, decimals);
+  if (guess != null && !read._isUnclear) return guess;
+  final count = read.numbers.length;
+  // Without a price at its end, every number is before the name. It is an item
+  // only when they look like prices.
+  if (guess == null &&
+      (count < 2 ||
+          count == 2 && !read._hasCents(0) && !read._hasCents(1) ||
+          !read.name.contains(_letters) ||
+          _seating.hasMatch(_plain(line)))) {
+    return null;
+  }
+  return SplitDish(
+    name: read.name,
+    price:
+        guess?.price ??
+        ([for (var i = 0; i < count; i++) read._value(i)].reduce(max) *
+                pow(10, decimals))
+            .round(),
+    line: text.trim(),
+  );
+}
+
+/// What [dish] is after [answer]: unchanged when that is about other lines,
+/// and marked when it doesn't fit this one. Never a guess.
+SplitDish answeredDish(BillSplit bill, SplitDish dish, LineAnswer answer) {
+  if (dish.line == null) return dish;
+  final read = UnclearLine.of(dish.line!, Money.decimalsOf(bill.currency));
+  if (read.shape != answer.shape) return dish;
+  final fits = read._as(answer);
+  return fits == null || bill.printed > 0 && fits.price > bill.printed
+      ? dish.toCheck()
+      : dish.byUser(
+          name: fits.name,
+          price: fits.price,
+          quantity: fits.quantity,
+        );
+}
+
+/// [bill] after [answer], still coming to the receipt's total. [rest] is the
+/// name of what the dishes don't explain, as in [formSplit].
+BillSplit withAnswer(BillSplit bill, LineAnswer answer, {String rest = ''}) {
+  final dishes = [for (final d in bill.dishes) answeredDish(bill, d, answer)];
+  if (bill.printed == 0) return bill.copyWith(dishes: dishes);
+  final old = dishes.where((d) => d.name == rest).firstOrNull;
+  return _comingTo(
+    bill.copyWith(
+      paidInFull: false,
+      taxBp: BillSplit.defaultTaxBp(bill.currency),
+      serviceBp: BillSplit.defaultServiceBp(bill.currency),
+      rounding: 0,
+      discount: 0,
+    ),
+    [...dishes.where((d) => d != old)],
+    bill.printed,
+    old ?? SplitDish(name: rest, price: 0),
+  );
+}
+
+/// [bill] with [dishes], coming to [paid]: with the usual tax and service where
+/// that is what was charged, up to 1% of [paid] off, which is shown as
+/// rounding. Else what they don't explain is [rest].
+BillSplit _comingTo(
   BillSplit bill,
-  int paid, {
-  required String name,
-  String? rest,
-}) {
-  final dishes = rest == null
-      ? const <SplitDish>[]
-      : _dishesIn(bill.description, Money.decimalsOf(bill.currency));
+  List<SplitDish> dishes,
+  int paid,
+  SplitDish rest,
+) {
   final sum = dishes.fold<int>(0, (sum, d) => sum + d.price);
   final usual = bill.copyWith(dishes: dishes);
-  if (paid == 0) return usual;
   final onTop = usual.shares.total.minorUnits - sum;
   final gap = paid - sum - onTop;
   if (sum != paid && onTop > 0 && gap.abs() * 100 <= paid) {
@@ -645,9 +787,47 @@ BillSplit formSplit(
     serviceBp: 0,
     dishes: [
       ...dishes,
-      if (sum < paid)
-        SplitDish(name: dishes.isEmpty ? name : rest!, price: paid - sum),
+      if (sum < paid) rest.copyWith(price: paid - sum),
     ],
     discount: sum > paid ? sum - paid : 0,
+  );
+}
+
+/// [bill] of a form that says [paid], 0 when it says nothing. It is one dish,
+/// [name], with nothing on top (ADR 0034).
+///
+/// A receipt's form also gives [rest]: the items in its Description are the
+/// dishes then, and they come to [paid] as [_comingTo] says. [rest] can be a
+/// dish the receipt's reading missed. Lines whose numbers can't be told apart
+/// are left [BillSplit.unclear], unless the whole receipt adds up as read.
+BillSplit formSplit(
+  BillSplit bill,
+  int paid, {
+  required String name,
+  String? rest,
+}) {
+  final decimals = Money.decimalsOf(bill.currency);
+  final dishes = [
+    if (rest != null)
+      for (final line in bill.description.split('\n'))
+        ?_receiptDish(line, decimals),
+  ];
+  if (paid == 0) return bill.copyWith(dishes: dishes);
+  final split = _comingTo(
+    bill.copyWith(printed: rest == null ? 0 : paid),
+    dishes,
+    paid,
+    SplitDish(name: dishes.isEmpty ? name : rest!, price: 0),
+  );
+  final addsUp =
+      split.rounding == 0 &&
+      split.discount == 0 &&
+      split.dishes.length == dishes.length;
+  if (!addsUp) return split;
+  return split.copyWith(
+    dishes: [
+      for (final d in split.dishes)
+        d.byUser(name: d.name, price: d.price, quantity: d.quantity),
+    ],
   );
 }

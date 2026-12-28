@@ -1115,6 +1115,7 @@
   "peopleNote": "Names stay on this phone. Contacts are only read when you pick one.",
   "noDishesYet": "Add each dish on the bill, then tap who ate it.",
   "dishesNote": "Tap who ate each dish. Tap a dish to change it.",
+  "receiptLines": {"count": {"zero": "{} lines aren't clear", "one": "{} line isn't clear", "two": "{} lines aren't clear", "few": "{} lines aren't clear", "many": "{} lines aren't clear", "other": "{} lines aren't clear"}, "note": "Show Qirsh which number is which, once. It sorts out the rest.", "sort": "Sort them out", "skip": "Skip", "step": "{} of {}", "whichTotal": "Which one is the total?", "whichQuantity": "Which one is the quantity?", "whatIs": "What is {}?", "asRead": "The line as it was read", "total": "Total", "quantity": "The quantity", "priceOfOne": "The price of one", "back": "Back", "isRight": "Is this right?", "sameWay": "These lines are written the same way.", "misfit": "Doesn't fit. Check it yourself.", "use": "Use", "change": "Change", "checkPrice": "Check the price. Tap to change it."},
   "whoAteThis": "Who ate this?",
   "partialSplit": "Partial Split",
   "addDish": "Add a dish",

@@ -38,6 +38,8 @@ final class SplitDish {
     this.quantity = 1,
     this.eaters = const [],
     this.percents,
+    this.line,
+    this.check = false,
   });
 
   final String name;
@@ -53,10 +55,40 @@ final class SplitDish {
   /// share it equally.
   final Map<String, int>? percents;
 
+  /// The receipt's line it was read from, while its numbers can't be told
+  /// apart (ADR 0065).
+  final String? line;
+
+  /// Its price is a guess the user should look at.
+  final bool check;
+
   /// How much of a Partial Split has someone; 100 when it is right.
   int get assigned => percents?.values.fold<int>(0, (s, p) => s + p) ?? 100;
 
   bool get isDone => eaters.isNotEmpty && assigned == 100;
+
+  /// This as the user typed it: nothing in it is a guess any more.
+  SplitDish byUser({
+    required String name,
+    required int price,
+    required int quantity,
+  }) => SplitDish(
+    name: name,
+    price: price,
+    quantity: quantity,
+    eaters: eaters,
+    percents: percents,
+  );
+
+  /// This, a guess for the user to look at.
+  SplitDish toCheck() => SplitDish(
+    name: name,
+    price: price,
+    quantity: quantity,
+    eaters: eaters,
+    percents: percents,
+    check: true,
+  );
 
   /// This, shared by those in [percents]: equally when their parts say so.
   SplitDish sharedBy(Map<String, int> percents) {
@@ -81,6 +113,8 @@ final class SplitDish {
     quantity: quantity ?? this.quantity,
     eaters: eaters ?? this.eaters,
     percents: percents == null ? this.percents : percents(),
+    line: line,
+    check: check,
   );
 }
 
@@ -151,6 +185,7 @@ final class BillSplit {
     this.tags = const {},
     this.trip,
     this.source,
+    this.printed = 0,
   });
 
   /// An empty bill, with the usual tax and service of [currency].
@@ -174,6 +209,9 @@ final class BillSplit {
   /// What it was read from, a Pending Entry, a Reading Job or a Review Item:
   /// saving the split settles that, or the bill would count twice.
   final String? source;
+
+  /// The total of the receipt it was read from, 0 when there is none.
+  final int printed;
 
   /// Where it was, such as "Abou Tarek"; empty when not said.
   final String title;
@@ -255,6 +293,17 @@ final class BillSplit {
       !saves || account != null && owing.every(into.containsKey),
     SplitStep.share => true,
   };
+
+  /// The dishes whose numbers on the receipt can't be told apart.
+  List<SplitDish> get unclear => [
+    for (final d in dishes)
+      if (d.line != null) d,
+  ];
+
+  /// This without the question about them: they are only marked.
+  BillSplit skipUnclear() => copyWith(
+    dishes: [for (final d in dishes) d.line == null ? d : d.toCheck()],
+  );
 
   int get _dishes => dishes.fold(0, (sum, d) => sum + d.price);
 
@@ -370,6 +419,7 @@ final class BillSplit {
       delivery: same(delivery),
       rounding: rounding.sign * same(rounding.abs()),
       deposit: same(deposit),
+      printed: same(printed),
     );
   }
 
@@ -400,6 +450,7 @@ final class BillSplit {
     Set<String>? tags,
     String? trip,
     String? source,
+    int? printed,
   }) => BillSplit(
     currency: currency ?? this.currency,
     day: day ?? this.day,
@@ -427,6 +478,7 @@ final class BillSplit {
     tags: tags ?? this.tags,
     trip: trip ?? this.trip,
     source: source ?? this.source,
+    printed: printed ?? this.printed,
   );
 
   String toJson() => jsonEncode({
@@ -446,6 +498,8 @@ final class BillSplit {
           'quantity': d.quantity,
           'eaters': d.eaters,
           'percents': d.percents,
+          'line': d.line,
+          'check': d.check,
         },
     ],
     'taxBp': taxBp,
@@ -467,6 +521,7 @@ final class BillSplit {
     'tags': [...tags],
     'trip': trip,
     'source': source,
+    'printed': printed,
   });
 
   factory BillSplit.fromJson(String text) {
@@ -494,6 +549,8 @@ final class BillSplit {
               final Map<String, Object?> parts => Map.from(parts),
               _ => null,
             },
+            line: d['line'] as String?,
+            check: d['check'] as bool? ?? false,
           ),
       ],
       taxBp: j['taxBp']! as int,
@@ -518,6 +575,7 @@ final class BillSplit {
       tags: Set.from(j['tags'] as List? ?? const []),
       trip: j['trip'] as String?,
       source: j['source'] as String?,
+      printed: j['printed'] as int? ?? 0,
     );
   }
 }

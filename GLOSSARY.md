@@ -614,6 +614,11 @@ One line of a Bill Split: a name, how many, and the price of the whole line. Eac
 _Arabic_: طبق (الأطباق)
 _Avoid_: Item, order
 
+**Unclear line**:
+A line of a scanned receipt whose numbers can't be told apart: which is the total, the quantity or the price of one. Qirsh asks about one, and uses the answer for the lines printed the same way (ADR 0065).
+_Arabic_: سطر غير واضح (أسطر غير واضحة)
+_Avoid_: Error, bad line
+
 **Extras**:
 What comes on top of a Bill Split's Dishes: tax, service, discount, tip, delivery and the Deposit. A scanned receipt can add a **Rounding**: the gap of up to 1% between its printed total and its Dishes, tax and service.
 _Arabic_: الإضافات (Rounding: فرق التقريب)
