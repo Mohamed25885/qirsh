@@ -322,6 +322,9 @@ The currency the user thinks in. Totals are reported in it. The user can change 
 **Older rate (in the CurrencySheet)**:
 A cached rate whose day is not today. The CurrencySheet shows each currency's newest cached rate against the Default Currency, never fetches, and marks an older one with a clock and "from 15 Dec". "Today" is the phone's calendar day; the 6-hour freshness window of ADR 0017 belongs to fetching and doesn't apply to a list that never fetches. A currency with no cached rate shows no rate line and is still pickable.
 
+**Daily rates**:
+The Default Currency's latest rates against every currency, fetched in one request once a day when Qirsh is opened or comes back, and cached for the CurrencySheet (#180). They read "1 EGP = 0.0185 USD", so the sheet turns them round to show "1 USD = EGP 53.96". That turned-round rate is only shown: it is never an Entry's Day's Rate (ADR 0017).
+
 **Location-Based Currency**:
 Pre-selecting the currency of the country the phone is in when the user adds an Expense (ADR 0012). A Money setting, synced; it can be turned off.
 _Avoid_: Auto currency, GPS currency

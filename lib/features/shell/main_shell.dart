@@ -70,9 +70,10 @@ class _MainShellState extends ConsumerState<MainShell>
     if (!mounted) return;
     // Asked of the database: a provider no screen is watching answers with
     // what it knew before, or never.
-    final entry = (await ref.read(entriesRepositoryProvider).watchPending().first)
-        .where((e) => e.id == id)
-        .firstOrNull;
+    final entry =
+        (await ref.read(entriesRepositoryProvider).watchPending().first)
+            .where((e) => e.id == id)
+            .firstOrNull;
     final job = (await ref.read(readingJobsRepositoryProvider).watch().first)
         .where((j) => j.id == id)
         .firstOrNull;
@@ -138,6 +139,8 @@ class _MainShellState extends ConsumerState<MainShell>
     // country.
     ref.invalidate(currentMonthDayProvider);
     ref.invalidate(suggestedCurrencyProvider);
+    // A new day, or a network at last: the currency list's rates.
+    ref.invalidate(dailyRatesProvider);
     // Plan again from the new day (ADR 0024); an unchanged plan isn't resent.
     ref.invalidate(reminderPlanProvider);
   }
@@ -155,6 +158,7 @@ class _MainShellState extends ConsumerState<MainShell>
     ref.watch(readingSweepProvider);
     // Kept alive, so an Entry made on Home is still new when Entries opens.
     ref.listen(entryChangesProvider, (_, _) {});
+    ref.listen(dailyRatesProvider, (_, _) {});
     return TripStartListener(child: _scaffold(context));
   }
 

@@ -89,17 +89,15 @@ class _CurrencySheetState extends ConsumerState<CurrencySheet> {
         ? const <String, ({Rate rate, CalendarDay day})>{}
         : ref.watch(cachedRatesToProvider(defaultCurrency)).value ?? const {};
     final today = CalendarDay.of(ref.watch(clockProvider)());
-    final muted = Theme.of(context).textTheme.bodySmall?.copyWith(
-      color: scheme.onSurfaceVariant,
-    );
+    final muted = Theme.of(context).textTheme.bodySmall
+        ?.copyWith(color: scheme.onSurfaceVariant);
     Widget tile(String code) {
-      final symbol = currencySymbol(code);
       final name = currencyName(code, language);
       final cached = code == defaultCurrency ? null : rates[code];
       final older = cached != null && cached.day != today;
       return ListTile(
         key: Key('currency.$code'),
-        title: Text(symbol == null ? code : '$code · $symbol'),
+        title: Text('$code · ${isolate(currencySymbols[code]!)}'),
         subtitle: name == null && cached == null
             ? null
             : Column(

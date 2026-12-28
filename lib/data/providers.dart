@@ -81,6 +81,17 @@ final cachedRatesToProvider = FutureProvider.autoDispose
       (ref, to) => ref.watch(ratesRepositoryProvider).cachedLatestTo(to),
     );
 
+/// Keeps every currency's rate for the CurrencySheet: fetched once a day while
+/// the app's shell listens, and again when the Default Currency changes (#180).
+final dailyRatesProvider = FutureProvider.autoDispose<void>((ref) async {
+  final currency = ref.watch(
+    settingsProvider.select((s) => s.value?.defaultCurrency),
+  );
+  if (currency == null) return;
+  await ref.watch(ratesRepositoryProvider).refreshAll(currency);
+  if (ref.mounted) ref.invalidate(cachedRatesToProvider);
+});
+
 final accountsRepositoryProvider = Provider(
   (ref) => AccountsRepository(
     ref.watch(databaseProvider),

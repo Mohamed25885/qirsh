@@ -24,6 +24,11 @@ class _Fake implements RateSource {
     if (result == null) throw const RateUnavailableException();
     return result!;
   }
+
+  @override
+  Future<Map<String, Rate>> fetchAll(String base) async => {
+    'EGP': await fetch(base: base, quote: 'all'),
+  };
 }
 
 void main() {
@@ -197,6 +202,73 @@ void main() {
         FawazahmedRateSource(client).fetch(base: 'USD', quote: 'EGP'),
         throwsStateError,
       );
+    });
+  });
+
+  group('fetchAll', () {
+    test('falls back to the second source', () async {
+      final b = _Fake(Rate.tryParse('30.901'));
+      final rates = await FallbackRateSource([_Fake(null), b]).fetchAll('USD');
+      expect(rates['EGP'].toString(), '30.901');
+      await expectLater(
+        FallbackRateSource([_Fake(null)]).fetchAll('USD'),
+        throwsA(isA<RateUnavailableException>()),
+      );
+    });
+
+    test(
+      'fawazahmed0: one request, known currencies only, bad ones left out',
+      () async {
+        final urls = <String>[];
+        final rates = await FawazahmedRateSource(
+          MockClient((r) async {
+            urls.add('${r.url}');
+            return http.Response(
+              '{"date":"2026-12-28","egp":{"egp":1,"usd":0.0185,"btc":3.8e-7,'
+              '"kwd":0,"vnd":479.49}}',
+              200,
+            );
+          }),
+        ).fetchAll('EGP');
+        expect(urls, [
+          'https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/egp.json',
+        ]);
+        expect(rates.map((c, r) => MapEntry(c, '$r')), {
+          'USD': '0.0185',
+          'VND': '479.49',
+        });
+      },
+    );
+
+    test('Frankfurter: one request, known currencies only', () async {
+      final urls = <String>[];
+      final rates = await FrankfurterRateSource(
+        MockClient((r) async {
+          urls.add('${r.url}');
+          return http.Response(
+            '[{"date":"2026-12-28","base":"EGP","quote":"AAVE","rate":0.0002},'
+            '{"date":"2026-12-28","base":"EGP","quote":"USD","rate":0.0185}]',
+            200,
+          );
+        }),
+      ).fetchAll('EGP');
+      expect(urls, ['https://api.frankfurter.dev/v2/rates?base=EGP']);
+      expect(rates.map((c, r) => MapEntry(c, '$r')), {'USD': '0.0185'});
+    });
+
+    test('an answer with no rates is unavailable', () async {
+      for (final body in ['{}', '[]', '{"egp":{}}', '[1]', 'x']) {
+        final client = MockClient((_) async => http.Response(body, 200));
+        for (final source in [
+          FawazahmedRateSource(client),
+          FrankfurterRateSource(client),
+        ]) {
+          await expectLater(
+            source.fetchAll('EGP'),
+            throwsA(isA<RateUnavailableException>()),
+          );
+        }
+      }
     });
   });
 }

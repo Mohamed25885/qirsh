@@ -1,8 +1,10 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qirsh/data/database.dart';
 import 'package:qirsh/data/providers.dart';
 import 'package:qirsh/data/rates_repository.dart';
 import 'package:qirsh/domain/calendar_day.dart';
+import 'package:qirsh/domain/money.dart';
 import 'package:qirsh/domain/rate.dart';
 
 import '../helpers.dart';
@@ -131,5 +133,110 @@ void main() {
         );
     source.offline = true;
     expect(await r.rate('USD', 'EGP', CalendarDay(2026, 12, 3)), isNull);
+  });
+
+  group('every currency (#180)', () {
+    late FakeClock clock;
+    late ProviderContainer c;
+    late RatesRepository r;
+
+    setUp(() {
+      // As many as a real answer has, so the day counts as fetched.
+      source.all['EGP'] = {
+        for (final code in Money.currencies)
+          if (code != 'EGP') code: '0.5',
+        'USD': '0.02',
+      };
+      clock = FakeClock();
+      c = makeContainer(clock: clock, rates: source);
+      r = c.read(ratesRepositoryProvider);
+    });
+
+    Future<List<CachedRate>> rows() {
+      final db = c.read(databaseProvider);
+      return db.select(db.cachedRates).get();
+    }
+
+    test('are fetched once a day and shown the other way round', () async {
+      await r.refreshAll('EGP');
+      await r.refreshAll('EGP');
+      expect(source.allCalls, ['EGP']);
+      final shown = await r.cachedLatestTo('EGP');
+      expect(shown.length, Money.currencies.length - 1);
+      expect(shown['USD']!.rate.toString(), '50');
+      expect(shown['USD']!.day, today);
+
+      clock.now = clock.now.add(const Duration(days: 1));
+      await r.refreshAll('EGP');
+      expect(source.allCalls, ['EGP', 'EGP']);
+    });
+
+    test('a few rates fetched today do not count as all of them', () async {
+      source.rates['EGP>USD'] = '0.02';
+      await r.latest('EGP', 'USD');
+      await r.refreshAll('EGP');
+      expect(source.allCalls, ['EGP']);
+    });
+
+    test('are asked for once when Qirsh comes back mid-way', () async {
+      await Future.wait([r.refreshAll('EGP'), r.refreshAll('EGP')]);
+      expect(source.allCalls, ['EGP']);
+    });
+
+    test('offline keeps the old ones, and tries again later', () async {
+      await r.refreshAll('EGP');
+      clock.now = clock.now.add(const Duration(days: 1));
+      source.offline = true;
+      await r.refreshAll('EGP');
+      expect((await r.cachedLatestTo('EGP'))['USD']!.day, today);
+      source.offline = false;
+      await r.refreshAll('EGP');
+      expect((await r.cachedLatestTo('EGP'))['USD']!.day, isNot(today));
+    });
+
+    test('a rate fetched for the pair itself wins over an inverted one of the '
+        'same day, not over a newer one', () async {
+      await r.latest('USD', 'EGP');
+      await r.refreshAll('EGP');
+      expect((await r.cachedLatestTo('EGP'))['USD']!.rate.toString(), '54.2');
+      clock.now = clock.now.add(const Duration(days: 1));
+      await r.refreshAll('EGP');
+      expect((await r.cachedLatestTo('EGP'))['USD']!.rate.toString(), '50');
+    });
+
+    test("an Entry's Day's Rate is never an inverted one", () async {
+      await r.refreshAll('EGP');
+      source.offline = true;
+      expect(await r.dayRate('GBP', 'EGP', today), isNull);
+    });
+
+    test("older days' rates go, but not those of the user's own currencies, "
+        'or another base', () async {
+      await c
+          .read(settingsRepositoryProvider)
+          .completeOnboarding(defaultCurrency: 'EGP');
+      await c.read(settingsRepositoryProvider).setDisplayCurrency('USD');
+      // A Trip's Budget currency, with no Account in it: its totals use the
+      // rate of each past day.
+      await c
+          .read(tripsRepositoryProvider)
+          .save(
+            name: 'Vietnam',
+            start: past,
+            end: today,
+            budget: Money(100000, 'THB'),
+            currencies: ['THB'],
+          );
+      await r.latest('USD', 'EGP');
+      await r.refreshAll('EGP');
+      clock.now = clock.now.add(const Duration(days: 1));
+      await r.refreshAll('EGP');
+      final old = (await rows()).where((x) => x.day == '$today');
+      expect(old.map((x) => '${x.base}>${x.quote}').toSet(), {
+        'USD>EGP',
+        'EGP>USD',
+        'EGP>THB',
+      });
+    });
   });
 }
