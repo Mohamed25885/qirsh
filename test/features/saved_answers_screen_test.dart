@@ -38,7 +38,9 @@ void main() {
       for (var i = 0; i < 3; i++) {
         await repo.rememberWording('w', MessageKind.withdrawal);
       }
-      await repo.rememberWording('n', null);
+      for (var i = 0; i < 3; i++) {
+        await repo.rememberWording('n', null);
+      }
     });
     await pumpQirsh(
       tester,
@@ -74,7 +76,10 @@ void main() {
         findsOneWidget,
       );
       await see(tester, find.textContaining('· learned'));
-      await see(tester, find.textContaining('Not a transaction'));
+      await see(
+        tester,
+        find.text('Not a transaction · still shown to you'),
+      );
     });
   }
 

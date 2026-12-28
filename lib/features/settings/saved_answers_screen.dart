@@ -12,6 +12,7 @@ import '../../core/widgets/widgets.dart';
 import '../../data/database.dart';
 import '../../data/providers.dart';
 import '../../domain/bank_wording.dart';
+import '../../domain/message_reader.dart';
 import '../inbox/inbox_providers.dart';
 import '../inbox/message_kind_name.dart';
 
@@ -121,8 +122,9 @@ class SavedAnswersScreen extends ConsumerWidget {
                           messageKindName(context, kind)
                         else
                           say('notTransaction'),
-                        // One that was no transaction is always shown.
-                        w.kind == null && w.matches >= answersToLearn
+                        // These two are always shown (ADR 0066).
+                        (w.kind == null || w.kind == MessageKind.cardPayment) &&
+                                w.matches >= answersToLearn
                             ? say('stillShown')
                             : state(w.matches),
                       ].join(' · '),
