@@ -72,7 +72,7 @@ void main() {
       ('Coffee', 3, 4000),
     ]);
     // Three numbers that don't fit: the last is the price until the user says.
-    expect(dishes(split('Combo 3 20.00 95.00', 0)), [('Combo', 1, 9500)]);
+    expect(dishes(split('Combo 3 20.00 95.00', 0)), [('Combo', 3, 9500)]);
   });
 
   test('each item is a dish', () {

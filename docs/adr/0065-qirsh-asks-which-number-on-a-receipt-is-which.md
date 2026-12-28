@@ -6,13 +6,13 @@ A receipt prints a quantity, the price of one and a total around a dish's name, 
 
 ## Decision
 
-- **A line is settled or unclear.** It is unclear when it has three or more numbers and no two of the others make the last one, or two numbers of which the last is the smaller one and can't be the price. A size ("330 ml") isn't counted as a number.
+- **A line is settled or unclear.** It is unclear when it has three or more numbers and no two of the others make the last one, or two numbers of which the last is the smaller one and can't be the price. A size ("330 ml") or a long item code isn't counted as a number.
 - **A receipt that adds up is settled.** When its dishes come to exactly the printed total, alone or with the usual tax and service, the way its lines were read is right, and nothing is asked.
 - **Qirsh asks once, about one line.** Which number is the total, then which is the quantity; what is left is the price of one. With two numbers, only whether the other one is the quantity or the price of one. It is asked at the dishes of a Bill Split that started from a receipt, and nowhere else.
 - **The answer holds for the lines printed the same way**: as many numbers, in the same places before and after the name. Settled lines never change. Lines printed another way are asked about next.
 - **A line the answer doesn't fit is marked, never guessed.** The quantity must be whole, from 1 to 99, the price of one can't be more than the total, and the total can't be more than the receipt's.
 - **The user sees what it makes of the lines before it is used,** and can change it. Skipping, or going on to the next step, marks the unclear dishes in amber, and each can be edited.
-- **The split still comes to the printed total.** What sits on top (tax and service, Rounding, a discount, "Everything else") is worked out again after an answer. This is safe because it is only asked before the Extras.
+- **The split still comes to the printed total.** What sits on top (tax and service, Rounding, a discount, "Everything else") is worked out again after an answer. Only the "Everything else" that Qirsh made is replaced, never a dish the user typed. This is safe because it is only asked before the Extras.
 - It needs no model.
 
 ## Consequences

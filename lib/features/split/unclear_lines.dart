@@ -35,7 +35,7 @@ class UnclearLinesCard extends ConsumerWidget {
       key: const Key('unclearLines'),
       shape: RoundedRectangleBorder(
         side: BorderSide(color: scheme.primary),
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(28),
       ),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
@@ -132,7 +132,7 @@ class _LineQuestion extends ConsumerStatefulWidget {
 
 class _LineQuestionState extends ConsumerState<_LineQuestion> {
   late final _line = widget.split.unclear.first.line!;
-  late final _read = UnclearLine.of(
+  late final _read = ReceiptLine.of(
     _line,
     Money.decimalsOf(widget.split.currency),
   );

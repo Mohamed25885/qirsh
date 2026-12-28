@@ -615,16 +615,21 @@ final _size = RegExp(
   unicode: true,
 );
 
+/// "100234 Milk 30.00": no price of a currency with cents is that long.
+final _itemCode = RegExp(r'^\d{5,}$');
+
 /// The numbers of a receipt's line, and where they stand around its name. The
 /// lines of a receipt that are printed the same way have the same [shape].
-final class UnclearLine {
-  UnclearLine._(this.name, this.numbers, this.shape, this._decimals);
+final class ReceiptLine {
+  ReceiptLine._(this.name, this.numbers, this.shape, this._decimals);
 
-  factory UnclearLine.of(String text, int decimals) {
+  factory ReceiptLine.of(String text, int decimals) {
     final line = _tidy(_digits(text));
     final found = [
       for (final m in _alone.allMatches(line))
-        if (!_size.hasMatch(line.substring(m.end))) m,
+        if (!_size.hasMatch(line.substring(m.end)) &&
+            !(decimals > 0 && _itemCode.hasMatch(m[0]!)))
+          m,
     ];
     // As long as the line, so the name stands where it stood.
     var name = line;
@@ -633,7 +638,7 @@ final class UnclearLine {
     }
     name = name.replaceAllMapped(_filler, (m) => ' ' * m[0]!.length);
     final start = name.indexOf(_letters);
-    return UnclearLine._(
+    return ReceiptLine._(
       name.replaceAll(RegExp(r'\s+'), ' ').trim(),
       [for (final m in found) m[0]!],
       [for (final m in found) m.start < start ? '<' : '>'].join(),
@@ -654,40 +659,61 @@ final class UnclearLine {
 
   bool _hasCents(int i) => numbers[i].contains(RegExp('[.,]'));
 
-  /// Whether nothing says which number is the total. The total comes last,
-  /// unless a number before it is larger or the other numbers don't make it.
+  /// The step of a number's last printed digit: a receipt may cut the price of
+  /// one there.
+  double _step(int i) {
+    final cut = RegExp(r'[.,](\d{1,3})$').firstMatch(numbers[i])?[1];
+    return cut == null ? 0 : 1 / pow(10, cut.length);
+  }
+
+  bool _isQuantity(int i) {
+    final value = _value(i);
+    return value >= 1 && value <= 99 && value == value.truncate();
+  }
+
+  /// Whether nothing says which number is the total. With three or more: no two
+  /// of the others make the last one. With two: the last is the smaller and
+  /// can't be the price.
   bool get _isUnclear {
     if (!name.contains(_letters) || numbers.length < 2) return false;
     final last = numbers.length - 1, total = _value(last);
     if (numbers.length > 2) {
-      return ![
-        for (var a = 0; a < last; a++)
-          for (var b = a + 1; b < last; b++) _value(a) * _value(b),
-      ].any((made) => (made - total).abs() < .0001);
+      for (var count = 0; count < last; count++) {
+        if (!_isQuantity(count)) continue;
+        for (var one = 0; one < last; one++) {
+          if (one != count &&
+              (_value(count) * _value(one) - total).abs() <=
+                  _value(count) * _step(one) + .0001) {
+            return false;
+          }
+        }
+      }
+      return true;
     }
     return total < _value(0) && (_hasCents(0) || !_hasCents(last));
   }
 
   /// The dish that [answer] makes of this, null when it can't be right: the
   /// quantity is whole, and one costs no more than the line does.
-  SplitDish? _as(LineAnswer answer) {
+  SplitDish? _dishFrom(LineAnswer answer) {
     final total = _value(answer.total);
-    final count = answer.quantity == null ? 1.0 : _value(answer.quantity!);
-    if (total <= 0 || count < 1 || count > 99 || count != count.truncate()) {
-      return null;
-    }
-    for (var i = 0; i < numbers.length; i++) {
-      if (i != answer.quantity && _value(i) > total) return null;
+    final quantity = answer.quantity;
+    if (total <= 0 || quantity != null && !_isQuantity(quantity)) return null;
+    // With more numbers than these three, one can be the shop's own code.
+    if (numbers.length < 4) {
+      for (var i = 0; i < numbers.length; i++) {
+        if (i != quantity && _value(i) > total) return null;
+      }
     }
     return SplitDish(
       name: name,
       price: (total * pow(10, _decimals)).round(),
-      quantity: count.toInt(),
+      quantity: quantity == null ? 1 : _value(quantity).toInt(),
     );
   }
 }
 
-/// What the user said about the numbers of one [UnclearLine]: it holds for
+/// What the user said about the numbers of one [ReceiptLine]: it holds for
 /// every line of the same [shape] (ADR 0065).
 final class LineAnswer {
   const LineAnswer({required this.shape, required this.total, this.quantity});
@@ -701,44 +727,67 @@ final class LineAnswer {
   final int? quantity;
 }
 
-/// The dish of a receipt's [text]; with its line when that is unclear.
-SplitDish? _receiptDish(String text, int decimals) {
+/// The dish of a line of a receipt that says [paid] (0 for nothing), with the
+/// line itself when that is unclear.
+SplitDish? _receiptDish(String text, int decimals, int paid) {
   final line = _tidy(_digits(text));
   if (_tableDish(line, decimals) case final dish?) return dish;
   final guess = _dish(text, decimals);
-  final read = UnclearLine.of(text, decimals);
+  final read = ReceiptLine.of(text, decimals);
   if (guess != null && !read._isUnclear) return guess;
   final count = read.numbers.length;
+  int minor(int i) => (read._value(i) * pow(10, decimals)).round();
+  if (guess != null) {
+    return SplitDish(
+      name: read.name,
+      price: guess.price,
+      // "40 Kofta 12 2" is not forty of them for 2.
+      quantity: guess.quantity * pow(10, decimals) <= guess.price
+          ? guess.quantity
+          : 1,
+      line: text.trim(),
+    );
+  }
   // Without a price at its end, every number is before the name. It is an item
   // only when they look like prices.
-  if (guess == null &&
-      (count < 2 ||
-          count == 2 && !read._hasCents(0) && !read._hasCents(1) ||
-          !read.name.contains(_letters) ||
-          _seating.hasMatch(_plain(line)))) {
+  if (count < 2 ||
+      count == 2 && !read._hasCents(0) && !read._hasCents(1) ||
+      !read.name.contains(_letters) ||
+      _seating.hasMatch(_plain(line))) {
     return null;
   }
-  return SplitDish(
-    name: read.name,
-    price:
-        guess?.price ??
-        ([for (var i = 0; i < count; i++) read._value(i)].reduce(max) *
-                pow(10, decimals))
-            .round(),
-    line: text.trim(),
-  );
+  if (!read._isUnclear) {
+    return SplitDish(
+      name: read.name,
+      price: minor(count - 1),
+      quantity: count == 2 && !read._hasCents(0) && read._isQuantity(0)
+          ? read._value(0).toInt()
+          : 1,
+    );
+  }
+  final prices = [
+    for (var i = 0; i < count; i++)
+      if (paid == 0 || minor(i) <= paid) minor(i),
+  ];
+  return prices.isEmpty
+      ? null
+      : SplitDish(
+          name: read.name,
+          price: prices.reduce(max),
+          line: text.trim(),
+        );
 }
 
 /// What [dish] is after [answer]: unchanged when that is about other lines,
 /// and marked when it doesn't fit this one. Never a guess.
 SplitDish answeredDish(BillSplit bill, SplitDish dish, LineAnswer answer) {
   if (dish.line == null) return dish;
-  final read = UnclearLine.of(dish.line!, Money.decimalsOf(bill.currency));
+  final read = ReceiptLine.of(dish.line!, Money.decimalsOf(bill.currency));
   if (read.shape != answer.shape) return dish;
-  final fits = read._as(answer);
+  final fits = read._dishFrom(answer);
   return fits == null || bill.printed > 0 && fits.price > bill.printed
       ? dish.toCheck()
-      : dish.byUser(
+      : dish.settledAs(
           name: fits.name,
           price: fits.price,
           quantity: fits.quantity,
@@ -750,7 +799,8 @@ SplitDish answeredDish(BillSplit bill, SplitDish dish, LineAnswer answer) {
 BillSplit withAnswer(BillSplit bill, LineAnswer answer, {String rest = ''}) {
   final dishes = [for (final d in bill.dishes) answeredDish(bill, d, answer)];
   if (bill.printed == 0) return bill.copyWith(dishes: dishes);
-  final old = dishes.where((d) => d.name == rest).firstOrNull;
+  final at = dishes.indexWhere((d) => d.isRest);
+  final old = at < 0 ? null : dishes.removeAt(at);
   return _comingTo(
     bill.copyWith(
       paidInFull: false,
@@ -759,9 +809,9 @@ BillSplit withAnswer(BillSplit bill, LineAnswer answer, {String rest = ''}) {
       rounding: 0,
       discount: 0,
     ),
-    [...dishes.where((d) => d != old)],
+    dishes,
     bill.printed,
-    old ?? SplitDish(name: rest, price: 0),
+    old ?? SplitDish(name: rest, price: 0, isRest: true),
   );
 }
 
@@ -810,14 +860,16 @@ BillSplit formSplit(
   final dishes = [
     if (rest != null)
       for (final line in bill.description.split('\n'))
-        ?_receiptDish(line, decimals),
+        ?_receiptDish(line, decimals, paid),
   ];
   if (paid == 0) return bill.copyWith(dishes: dishes);
   final split = _comingTo(
     bill.copyWith(printed: rest == null ? 0 : paid),
     dishes,
     paid,
-    SplitDish(name: dishes.isEmpty ? name : rest!, price: 0),
+    dishes.isEmpty
+        ? SplitDish(name: name, price: 0)
+        : SplitDish(name: rest!, price: 0, isRest: true),
   );
   final addsUp =
       split.rounding == 0 &&
@@ -827,7 +879,7 @@ BillSplit formSplit(
   return split.copyWith(
     dishes: [
       for (final d in split.dishes)
-        d.byUser(name: d.name, price: d.price, quantity: d.quantity),
+        d.settledAs(name: d.name, price: d.price, quantity: d.quantity),
     ],
   );
 }

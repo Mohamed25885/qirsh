@@ -40,6 +40,7 @@ final class SplitDish {
     this.percents,
     this.line,
     this.check = false,
+    this.isRest = false,
   });
 
   final String name;
@@ -62,13 +63,16 @@ final class SplitDish {
   /// Its price is a guess the user should look at.
   final bool check;
 
+  /// What the other dishes don't explain of the receipt's total.
+  final bool isRest;
+
   /// How much of a Partial Split has someone; 100 when it is right.
   int get assigned => percents?.values.fold<int>(0, (s, p) => s + p) ?? 100;
 
   bool get isDone => eaters.isNotEmpty && assigned == 100;
 
-  /// This as the user typed it: nothing in it is a guess any more.
-  SplitDish byUser({
+  /// This with what it is known to be: nothing in it is a guess any more.
+  SplitDish settledAs({
     required String name,
     required int price,
     required int quantity,
@@ -115,6 +119,7 @@ final class SplitDish {
     percents: percents == null ? this.percents : percents(),
     line: line,
     check: check,
+    isRest: isRest,
   );
 }
 
@@ -500,6 +505,7 @@ final class BillSplit {
           'percents': d.percents,
           'line': d.line,
           'check': d.check,
+          'isRest': d.isRest,
         },
     ],
     'taxBp': taxBp,
@@ -551,6 +557,7 @@ final class BillSplit {
             },
             line: d['line'] as String?,
             check: d['check'] as bool? ?? false,
+            isRest: d['isRest'] as bool? ?? false,
           ),
       ],
       taxBp: j['taxBp']! as int,

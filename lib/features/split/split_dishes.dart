@@ -308,7 +308,7 @@ class _DishFormState extends ConsumerState<_DishForm> {
                 ? null
                 : () => Navigator.of(context).pop(
                     (widget.dish ?? const SplitDish(name: '', price: 0))
-                        .byUser(
+                        .settledAs(
                           name: _name.text.trim().isEmpty
                               ? ref.digits(
                                   context.tr(
