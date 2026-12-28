@@ -16419,17 +16419,17 @@ class $WordingEntriesTable extends WordingEntries
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _madeAsMeta = const VerificationMeta('madeAs');
   @override
-  late final GeneratedColumnWithTypeConverter<EntryType, String> type =
-      GeneratedColumn<String>(
-        'type',
-        aliasedName,
-        false,
-        type: DriftSqlType.string,
-        requiredDuringInsert: true,
-      ).withConverter<EntryType>($WordingEntriesTable.$convertertype);
+  late final GeneratedColumn<String> madeAs = GeneratedColumn<String>(
+    'made_as',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
   @override
-  List<GeneratedColumn> get $columns => [entryId, wordingId, type];
+  List<GeneratedColumn> get $columns => [entryId, wordingId, madeAs];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -16458,6 +16458,14 @@ class $WordingEntriesTable extends WordingEntries
     } else if (isInserting) {
       context.missing(_wordingIdMeta);
     }
+    if (data.containsKey('made_as')) {
+      context.handle(
+        _madeAsMeta,
+        madeAs.isAcceptableOrUnknown(data['made_as']!, _madeAsMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_madeAsMeta);
+    }
     return context;
   }
 
@@ -16475,12 +16483,10 @@ class $WordingEntriesTable extends WordingEntries
         DriftSqlType.string,
         data['${effectivePrefix}wording_id'],
       )!,
-      type: $WordingEntriesTable.$convertertype.fromSql(
-        attachedDatabase.typeMapping.read(
-          DriftSqlType.string,
-          data['${effectivePrefix}type'],
-        )!,
-      ),
+      madeAs: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}made_as'],
+      )!,
     );
   }
 
@@ -16488,32 +16494,25 @@ class $WordingEntriesTable extends WordingEntries
   $WordingEntriesTable createAlias(String alias) {
     return $WordingEntriesTable(attachedDatabase, alias);
   }
-
-  static JsonTypeConverter2<EntryType, String, String> $convertertype =
-      const EnumNameConverter<EntryType>(EntryType.values);
 }
 
 class WordingEntry extends DataClass implements Insertable<WordingEntry> {
   final String entryId;
   final String wordingId;
 
-  /// What it was made as.
-  final EntryType type;
+  /// What it was made as: its type, and the Accounts it moved money of.
+  final String madeAs;
   const WordingEntry({
     required this.entryId,
     required this.wordingId,
-    required this.type,
+    required this.madeAs,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['entry_id'] = Variable<String>(entryId);
     map['wording_id'] = Variable<String>(wordingId);
-    {
-      map['type'] = Variable<String>(
-        $WordingEntriesTable.$convertertype.toSql(type),
-      );
-    }
+    map['made_as'] = Variable<String>(madeAs);
     return map;
   }
 
@@ -16521,7 +16520,7 @@ class WordingEntry extends DataClass implements Insertable<WordingEntry> {
     return WordingEntriesCompanion(
       entryId: Value(entryId),
       wordingId: Value(wordingId),
-      type: Value(type),
+      madeAs: Value(madeAs),
     );
   }
 
@@ -16533,9 +16532,7 @@ class WordingEntry extends DataClass implements Insertable<WordingEntry> {
     return WordingEntry(
       entryId: serializer.fromJson<String>(json['entryId']),
       wordingId: serializer.fromJson<String>(json['wordingId']),
-      type: $WordingEntriesTable.$convertertype.fromJson(
-        serializer.fromJson<String>(json['type']),
-      ),
+      madeAs: serializer.fromJson<String>(json['madeAs']),
     );
   }
   @override
@@ -16544,26 +16541,21 @@ class WordingEntry extends DataClass implements Insertable<WordingEntry> {
     return <String, dynamic>{
       'entryId': serializer.toJson<String>(entryId),
       'wordingId': serializer.toJson<String>(wordingId),
-      'type': serializer.toJson<String>(
-        $WordingEntriesTable.$convertertype.toJson(type),
-      ),
+      'madeAs': serializer.toJson<String>(madeAs),
     };
   }
 
-  WordingEntry copyWith({
-    String? entryId,
-    String? wordingId,
-    EntryType? type,
-  }) => WordingEntry(
-    entryId: entryId ?? this.entryId,
-    wordingId: wordingId ?? this.wordingId,
-    type: type ?? this.type,
-  );
+  WordingEntry copyWith({String? entryId, String? wordingId, String? madeAs}) =>
+      WordingEntry(
+        entryId: entryId ?? this.entryId,
+        wordingId: wordingId ?? this.wordingId,
+        madeAs: madeAs ?? this.madeAs,
+      );
   WordingEntry copyWithCompanion(WordingEntriesCompanion data) {
     return WordingEntry(
       entryId: data.entryId.present ? data.entryId.value : this.entryId,
       wordingId: data.wordingId.present ? data.wordingId.value : this.wordingId,
-      type: data.type.present ? data.type.value : this.type,
+      madeAs: data.madeAs.present ? data.madeAs.value : this.madeAs,
     );
   }
 
@@ -16572,51 +16564,51 @@ class WordingEntry extends DataClass implements Insertable<WordingEntry> {
     return (StringBuffer('WordingEntry(')
           ..write('entryId: $entryId, ')
           ..write('wordingId: $wordingId, ')
-          ..write('type: $type')
+          ..write('madeAs: $madeAs')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(entryId, wordingId, type);
+  int get hashCode => Object.hash(entryId, wordingId, madeAs);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is WordingEntry &&
           other.entryId == this.entryId &&
           other.wordingId == this.wordingId &&
-          other.type == this.type);
+          other.madeAs == this.madeAs);
 }
 
 class WordingEntriesCompanion extends UpdateCompanion<WordingEntry> {
   final Value<String> entryId;
   final Value<String> wordingId;
-  final Value<EntryType> type;
+  final Value<String> madeAs;
   final Value<int> rowid;
   const WordingEntriesCompanion({
     this.entryId = const Value.absent(),
     this.wordingId = const Value.absent(),
-    this.type = const Value.absent(),
+    this.madeAs = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   WordingEntriesCompanion.insert({
     required String entryId,
     required String wordingId,
-    required EntryType type,
+    required String madeAs,
     this.rowid = const Value.absent(),
   }) : entryId = Value(entryId),
        wordingId = Value(wordingId),
-       type = Value(type);
+       madeAs = Value(madeAs);
   static Insertable<WordingEntry> custom({
     Expression<String>? entryId,
     Expression<String>? wordingId,
-    Expression<String>? type,
+    Expression<String>? madeAs,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
       if (entryId != null) 'entry_id': entryId,
       if (wordingId != null) 'wording_id': wordingId,
-      if (type != null) 'type': type,
+      if (madeAs != null) 'made_as': madeAs,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -16624,13 +16616,13 @@ class WordingEntriesCompanion extends UpdateCompanion<WordingEntry> {
   WordingEntriesCompanion copyWith({
     Value<String>? entryId,
     Value<String>? wordingId,
-    Value<EntryType>? type,
+    Value<String>? madeAs,
     Value<int>? rowid,
   }) {
     return WordingEntriesCompanion(
       entryId: entryId ?? this.entryId,
       wordingId: wordingId ?? this.wordingId,
-      type: type ?? this.type,
+      madeAs: madeAs ?? this.madeAs,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -16644,10 +16636,8 @@ class WordingEntriesCompanion extends UpdateCompanion<WordingEntry> {
     if (wordingId.present) {
       map['wording_id'] = Variable<String>(wordingId.value);
     }
-    if (type.present) {
-      map['type'] = Variable<String>(
-        $WordingEntriesTable.$convertertype.toSql(type.value),
-      );
+    if (madeAs.present) {
+      map['made_as'] = Variable<String>(madeAs.value);
     }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
@@ -16660,7 +16650,7 @@ class WordingEntriesCompanion extends UpdateCompanion<WordingEntry> {
     return (StringBuffer('WordingEntriesCompanion(')
           ..write('entryId: $entryId, ')
           ..write('wordingId: $wordingId, ')
-          ..write('type: $type, ')
+          ..write('madeAs: $madeAs, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -27973,14 +27963,14 @@ typedef $$WordingEntriesTableCreateCompanionBuilder =
     WordingEntriesCompanion Function({
       required String entryId,
       required String wordingId,
-      required EntryType type,
+      required String madeAs,
       Value<int> rowid,
     });
 typedef $$WordingEntriesTableUpdateCompanionBuilder =
     WordingEntriesCompanion Function({
       Value<String> entryId,
       Value<String> wordingId,
-      Value<EntryType> type,
+      Value<String> madeAs,
       Value<int> rowid,
     });
 
@@ -28003,11 +27993,10 @@ class $$WordingEntriesTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnWithTypeConverterFilters<EntryType, EntryType, String> get type =>
-      $composableBuilder(
-        column: $table.type,
-        builder: (column) => ColumnWithTypeConverterFilters(column),
-      );
+  ColumnFilters<String> get madeAs => $composableBuilder(
+    column: $table.madeAs,
+    builder: (column) => ColumnFilters(column),
+  );
 }
 
 class $$WordingEntriesTableOrderingComposer
@@ -28029,8 +28018,8 @@ class $$WordingEntriesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<String> get type => $composableBuilder(
-    column: $table.type,
+  ColumnOrderings<String> get madeAs => $composableBuilder(
+    column: $table.madeAs,
     builder: (column) => ColumnOrderings(column),
   );
 }
@@ -28050,8 +28039,8 @@ class $$WordingEntriesTableAnnotationComposer
   GeneratedColumn<String> get wordingId =>
       $composableBuilder(column: $table.wordingId, builder: (column) => column);
 
-  GeneratedColumnWithTypeConverter<EntryType, String> get type =>
-      $composableBuilder(column: $table.type, builder: (column) => column);
+  GeneratedColumn<String> get madeAs =>
+      $composableBuilder(column: $table.madeAs, builder: (column) => column);
 }
 
 class $$WordingEntriesTableTableManager
@@ -28089,24 +28078,24 @@ class $$WordingEntriesTableTableManager
               ({
                 Value<String> entryId = const Value.absent(),
                 Value<String> wordingId = const Value.absent(),
-                Value<EntryType> type = const Value.absent(),
+                Value<String> madeAs = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => WordingEntriesCompanion(
                 entryId: entryId,
                 wordingId: wordingId,
-                type: type,
+                madeAs: madeAs,
                 rowid: rowid,
               ),
           createCompanionCallback:
               ({
                 required String entryId,
                 required String wordingId,
-                required EntryType type,
+                required String madeAs,
                 Value<int> rowid = const Value.absent(),
               }) => WordingEntriesCompanion.insert(
                 entryId: entryId,
                 wordingId: wordingId,
-                type: type,
+                madeAs: madeAs,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

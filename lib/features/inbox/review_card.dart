@@ -23,15 +23,7 @@ import '../entries/add_entry_screen.dart';
 import '../entries/entries_providers.dart';
 import '../entries/entry_undo.dart';
 import 'inbox_providers.dart';
-
-/// What a Bank Message was about, in words.
-String messageKindName(BuildContext context, MessageKind kind) =>
-    context.tr(switch (kind) {
-      MessageKind.withdrawal ||
-      MessageKind.transferIn ||
-      MessageKind.transferOut => 'messageKind.${kind.name}',
-      _ => 'kind.${kind.name}',
-    });
+import 'message_kind_name.dart';
 
 /// One Review Item (ADR 0052): what its message said for certain, why it needs
 /// the user, and what to do. A reversal shows the payment it seems to cancel;

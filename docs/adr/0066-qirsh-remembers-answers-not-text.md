@@ -8,14 +8,14 @@ Qirsh asked the same thing again for every receipt of a shop and every message a
 
 - **Two kinds.** How a shop prints its receipt lines (`receipt_layouts`), and what a bank's wording means (`bank_wordings`).
 - **Suggest, then stop asking.** The first and second matching answers only fill in the next case for the user to check. After three in a row it is used without asking. Another answer starts the count again.
-- **One correction makes it ask again.** Changing the price or quantity of a dish that was filled in is one. So is deleting an Entry that was made, or turning it into another type; that is looked at when the next message written that way comes.
-- **Nothing is confirmed.** A learned wording makes a Pending Entry at most, and only when the message gave the amount and the Account for certain.
+- **One correction makes it ask again.** Changing the price or quantity of a dish that was read with it is one. So is deleting an Entry that was made, or changing its type, its Account or which way the money went; that is looked at when the next message written that way comes. A dish the answer didn't fit was never read with it, so editing that one is not a correction; an answer that fits no line of a receipt isn't used, and Qirsh asks.
+- **Nothing is confirmed.** A learned wording makes a Pending Entry at most, and only when the message gave the amount and the Account for certain. A card paid off is always asked about: the message never says which Account paid (ADR 0058).
 - **Nothing is dropped.** A wording learned as "not a transaction" is still a Review Item, which says it can be dismissed.
 - **The maths goes first.** A remembered layout is only used for lines the maths left unclear.
 
 ## How a shop is known
 
-By its name as the Expense's Title has it, compared like a Category rule's keyword. The name is kept, so the user can see and delete it. A bill with no name, or with the Title every Expense starts with, teaches nothing. A tax number would be steadier, but few receipts have a readable one, and the user couldn't tell from it which shop is meant.
+By its name as the Expense's Title has it, compared like a Category rule's keyword. The name is kept, so the user can see and delete it, without any number of four digits or more. It is whatever the Title says, so a person's name typed there is kept too, and shown in the list. A bill with no name, or with a Title that Qirsh gave it, teaches nothing. A tax number would be steadier, but few receipts have a readable one, and the user couldn't tell from it which shop is meant.
 
 ## How a wording is known without its text
 

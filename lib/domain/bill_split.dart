@@ -67,8 +67,8 @@ final class SplitDish {
   /// What the other dishes don't explain of the receipt's total.
   final bool isRest;
 
-  /// The saved answer that filled it in without asking (ADR 0066), until the
-  /// user edits it.
+  /// The saved answer it was read with (ADR 0066), until the user corrects
+  /// it.
   final String? layout;
 
   /// How much of a Partial Split has someone; 100 when it is right.

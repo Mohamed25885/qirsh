@@ -314,8 +314,8 @@ class WordingEntries extends Table {
   TextColumn get entryId => text()();
   TextColumn get wordingId => text()();
 
-  /// What it was made as.
-  TextColumn get type => textEnum<EntryType>()();
+  /// What it was made as: its type, and the Accounts it moved money of.
+  TextColumn get madeAs => text()();
 
   @override
   Set<Column> get primaryKey => {entryId};

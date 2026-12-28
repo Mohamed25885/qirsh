@@ -896,6 +896,14 @@ void main() {
       () => c.read(savedAnswersRepositoryProvider).layoutsOf('Nile Grill'),
     );
     expect(saved!.single.matches, 2);
+    // Used, and then found wrong.
+    await tap(tester, 'editDish.0');
+    await tester.enterText(find.byKey(const Key('dishPrice')), '12');
+    await tap(tester, 'saveDish');
+    final doubted = await tester.runAsync(
+      () => c.read(savedAnswersRepositoryProvider).layoutsOf('Nile Grill'),
+    );
+    expect(doubted!.single.matches, 0);
   });
 
   testWidgets('correcting a dish it filled in makes it ask again', (

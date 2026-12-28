@@ -13,7 +13,7 @@ import '../../data/database.dart';
 import '../../data/providers.dart';
 import '../../domain/bank_wording.dart';
 import '../inbox/inbox_providers.dart';
-import '../inbox/review_card.dart';
+import '../inbox/message_kind_name.dart';
 
 final _layoutsProvider = StreamProvider.autoDispose(
   (ref) => ref.watch(savedAnswersRepositoryProvider).watchLayouts(),
@@ -123,10 +123,7 @@ class SavedAnswersScreen extends ConsumerWidget {
                           say('notTransaction'),
                         // One that was no transaction is always shown.
                         w.kind == null && w.matches >= answersToLearn
-                            ? say('suggested', [
-                                '$answersToLearn',
-                                '$answersToLearn',
-                              ])
+                            ? say('stillShown')
                             : state(w.matches),
                       ].join(' · '),
                     ),
@@ -165,13 +162,9 @@ class _AnswerRow extends ConsumerWidget {
     key: Key('answer.$id'),
     title: Text(title),
     subtitle: Text(subtitle),
-    trailing: IconButton(
+    trailing: DeleteBinButton(
       key: Key('forget.$id'),
-      tooltip: context.tr('savedAnswers.forget'),
-      icon: Icon(
-        Icons.delete_outline,
-        color: Theme.of(context).colorScheme.error,
-      ),
+      tooltip: context.tr('savedAnswers.forget', args: [title]),
       onPressed: () => saveOrShowError(
         context,
         () => ref.read(savedAnswersRepositoryProvider).forget(id),

@@ -1,4 +1,4 @@
-import 'package:drift/drift.dart' show Variable;
+import 'package:drift/drift.dart' show Value, Variable;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qirsh/data/accounts_repository.dart';
@@ -66,6 +66,35 @@ void main() {
     final again = BillSplit.fromJson(filled.toJson());
     expect(again.dishes.first.layout, isNotNull);
     expect(again.dishes.last.layout, isNull);
+  });
+
+  test('a learned layout that fits no line is not used', () async {
+    final repo = makeContainer().read(savedAnswersRepositoryProvider);
+    for (var i = 0; i < 3; i++) {
+      await repo.rememberLayout(
+        'Nile Grill',
+        const LineAnswer(shape: '<>>', total: 2, quantity: 1),
+      );
+    }
+    final bill = formSplit(
+      BillSplit.start(
+        currency: 'EGP',
+        day: CalendarDay(2026, 12, 28),
+      ).copyWith(description: '40 Kofta 12.50 2'),
+      0,
+      name: 'Bill',
+      rest: 'Rest',
+    );
+    expect(bill.unclear, hasLength(1));
+    expect((await repo.settled(bill, 'Nile Grill', '')).unclear, hasLength(1));
+  });
+
+  test('a phone number in the name is not kept', () async {
+    final repo = makeContainer().read(savedAnswersRepositoryProvider);
+    await repo.rememberLayout('Nile Grill 010 0123 4567', answer);
+    expect((await repo.watchLayouts().first).single.shop, 'Nile Grill');
+    await repo.rememberLayout('Cafe 25', answer);
+    expect(await repo.layoutsOf('Cafe 25'), hasLength(1));
   });
 
   test('another shop, or a shop with no name, has none', () async {
@@ -173,6 +202,26 @@ void main() {
       final made = (await latest(c, pendingEntriesProvider.future)).single;
       await c.read(entriesRepositoryProvider).delete(made.id);
       expect(await arrive(500), ImportResult.review);
+    });
+
+    test('is asked about again once the money went the other way', () async {
+      await teach(MessageKind.transferIn, 3);
+      expect(await arrive(400), ImportResult.added);
+      final made = (await latest(c, pendingEntriesProvider.future)).single;
+      final db = c.read(databaseProvider);
+      final leg = await (db.select(
+        db.legs,
+      )..where((l) => l.entryId.equals(made.id))).getSingle();
+      expect(leg.amount, 40000);
+      await (db.update(db.legs)..where((l) => l.id.equals(leg.id))).write(
+        const LegsCompanion(amount: Value(-40000)),
+      );
+      expect(await arrive(500), ImportResult.review);
+    });
+
+    test('of a card paid off is always asked about: from where?', () async {
+      await teach(MessageKind.cardPayment, 3);
+      expect(await arrive(400), ImportResult.review);
     });
 
     test('stays learned while what it made is kept', () async {

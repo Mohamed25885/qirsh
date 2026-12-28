@@ -33,11 +33,13 @@ void main() {
         'A hold of EGP 120 on card 1111 is pending',
         'Deposit of EGP 120 to your account 1111',
         'EGP 120 commission on account 1111',
+        'Incoming transfer of EGP 120 to account 1111',
+        'Outgoing transfer of EGP 120 to account 1111',
         'رسوم خدمة 20 جنيه من بطاقتك 1111',
         'ايداع نقدي بمبلغ 20 جنيه في حسابك 1111',
       ])
         bankWording(t),
-    }, hasLength(5));
+    }, hasLength(7));
   });
 
   test('only words of its own list are in it', () {

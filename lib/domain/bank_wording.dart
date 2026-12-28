@@ -10,6 +10,8 @@ const answersToLearn = 3;
 /// since every wording is then another one.
 final _words = {
   ...('a account acct added after amount an and approved at atm auth '
+          'incoming outgoing spent declined charge atm statement otp password offer '
+          'وارده صادره الوارد الصادر مرفوض مرفوضه كشف رمز عرض '
           'authorization available avl bal balance bank been bill by card cash '
           'charged code collected commission completed confirmed credit credited '
           'customer date dear debit debited deducted deposit deposited due ending '

@@ -43,12 +43,22 @@ class SavedAnswersRepository {
         (all) => {for (final w in all) w.id: w},
       );
 
-  static String _layoutId(String shop, String shape) =>
-      stableId('receiptLayout/${normaliseKeyword(shop.trim())}/$shape');
+  /// [title] without a phone or tax number.
+  static String _shop(String title) =>
+      Money.normaliseDigits(title)
+          .replaceAll(RegExp(r'\+?\d(?:[ -]?\d){3,}'), '')
+          .trim();
+
+  /// The id of the answer about [shop]'s lines of this [shape], or null when
+  /// there is no shop to know it by.
+  static String? layoutId(String shop, String shape) {
+    final name = normaliseKeyword(_shop(shop));
+    return name.isEmpty ? null : stableId('receiptLayout/$name/$shape');
+  }
 
   /// How [shop] prints its lines: one for each shape it was asked about.
   Future<List<ReceiptLayout>> layoutsOf(String shop) async {
-    final name = normaliseKeyword(shop.trim());
+    final name = normaliseKeyword(_shop(shop));
     return [
       for (final l in await (_db.select(
         _db.receiptLayouts,
@@ -60,8 +70,8 @@ class SavedAnswersRepository {
   /// Counts [answer] when it is the same as the last one, else starts again.
   /// A receipt with no shop on it teaches nothing.
   Future<void> rememberLayout(String shop, LineAnswer answer) async {
-    if (shop.trim().isEmpty) return;
-    final id = _layoutId(shop, answer.shape);
+    final id = layoutId(shop, answer.shape);
+    if (id == null) return;
     await _db.transaction(() async {
       final old = await (_db.select(
         _db.receiptLayouts,
@@ -75,7 +85,7 @@ class SavedAnswersRepository {
               id: id,
               hlc: _hlc.stamp(),
               deleted: const Value(false),
-              shop: shop.trim(),
+              shop: _shop(shop),
               shape: answer.shape,
               total: answer.total,
               quantity: Value(answer.quantity),
@@ -92,7 +102,9 @@ class SavedAnswersRepository {
     if (bill.unclear.isEmpty) return bill;
     for (final l in await layoutsOf(shop)) {
       if (l.matches >= answersToLearn && l.fits(known)) {
-        known = withAnswer(known, l.answer, rest: rest, layout: l.id);
+        final filled = withAnswer(known, l.answer, rest: rest, layout: l.id);
+        // One that fits no line isn't how this receipt is printed.
+        if (filled.dishes.any((d) => d.layout == l.id)) known = filled;
       }
     }
     return known;
@@ -155,7 +167,8 @@ class SavedAnswersRepository {
       final entry = await (_db.select(
         _db.entries,
       )..where((e) => e.id.equals(m.entryId))).getSingleOrNull();
-      final isWrong = entry == null || entry.deleted || entry.type != m.type;
+      final isWrong =
+          entry == null || entry.deleted || await _madeAs(entry) != m.madeAs;
       wrong |= isWrong;
       if (isWrong || entry.status == EntryStatus.confirmed) {
         await (_db.delete(
@@ -173,6 +186,19 @@ class SavedAnswersRepository {
         .getSingleOrNull();
   });
 
+  /// What [entry] says happened: its type, and which Accounts got or gave
+  /// money, but not how much.
+  Future<String> _madeAs(Entry entry) async {
+    final legs = await (_db.select(
+      _db.legs,
+    )..where((l) => l.entryId.equals(entry.id))).get();
+    return [
+      entry.type.name,
+      ...[for (final l in legs) '${l.amount < 0 ? '-' : '+'}${l.accountId}']
+        ..sort(),
+    ].join(' ');
+  }
+
   /// The Pending Entry [entryId] was made because of the wording [id].
   Future<void> madeEntry(String id, String entryId) async {
     final entry = await (_db.select(
@@ -184,7 +210,7 @@ class SavedAnswersRepository {
           WordingEntriesCompanion.insert(
             entryId: entryId,
             wordingId: id,
-            type: entry.type,
+            madeAs: await _madeAs(entry),
           ),
         );
   }

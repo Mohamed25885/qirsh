@@ -228,7 +228,10 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
     final suggestion = item.suggestion;
     // Before both, what the user said it was last time (ADR 0066).
     final last = ref.read(bankWordingsProvider).value?[item.wording];
-    final kind = last?.kind ?? item.kind ?? suggestion?.kind;
+    final kind =
+        (last != null && last.matches > 0 ? last.kind : null) ??
+        item.kind ??
+        suggestion?.kind;
     _title.text = suggestion?.title ?? '';
     _kind = switch (kind) {
       null || MessageKind.expense => _Kind.expense,
@@ -487,7 +490,9 @@ class _AddEntryScreenState extends ConsumerState<AddEntryScreen> {
       name: title.isEmpty ? context.tr('sharedBill') : title,
       rest: widget.read == null ? null : context.tr('splitRest'),
     );
+    final settle = _settling();
     final saved = await openFormSplit(context, ref, from, before: _splitFrom);
+    if (saved == true) await settle();
     if (!mounted) return;
     if (saved == true) {
       Navigator.of(context).pop();

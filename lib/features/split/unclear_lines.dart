@@ -7,11 +7,10 @@ import '../../core/format_money.dart';
 import '../../core/save_or_show_error.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/qirsh_sheet.dart';
+import '../../data/database.dart' show Category;
 import '../../data/providers.dart';
 import '../../data/saved_answers_repository.dart';
 import '../../domain/bill_split.dart';
-import '../../domain/default_title.dart';
-import '../../domain/entry.dart';
 import '../../domain/money.dart';
 import '../../domain/receipt_rules.dart';
 import '../entries/category_display.dart';
@@ -19,17 +18,14 @@ import '../entries/entries_providers.dart';
 import 'split_text.dart';
 
 /// The shop [split] is from, to know its receipts by; empty while it only has
-/// the title every Expense starts with.
+/// a Title that Qirsh gave it.
 String shopOf(BuildContext context, WidgetRef ref, BillSplit split) {
-  final category = (ref.read(categoriesProvider).value ?? [])
-      .where((c) => c.id == split.category)
-      .firstOrNull;
-  final unnamed = defaultTitle(
-    type: EntryType.expense,
-    categoryLabel: category == null ? null : categoryLabel(context, category),
-    tr: context.tr,
-  );
-  return split.title == unnamed ? '' : split.title;
+  final given = [
+    context.tr('kind.expense'),
+    for (final c in ref.read(categoriesProvider).value ?? <Category>[])
+      categoryLabel(context, c),
+  ];
+  return given.contains(split.title) ? '' : split.title;
 }
 
 /// Asks about the lines of a receipt whose numbers can't be told apart
@@ -395,7 +391,15 @@ class _LineQuestionState extends ConsumerState<_LineQuestion> {
         key: const Key('useAnswer'),
         label: context.tr('receiptLines.use'),
         onPressed: () => Navigator.of(context).pop((
-          withAnswer(split, answer, rest: context.tr('splitRest')),
+          withAnswer(
+            split,
+            answer,
+            rest: context.tr('splitRest'),
+            layout: SavedAnswersRepository.layoutId(
+              shopOf(context, ref, split),
+              answer.shape,
+            ),
+          ),
           // One that fits no line teaches nothing.
           dishes.every((d) => d.check) ? null : answer,
         )),

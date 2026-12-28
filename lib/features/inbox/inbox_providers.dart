@@ -287,6 +287,8 @@ class TextImporter {
     final UnclearMessage(:amount, :accountId) = message;
     final account = known.accounts.where((a) => a.id == accountId).firstOrNull;
     if (kind == null ||
+        // Which Account paid the card is never in the message.
+        kind == MessageKind.cardPayment ||
         amount == null ||
         account == null ||
         kind != MessageKind.expense && amount.currency != account.currency) {

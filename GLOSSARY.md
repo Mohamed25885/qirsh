@@ -620,7 +620,7 @@ _Arabic_: سطر غير واضح (أسطر غير واضحة)
 _Avoid_: Error, bad line
 
 **Saved answer**:
-What the user showed Qirsh, so it asks less: how a shop prints its receipt lines, or what a bank's way of writing means. It starts as a suggestion, is used without asking after three matching answers in a row, and one correction makes Qirsh ask again. It holds no message or receipt text, and never confirms an Entry (ADR 0066).
+What the user showed Qirsh, so it asks less: how a shop prints its receipt lines, or what a bank's **wording** (its way of writing one kind of message, without names or numbers) means. It starts as a suggestion, is used without asking after three matching answers in a row, and one correction makes Qirsh ask again. It holds no message or receipt text, and never confirms an Entry (ADR 0066).
 _Arabic_: إجابة محفوظة (الإجابات المحفوظة)
 _Avoid_: Training, learned pattern, AI memory
 
