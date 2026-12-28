@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../domain/calendar_day.dart';
+import '../domain/money.dart';
 import '../domain/rate.dart';
 import 'database.dart';
 import 'rate_source.dart';
@@ -107,22 +108,85 @@ class RatesRepository {
           );
   }
 
+  /// Fetches the latest rate of [base] into every currency, once a day, for
+  /// the currency list (#180). With no network the old ones stay.
+  Future<void> refreshAll(String base) async {
+    final today = CalendarDay.of(_clock()).toString();
+    final cached = _db.cachedRates;
+    final count = countAll();
+    final have =
+        await (_db.selectOnly(cached)
+              ..addColumns([count])
+              ..where(cached.base.equals(base) & cached.day.equals(today)))
+            .map((row) => row.read(count)!)
+            .getSingle();
+    // A few pairs may have been fetched today on their own: only one big
+    // answer gives this many.
+    if (have >= Money.currencies.length ~/ 2) return;
+    final Map<String, Rate> rates;
+    try {
+      rates = await _source.fetchAll(base);
+    } on RateUnavailableException {
+      return;
+    }
+    await _db.transaction(() async {
+      await _db.batch(
+        (b) => b.insertAllOnConflictUpdate(cached, [
+          for (final MapEntry(key: quote, value: rate) in rates.entries)
+            CachedRatesCompanion.insert(
+              base: base,
+              quote: quote,
+              day: today,
+              rate: rate.toString(),
+            ),
+        ]),
+      );
+      // Or some 150 rows a day would pile up. Those of the user's own
+      // currencies stay: a past day's rate is found there offline (ADR 0017).
+      await _db.customUpdate(
+        'DELETE FROM cached_rates WHERE base = ? AND day < ? '
+        'AND quote IN (${List.filled(rates.length, '?').join(', ')}) '
+        'AND quote NOT IN (SELECT currency FROM accounts) '
+        'AND quote NOT IN (SELECT display_currency FROM app_settings '
+        'WHERE display_currency IS NOT NULL)',
+        variables: [
+          Variable.withString(base),
+          Variable.withString(today),
+          for (final quote in rates.keys) Variable.withString(quote),
+        ],
+        updates: {cached},
+        updateKind: UpdateKind.delete,
+      );
+    });
+  }
+
   /// The newest cached rate of each currency into [to], with the day it is
   /// for. Reads the cache only and never fetches, so a list can show rates
-  /// offline and instantly.
+  /// offline and instantly. A rate cached the other way round is inverted
+  /// here, to be shown and never to convert an Entry (ADR 0017).
   Future<Map<String, ({Rate rate, CalendarDay day})>> cachedLatestTo(
     String to,
   ) async {
     final rows =
         await (_db.select(_db.cachedRates)
-              ..where((r) => r.quote.equals(to))
-              ..orderBy([(r) => OrderingTerm.asc(r.day)]))
+              ..where((r) => r.quote.equals(to) | r.base.equals(to))
+              // Of one day, the pair's own rate comes last and so wins.
+              ..orderBy([
+                (r) => OrderingTerm.asc(r.day),
+                (r) => OrderingTerm.asc(r.quote.equals(to)),
+              ]))
             .get();
     final out = <String, ({Rate rate, CalendarDay day})>{};
     for (final r in rows) {
       final rate = Rate.tryParse(r.rate);
       // Oldest first, so a newer row replaces an older one; a bad row is a miss.
-      if (rate != null) out[r.base] = (rate: rate, day: CalendarDay.parse(r.day));
+      if (rate == null) continue;
+      final day = CalendarDay.parse(r.day);
+      if (r.quote == to) {
+        out[r.base] = (rate: rate, day: day);
+      } else {
+        out[r.quote] = (rate: rate.inverse(), day: day);
+      }
     }
     return out;
   }

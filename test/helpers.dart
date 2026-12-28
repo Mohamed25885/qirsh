@@ -57,6 +57,18 @@ class FakeRateSource implements RateSource {
     if (offline || text == null) throw const RateUnavailableException();
     return Rate.tryParse(text)!;
   }
+
+  /// `'EGP': {'USD': '0.02'}`, for [fetchAll]; its calls are in [allCalls].
+  final all = <String, Map<String, String>>{};
+  final allCalls = <String>[];
+
+  @override
+  Future<Map<String, Rate>> fetchAll(String base) async {
+    allCalls.add(base);
+    final rates = all[base];
+    if (offline || rates == null) throw const RateUnavailableException();
+    return rates.map((code, text) => MapEntry(code, Rate.tryParse(text)!));
+  }
 }
 
 /// A phone in [zone], Cairo unless a test moves it.

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:qirsh/core/widgets/currency_sheet.dart';
 import 'package:qirsh/data/database.dart';
 import 'package:qirsh/data/providers.dart';
+import 'package:qirsh/domain/money.dart';
 
 import '../helpers.dart';
 import '../widget_helpers.dart';
@@ -91,11 +92,6 @@ void main() {
       expect(find.textContaining('='), findsNothing);
       expect(find.byIcon(Icons.schedule), findsNothing);
 
-      // No symbol known: the code once.
-      await search(tester, 'XOF');
-      expect(find.widgetWithText(ListTile, 'XOF'), findsOneWidget);
-      expect(find.text('XOF · XOF'), findsNothing);
-
       expect(tester.takeException(), isNull);
       expect(source.calls, isEmpty, reason: 'the sheet never fetches');
     });
@@ -104,7 +100,7 @@ void main() {
   testWidgets('the Default Currency row shows no rate', (tester) async {
     await open(tester, language: 'en');
     await search(tester, 'EGP');
-    expect(find.widgetWithText(ListTile, 'EGP'), findsOneWidget);
+    expect(find.text('EGP · E£'), findsOneWidget);
     expect(find.textContaining('='), findsNothing);
   });
 
@@ -143,5 +139,51 @@ void main() {
     expect(text.data, endsWith('\u2069'));
     expect(tester.getSize(row).width, lessThanOrEqualTo(320));
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('opening Qirsh saves every rate, and an open list gets them; '
+      'so does coming back the next day', (tester) async {
+    final clock = FakeClock();
+    c = makeContainer(clock: clock, rates: source);
+    source.all['EGP'] = {
+      for (final code in Money.currencies)
+        if (code != 'EGP') code: '0.5',
+    };
+    source.offline = true;
+    await open(tester, language: 'en');
+    await search(tester, 'GBP');
+    expect(find.textContaining('='), findsNothing);
+
+    Future<void> comeBack() async {
+      tester.binding
+        ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+        ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await settle(tester);
+    }
+
+    source.offline = false;
+    await comeBack();
+    expect(find.text('\u20661 GBP = EGP 2.00\u2069'), findsOneWidget);
+    final calls = source.allCalls.length;
+    await comeBack();
+    expect(source.allCalls.length, calls, reason: 'once a day');
+
+    clock.now = clock.now.add(const Duration(days: 1));
+    await comeBack();
+    expect(source.allCalls.length, calls + 1);
+    expect(find.byIcon(Icons.schedule), findsNothing);
+  });
+
+  testWidgets("another Default Currency gets its own rates", (tester) async {
+    source.all['EGP'] = {'GBP': '0.5'};
+    source.all['USD'] = {'GBP': '0.8'};
+    await open(tester, language: 'en');
+    await tester.runAsync(
+      () => c.read(settingsRepositoryProvider).setDefaultCurrency('USD'),
+    );
+    await settle(tester);
+    await search(tester, 'GBP');
+    expect(source.allCalls.last, 'USD');
+    expect(find.text('\u20661 GBP = USD 1.25\u2069'), findsOneWidget);
   });
 }

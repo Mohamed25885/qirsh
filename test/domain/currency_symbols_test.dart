@@ -1,18 +1,15 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qirsh/domain/currency_symbols.dart';
+import 'package:qirsh/domain/money.dart';
 
 void main() {
-  test('common currencies have a symbol', () {
-    expect(currencySymbol('USD'), r'$');
-    expect(currencySymbol('EUR'), '€');
-    expect(currencySymbol('GBP'), '£');
-  });
-
-  test('others fall back to null, and a symbol equal to the code is null', () {
-    expect(currencySymbol('XOF'), isNull);
-    expect(currencySymbol('EGP'), isNull);
-    for (final code in currencySymbols.keys) {
-      expect(currencySymbols[code], isNot(code));
+  test('every currency has a symbol that is not just its code (#180)', () {
+    expect(currencySymbols.keys.toSet(), Money.currencies.toSet());
+    for (final MapEntry(key: code, value: symbol) in currencySymbols.entries) {
+      expect(symbol.trim(), isNotEmpty, reason: code);
+      expect(symbol, isNot(code));
     }
+    expect(currencySymbols['USD'], r'$');
+    expect(currencySymbols['EGP'], 'E£');
   });
 }
