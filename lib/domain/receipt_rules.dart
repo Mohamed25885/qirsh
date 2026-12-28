@@ -786,7 +786,12 @@ SplitDish? _receiptDish(String text, int decimals, int paid) {
 
 /// What [dish] is after [answer]: unchanged when that is about other lines,
 /// and marked when it doesn't fit this one. Never a guess.
-SplitDish answeredDish(BillSplit bill, SplitDish dish, LineAnswer answer) {
+SplitDish answeredDish(
+  BillSplit bill,
+  SplitDish dish,
+  LineAnswer answer, {
+  String? layout,
+}) {
   if (dish.line == null) return dish;
   final read = ReceiptLine.of(dish.line!, Money.decimalsOf(bill.currency));
   if (read.shape != answer.shape) return dish;
@@ -797,13 +802,22 @@ SplitDish answeredDish(BillSplit bill, SplitDish dish, LineAnswer answer) {
           name: fits.name,
           price: fits.price,
           quantity: fits.quantity,
+          layout: layout,
         );
 }
 
 /// [bill] after [answer], still coming to the receipt's total. [rest] is the
-/// name of what the dishes don't explain, as in [formSplit].
-BillSplit withAnswer(BillSplit bill, LineAnswer answer, {String rest = ''}) {
-  final dishes = [for (final d in bill.dishes) answeredDish(bill, d, answer)];
+/// name of what the dishes don't explain, as in [formSplit], and [layout] the
+/// saved answer it came from when the user wasn't asked.
+BillSplit withAnswer(
+  BillSplit bill,
+  LineAnswer answer, {
+  String rest = '',
+  String? layout,
+}) {
+  final dishes = [
+    for (final d in bill.dishes) answeredDish(bill, d, answer, layout: layout),
+  ];
   if (bill.printed == 0) return bill.copyWith(dishes: dishes);
   final at = dishes.indexWhere((d) => d.isRest);
   final old = at < 0 ? null : dishes.removeAt(at);

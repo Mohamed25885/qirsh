@@ -986,7 +986,7 @@ void main() {
     expect((await db.select(db.goals).getSingle()).targetDate, isNull);
   });
 
-  test('a version 31 database upgrades to 38 with its Past Goals', () async {
+  test('a version 31 database upgrades to 39 with its Past Goals', () async {
     final db = AppDatabase(
       NativeDatabase.memory(
         setup: (raw) {
@@ -1021,7 +1021,7 @@ void main() {
     expect((goal.forTrip, goal.tripId, goal.askedTripId), (false, null, null));
   });
 
-  test('a version 37 database upgrades to 38 with what waits in it', () async {
+  test('a version 37 database upgrades to 39 with what waits in it', () async {
     final db = AppDatabase(
       NativeDatabase.memory(
         setup: (raw) {
@@ -1055,10 +1055,14 @@ void main() {
     addTearDown(db.close);
     final item = await db.select(db.reviewItems).getSingle();
     expect((item.amount, item.message, item.tries), (5000, null, 0));
+    expect(item.wording, isNull);
+    expect(await db.select(db.receiptLayouts).get(), isEmpty);
+    expect(await db.select(db.bankWordings).get(), isEmpty);
+    expect(await db.select(db.wordingEntries).get(), isEmpty);
     expect((await db.select(db.readingJobs).getSingle()).otherAmount, isNull);
   });
 
-  test('a version 36 database upgrades to 38 with what waits in it', () async {
+  test('a version 36 database upgrades to 39 with what waits in it', () async {
     final db = AppDatabase(
       NativeDatabase.memory(
         setup: (raw) {
@@ -1081,6 +1085,10 @@ void main() {
     addTearDown(db.close);
     final item = await db.select(db.reviewItems).getSingle();
     expect((item.amount, item.message, item.tries), (5000, null, 0));
+    expect(item.wording, isNull);
+    expect(await db.select(db.receiptLayouts).get(), isEmpty);
+    expect(await db.select(db.bankWordings).get(), isEmpty);
+    expect(await db.select(db.wordingEntries).get(), isEmpty);
     expect(await db.select(db.readingJobs).get(), isEmpty);
   });
 

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/digits.dart';
 import '../../core/number_marks.dart';
+import '../../core/save_or_show_error.dart';
 import '../../core/widgets/add_chip.dart';
 import '../../core/widgets/captioned_field.dart';
 import '../../core/widgets/hero_amount_field.dart';
@@ -11,6 +12,7 @@ import '../../core/widgets/person.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/qirsh_sheet.dart';
 import '../../core/widgets/widgets.dart';
+import '../../data/providers.dart';
 import '../../domain/bill_split.dart';
 import '../../domain/money.dart';
 import 'split_text.dart';
@@ -39,17 +41,24 @@ class SplitDishesStep extends ConsumerWidget {
     onChanged(split.copyWith(dishes: dishes));
   }
 
-  Future<void> _edit(BuildContext context, int index) async {
+  Future<void> _edit(BuildContext context, WidgetRef ref, int index) async {
+    final old = split.dishes.elementAtOrNull(index);
     final dish = await showQirshSheet<SplitDish>(
       context,
       title: context.tr(index == split.dishes.length ? 'addDish' : 'editDish'),
-      builder: (_) => _DishForm(
-        dish: split.dishes.elementAtOrNull(index),
-        number: index + 1,
-        currency: split.currency,
-      ),
+      builder: (_) =>
+          _DishForm(dish: old, number: index + 1, currency: split.currency),
     );
-    if (dish != null && context.mounted) _put(index, dish);
+    if (dish == null || !context.mounted) return;
+    _put(index, dish);
+    // A corrected number, not just a better name.
+    if (old?.layout case final layout?
+        when dish.price != old!.price || dish.quantity != old.quantity) {
+      await saveOrShowError(
+        context,
+        () => ref.read(savedAnswersRepositoryProvider).doubtLayout(layout),
+      );
+    }
   }
 
   Future<void> _splitPartly(BuildContext context, int index) async {
@@ -105,7 +114,7 @@ class SplitDishesStep extends ConsumerWidget {
               children: [
                 InkWell(
                   key: Key('editDish.$i'),
-                  onTap: () => _edit(context, i),
+                  onTap: () => _edit(context, ref, i),
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
                     child: Row(
@@ -194,7 +203,7 @@ class SplitDishesStep extends ConsumerWidget {
         AddBox(
           key: const Key('addDish'),
           label: context.tr('addDish'),
-          onTap: () => _edit(context, split.dishes.length),
+          onTap: () => _edit(context, ref, split.dishes.length),
         ),
       ],
     );
@@ -319,6 +328,11 @@ class _DishFormState extends ConsumerState<_DishForm> {
                               : _name.text.trim(),
                           price: price.minorUnits,
                           quantity: count,
+                          layout:
+                              price.minorUnits == widget.dish?.price &&
+                                  count == widget.dish?.quantity
+                              ? widget.dish?.layout
+                              : null,
                         ),
                   ),
           ),

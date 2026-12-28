@@ -18,7 +18,7 @@ A receipt prints a quantity, the price of one and a total around a dish's name, 
 ## Consequences
 
 - The unfinished split keeps the text of each unclear line, on this phone and in a Backup, until it is answered or skipped. The Description already holds the same text.
-- An answer is used for this receipt only. Remembering it for the shop is #161.
+- An answer is remembered for the shop as a Saved answer (ADR 0066).
 
 ## Alternatives not taken
 

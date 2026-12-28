@@ -11,7 +11,9 @@ import 'package:qirsh/domain/calendar_day.dart';
 import 'package:qirsh/domain/entry.dart';
 import 'package:qirsh/domain/installment.dart';
 import 'package:qirsh/domain/merge.dart';
+import 'package:qirsh/domain/message_reader.dart';
 import 'package:qirsh/domain/money.dart';
+import 'package:qirsh/domain/receipt_rules.dart';
 import 'package:qirsh/domain/recurrence.dart';
 import 'package:qirsh/domain/recurring_rule.dart';
 import 'package:qirsh/features/backup/backup_providers.dart';
@@ -797,5 +799,26 @@ void main() {
     );
     await expectLater(a.import(b), throwsA(anything));
     expect(await a.data(), before);
+  });
+
+  test('Saved answers travel, and so does forgetting one', () async {
+    final a = Phone('a'), b = Phone('b');
+    const answer = LineAnswer(shape: '<>>', total: 0, quantity: 2);
+    final here = a.c.read(savedAnswersRepositoryProvider);
+    final there = b.c.read(savedAnswersRepositoryProvider);
+    await here.rememberLayout('Nile Grill', answer);
+    await here.rememberLayout('Nile Grill', answer);
+    await here.rememberWording('w', MessageKind.income);
+    b.at(1);
+    await b.import(a);
+    expect((await there.layoutsOf('Nile Grill')).single.matches, 2);
+    expect((await there.watchWordings().first)['w']!.kind, MessageKind.income);
+    b.at(2);
+    await there.forgetAll();
+    a.at(3);
+    await a.import(b, Phone.ask);
+    expect(await a.conflicts(), isEmpty);
+    expect(await here.layoutsOf('Nile Grill'), isEmpty);
+    expect(await here.watchWordings().first, isEmpty);
   });
 }

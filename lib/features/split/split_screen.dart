@@ -34,6 +34,7 @@ import 'split_extras.dart';
 import 'split_message.dart';
 import 'split_text.dart';
 import 'split_who_paid.dart';
+import 'unclear_lines.dart';
 
 /// Everyone the user split a bill with, the last ones first.
 final peopleProvider = StreamProvider<List<SplitPerson>>(
@@ -92,12 +93,15 @@ Future<bool?> openFormSplit(
   required String? before,
 }) async {
   final drafts = ref.read(billDraftRepositoryProvider);
-  var open = from;
+  final answers = ref.read(savedAnswersRepositoryProvider);
+  final shop = shopOf(context, ref, from), rest = context.tr('splitRest');
+  BillSplit? open;
   if (before == from.toJson()) {
-    open = await drafts.read() ?? from;
+    open = await drafts.read();
   } else if (before != null) {
     await drafts.discard();
   }
+  open ??= await answers.settled(from, shop, rest);
   return context.mounted ? openSplit(context, ref, from: open) : null;
 }
 

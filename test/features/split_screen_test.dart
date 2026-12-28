@@ -398,7 +398,11 @@ void main() {
               step: SplitStep.extras,
               people: const [SplitPerson('o', 'Omar')],
               dishes: const [
-                SplitDish(name: 'Koshari', price: 10000, eaters: [splitMe, 'o']),
+                SplitDish(
+                  name: 'Koshari',
+                  price: 10000,
+                  eaters: [splitMe, 'o'],
+                ),
               ],
               rounding: 20,
             ),
@@ -811,58 +815,135 @@ void main() {
   }
 
   for (final arabic in [false, true]) {
-    testWidgets('one answer sorts out a receipt${arabic ? ', in Arabic' : ''}', (
-      tester,
-    ) async {
-      await phone(
-        tester,
-        arabic: arabic,
-        draft: receipt('40 كفتة 12 2\n45 أرز 14 3\n9 سلطة 8 1.5\nTea 5.00'),
-      );
-      await openDraft(tester);
-      expect(said(tester, find.byKey(const Key('unclearLines'))), contains('3'));
-      await tap(tester, 'sortLines');
-      expect(said(tester, find.byKey(const Key('lineRead'))), '40 كفتة 12 2');
-      // The buttons run as the line does, also on an English phone.
-      expect(
-        tester.getCenter(find.byKey(const Key('lineNumber.0'))).dx,
-        greaterThan(
-          tester.getCenter(find.byKey(const Key('lineNumber.2'))).dx,
-        ),
-      );
-      await tap(tester, 'lineNumber.0');
-      // The total can't be the quantity too.
-      expect(
-        tester
-            .widget<OutlinedButton>(find.byKey(const Key('lineNumber.0')))
-            .onPressed,
-        isNull,
-      );
-      await tap(tester, 'lineNumber.2');
-      expect(
-        said(tester, find.byKey(const Key('lineResult.0'))),
-        allOf(contains('كفتة ×2'), contains('40.00')),
-      );
-      expect(find.byKey(const Key('lineMisfit.0')), findsNothing);
-      expect(find.byKey(const Key('lineMisfit.2')), findsOneWidget);
-      // Nothing is used yet, and another answer can be given.
-      await tap(tester, 'changeAnswer');
-      await tap(tester, 'lineNumber.0');
-      await tap(tester, 'lineNumber.2');
-      await tap(tester, 'useAnswer');
-      expect(find.byKey(const Key('unclearLines')), findsNothing);
-      expect(
-        said(tester, find.byKey(const Key('dish.1'))),
-        allOf(contains('أرز ×3'), contains('45.00')),
-      );
-      expect(find.byKey(const Key('checkDish.1')), findsNothing);
-      // The one it didn't fit is marked until the user has seen to it.
-      expect(find.byKey(const Key('checkDish.2')), findsOneWidget);
-      await tap(tester, 'editDish.2');
-      await tap(tester, 'saveDish');
-      expect(find.byKey(const Key('checkDish.2')), findsNothing);
-    });
+    testWidgets(
+      'one answer sorts out a receipt${arabic ? ', in Arabic' : ''}',
+      (tester) async {
+        await phone(
+          tester,
+          arabic: arabic,
+          draft: receipt('40 كفتة 12 2\n45 أرز 14 3\n9 سلطة 8 1.5\nTea 5.00'),
+        );
+        await openDraft(tester);
+        expect(
+          said(tester, find.byKey(const Key('unclearLines'))),
+          contains('3'),
+        );
+        await tap(tester, 'sortLines');
+        expect(said(tester, find.byKey(const Key('lineRead'))), '40 كفتة 12 2');
+        // The buttons run as the line does, also on an English phone.
+        expect(
+          tester.getCenter(find.byKey(const Key('lineNumber.0'))).dx,
+          greaterThan(
+            tester.getCenter(find.byKey(const Key('lineNumber.2'))).dx,
+          ),
+        );
+        await tap(tester, 'lineNumber.0');
+        // The total can't be the quantity too.
+        expect(
+          tester
+              .widget<OutlinedButton>(find.byKey(const Key('lineNumber.0')))
+              .onPressed,
+          isNull,
+        );
+        await tap(tester, 'lineNumber.2');
+        expect(
+          said(tester, find.byKey(const Key('lineResult.0'))),
+          allOf(contains('كفتة ×2'), contains('40.00')),
+        );
+        expect(find.byKey(const Key('lineMisfit.0')), findsNothing);
+        expect(find.byKey(const Key('lineMisfit.2')), findsOneWidget);
+        // Nothing is used yet, and another answer can be given.
+        await tap(tester, 'changeAnswer');
+        await tap(tester, 'lineNumber.0');
+        await tap(tester, 'lineNumber.2');
+        await tap(tester, 'useAnswer');
+        expect(find.byKey(const Key('unclearLines')), findsNothing);
+        expect(
+          said(tester, find.byKey(const Key('dish.1'))),
+          allOf(contains('أرز ×3'), contains('45.00')),
+        );
+        expect(find.byKey(const Key('checkDish.1')), findsNothing);
+        // The one it didn't fit is marked until the user has seen to it.
+        expect(find.byKey(const Key('checkDish.2')), findsOneWidget);
+        await tap(tester, 'editDish.2');
+        await tap(tester, 'saveDish');
+        expect(find.byKey(const Key('checkDish.2')), findsNothing);
+      },
+    );
   }
+
+  testWidgets('an answer for a shop comes back as a suggestion', (
+    tester,
+  ) async {
+    final bill = receipt('40 Kofta 12 2').copyWith(title: 'Nile Grill');
+    final c = await phone(tester, draft: bill);
+    await tester.runAsync(
+      () => c
+          .read(savedAnswersRepositoryProvider)
+          .rememberLayout(
+            'Nile Grill',
+            const LineAnswer(shape: '<>>', total: 0, quantity: 2),
+          ),
+    );
+    await openDraft(tester);
+    await tap(tester, 'sortLines');
+    expect(
+      said(tester, find.byKey(const Key('lineResult.0'))),
+      allOf(contains('Kofta ×2'), contains('40.00')),
+    );
+    await tap(tester, 'useAnswer');
+    final saved = await tester.runAsync(
+      () => c.read(savedAnswersRepositoryProvider).layoutsOf('Nile Grill'),
+    );
+    expect(saved!.single.matches, 2);
+    // Used, and then found wrong.
+    await tap(tester, 'editDish.0');
+    await tester.enterText(find.byKey(const Key('dishPrice')), '12');
+    await tap(tester, 'saveDish');
+    final doubted = await tester.runAsync(
+      () => c.read(savedAnswersRepositoryProvider).layoutsOf('Nile Grill'),
+    );
+    expect(doubted!.single.matches, 0);
+  });
+
+  testWidgets('correcting a dish it filled in makes it ask again', (
+    tester,
+  ) async {
+    final c = await phone(tester);
+    final repo = c.read(savedAnswersRepositoryProvider);
+    await tester.runAsync(() async {
+      for (var i = 0; i < 3; i++) {
+        await repo.rememberLayout(
+          'Nile Grill',
+          const LineAnswer(shape: '<>>', total: 0, quantity: 2),
+        );
+      }
+      await c
+          .read(billDraftRepositoryProvider)
+          .save(
+            await repo.settled(
+              receipt('40 Kofta 12 2').copyWith(title: 'Nile Grill'),
+              'Nile Grill',
+              '',
+            ),
+          );
+    });
+    Future<int> matches() async =>
+        (await tester.runAsync(() => repo.layoutsOf('Nile Grill')))!
+            .single
+            .matches;
+    await openDraft(tester);
+    expect(find.byKey(const Key('unclearLines')), findsNothing);
+    await tap(tester, 'editDish.0');
+    await tester.enterText(find.byKey(const Key('dishName')), 'Kofta plate');
+    await tap(tester, 'saveDish');
+    // A better name is no correction.
+    expect(await matches(), 3);
+    await tap(tester, 'editDish.0');
+    await tester.enterText(find.byKey(const Key('dishPrice')), '12');
+    await tap(tester, 'saveDish');
+    expect(await matches(), 0);
+  });
 
   testWidgets('of two numbers, the other is a quantity or a price', (
     tester,

@@ -619,6 +619,11 @@ A line of a scanned receipt whose numbers can't be told apart: which is the tota
 _Arabic_: سطر غير واضح (أسطر غير واضحة)
 _Avoid_: Error, bad line
 
+**Saved answer**:
+What the user showed Qirsh, so it asks less: how a shop prints its receipt lines, or what a bank's **wording** (its way of writing one kind of message, without names or numbers) means. It starts as a suggestion, is used without asking after three matching answers in a row, and one correction makes Qirsh ask again. It holds no message or receipt text, and never confirms an Entry (ADR 0066).
+_Arabic_: إجابة محفوظة (الإجابات المحفوظة)
+_Avoid_: Training, learned pattern, AI memory
+
 **Extras**:
 What comes on top of a Bill Split's Dishes: tax, service, discount, tip, delivery and the Deposit. A scanned receipt can add a **Rounding**: the gap of up to 1% between its printed total and its Dishes, tax and service.
 _Arabic_: الإضافات (Rounding: فرق التقريب)

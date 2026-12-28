@@ -2,6 +2,8 @@
 
 **Status:** accepted (2026-12-19), for v2. Facts: docs/research/0001-open-facts.md §1 (iOS Shortcuts) and §5 (Google Play SMS policy). Builds on ADR 0022 (imports are untrusted and land as Pending) and ADR 0031 (the Reading Model).
 
+**Amended 2026-12-28:** Qirsh remembers what a bank's way of writing meant, still without keeping any of its text (ADR 0066).
+
 A **Bank Message** (a bank's SMS, or a banking app's notification) becomes a Pending Entry in the Inbox, read by the Reading Model on the phone. Without a Reading Model, nothing is read.
 
 - **Android, two routes, both built.**
