@@ -178,6 +178,11 @@ void main() {
       expect(source.allCalls, ['EGP']);
     });
 
+    test('are asked for once when Qirsh comes back mid-way', () async {
+      await Future.wait([r.refreshAll('EGP'), r.refreshAll('EGP')]);
+      expect(source.allCalls, ['EGP']);
+    });
+
     test('offline keeps the old ones, and tries again later', () async {
       await r.refreshAll('EGP');
       clock.now = clock.now.add(const Duration(days: 1));
@@ -211,6 +216,17 @@ void main() {
           .read(settingsRepositoryProvider)
           .completeOnboarding(defaultCurrency: 'EGP');
       await c.read(settingsRepositoryProvider).setDisplayCurrency('USD');
+      // A Trip's Budget currency, with no Account in it: its totals use the
+      // rate of each past day.
+      await c
+          .read(tripsRepositoryProvider)
+          .save(
+            name: 'Vietnam',
+            start: past,
+            end: today,
+            budget: Money(100000, 'THB'),
+            currencies: ['THB'],
+          );
       await r.latest('USD', 'EGP');
       await r.refreshAll('EGP');
       clock.now = clock.now.add(const Duration(days: 1));
@@ -219,6 +235,7 @@ void main() {
       expect(old.map((x) => '${x.base}>${x.quote}').toSet(), {
         'USD>EGP',
         'EGP>USD',
+        'EGP>THB',
       });
     });
   });

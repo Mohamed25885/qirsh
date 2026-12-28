@@ -5,6 +5,7 @@ import 'package:qirsh/core/widgets/currency_sheet.dart';
 import 'package:qirsh/data/database.dart';
 import 'package:qirsh/data/providers.dart';
 import 'package:qirsh/domain/money.dart';
+import 'package:qirsh/features/shell/main_shell.dart';
 
 import '../helpers.dart';
 import '../widget_helpers.dart';
@@ -73,12 +74,12 @@ void main() {
     ) async {
       await open(tester, language: language);
       await search(tester, 'USD');
-      expect(find.text('USD · \$'), findsOneWidget);
+      expect(find.text('USD · \u2068\$\u2069'), findsOneWidget);
       expect(find.text('\u20661 USD = EGP 49.30\u2069'), findsOneWidget);
       expect(find.byIcon(Icons.schedule), findsNothing);
 
       await search(tester, 'EUR');
-      expect(find.text('EUR · €'), findsOneWidget);
+      expect(find.text('EUR · \u2068€\u2069'), findsOneWidget);
       expect(find.text('\u20661 EUR = EGP 53.10\u2069'), findsOneWidget);
       expect(find.byIcon(Icons.schedule), findsOneWidget);
       expect(
@@ -88,7 +89,7 @@ void main() {
 
       // No cached rate: the code alone, no rate line, still a row.
       await search(tester, 'GBP');
-      expect(find.text('GBP · £'), findsOneWidget);
+      expect(find.text('GBP · \u2068£\u2069'), findsOneWidget);
       expect(find.textContaining('='), findsNothing);
       expect(find.byIcon(Icons.schedule), findsNothing);
 
@@ -100,7 +101,7 @@ void main() {
   testWidgets('the Default Currency row shows no rate', (tester) async {
     await open(tester, language: 'en');
     await search(tester, 'EGP');
-    expect(find.text('EGP · E£'), findsOneWidget);
+    expect(find.text('EGP · \u2068E£\u2069'), findsOneWidget);
     expect(find.textContaining('='), findsNothing);
   });
 
@@ -184,6 +185,33 @@ void main() {
     await settle(tester);
     await search(tester, 'GBP');
     expect(source.allCalls.last, 'USD');
+    expect(find.text('\u20661 GBP = USD 1.25\u2069'), findsOneWidget);
+  });
+
+  testWidgets('a Default Currency changed on a screen over the shell gets its '
+      'rates in the list opened there', (tester) async {
+    source.all['EGP'] = {'GBP': '0.5'};
+    source.all['USD'] = {'GBP': '0.8'};
+    await open(tester, language: 'en');
+    final nav = Navigator.of(tester.element(find.byType(CurrencySheet)))..pop();
+    await settle(tester);
+    nav.push(
+      MaterialPageRoute<void>(
+        builder: (_) => const Scaffold(body: Text('over the shell')),
+      ),
+    );
+    await settle(tester);
+    // Past the page's own motion, the shell is hidden and its providers rest.
+    await tester.pump(const Duration(seconds: 1));
+    await settle(tester);
+    expect(find.byType(MainShell), findsNothing);
+    await tester.runAsync(
+      () => c.read(settingsRepositoryProvider).setDefaultCurrency('USD'),
+    );
+    await settle(tester);
+    showCurrencySheet(tester.element(find.text('over the shell')));
+    await settle(tester);
+    await search(tester, 'GBP');
     expect(find.text('\u20661 GBP = USD 1.25\u2069'), findsOneWidget);
   });
 }

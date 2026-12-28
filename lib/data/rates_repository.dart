@@ -109,8 +109,16 @@ class RatesRepository {
   }
 
   /// Fetches the latest rate of [base] into every currency, once a day, for
-  /// the currency list (#180). With no network the old ones stay.
-  Future<void> refreshAll(String base) async {
+  /// the currency list (#180). With no network the old ones stay. Asked again
+  /// while it is still fetching, it waits for that one.
+  Future<void> refreshAll(String base) =>
+      _refreshing[base] ??= _refreshAll(base).whenComplete(() {
+        _refreshing.remove(base);
+      });
+
+  final _refreshing = <String, Future<void>>{};
+
+  Future<void> _refreshAll(String base) async {
     final today = CalendarDay.of(_clock()).toString();
     final cached = _db.cachedRates;
     final count = countAll();
@@ -142,11 +150,12 @@ class RatesRepository {
         ]),
       );
       // Or some 150 rows a day would pile up. Those of the user's own
-      // currencies stay: a past day's rate is found there offline (ADR 0017).
+      // currencies stay: a past Trip's total uses each day's rate (ADR 0045).
       await _db.customUpdate(
         'DELETE FROM cached_rates WHERE base = ? AND day < ? '
         'AND quote IN (${List.filled(rates.length, '?').join(', ')}) '
-        'AND quote NOT IN (SELECT currency FROM accounts) '
+        'AND quote NOT IN (SELECT currency FROM accounts '
+        'UNION SELECT currency FROM trips UNION SELECT currency FROM goals) '
         'AND quote NOT IN (SELECT display_currency FROM app_settings '
         'WHERE display_currency IS NOT NULL)',
         variables: [

@@ -12,7 +12,7 @@ A rate is stored as a **decimal string** (`30.93`, `0.0000395`), parsed into an 
 
 - The sheet needs them the other way round, so it **inverts them to show them**, to 10 significant digits. The inverted rate is never cached and never converts an Entry. A pair's own rate wins over an inverted one of the same day.
 - One request for the base is why they are cached that way round: the other direction would take some 150 requests.
-- When a new day's rates are in, the older days' go, or 150 rows a day would pile up. Those of the user's own currencies (their Accounts and Display Currency) stay, so a past day's rate is still found offline.
+- When a new day's rates are in, the older days' go, or 150 rows a day would pile up. Those into the user's own currencies (of their Accounts, Trips and Goals, and the Display Currency) stay: a past Trip's total uses the rate of each day, and must not move (ADR 0045).
 - With no network nothing changes: the older rates stay, marked with their day, and it is tried again the next time.
 - The request says which Default Currency the user has and nothing else, as every rate request already does.
 
