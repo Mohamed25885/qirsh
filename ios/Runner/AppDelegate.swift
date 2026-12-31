@@ -198,7 +198,7 @@ struct NotHandedOver: Error, CustomLocalizedStringResourceConvertible {
 
 /// "Add to Qirsh": iOS asks what the user bought, and the line waits until
 /// Qirsh next opens (ADR 0067). It runs without opening Qirsh and asks for no
-/// PIN, also on a locked phone where iOS allows it. Unverified on a phone.
+/// PIN, also on a locked phone where iOS allows it.
 struct AddToQirsh: AppIntent {
   static let title: LocalizedStringResource = "Add to Qirsh"
   static let description = IntentDescription("Keeps a line such as “20 biscuits” for your Inbox in Qirsh.")

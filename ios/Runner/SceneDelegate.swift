@@ -66,7 +66,7 @@ class SceneDelegate: FlutterSceneDelegate {
       ask(line, note: String(localized: "Not saved. Try again."))
       return
     }
-    // For when Qirsh is left locked, before it read the line.
+    // For when Qirsh is closed before it read the line.
     Task { await InboxReminder.remindIfNone() }
     (UIApplication.shared.delegate as? AppDelegate)?.lineTyped()
   }

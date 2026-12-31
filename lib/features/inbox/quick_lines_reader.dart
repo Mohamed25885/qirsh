@@ -15,14 +15,26 @@ class QuickLinesReader {
 
   final Ref _ref;
   Future<void>? _running;
+  bool _again = false;
 
-  /// Safe to call again while it runs. It never throws.
-  Future<void> readNew() => _running ??= _read()
-      .catchError(
-        // Never the line itself.
-        (Object e) => debugPrint('Reading lines failed: ${e.runtimeType}'),
-      )
-      .whenComplete(() => _running = null);
+  /// Called again while it runs, it looks once more before it ends. It never
+  /// throws.
+  Future<void> readNew() {
+    _again = true;
+    return _running ??= _readAll()
+        .catchError(
+          // Never the line itself.
+          (Object e) => debugPrint('Reading lines failed: ${e.runtimeType}'),
+        )
+        .whenComplete(() => _running = null);
+  }
+
+  Future<void> _readAll() async {
+    while (_again) {
+      _again = false;
+      await _read();
+    }
+  }
 
   Future<void> _read() async {
     final phone = _ref.read(quickLinesProvider);

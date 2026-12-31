@@ -165,13 +165,18 @@ class FakeQuickLines implements QuickLines {
   List<String> times = const [];
   List<DateTime> planned = const [];
   void Function() typed = () {};
+  void Function()? onRemove;
 
   @override
   void onTyped(void Function() read) => typed = read;
   @override
   Future<List<QuickLine>> waiting() async => [...kept];
   @override
-  Future<void> remove(String id) async => kept.removeWhere((l) => l.id == id);
+  Future<void> remove(String id) async {
+    kept.removeWhere((l) => l.id == id);
+    onRemove?.call();
+  }
+
   @override
   Future<void> remindAt(List<String> times, List<DateTime> planned) async {
     this.times = times;
