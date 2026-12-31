@@ -246,7 +246,8 @@ void main() {
       ),
     );
     expect(find.text('85 قهوة كاش'), findsOneWidget);
-    expect(find.byIcon(Icons.mic_none), findsOneWidget);
+    // The keyboard has its own microphone.
+    expect(find.byIcon(Icons.mic_none), findsNothing);
     await tester.tap(find.byIcon(Icons.add));
     expect(opened, 1);
 

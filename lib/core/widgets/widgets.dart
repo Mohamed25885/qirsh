@@ -219,12 +219,10 @@ class QuickEntryBar extends StatefulWidget {
 
 class _QuickEntryBarState extends State<QuickEntryBar> {
   final _text = TextEditingController();
-  final _focus = FocusNode();
 
   @override
   void dispose() {
     _text.dispose();
-    _focus.dispose();
     super.dispose();
   }
 
@@ -247,7 +245,6 @@ class _QuickEntryBarState extends State<QuickEntryBar> {
             child: TextField(
               key: const Key('quickEntryField'),
               controller: _text,
-              focusNode: _focus,
               textInputAction: TextInputAction.send,
               // Not onSubmitted: this keeps the focus, so a line that can't be read can
               // be fixed at once.
@@ -294,27 +291,12 @@ class _QuickEntryBarState extends State<QuickEntryBar> {
                   6,
                   14,
                 ),
-                suffixIcon: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    IconButton(
-                      key: const Key('quickEntryScan'),
-                      tooltip: context.tr('scan.title'),
-                      onPressed: widget.onScan,
-                      color: scheme.primary,
-                      icon: const Icon(
-                        Icons.document_scanner_outlined,
-                        size: 20,
-                      ),
-                    ),
-                    // Opens the keyboard, whose own microphone dictates.
-                    IconButton(
-                      tooltip: context.tr('dictate'),
-                      onPressed: _focus.requestFocus,
-                      color: scheme.onSurfaceVariant,
-                      icon: const Icon(Icons.mic_none, size: 20),
-                    ),
-                  ],
+                suffixIcon: IconButton(
+                  key: const Key('quickEntryScan'),
+                  tooltip: context.tr('scan.title'),
+                  onPressed: widget.onScan,
+                  color: scheme.primary,
+                  icon: const Icon(Icons.document_scanner_outlined, size: 20),
                 ),
               ),
             ),

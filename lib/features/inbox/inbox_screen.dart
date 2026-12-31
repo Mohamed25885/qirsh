@@ -1,5 +1,4 @@
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -28,7 +27,6 @@ import '../entries/entries_providers.dart';
 import '../entries/foreign_spend.dart';
 import '../entries/rate_dialog.dart';
 import '../installments/installments_providers.dart';
-import 'import_listener.dart';
 import 'inbox_providers.dart';
 import '../reading/reading_card.dart';
 import '../reading/reading_queue.dart';
@@ -38,8 +36,7 @@ import 'review_card.dart';
 
 /// Pending Entries waiting for the user (ADR 0022): each shows the amount it
 /// would be, marked projected, and can be confirmed, edited (tap) or
-/// discarded. Paste adds one from the clipboard. Nothing here confirms or
-/// expires by itself.
+/// discarded. Nothing here confirms or expires by itself.
 class InboxScreen extends ConsumerStatefulWidget {
   const InboxScreen({super.key});
 
@@ -84,25 +81,7 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
         if (!e.isPayback) e,
     ];
     return Scaffold(
-      appBar: AppBar(
-        title: Text(context.tr('inbox')),
-        actions: [
-          IconButton(
-            key: const Key('pasteIntoInbox'),
-            tooltip: context.tr('paste'),
-            icon: const Icon(Icons.content_paste),
-            onPressed: () async {
-              final clip = await Clipboard.getData(Clipboard.kTextPlain);
-              if (!context.mounted) return;
-              await importAndReport(
-                context,
-                ref,
-                (i, tr) => i.importText(clip?.text ?? '', tr),
-              );
-            },
-          ),
-        ],
-      ),
+      appBar: AppBar(title: Text(context.tr('inbox'))),
       body: items.isEmpty && reviews.isEmpty && reading.isEmpty || home == null
           ? emptyNote(context, 'inboxEmpty')
           : ListView(

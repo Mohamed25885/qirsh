@@ -1,5 +1,7 @@
 # Reminders are planned in pure Dart, then scheduled through one interface
 
+**Amended 2026-12-31 by ADR 0067 (not built yet):** two Inbox Reminders, at 9 pm and 11 am, replace the one at 9 in the morning.
+
 A **Reminder** is a local notification, shown by the phone with no server (ADR 0002). There are four kinds, all planned by one pure function, `planReminders` (`domain/reminders.dart`), from the clock and the data:
 
 - **Recurring Rule:** for the next 3 Occurrences of each rule that has a reminder setting, N days before, at 9 in the morning (0 is the day itself).

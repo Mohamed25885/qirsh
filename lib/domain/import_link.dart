@@ -6,7 +6,7 @@ final _control = RegExp(
   r'[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]',
 );
 
-/// Shared, pasted or linked [raw] text made safe to parse: newlines become
+/// Shared or linked [raw] text made safe to parse: newlines become
 /// spaces and the ends are trimmed. Null when it is empty, over
 /// [maxImportText], or holds control characters. Imported text is untrusted
 /// input (ADR 0022), so every way in comes through here.
