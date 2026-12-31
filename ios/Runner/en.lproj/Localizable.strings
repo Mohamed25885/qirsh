@@ -1,3 +1,8 @@
 /* What Shortcuts, Siri and search say. The key is the text in AppDelegate.swift. */
 "What does your bank's message say?" = "What does your bank's message say?";
 "Qirsh couldn't take the message." = "Qirsh couldn't take the message.";
+"Add to Qirsh" = "Add to Qirsh";
+"Keeps a line such as “20 biscuits” for your Inbox in Qirsh." = "Keeps a line such as “20 biscuits” for your Inbox in Qirsh.";
+"What you bought" = "What you bought";
+"What did you buy?" = "What did you buy?";
+"Not saved. Try again." = "Not saved. Try again.";

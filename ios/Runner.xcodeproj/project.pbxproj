@@ -20,6 +20,7 @@
 		5A4E00000000000000000002 /* ShareExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 5A4E00000000000000000007 /* ShareExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		5A4E00000000000000000104 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 5A4E00000000000000000101 /* InfoPlist.strings */; };
 		5A4E00000000000000000204 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = 5A4E00000000000000000201 /* Localizable.strings */; };
+		5A4E00000000000000000304 /* AppShortcuts.strings in Resources */ = {isa = PBXBuildFile; fileRef = 5A4E00000000000000000301 /* AppShortcuts.strings */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -86,8 +87,10 @@
 		5A4E00000000000000000007 /* ShareExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ShareExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		5A4E00000000000000000102 /* en */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		5A4E00000000000000000202 /* en */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/Localizable.strings; sourceTree = "<group>"; };
+		5A4E00000000000000000302 /* en */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/AppShortcuts.strings; sourceTree = "<group>"; };
 		5A4E00000000000000000103 /* ar */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.strings; name = ar; path = ar.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		5A4E00000000000000000203 /* ar */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.strings; name = ar; path = ar.lproj/Localizable.strings; sourceTree = "<group>"; };
+		5A4E00000000000000000303 /* ar */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.strings; name = ar; path = ar.lproj/AppShortcuts.strings; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -159,6 +162,7 @@
 				97C147021CF9000F007C117D /* Info.plist */,
 				5A4E00000000000000000101 /* InfoPlist.strings */,
 				5A4E00000000000000000201 /* Localizable.strings */,
+				5A4E00000000000000000301 /* AppShortcuts.strings */,
 				1498D2321E8E86230040F4C2 /* GeneratedPluginRegistrant.h */,
 				1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */,
 				74858FAE1ED2DC5600515810 /* AppDelegate.swift */,
@@ -304,6 +308,7 @@
 				97C146FC1CF9000F007C117D /* Main.storyboard in Resources */,
 				5A4E00000000000000000104 /* InfoPlist.strings in Resources */,
 				5A4E00000000000000000204 /* Localizable.strings in Resources */,
+				5A4E00000000000000000304 /* AppShortcuts.strings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -425,6 +430,15 @@
 				5A4E00000000000000000203 /* ar */,
 			);
 			name = Localizable.strings;
+			sourceTree = "<group>";
+		};
+		5A4E00000000000000000301 /* AppShortcuts.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				5A4E00000000000000000302 /* en */,
+				5A4E00000000000000000303 /* ar */,
+			);
+			name = AppShortcuts.strings;
 			sourceTree = "<group>";
 		};
 /* End PBXVariantGroup section */

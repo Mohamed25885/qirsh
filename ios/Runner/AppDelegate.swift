@@ -70,9 +70,9 @@ import UserNotifications
         _ = context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: nil)
         return result(context.biometryType == .faceID)
       }
-      if call.method == "waitingMessages" { return result(WaitingMessages.all()) }
+      if call.method == "waitingMessages" { return result(WaitingTexts.bankMessages.all()) }
       if call.method == "removeMessage" {
-        if let name = call.arguments as? String { WaitingMessages.remove(name) }
+        if let name = call.arguments as? String { WaitingTexts.bankMessages.remove(name) }
         return result(nil)
       }
       guard call.method == "room" else { return result(FlutterMethodNotImplemented) }
@@ -84,6 +84,24 @@ import UserNotifications
         "memory": Int64(ProcessInfo.processInfo.physicalMemory),
         "freeSpace": free as Any? ?? NSNull(),
       ])
+    }
+    // Lines typed without opening Qirsh (ADR 0067). Unverified on a phone.
+    FlutterMethodChannel(
+      name: "qirsh/quick_entry",
+      binaryMessenger: engineBridge.applicationRegistrar.messenger()
+    ).setMethodCallHandler { call, result in
+      switch call.method {
+      case "waiting":
+        result(WaitingTexts.quickLines.all())
+      case "remove":
+        if let name = call.arguments as? String { WaitingTexts.quickLines.remove(name) }
+        result(nil)
+      case "remindAt":
+        InboxReminder.plan(call.arguments as? [String: Any] ?? [:])
+        result(nil)
+      default:
+        result(FlutterMethodNotImplemented)
+      }
     }
     // Reading a receipt goes on for about 30 seconds after the user leaves (ADR 0061).
     // Unverified on a phone.
@@ -159,10 +177,10 @@ struct ImportToQirsh: AppIntent {
   func perform() async throws -> some IntentResult {
     var message = text
     // Run from search, iOS hands over an empty text instead of asking for it.
-    if WaitingMessages.isBlank(message) {
+    if WaitingTexts.isBlank(message) {
       message = try await $text.requestValue("What does your bank's message say?")
     }
-    do { try WaitingMessages.add(message) } catch { throw NotHandedOver() }
+    do { try WaitingTexts.bankMessages.add(message) } catch { throw NotHandedOver() }
     return .result()
   }
 }
@@ -172,26 +190,119 @@ struct NotHandedOver: Error, CustomLocalizedStringResourceConvertible {
   var localizedStringResource: LocalizedStringResource { "Qirsh couldn't take the message." }
 }
 
-/// The messages that wait, one file each, encrypted by iOS: one can be added
-/// while the phone is locked, but only read once it is unlocked.
-enum WaitingMessages {
-  private static func place() throws -> URL {
-    var folder = try FileManager.default.url(
+/// "Add to Qirsh": iOS asks what the user bought, and the line waits until
+/// Qirsh next opens (ADR 0067). It runs without opening Qirsh and asks for no
+/// PIN, also on a locked phone where iOS allows it. Unverified on a phone.
+struct AddToQirsh: AppIntent {
+  static let title: LocalizedStringResource = "Add to Qirsh"
+  static let description = IntentDescription("Keeps a line such as “20 biscuits” for your Inbox in Qirsh.")
+  static let authenticationPolicy: IntentAuthenticationPolicy = .alwaysAllowed
+
+  @Parameter(title: "What you bought", requestValueDialog: "What did you buy?")
+  var text: String
+
+  func perform() async throws -> some IntentResult {
+    var line = text
+    // As with "Import to Qirsh": it can come empty instead of being asked for.
+    if WaitingTexts.isBlank(line) {
+      line = try await $text.requestValue("What did you buy?")
+    }
+    do { try WaitingTexts.quickLines.add(line) } catch { throw LineNotKept() }
+    await InboxReminder.remindIfNone()
+    return .result()
+  }
+}
+
+struct LineNotKept: Error, CustomLocalizedStringResourceConvertible {
+  var localizedStringResource: LocalizedStringResource { "Not saved. Try again." }
+}
+
+/// Offers "Add to Qirsh" in search, Siri, Shortcuts and for the Action Button,
+/// with nothing to set up. Siri's phrases are in AppShortcuts.strings.
+struct QirshShortcuts: AppShortcutsProvider {
+  @AppShortcutsBuilder static var appShortcuts: [AppShortcut] {
+    AppShortcut(
+      intent: AddToQirsh(),
+      phrases: ["Add to \(.applicationName)", "Add an expense to \(.applicationName)"],
+      shortTitle: "Add to Qirsh",
+      systemImageName: "square.and.pencil")
+  }
+}
+
+/// The Inbox Reminders "Add to Qirsh" schedules itself (ADR 0067): Qirsh plans
+/// them only while it runs, so a line would otherwise wait in silence.
+enum InboxReminder {
+  private static var kept: UserDefaults { .standard }
+  /// Numbers, as the Reminders Qirsh plans have: its plugin reads them as such.
+  private static let first = 1_364_349_000
+
+  /// Qirsh has planned its own Reminders now, so those scheduled here go.
+  static func plan(_ told: [String: Any]) {
+    let center = UNUserNotificationCenter.current()
+    let ids = (0..<2).map { String(first + $0) }
+    center.removePendingNotificationRequests(withIdentifiers: ids)
+    center.removeDeliveredNotifications(withIdentifiers: ids)
+    for key in ["times", "planned", "title", "body"] {
+      kept.set(told[key], forKey: "inbox_reminder_\(key)")
+    }
+  }
+
+  /// Schedules the next of each time of day, unless a Reminder is still to come.
+  static func remindIfNone() async {
+    let now = Date()
+    let planned = kept.array(forKey: "inbox_reminder_planned") as? [NSNumber] ?? []
+    if planned.contains(where: { $0.doubleValue / 1000 > now.timeIntervalSince1970 }) { return }
+    let center = UNUserNotificationCenter.current()
+    let waiting = await center.pendingNotificationRequests()
+    if waiting.contains(where: { Int($0.identifier).map { (first..<first + 2) ~= $0 } ?? false }) { return }
+
+    let content = UNMutableNotificationContent()
+    content.title = kept.string(forKey: "inbox_reminder_title") ?? "Qirsh"
+    content.body = kept.string(forKey: "inbox_reminder_body") ?? ""
+    content.sound = .default
+    let times = kept.stringArray(forKey: "inbox_reminder_times") ?? []
+    for (slot, time) in times.prefix(2).enumerated() {
+      let parts = time.split(separator: ":").compactMap { Int($0) }
+      guard parts.count == 2,
+        let next = Calendar.current.nextDate(
+          after: now, matching: DateComponents(hour: parts[0], minute: parts[1]),
+          matchingPolicy: .nextTime)
+      else { continue }
+      let trigger = UNCalendarNotificationTrigger(
+        dateMatching: Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: next),
+        repeats: false)
+      // Without a Reminder the line still waits for Qirsh to open.
+      try? await center.add(
+        UNNotificationRequest(identifier: String(first + slot), content: content, trigger: trigger))
+    }
+  }
+}
+
+/// Texts that wait for Qirsh to open, one file each, encrypted by iOS: one can
+/// be added while the phone is locked, but only read once it is unlocked.
+struct WaitingTexts {
+  static let bankMessages = WaitingTexts(folder: "bank_messages")
+  static let quickLines = WaitingTexts(folder: "quick_lines")
+
+  let folder: String
+
+  private func place() throws -> URL {
+    var place = try FileManager.default.url(
       for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true
-    ).appendingPathComponent("bank_messages", isDirectory: true)
-    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    ).appendingPathComponent(folder, isDirectory: true)
+    try FileManager.default.createDirectory(at: place, withIntermediateDirectories: true)
     var values = URLResourceValues()
     values.isExcludedFromBackup = true
-    try folder.setResourceValues(values)
-    return folder
+    try place.setResourceValues(values)
+    return place
   }
 
   static func isBlank(_ text: String) -> Bool {
     text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
   }
 
-  static func add(_ text: String) throws {
-    guard !isBlank(text) else { throw CocoaError(.fileWriteUnknown) }
+  func add(_ text: String) throws {
+    guard !Self.isBlank(text) else { throw CocoaError(.fileWriteUnknown) }
     let came = Int64(Date().timeIntervalSince1970 * 1000)
     try Data(text.utf8).write(
       to: place().appendingPathComponent("\(came)_\(UUID().uuidString)"),
@@ -199,7 +310,7 @@ enum WaitingMessages {
   }
 
   /// Name, text and when it came (milliseconds), oldest first.
-  static func all() -> [[Any]] {
+  func all() -> [[Any]] {
     guard let folder = try? place(),
       let names = try? FileManager.default.contentsOfDirectory(atPath: folder.path)
     else { return [] }
@@ -211,7 +322,7 @@ enum WaitingMessages {
     }
   }
 
-  static func remove(_ name: String) {
+  func remove(_ name: String) {
     guard let folder = try? place() else { return }
     try? FileManager.default.removeItem(
       at: folder.appendingPathComponent((name as NSString).lastPathComponent))

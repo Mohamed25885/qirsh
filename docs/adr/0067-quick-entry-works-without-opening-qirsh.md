@@ -1,6 +1,6 @@
 # Quick entry works without opening Qirsh, and no line is lost
 
-**Status:** accepted (2026-12-31). Built: the Inbox Reminders (#184) and Android (#186). Not yet: the iPhone (#187). Amends ADR 0021 (where a line goes), ADR 0022 (a line that can't be read) and ADR 0024 (the Inbox Reminder).
+**Status:** accepted (2026-12-31). Built: the Inbox Reminders (#184), Android (#186) and the iPhone (#187), whose part has not been compiled or run yet. Amends ADR 0021 (where a line goes), ADR 0022 (a line that can't be read) and ADR 0024 (the Inbox Reminder).
 
 Someone buys biscuits in the street and wants to note "20 biscuits" at once, then finish it later. Opening Qirsh, and its PIN, is too slow for that.
 
@@ -24,6 +24,8 @@ Someone buys biscuits in the street and wants to note "20 biscuits" at once, the
 - **Android's box is written in Kotlin,** without a Flutter engine, so it opens at once. It has its own task and its own strings and colours, and takes the language and theme from Qirsh's preferences. Its lines use the Keystore key the notifications already had.
 - **The keyboard opens by itself** in the box, the one exception to "No auto-focus" (theme.md): it exists only to type one line.
 - **The box's own reminders** are Android alarms that show a notification in the words Qirsh last gave it. Qirsh cancels them when it plans its own. It knows no times until this build has been opened once.
+
+- **On the iPhone** the lines wait in a folder of their own, in files as Bank Messages do, and the reminders are iOS's own scheduled notifications, with the words and times Qirsh last gave it. Siri's phrases are in `AppShortcuts.strings`, in both languages. When iOS hands over an empty line, the action asks for it, as "Import to Qirsh" does.
 
 ## Alternatives not taken
 

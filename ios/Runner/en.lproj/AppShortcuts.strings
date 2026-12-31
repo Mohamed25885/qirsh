@@ -1,0 +1,3 @@
+/* What the user says to Siri. iOS wants these phrases in a file of this name. */
+"Add to ${applicationName}" = "Add to ${applicationName}";
+"Add an expense to ${applicationName}" = "Add an expense to ${applicationName}";
