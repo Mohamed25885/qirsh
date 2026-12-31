@@ -230,7 +230,9 @@ class MainActivity : FlutterFragmentActivity() {
                 when (call.method) {
                     "waiting" -> result.success(QuickLines(applicationContext).all())
                     "remove" -> {
-                        QuickLines(applicationContext).remove(call.arguments as String)
+                        val lines = QuickLines(applicationContext)
+                        lines.remove(call.arguments as String)
+                        if (lines.isEmpty) InboxReminder.cancel(applicationContext)
                         result.success(null)
                     }
                     "remindAt" -> {

@@ -18,14 +18,16 @@ Someone buys biscuits in the street and wants to note "20 biscuits" at once, the
 
 ## How it was built
 
-- **What a line becomes.** The parser is Home's. A line with an amount and words is a Pending Expense, paid with the Account it names or the default Cash Wallet, and like a receipt it takes the Trip of its day and the currency of where the phone is when Qirsh reads it. Any other line, or one that couldn't be saved (no rate, say), is a Review Item.
+- **What a line becomes.** The parser is Home's. A line with an amount and words is a Pending Expense, paid with the Account it names or the default Cash Wallet, and like a receipt it takes the Trip of its day and the currency of where the phone is when Qirsh reads it. Any other line, one over the 500-character cap, or one that couldn't be saved (no rate, say), is a Review Item.
 - **The words are kept, unlike a bank's message.** They are the Review Item's suggested Title, in the encrypted database. No column was added, so phones can still Sync with an older build; only a Backup holding such a Review Item needs this build.
 - **Never added twice.** The Entry or Review Item gets its id from the line, and the line is deleted from the phone only once it is saved.
 - **Android's box is written in Kotlin,** without a Flutter engine, so it opens at once. It has its own task and its own strings and colours, and takes the language and theme from Qirsh's preferences. Its lines use the Keystore key the notifications already had.
 - **The keyboard opens by itself** in the box, the one exception to "No auto-focus" (theme.md): it exists only to type one line.
-- **The box's own reminders** are Android alarms that show a notification in the words Qirsh last gave it. Qirsh cancels them when it plans its own. It knows no times until this build has been opened once.
+- **The box's own reminders** are Android alarms that show a notification in the words Qirsh last gave it. Qirsh cancels them when it has read the lines; while one still waits, they are set again. It knows no times until this build has been opened once.
 
 - **On the iPhone** the lines wait in a folder of their own, in files as Bank Messages do, and the reminders are iOS's own scheduled notifications, with the words and times Qirsh last gave it. Siri's phrases are in `AppShortcuts.strings`, in both languages. When iOS hands over an empty line, the action asks for it, as "Import to Qirsh" does.
+
+- **Known limits.** A line keeps the moment it was typed, not the time zone: read after flying, it gets the day and time that moment has where the phone is now. And changing a reminder's time starts that reminder afresh, so it can come once more for something already reminded about.
 
 ## Alternatives not taken
 

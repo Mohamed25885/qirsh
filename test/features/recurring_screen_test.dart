@@ -186,7 +186,7 @@ void main() {
       expect(rules.single.start, today);
       // It starts today, so today's Pending Income is already in the Inbox.
       final pending = await tester.runAsync(
-        () => latest(c, pendingEntriesProvider.future),
+        () => c.read(entriesRepositoryProvider).watchPending().first,
       );
       expect(pending!.single.type, EntryType.income);
       expect(scheduler.permissionAsks, 1);

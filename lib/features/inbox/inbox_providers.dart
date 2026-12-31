@@ -226,10 +226,9 @@ class TextImporter {
 
   /// Keeps a line the user typed outside Qirsh [at] that time, under [id]
   /// (ADR 0067): a Pending Expense, or a Review Item when it has no amount or
-  /// no words. [ImportResult.unreadable] means it was blank.
+  /// no words, is too long, or can't be saved. [ImportResult.unreadable] means it was blank.
   Future<ImportResult> importTyped(
-    String raw,
-    Translate tr, {
+    String raw, {
     required String id,
     required DateTime at,
   }) async {

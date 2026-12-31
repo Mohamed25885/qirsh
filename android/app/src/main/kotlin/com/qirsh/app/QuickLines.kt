@@ -9,6 +9,8 @@ import org.json.JSONObject
 class QuickLines(context: Context) {
     private val lines = context.getSharedPreferences("quick_lines", Context.MODE_PRIVATE)
 
+    val isEmpty get() = lines.all.isEmpty()
+
     /** False when it couldn't be kept, which the user must hear about. */
     fun add(text: String): Boolean = try {
         val line = JSONObject().put("text", text).put("at", System.currentTimeMillis())

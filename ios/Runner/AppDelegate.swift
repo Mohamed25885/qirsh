@@ -95,6 +95,7 @@ import UserNotifications
         result(WaitingTexts.quickLines.all())
       case "remove":
         if let name = call.arguments as? String { WaitingTexts.quickLines.remove(name) }
+        if WaitingTexts.quickLines.isEmpty { InboxReminder.cancel() }
         result(nil)
       case "remindAt":
         InboxReminder.plan(call.arguments as? [String: Any] ?? [:])
@@ -236,15 +237,22 @@ enum InboxReminder {
   /// Numbers, as the Reminders Qirsh plans have: its plugin reads them as such.
   private static let first = 1_364_349_000
 
-  /// Qirsh has planned its own Reminders now, so those scheduled here go.
-  static func plan(_ told: [String: Any]) {
+  /// Those scheduled here go.
+  static func cancel() {
     let center = UNUserNotificationCenter.current()
     let ids = (0..<2).map { String(first + $0) }
     center.removePendingNotificationRequests(withIdentifiers: ids)
     center.removeDeliveredNotifications(withIdentifiers: ids)
+  }
+
+  /// Qirsh has planned its own Reminders now, which don't know of a line it
+  /// hasn't read yet.
+  static func plan(_ told: [String: Any]) {
+    cancel()
     for key in ["times", "planned", "title", "body"] {
       kept.set(told[key], forKey: "inbox_reminder_\(key)")
     }
+    if !WaitingTexts.quickLines.isEmpty { Task { await remindIfNone() } }
   }
 
   /// Schedules the next of each time of day, unless a Reminder is still to come.
@@ -275,6 +283,8 @@ enum InboxReminder {
       try? await center.add(
         UNNotificationRequest(identifier: String(first + slot), content: content, trigger: trigger))
     }
+    // Qirsh read the last line meanwhile.
+    if WaitingTexts.quickLines.isEmpty { cancel() }
   }
 }
 
@@ -295,6 +305,13 @@ struct WaitingTexts {
     values.isExcludedFromBackup = true
     try place.setResourceValues(values)
     return place
+  }
+
+  var isEmpty: Bool {
+    guard let folder = try? place(),
+      let names = try? FileManager.default.contentsOfDirectory(atPath: folder.path)
+    else { return true }
+    return names.isEmpty
   }
 
   static func isBlank(_ text: String) -> Bool {

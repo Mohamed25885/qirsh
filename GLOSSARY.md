@@ -151,7 +151,7 @@ The state of an Entry the user has accepted. Only Confirmed Entries count.
 Where Pending Entries wait for the user to confirm them, edit them or discard them, once their Paid Date has come (one an edit of its Recurring Rule moved ahead waits until its day, ADR 0023). Its badge is the number of Pending Entries in it. Review Items wait here too, under "To check", and Reading Jobs under "Receipts". Nothing in it confirms or expires by itself (ADR 0022).
 
 **Import**:
-Turning text from outside Qirsh into a Pending Entry. A typed line is read by the parser, a Bank Message by its own rules (ADR 0058). Besides SMS there are two ways in: sharing text to Qirsh, and opening a `qirsh://import?text=...` link. Imported text is untrusted: it is length-capped, and a typed line that can't be read clearly saves nothing (ADR 0022). An unclear Bank Message becomes a Review Item.
+Turning text from outside Qirsh into a Pending Entry. A typed line is read by the parser, a Bank Message by its own rules (ADR 0058). Besides SMS there are two ways in: sharing text to Qirsh, and opening a `qirsh://import?text=...` link. Imported text is untrusted: it is length-capped, and a typed line that can't be read clearly saves nothing (ADR 0022), unless the user typed it outside Qirsh, which is kept (ADR 0067). An unclear Bank Message becomes a Review Item.
 _Avoid_: Share import (that is one way in), sync
 
 **Recurring Rule**:
@@ -573,7 +573,7 @@ _Arabic_: نموذج الرؤية
 _Avoid_: OCR (in the app's words), scanner, camera model
 
 **Review Item**:
-What the Inbox shows, under "To check", when a Bank Message may be about money but Qirsh can't tell what happened, or when a line typed outside Qirsh has no amount or no words (ADR 0067). That line's words are kept as its suggested Title. For a Bank Message it holds only the details that were read, why it needs a look and what the On-device Model suggests. It has the message's text only while it waits for that model, never in a Backup (ADR 0063). It is not an Entry and changes no balance until the user makes it one or drops it (ADR 0052).
+What the Inbox shows, under "To check", when a Bank Message may be about money but Qirsh can't tell what happened, or when a line typed outside Qirsh couldn't become an Entry, such as one with no amount or no words (ADR 0067). That line's words are kept as its suggested Title. For a Bank Message it holds only the details that were read, why it needs a look and what the On-device Model suggests. It has the message's text only while it waits for that model, never in a Backup (ADR 0063). It is not an Entry and changes no balance until the user makes it one or drops it (ADR 0052).
 _Arabic_: عنصر للمراجعة
 _Avoid_: Unknown transaction, unclassified Entry
 

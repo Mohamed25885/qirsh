@@ -262,7 +262,6 @@ void main() {
                   .read(textImporterProvider)
                   .importTyped(
                     line,
-                    (key) => key,
                     id: id,
                     at: DateTime(2026, 12, 12, 19, 30),
                   );

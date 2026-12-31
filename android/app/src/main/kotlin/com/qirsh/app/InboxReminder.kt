@@ -59,18 +59,24 @@ class InboxReminder : BroadcastReceiver() {
         private fun saved(context: Context, key: String) =
             store(context).getString(key, null).orEmpty().split(' ').filter { it.isNotEmpty() }
 
-        /** Qirsh has planned its own Reminders now, so those the box scheduled go. */
-        fun plan(context: Context, told: Map<String, Any?>) {
+        /** Those the box scheduled go. */
+        fun cancel(context: Context) {
             for (slot in saved(context, "own").indices) alarms(context).cancel(alarm(context, slot))
             NotificationManagerCompat.from(context).cancel(NOTICE)
+            store(context).edit().remove("own").commit()
+        }
+
+        /** Qirsh has planned its own Reminders now, which don't know of a line it hasn't read yet. */
+        fun plan(context: Context, told: Map<String, Any?>) {
+            cancel(context)
             store(context).edit()
-                .remove("own")
                 .putString("times", (told["times"] as? List<*>).orEmpty().joinToString(" "))
                 .putString("planned", (told["planned"] as? List<*>).orEmpty().joinToString(" "))
                 .putString("title", told["title"] as? String)
                 .putString("body", told["body"] as? String)
                 .putString("channel", told["channel"] as? String)
                 .commit()
+            if (!QuickLines(context).isEmpty) remindIfNone(context)
         }
 
         /** Schedules the next of each time of day, unless a Reminder is still to come. */

@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart' show ThemeMode;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../domain/local_time.dart';
+
 const _themeKey = 'themeMode';
 const _remindersKey = 'remindersEnabled';
 
@@ -90,9 +92,7 @@ _inboxReminder(String key, int hour) => AsyncNotifierProvider(
           ? null
           : (hour: hour, minute: minute, on: m[3] == null);
     },
-    encode: (r) =>
-        '${'${r.hour}'.padLeft(2, '0')}:${'${r.minute}'.padLeft(2, '0')}'
-        '${r.on ? '' : ' off'}',
+    encode: (r) => '${clockText(r.hour, r.minute)}${r.on ? '' : ' off'}',
   ),
 );
 

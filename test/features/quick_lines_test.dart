@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:qirsh/core/device_preferences.dart';
 import 'package:qirsh/data/accounts_repository.dart';
 import 'package:qirsh/data/database.dart';
 import 'package:qirsh/data/providers.dart';
@@ -41,7 +42,7 @@ void main() {
     text: text,
     at: DateTime(2026, 12, 12, hour, minute),
   ));
-  Future<void> read() => c.read(quickLinesReaderProvider).readNew((key) => key);
+  Future<void> read() => c.read(quickLinesReaderProvider).readNew();
   Future<List<EntryItem>> pending() => latest(c, pendingEntriesProvider.future);
   Future<List<ReviewItem>> reviews() => latest(c, reviewItemsProvider.future);
 
@@ -147,6 +148,25 @@ void main() {
       await inbox();
       await read();
       expect(await inbox(), ['13 11']);
+    });
+
+    test('of lines read together come no more than for one', () async {
+      await inbox();
+      for (var i = 0; i < 4; i++) {
+        type('biscuits', minute: i);
+      }
+      await read();
+      expect(await inbox(), ['13 11']);
+    });
+
+    test('set to the same time are one', () async {
+      await c.read(inboxMorningProvider.notifier).set((
+        hour: 21,
+        minute: 0,
+        on: true,
+      ));
+      await inbox();
+      expect(phone.times, ['21:00']);
     });
 
     test(

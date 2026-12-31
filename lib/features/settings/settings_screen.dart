@@ -17,6 +17,7 @@ import '../../core/widgets/rows.dart';
 import '../../core/widgets/segmented_control.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/providers.dart';
+import '../../domain/local_time.dart';
 import '../../domain/money.dart';
 import '../../domain/number_marks.dart';
 import '../app_lock/app_lock_providers.dart';
@@ -173,9 +174,7 @@ class SettingsScreen extends ConsumerWidget {
           key: Key('${name}Time'),
           icon: Icons.schedule,
           title: context.tr('time'),
-          value: ref.digits(
-            '${'$hour'.padLeft(2, '0')}:${'$minute'.padLeft(2, '0')}',
-          ),
+          value: ref.digits(clockText(hour, minute)),
           chevron: false,
           onTap: () async {
             final picked = await showMotionTimePicker(

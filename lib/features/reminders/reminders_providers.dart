@@ -11,6 +11,7 @@ import '../../core/quick_lines.dart';
 import '../../data/accounts_repository.dart';
 import '../../data/providers.dart';
 import '../../domain/account.dart';
+import '../../domain/local_time.dart';
 import '../../domain/money.dart';
 import '../../domain/number_marks.dart';
 import '../../domain/reminders.dart';
@@ -82,11 +83,15 @@ final inboxNewsProvider =
 DateTime _newestOf(InboxNews news, Set<String> ids, DateTime now) =>
     news.ids.containsAll(ids) ? news.since ?? now : now;
 
+/// The ids noted before they are in the Inbox, by [noteArrival].
+final _arrivingProvider = Provider((_) => <String>{});
+
 /// Notes that [id], which joins the Inbox next, came [at] an earlier time: the
 /// phone may have reminded about it already (ADR 0067).
 Future<void> noteArrival(Ref ref, String id, DateTime at) async {
   final news = await ref.read(inboxNewsProvider.future);
   if (news.ids.contains(id)) return;
+  ref.read(_arrivingProvider).add(id);
   final since = news.since;
   await ref.read(inboxNewsProvider.notifier).set((
     since: since == null || since.isBefore(at) ? at : since,
@@ -105,9 +110,12 @@ final inboxTimesProvider = Provider<List<InboxTime>?>((ref) {
   if (!enabled.hasValue || times.any((t) => !t.hasValue)) return null;
   return [
     if (enabled.requireValue)
-      for (final t in times)
-        if (t.requireValue case (:final hour, :final minute, on: true))
-          (hour: hour, minute: minute),
+      // The same time twice is one Reminder.
+      ...{
+        for (final t in times)
+          if (t.requireValue case (:final hour, :final minute, on: true))
+            (hour: hour, minute: minute),
+      },
   ];
 });
 
@@ -164,9 +172,13 @@ final reminderSyncProvider = Provider<void>((ref) {
   ref.watch(arabicIndicDigitsProvider);
   ref.watch(numberMarksProvider);
   void noteInbox() {
-    final ids = ref.read(inboxIdsProvider);
+    final inbox = ref.read(inboxIdsProvider);
     final news = ref.read(inboxNewsProvider).value;
-    if (ids == null || news == null || setEquals(ids, news.ids)) return;
+    if (inbox == null || news == null) return;
+    // One still on its way is kept, or it would count as new when it lands.
+    final arriving = ref.read(_arrivingProvider)..removeAll(inbox);
+    final ids = {...inbox, ...arriving};
+    if (setEquals(ids, news.ids)) return;
     final now = ref.read(clockProvider)();
     ref.read(inboxNewsProvider.notifier).set((
       since: _newestOf(news, ids, now),
@@ -204,7 +216,7 @@ final reminderSyncProvider = Provider<void>((ref) {
             .remindAt(
               [
                 for (final (:hour, :minute) in times)
-                  '${'$hour'.padLeft(2, '0')}:${'$minute'.padLeft(2, '0')}',
+                  clockText(hour, minute),
               ],
               [
                 for (final r in plan)

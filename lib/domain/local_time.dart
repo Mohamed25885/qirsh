@@ -20,8 +20,7 @@ final class LocalTime {
   final String zone;
 
   /// `02:14`.
-  String get clock =>
-      '${'$hour'.padLeft(2, '0')}:${'$minute'.padLeft(2, '0')}';
+  String get clock => clockText(hour, minute);
 
   @override
   bool operator ==(Object other) =>
@@ -36,3 +35,7 @@ final class LocalTime {
   @override
   String toString() => '$clock $zone';
 }
+
+/// `02:14`.
+String clockText(int hour, int minute) =>
+    '${'$hour'.padLeft(2, '0')}:${'$minute'.padLeft(2, '0')}';

@@ -123,7 +123,7 @@ class _MainShellState extends ConsumerState<MainShell>
     // Receipts the app was closed on are read now (ADR 0061).
     if (mounted) await _keepLostPhoto();
     if (mounted) ref.read(readingQueueProvider).run();
-    if (mounted) await ref.read(quickLinesReaderProvider).readNew(context.tr);
+    if (mounted) await ref.read(quickLinesReaderProvider).readNew();
     if (mounted) await ref.read(bankMessagesProvider).readNew(context.tr);
   }
 
@@ -132,7 +132,7 @@ class _MainShellState extends ConsumerState<MainShell>
     if (state != AppLifecycleState.resumed) return;
     ref.read(catchUpProvider)();
     // The lines typed outside Qirsh (ADR 0067).
-    ref.read(quickLinesReaderProvider).readNew(context.tr);
+    ref.read(quickLinesReaderProvider).readNew();
     // The bank SMS that came while Qirsh was away (ADR 0058).
     ref.read(bankMessagesProvider).readNew(context.tr);
     ref.read(readingQueueProvider).run();

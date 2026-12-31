@@ -34,8 +34,8 @@ enum ReviewReason {
   /// It cancels an earlier payment.
   reversal,
 
-  /// Not a message: a line the user typed outside Qirsh that has no amount or
-  /// no words yet (ADR 0067).
+  /// Not a message: a line the user typed outside Qirsh that couldn't become
+  /// an Entry, such as one with no amount or no words (ADR 0067).
   typed,
 }
 

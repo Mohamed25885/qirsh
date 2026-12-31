@@ -99,7 +99,7 @@ class ReviewItemsRepository {
       );
 
   /// Keeps a line typed outside Qirsh that needs finishing (ADR 0067): its
-  /// [words], or the [amount] read from it. One that is there already is left.
+  /// [words] and what was read from it. One that is there already is left.
   Future<void> addTyped(
     String id,
     LocalMoment at, {
