@@ -18,7 +18,7 @@ abstract interface class QuickLines {
   /// Tells the phone the [times] of day of the Inbox Reminders that are on
   /// ("21:00"), and when the [planned] ones come. With none still to come, it
   /// schedules them itself when a line is typed: Qirsh isn't running then.
-  /// Those it scheduled before are cancelled.
+  /// Those it scheduled before are cancelled, unless a line still waits.
   Future<void> remindAt(List<String> times, List<DateTime> planned);
 }
 

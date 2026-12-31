@@ -177,7 +177,7 @@ final reminderSyncProvider = Provider<void>((ref) {
     if (inbox == null || news == null) return;
     // One still on its way is kept, or it would count as new when it lands.
     final arriving = ref.read(_arrivingProvider)..removeAll(inbox);
-    final ids = {...inbox, ...arriving};
+    final ids = {...inbox, ...arriving.intersection(news.ids)};
     if (setEquals(ids, news.ids)) return;
     final now = ref.read(clockProvider)();
     ref.read(inboxNewsProvider.notifier).set((
