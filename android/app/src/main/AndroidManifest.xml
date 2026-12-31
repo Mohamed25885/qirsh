@@ -50,6 +50,7 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
             <!-- app_links reads the link; Flutter must not also route it. -->
             <meta-data android:name="flutter_deeplinking_enabled" android:value="false" />
             <!-- Text shared to Qirsh from any app becomes a Pending Entry (ADR 0022). -->
@@ -104,14 +105,22 @@
         </service>
         <activity
             android:name=".QuickEntryActivity"
-            android:exported="false"
+            android:exported="true"
             android:excludeFromRecents="true"
             android:label="@string/quick_entry_title"
             android:launchMode="singleTask"
             android:showWhenLocked="true"
             android:taskAffinity="com.qirsh.app.quick"
             android:theme="@style/QuickEntryTheme"
-            android:windowSoftInputMode="stateAlwaysVisible|adjustResize" />
+            android:windowSoftInputMode="stateAlwaysVisible|adjustResize">
+            <!-- "Add to Qirsh" where text is selected, in any app: it fills the box, and only
+                 the user's Done keeps it. -->
+            <intent-filter>
+                <action android:name="android.intent.action.PROCESS_TEXT"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:mimeType="text/plain"/>
+            </intent-filter>
+        </activity>
         <receiver android:exported="false" android:name=".InboxReminder">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED"/>

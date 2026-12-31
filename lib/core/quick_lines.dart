@@ -9,6 +9,10 @@ typedef QuickLine = ({String id, String text, DateTime at});
 /// The phone's side of quick entry outside Qirsh: Android's Quick Settings
 /// tile and "Add to Qirsh" on an iPhone (ADR 0067). Tests use a fake.
 abstract interface class QuickLines {
+  /// Calls [read] when a line was typed while Qirsh is open: in the box an
+  /// iPhone shows over it.
+  void onTyped(void Function() read);
+
   /// Those that wait to be read, oldest first.
   Future<List<QuickLine>> waiting();
 
@@ -35,6 +39,11 @@ class PhoneQuickLines implements QuickLines {
       return null;
     }
   }
+
+  @override
+  void onTyped(void Function() read) => _channel.setMethodCallHandler(
+    (call) async => call.method == 'typed' ? read() : null,
+  );
 
   @override
   Future<List<QuickLine>> waiting() async => [

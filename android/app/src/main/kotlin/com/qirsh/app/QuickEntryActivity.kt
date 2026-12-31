@@ -2,6 +2,7 @@ package com.qirsh.app
 
 import android.app.Activity
 import android.content.Context
+import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Typeface
 import android.graphics.fonts.Font
@@ -64,6 +65,20 @@ class QuickEntryActivity : Activity() {
         done.setOnClickListener { add() }
         findViewById<View>(R.id.cancel).setOnClickListener { finish() }
         line.requestFocus()
+        fill(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        fill(intent)
+    }
+
+    /** With the text selected in another app, after what is already typed. */
+    private fun fill(intent: Intent) {
+        val selected = intent.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT)
+            ?.trim()?.replace(Regex("\\s+"), " ").orEmpty()
+        if (selected.isEmpty()) return
+        line.append(if (line.text.isBlank()) selected else " $selected")
     }
 
     private fun add() {

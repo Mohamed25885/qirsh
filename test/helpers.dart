@@ -164,7 +164,10 @@ class FakeQuickLines implements QuickLines {
   final kept = <QuickLine>[];
   List<String> times = const [];
   List<DateTime> planned = const [];
+  void Function() typed = () {};
 
+  @override
+  void onTyped(void Function() read) => typed = read;
   @override
   Future<List<QuickLine>> waiting() async => [...kept];
   @override
