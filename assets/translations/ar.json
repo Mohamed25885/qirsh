@@ -37,7 +37,6 @@
   "belowZero": "تحت الصفر",
   "quickEntryHint": "85 قهوة كاش",
   "quickEntryUnreadable": "ما فهمت السطر. جرّب مثل 85 قهوة كاش.",
-  "dictate": "إملاء",
   "confirmExpense": "تأكيد المصروف",
   "pendingCount": "{} معلّقة",
   "review": "راجِع",
@@ -437,7 +436,6 @@
   "inboxNote": "المعلّقة لا تُحسب حتى تؤكّدها.",
   "confirm": "تأكيد",
   "discard": "تجاهل",
-  "paste": "لصق",
   "projected": "متوقّع",
   "importAdded": "أُضيف إلى الوارد",
   "dayCount": {

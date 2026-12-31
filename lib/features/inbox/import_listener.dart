@@ -28,7 +28,7 @@ void showImportResult(BuildContext context, ImportResult result) {
 }
 
 /// Runs [import] and says what came of it: the one path for text that is
-/// pasted, shared or opened as a link.
+/// shared or opened as a link.
 Future<void> importAndReport(
   BuildContext context,
   WidgetRef ref,
