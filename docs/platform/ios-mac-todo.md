@@ -82,10 +82,23 @@ Settings → Reading → Bank Messages shows the steps. "Import to Qirsh" is an 
 
 - An automation with only **Message Contains** works, and runs without asking and without opening Qirsh, also while the phone is locked.
 - Each message gives one Entry in the Inbox the next time Qirsh opens. Text with `+`, `&`, Arabic and line breaks arrives whole.
+- Run from the iPhone's search, with no text, the action asks "What does your bank's message say?" in iOS's own prompt, without opening Qirsh (#183). The automation still runs without asking.
 - With App Lock on, the Entry waits in the Inbox behind the lock.
 - Correct any step whose words differ, in English and Arabic: the Arabic names of the Shortcuts app's buttons are translated, not looked up.
 
-## 11. Before the App Store
+## 11. Quick entry without opening Qirsh (#187)
+
+"Add to Qirsh" is an App Intent with an App Shortcut in `AppDelegate.swift` (ADR 0067). It builds, and it ran from Shortcuts on the owner's iPhone (2026-12-31).
+
+- It builds, and "Import to Qirsh" and an existing bank automation work as before.
+- Open Qirsh once, so it can tell iOS the reminder times. Then "Add to Qirsh" is found in the iPhone's search, by Siri ("Add to Qirsh"), in Shortcuts and for the Action Button, each time in English and Arabic.
+- It asks "What did you buy?" in iOS's own prompt, and Qirsh doesn't open. An empty answer is asked for again or keeps nothing.
+- Hold Qirsh's icon: "Add to Qirsh" opens Qirsh with the box over it, with Qirsh closed, in the background, and with App Lock on, which must stay locked. After Done the line is in the Inbox without reopening Qirsh.
+- On a locked phone: whether iOS shows the prompt, and that the line is there after unlocking.
+- "20 biscuits" becomes a Pending Expense with the time it was typed; "biscuits" and "20" wait under "To check".
+- With nothing else waiting, a line typed while Qirsh is closed gives a reminder at the next Inbox time. Opening Qirsh first leaves only one.
+
+## 12. Before the App Store
 
 Not needed to run it on your own iPhone:
 

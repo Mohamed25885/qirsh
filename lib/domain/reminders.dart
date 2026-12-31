@@ -4,7 +4,10 @@ import 'money.dart';
 import 'recurring_rule.dart';
 
 /// What a Reminder is about (ADR 0024).
-enum ReminderKind { rule, cardDue, pending, goal }
+enum ReminderKind { rule, cardDue, inbox, goal }
+
+/// A time of day at which the Inbox is reminded about (ADR 0067).
+typedef InboxTime = ({int hour, int minute});
 
 /// What a Goal's notification says (ADR 0054). The first five are for a Goal by
 /// a date, and each is only picked when it is true; [put] opens a new week or
@@ -141,7 +144,9 @@ const maxReminders = 40;
 ///   before at 9;
 /// - for each Credit Card in [cards] (only those that owe something), 3 days
 ///   before its next Due Day and on it;
-/// - when [pendingCount] is above zero, one Reminder at the next 9;
+/// - for an [inbox] with something in it, one Reminder at each of its times, the
+///   first time that comes after `since`, when something last came in. Then
+///   nothing more until something new comes (ADR 0067);
 /// - for each Goal in [goals] whose notes are on: at the start of each week or
 ///   month, or for one by a date, one progress note a week (ADR 0054).
 ///
@@ -153,16 +158,15 @@ List<Reminder> planReminders({
   required DateTime now,
   required List<RecurringRule> rules,
   required List<CardDue> cards,
-  required int pendingCount,
+  ({DateTime since, List<InboxTime> times})? inbox,
   List<GoalProgress> goals = const [],
 }) {
   final today = CalendarDay.of(now);
   final plan = <Reminder>[];
 
-  DateTime moment(CalendarDay day, int hour) => now.isUtc
-      ? DateTime.utc(day.year, day.month, day.day, hour)
-      : DateTime(day.year, day.month, day.day, hour);
-  DateTime morning(CalendarDay day) => moment(day, reminderHour);
+  DateTime moment(CalendarDay day, int hour, [int minute = 0]) => now.isUtc
+      ? DateTime.utc(day.year, day.month, day.day, hour, minute)
+      : DateTime(day.year, day.month, day.day, hour, minute);
 
   void add(
     ReminderKind kind,
@@ -173,8 +177,9 @@ List<Reminder> planReminders({
     CalendarDay? about,
     GoalLine? goal,
     int hour = reminderHour,
+    int minute = 0,
   }) {
-    final at = moment(day, hour);
+    final at = moment(day, hour, minute);
     if (!at.isAfter(now)) return;
     plan.add(
       Reminder(
@@ -220,9 +225,18 @@ List<Reminder> planReminders({
       );
     }
   }
-  if (pendingCount > 0) {
-    final soon = morning(today).isAfter(now) ? today : today.plusDays(1);
-    add(ReminderKind.pending, 'inbox', soon);
+  if (inbox case (:final since, :final times)) {
+    final from = now.isUtc ? since.toUtc() : since.toLocal();
+    final day = CalendarDay.of(from);
+    for (final (:hour, :minute) in times.toSet()) {
+      add(
+        ReminderKind.inbox,
+        '$hour:$minute',
+        moment(day, hour, minute).isAfter(from) ? day : day.plusDays(1),
+        hour: hour,
+        minute: minute,
+      );
+    }
   }
   int byTime(Reminder a, Reminder b) => a.at.compareTo(b.at);
   final bills = (plan..sort(byTime)).take(maxReminders).toList();

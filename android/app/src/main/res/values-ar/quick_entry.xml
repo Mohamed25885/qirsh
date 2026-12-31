@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The quick entry box and its tile (ADR 0067): Qirsh's own translations aren't loaded then. -->
+<resources>
+    <string name="quick_entry_title">إضافة إلى قرش</string>
+    <string name="quick_entry_hint">20 بسكويت</string>
+    <string name="quick_entry_note">ينتظرك في الوارد.</string>
+    <string name="quick_entry_failed">لم يُحفظ. حاول مرة أخرى.</string>
+    <string name="quick_entry_cancel">إلغاء</string>
+    <string name="quick_entry_done">تم</string>
+</resources>

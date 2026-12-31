@@ -320,7 +320,11 @@ class EntriesRepository {
   /// and counts toward nothing until [confirm]ed (ADR 0022). One in
   /// another currency than its Account's needs a rate to convert it; one with
   /// no rate into the Default Currency is saved, and asks when confirmed.
+  ///
+  /// With an [id], one that is there already is left as it is. It then was
+  /// typed by hand, so it joins the Trip of its day.
   Future<String> logPendingExpense({
+    String? id,
     required String title,
     String? description,
     required String accountId,
@@ -328,16 +332,30 @@ class EntriesRepository {
     required String categoryId,
     required CalendarDay paidDate,
     LocalTime? localTime,
-  }) => _record(
-    EntryType.expense,
-    expenseLegs(from: accountId, amount: amount),
-    paidDate,
-    localTime: localTime,
-    categoryId: categoryId,
-    status: EntryStatus.pending,
-    title: title,
-    description: description,
-  );
+  }) async {
+    final draft = await _draft(
+      EntryType.expense,
+      expenseLegs(from: accountId, amount: amount),
+      paidDate,
+      localTime: localTime,
+      trip: id == null ? const Value.absent() : Value(await _tripOn(paidDate)),
+      categoryId: categoryId,
+      status: EntryStatus.pending,
+      id: id,
+      title: title,
+      description: description,
+    );
+    return _db.transaction(() async {
+      final there =
+          id != null &&
+          await (_db.select(
+                _db.entries,
+              )..where((e) => e.id.equals(id))).getSingleOrNull() !=
+              null;
+      if (!there) await _insert(draft);
+      return draft.id;
+    });
+  }
 
   /// Records the Pending Expense read from a receipt under its job's [id], and
   /// marks the job done, both or neither (ADR 0061). False, and nothing

@@ -131,11 +131,11 @@ An Expense's amount divided over the days its Coverage covers, in whole minor un
 _Avoid_: Split, allocation
 
 **Quick entry**:
-Typing one line such as `150k pho cash` in the bar at the bottom of Home. The parser reads it into a draft Expense and the user confirms it before it is saved, so it is Confirmed at once, never Pending (ADR 0021).
+Typing one line such as `150k pho cash`, which the parser reads into an Expense. In the bar at the bottom of Home the user confirms it before it is saved, so it is Confirmed at once, never Pending (ADR 0021). Typed without opening Qirsh, from Android's Quick Settings, the menu of Qirsh's icon, text selected in another app (Android), or "Add to Qirsh" on an iPhone, it becomes a Pending Entry, and a line that can't be read is kept in the Inbox, under "To check", for the user to finish (ADR 0067).
 _Avoid_: Quick add, smart entry
 
 **Parser**:
-The code that reads a quick-entry line, using fixed rules, not a model. In v2 the Reading Model replaces it (ADR 0031). A line it can't read clearly gives nothing (ADR 0021).
+The code that reads a quick-entry line, using fixed rules, not a model. In v2 the Reading Model replaces it (ADR 0031). It never guesses at a line it can't read clearly (ADR 0021).
 
 **Category rule**:
 A remembered correction: a keyword and the Category the user chose for it. Quick entry suggests that Category the next time the keyword appears, before the built-in words (ADR 0021).
@@ -151,7 +151,7 @@ The state of an Entry the user has accepted. Only Confirmed Entries count.
 Where Pending Entries wait for the user to confirm them, edit them or discard them, once their Paid Date has come (one an edit of its Recurring Rule moved ahead waits until its day, ADR 0023). Its badge is the number of Pending Entries in it. Review Items wait here too, under "To check", and Reading Jobs under "Receipts". Nothing in it confirms or expires by itself (ADR 0022).
 
 **Import**:
-Turning text from outside Qirsh into a Pending Entry. A typed line is read by the parser, a Bank Message by its own rules (ADR 0058). Besides SMS there are three ways in: sharing text to Qirsh, opening a `qirsh://import?text=...` link (what an iOS Shortcut does), and pasting into the Inbox. Imported text is untrusted: it is length-capped, and a typed line that can't be read clearly saves nothing (ADR 0022). An unclear Bank Message becomes a Review Item.
+Turning text from outside Qirsh into a Pending Entry. A typed line is read by the parser, a Bank Message by its own rules (ADR 0058). Besides SMS there are two ways in: sharing text to Qirsh, and opening a `qirsh://import?text=...` link. Imported text is untrusted: it is length-capped, and a typed line that can't be read clearly saves nothing (ADR 0022), unless the user typed it outside Qirsh, which is kept (ADR 0067). An unclear Bank Message becomes a Review Item.
 _Avoid_: Share import (that is one way in), sync
 
 **Recurring Rule**:
@@ -172,7 +172,7 @@ _Avoid_: Variable amount
 The section of Home listing the next Occurrences and the next Due Day of a Credit Card that still owes something.
 
 **Reminder**:
-A local notification scheduled on the phone, never sent from a server. There are four kinds: before a Recurring Rule's Occurrence, before a Credit Card's Due Day while it owes anything, about Pending Entries waiting in the Inbox (ADR 0024), and about a Goal: at the start of its week or month, or as a Progress note (ADR 0054).
+A local notification scheduled on the phone, never sent from a server. There are four kinds: before a Recurring Rule's Occurrence, before a Credit Card's Due Day while it owes anything, about anything waiting in the Inbox (an **Inbox Reminder**: at 9 pm and 11 am, twice at most until something new comes, ADR 0067), and about a Goal: at the start of its week or month, or as a Progress note (ADR 0054).
 _Avoid_: Alert, push notification
 
 **Progress note**:
@@ -334,7 +334,7 @@ A setting that describes the user's data, such as the Default Currency, the Disp
 _Avoid_: Synced preference
 
 **Device preference**:
-A setting that describes one phone: language, digits, theme (System, Dark or Light), Reminders on or off, the upcoming Trip's card on Home on or off, reading bank SMS and banking apps' notifications on or off, the Watched Senders, the On-device Model on or off, downloading it on Wi-Fi only, and App Lock. It stays on that phone and never enters the database (ADR 0011).
+A setting that describes one phone: language, digits, theme (System, Dark or Light), Reminders on or off, each Inbox Reminder's time and switch, the upcoming Trip's card on Home on or off, reading bank SMS and banking apps' notifications on or off, the Watched Senders, the On-device Model on or off, downloading it on Wi-Fi only, and App Lock. It stays on that phone and never enters the database (ADR 0011).
 _Avoid_: Local setting
 
 **Settings screen**:
@@ -573,7 +573,7 @@ _Arabic_: نموذج الرؤية
 _Avoid_: OCR (in the app's words), scanner, camera model
 
 **Review Item**:
-What the Inbox shows when a Bank Message may be about money but Qirsh can't tell what happened. It holds only the details that were read, why it needs a look and what the On-device Model suggests. It has the message's text only while it waits for that model, never in a Backup (ADR 0063). It is not an Entry and changes no balance until the user makes it one or drops it (ADR 0052).
+What the Inbox shows, under "To check", when a Bank Message may be about money but Qirsh can't tell what happened, or when a line typed outside Qirsh couldn't become an Entry, such as one with no amount or no words (ADR 0067). That line's words are kept as its suggested Title. For a Bank Message it holds only the details that were read, why it needs a look and what the On-device Model suggests. It has the message's text only while it waits for that model, never in a Backup (ADR 0063). It is not an Entry and changes no balance until the user makes it one or drops it (ADR 0052).
 _Arabic_: عنصر للمراجعة
 _Avoid_: Unknown transaction, unclassified Entry
 

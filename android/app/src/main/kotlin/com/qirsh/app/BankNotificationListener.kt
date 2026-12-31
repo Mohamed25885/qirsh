@@ -11,20 +11,12 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.provider.Telephony
-import android.security.keystore.KeyGenParameterSpec
-import android.security.keystore.KeyProperties
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
-import android.util.Base64
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
-import java.security.KeyStore
 import java.util.UUID
 import javax.crypto.AEADBadTagException
-import javax.crypto.Cipher
-import javax.crypto.KeyGenerator
-import javax.crypto.SecretKey
-import javax.crypto.spec.GCMParameterSpec
 import kotlin.math.abs
 import org.json.JSONObject
 
@@ -132,7 +124,7 @@ class WaitingNotifications(private val context: Context) {
         // One more than Qirsh accepts, so that a longer one is still refused (ADR 0022).
         val message = JSONObject().put("app", app).put("sender", sender).put("text", text.take(501)).put("at", at)
         val kept = try {
-            encrypt(message.toString())
+            PhoneKey.encrypt(message.toString())
         } catch (e: Exception) {
             // Without the Keystore nothing can be kept safely, so nothing is kept.
             return
@@ -158,7 +150,7 @@ class WaitingNotifications(private val context: Context) {
     /** Each as id, app (null for an SMS), sender, text and time, oldest first. */
     fun all(): List<List<Any?>> = messages.all.mapNotNull { (id, kept) ->
         try {
-            val m = JSONObject(decrypt(kept as String))
+            val m = JSONObject(PhoneKey.decrypt(kept as String))
             listOf(id, if (m.has("app")) m.getString("app") else null, m.getString("sender"), m.getString("text"), m.getLong("at"))
         } catch (e: AEADBadTagException) {
             // Its key is gone, so nobody can ever read it.
@@ -172,36 +164,7 @@ class WaitingNotifications(private val context: Context) {
 
     fun remove(id: String) = messages.edit().remove(id).commit()
 
-    private fun key(): SecretKey {
-        val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
-        (store.getKey(KEY, null) as? SecretKey)?.let { return it }
-        return KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore").run {
-            init(
-                KeyGenParameterSpec.Builder(KEY, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
-                    .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
-                    .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-                    .build(),
-            )
-            generateKey()
-        }
-    }
-
-    private fun encrypt(text: String): String {
-        val cipher = Cipher.getInstance(AES).apply { init(Cipher.ENCRYPT_MODE, key()) }
-        return Base64.encodeToString(cipher.iv + cipher.doFinal(text.toByteArray()), Base64.NO_WRAP)
-    }
-
-    private fun decrypt(kept: String): String {
-        val bytes = Base64.decode(kept, Base64.NO_WRAP)
-        val cipher = Cipher.getInstance(AES)
-            .apply { init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, bytes, 0, IV_LENGTH)) }
-        return String(cipher.doFinal(bytes, IV_LENGTH, bytes.size - IV_LENGTH))
-    }
-
     private companion object {
-        const val KEY = "bank_notifications"
-        const val AES = "AES/GCM/NoPadding"
-        const val IV_LENGTH = 12
         const val SAME_MESSAGE = 2 * 60 * 1000L
     }
 }

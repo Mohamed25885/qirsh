@@ -3,3 +3,5 @@
 "NSLocalNetworkUsageDescription" = "للوصول إلى هاتفك الآخر عند مزامنتهما. لا شيء يمر عبر الإنترنت.";
 "NSPhotoLibraryUsageDescription" = "لاختيار صورة إيصال وقراءتها على هذا الهاتف.";
 "NSFaceIDUsageDescription" = "لفتح قرش ببصمة الوجه بدلًا من رمز PIN.";
+/* In the menu of the held icon. */
+"Add to Qirsh" = "إضافة إلى قرش";

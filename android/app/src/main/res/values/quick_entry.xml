@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The quick entry box and its tile (ADR 0067): Qirsh's own translations aren't loaded then. -->
+<resources>
+    <string name="quick_entry_title">Add to Qirsh</string>
+    <string name="quick_entry_hint">20 biscuits</string>
+    <string name="quick_entry_note">It waits in your Inbox.</string>
+    <string name="quick_entry_failed">Not saved. Try again.</string>
+    <string name="quick_entry_cancel">Cancel</string>
+    <string name="quick_entry_done">Done</string>
+</resources>

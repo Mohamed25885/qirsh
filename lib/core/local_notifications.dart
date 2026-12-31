@@ -182,7 +182,7 @@ class LocalNotificationScheduler implements ReminderScheduler {
   String _title(Reminder r) => switch (r.kind) {
     ReminderKind.rule || ReminderKind.goal => r.subject,
     ReminderKind.cardDue => 'reminder.cardTitle'.tr(args: [r.subject]),
-    ReminderKind.pending => 'reminder.pendingTitle'.tr(),
+    ReminderKind.inbox => 'reminder.inboxTitle'.tr(),
   };
 
   String _body(Reminder r) => switch (r.kind) {
@@ -195,7 +195,7 @@ class LocalNotificationScheduler implements ReminderScheduler {
       r.daysBefore == 0
           ? 'reminder.cardToday'.tr()
           : 'reminder.cardDays'.tr(args: [_n(r.daysBefore)]),
-    ReminderKind.pending => 'reminder.pendingBody'.tr(),
+    ReminderKind.inbox => 'reminder.inboxBody'.tr(),
     ReminderKind.goal => goalLineText(
       r.goal!,
       r.subject,

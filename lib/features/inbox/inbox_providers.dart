@@ -24,6 +24,7 @@ import '../../domain/quick_entry_parser.dart';
 import '../entries/category_display.dart';
 import '../entries/entries_providers.dart';
 import '../entries/local_time_row.dart';
+import '../entries/suggested_currency.dart';
 import '../quick_entry/quick_entry.dart';
 import '../reading/reading_queue.dart';
 
@@ -113,6 +114,20 @@ final reviewItemsProvider = StreamProvider<List<ReviewItem>>(
   (ref) => ref.watch(reviewItemsRepositoryProvider).watch(),
 );
 
+/// Everything that waits in the Inbox, by id: Pending Entries with the Paybacks,
+/// Review Items and receipts. Null until all of them have loaded.
+final inboxIdsProvider = Provider<Set<String>?>((ref) {
+  final pending = ref.watch(pendingEntriesProvider);
+  final reviews = ref.watch(reviewItemsProvider);
+  final reading = ref.watch(readingJobsProvider);
+  if (!pending.hasValue || !reviews.hasValue || !reading.hasValue) return null;
+  return {
+    for (final e in pending.requireValue) e.id,
+    for (final r in reviews.requireValue) r.id,
+    for (final j in reading.requireValue) j.id,
+  };
+});
+
 /// Reads Bank Messages. The one place the rules are named, so a model can be
 /// added behind them later (ADR 0052).
 final messageReaderProvider = Provider<MessageReader>(
@@ -130,10 +145,21 @@ extension ReadOnce on Ref {
       sub.close();
     }
   }
+
+  /// What the phone's country or the Trip pays in, for a receipt or a typed
+  /// line that names no currency.
+  Future<String?> awayCurrency() async {
+    try {
+      return (await readOnce(suggestedCurrencyProvider.future))?.currency;
+    } on Object catch (e) {
+      debugPrint('Finding the currency here failed: ${e.runtimeType}');
+      return null;
+    }
+  }
 }
 
 /// Turns text from outside into a Pending Entry or a Review Item, however it arrived: shared,
-/// opened as a `qirsh://` link, pasted (ADR 0022), or an SMS. A bank's
+/// opened as a `qirsh://` link (ADR 0022), or an SMS. A bank's
 /// message goes to the [MessageReader], a typed line to quick entry's parser.
 /// It never confirms and never throws. Only a text that waits for the on-device
 /// model is kept, until it is read (ADR 0063).
@@ -193,6 +219,76 @@ class TextImporter {
       return ImportResult.added;
     } on Object catch (error) {
       // Its type only: it may quote the text.
+      debugPrint('Import failed: ${error.runtimeType}');
+      return ImportResult.failed;
+    }
+  }
+
+  /// Keeps a line the user typed outside Qirsh [at] that time, under [id]
+  /// (ADR 0067): a Pending Expense, or a Review Item when it has no amount or
+  /// no words, is too long, or can't be saved. [ImportResult.unreadable] means it was blank.
+  Future<ImportResult> importTyped(
+    String raw, {
+    required String id,
+    required DateTime at,
+  }) async {
+    try {
+      final text = cleanTypedLine(raw);
+      if (text.isEmpty) return ImportResult.unreadable;
+      final known = await _ref.readOnce(quickEntryContextProvider.future);
+      if (known == null) return ImportResult.notReady;
+      final zone = await _ref.read(locationSourceProvider).timeZone();
+      final typed = momentOnPhone(at, zone);
+      final parsed = text.length > maxImportText
+          ? null
+          : _ref
+                .read(quickEntryParserProvider)
+                .parse(
+                  text,
+                  known.copyWith(
+                    today: typed.day,
+                    awayCurrency: await _ref.awayCurrency(),
+                  ),
+                );
+      if (parsed != null && parsed.title.isNotEmpty) {
+        try {
+          await _ref
+              .read(entriesRepositoryProvider)
+              .logPendingExpense(
+                id: id,
+                title: parsed.title,
+                accountId:
+                    parsed.accountId ??
+                    await _ref
+                        .read(accountsRepositoryProvider)
+                        .cashFor(parsed.amount.currency),
+                amount: parsed.amount,
+                categoryId: parsed.categoryId,
+                paidDate: parsed.paidDate,
+                localTime: parsed.paidDate == typed.day ? typed.time : null,
+              );
+          return ImportResult.added;
+        } on Object catch (error) {
+          // No rate to convert it with, say: the user finishes it.
+          debugPrint('A line was not added: ${error.runtimeType}');
+        }
+      }
+      await _ref
+          .read(reviewItemsRepositoryProvider)
+          .addTyped(
+            id,
+            typed,
+            day: parsed?.paidDate ?? typed.day,
+            words: parsed == null
+                ? text
+                : parsed.title.isEmpty
+                ? null
+                : parsed.title,
+            amount: parsed?.amount,
+            accountId: parsed?.accountId,
+          );
+      return ImportResult.review;
+    } on Object catch (error) {
       debugPrint('Import failed: ${error.runtimeType}');
       return ImportResult.failed;
     }

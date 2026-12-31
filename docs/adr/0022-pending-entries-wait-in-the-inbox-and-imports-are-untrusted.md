@@ -8,6 +8,8 @@ An Entry is **Confirmed** or **Pending** (`entries.status`, schema version 9; ev
 
 **Amended by ADR 0058:** text written like a bank's message is read by the Bank Message rules instead. It makes a Pending Entry of any kind, a Review Item when it is unclear, or nothing. The rest of this section still holds.
 
+**Amended 2026-12-31 by ADR 0067:** a line the user typed outside Qirsh is never dropped. One that can't be read is kept in the Inbox, under "To check".
+
 Three ways in, one path: **share to Qirsh**, the **`qirsh://import?text=...` link**, and **paste in the Inbox**. All run the quick-entry parser (ADR 0021) with the user's current Accounts, Categories and corrections, and save a **Pending Expense**, never a Confirmed one. Text the parser can't read clearly saves nothing and says so; a line is never guessed.
 
 **Imported text is untrusted input**, whoever sent it (a message, a web page, another app, a crafted link). So:
@@ -31,5 +33,7 @@ Three ways in, one path: **share to Qirsh**, the **`qirsh://import?text=...` lin
 - Schema version 9 adds `entries.status`, with a migration and a migration test.
 - Only quick-entry imports are Pending today. Recurring Rules and Installments (later tickets) create Pending Entries through the same repository call and show in the same Inbox.
 - A `qirsh://` link is public to every app on the phone. That is why it can only add a Pending Entry.
+
+**Changed 2026-12-31 (#182):** the Inbox has no Paste any more, at the user's request: its icon was misleading. Sharing to Qirsh and the `qirsh://import` link remain.
 
 **Changed 2026-12-24 (#81), after the first try on an iPhone:** iOS has a share extension now (`ios/ShareExtension`). It hands shared text over as a `qirsh://import?text=...` link, so there is still one way in and one check. It uses no App Group, which not every Apple ID can sign. Bank messages from Shortcuts no longer come as a link (ADR 0033).

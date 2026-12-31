@@ -7,6 +7,7 @@ import '../../core/device_preferences.dart';
 import '../../core/digits.dart';
 import '../../core/format_money.dart';
 import '../../core/languages.dart';
+import '../../core/motion/motion.dart';
 import '../../core/motion/page_route.dart';
 import '../../core/number_marks.dart';
 import '../../core/widgets/confirm_sheet.dart';
@@ -16,6 +17,7 @@ import '../../core/widgets/rows.dart';
 import '../../core/widgets/segmented_control.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/providers.dart';
+import '../../domain/local_time.dart';
 import '../../domain/money.dart';
 import '../../domain/number_marks.dart';
 import '../app_lock/app_lock_providers.dart';
@@ -139,6 +141,55 @@ class SettingsScreen extends ConsumerWidget {
     await ref.read(remindersEnabledProvider.notifier).set(on);
     // Turning on asks the phone for permission, if it was never asked.
     if (on && context.mounted) await askToRemindOnce(context, ref);
+  }
+
+  /// One Inbox Reminder: its switch and, while it is on, its time (ADR 0067).
+  List<Widget> _inboxReminder(
+    BuildContext context,
+    WidgetRef ref,
+    AsyncNotifierProvider<PhonePreference<InboxReminder>, InboxReminder>
+    provider,
+    String name,
+    IconData icon,
+  ) {
+    final saved = ref.watch(provider).value;
+    if (saved == null) return const [];
+    final (:hour, :minute, :on) = saved;
+    final time = TimeOfDay(hour: hour, minute: minute);
+    return [
+      ToggleRow(
+        key: Key(name),
+        icon: icon,
+        title: context.tr(name),
+        subtitle: context.tr('${name}Hint'),
+        value: on,
+        onChanged: (on) => ref.read(provider.notifier).set((
+          hour: hour,
+          minute: minute,
+          on: on,
+        )),
+      ),
+      if (on)
+        NavRow(
+          key: Key('${name}Time'),
+          icon: Icons.schedule,
+          title: context.tr('time'),
+          value: ref.digits(clockText(hour, minute)),
+          chevron: false,
+          onTap: () async {
+            final picked = await showMotionTimePicker(
+              context: context,
+              initialTime: time,
+            );
+            if (picked == null || !context.mounted) return;
+            await ref.read(provider.notifier).set((
+              hour: picked.hour,
+              minute: picked.minute,
+              on: true,
+            ));
+          },
+        ),
+    ];
   }
 
   Widget _caption(BuildContext context, String title, [String? hint]) {
@@ -407,6 +458,22 @@ class SettingsScreen extends ConsumerWidget {
                 value: reminders,
                 onChanged: (on) => _setReminders(context, ref, on),
               ),
+              if (reminders) ...[
+                ..._inboxReminder(
+                  context,
+                  ref,
+                  inboxEveningProvider,
+                  'inboxEvening',
+                  Icons.nights_stay_outlined,
+                ),
+                ..._inboxReminder(
+                  context,
+                  ref,
+                  inboxMorningProvider,
+                  'inboxMorning',
+                  Icons.wb_sunny_outlined,
+                ),
+              ],
               ToggleRow(
                 key: const Key('settingsUpcomingTrip'),
                 icon: Icons.flight_takeoff,

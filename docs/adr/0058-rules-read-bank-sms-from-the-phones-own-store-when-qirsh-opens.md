@@ -31,6 +31,8 @@ A notification isn't kept by Android, so it does wait encrypted (ADR 0059).
 
 ## Review Items
 
+**Amended 2026-12-31 by ADR 0067:** a line the user typed outside Qirsh can be one too, and its words are kept.
+
 A table of their own (schema 36), not Entries: an Entry needs an amount and an Account, and these may have neither. Each holds the reason, and the kind, amount, Account, day and time when they were certain; never the text. They travel in a Backup, but a Merge doesn't pass them on: they came to one phone, and are dealt with there. One that is dealt with is deleted for good.
 
 "Add Entry" opens the Add form filled in with what was read, and saving it removes the Review Item.

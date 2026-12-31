@@ -6,7 +6,7 @@ final _control = RegExp(
   r'[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]',
 );
 
-/// Shared, pasted or linked [raw] text made safe to parse: newlines become
+/// Shared or linked [raw] text made safe to parse: newlines become
 /// spaces and the ends are trimmed. Null when it is empty, over
 /// [maxImportText], or holds control characters. Imported text is untrusted
 /// input (ADR 0022), so every way in comes through here.
@@ -16,6 +16,11 @@ String? cleanImportText(String raw) {
   if (text.isEmpty || text.length > maxImportText) return null;
   return _control.hasMatch(text) ? null : text;
 }
+
+/// A line the user [typed] themself outside Qirsh, on one line and without
+/// control characters. Nothing else is refused: no line is lost (ADR 0067).
+String cleanTypedLine(String typed) =>
+    typed.replaceAll(_control, '').replaceAll(RegExp(r'\s+'), ' ').trim();
 
 /// The text a `qirsh://import?text=...` link carries, or null if the link
 /// isn't exactly that: one `text` parameter and no other, no path, port, user

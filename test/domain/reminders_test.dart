@@ -42,7 +42,6 @@ void main() {
       now: at(2026, 12, 12, 8),
       rules: [rule(d(2026, 10, 25))],
       cards: const [],
-      pendingCount: 0,
     );
     expect(plan.map((r) => r.kind), everyElement(ReminderKind.rule));
     expect(plan.map(when), ['2026-12-23 9h', '2027-01-23 9h', '2027-02-23 9h']);
@@ -56,7 +55,6 @@ void main() {
       now: at(2026, 12, 24, 10),
       rules: [rule(d(2026, 10, 25))],
       cards: const [],
-      pendingCount: 0,
     );
     expect(plan.map(when).first, '2027-01-23 9h');
   });
@@ -67,7 +65,6 @@ void main() {
         now: at(2026, 12, 12),
         rules: [rule(d(2026, 10, 25), remind: null)],
         cards: const [],
-        pendingCount: 0,
       ),
       isEmpty,
     );
@@ -78,7 +75,6 @@ void main() {
       now: at(2026, 12, 12, 8),
       rules: [rule(d(2026, 12, 12), remind: 0)],
       cards: const [],
-      pendingCount: 0,
     );
     expect(plan.map(when).first, '2026-12-12 9h');
   });
@@ -88,7 +84,6 @@ void main() {
       now: at(2026, 12, 12),
       rules: const [],
       cards: [card(20)],
-      pendingCount: 0,
     );
     expect(plan.map((r) => r.kind), everyElement(ReminderKind.cardDue));
     expect(plan.map(when), ['2026-12-17 9h', '2026-12-20 9h']);
@@ -101,7 +96,6 @@ void main() {
       now: at(2027, 1, 31, 10),
       rules: const [],
       cards: [card(30)],
-      pendingCount: 0,
     );
     // 30 January is gone; the 30th of February is the 28th.
     expect(plan.map(when), ['2027-02-25 9h', '2027-02-28 9h']);
@@ -113,23 +107,63 @@ void main() {
         now: at(2026, 12, 12),
         rules: const [],
         cards: [card(20, owed: 0)],
-        pendingCount: 0,
       ),
       isEmpty,
     );
   });
 
-  test('Pending Entries get one reminder, the next 9 in the morning', () {
-    List<Reminder> plan(DateTime now, int n) => planReminders(
-      now: now,
-      rules: const [],
-      cards: const [],
-      pendingCount: n,
-    );
-    expect(plan(at(2026, 12, 12, 8), 2).map(when), ['2026-12-12 9h']);
-    expect(plan(at(2026, 12, 12, 9, 30), 2).map(when), ['2026-12-13 9h']);
-    expect(plan(at(2026, 12, 12, 8), 0), isEmpty);
-    expect(plan(at(2026, 12, 12, 8), 1).single.kind, ReminderKind.pending);
+  group('the Inbox', () {
+    const evening = (hour: 21, minute: 0), morning = (hour: 11, minute: 0);
+    List<String> plan(
+      DateTime now, {
+      required DateTime since,
+      List<InboxTime> times = const [evening, morning],
+    }) => [
+      for (final r in planReminders(
+        now: now,
+        rules: const [],
+        cards: const [],
+        inbox: (since: since, times: times),
+      ))
+        '${r.at.day} ${r.at.hour}:${r.at.minute.toString().padLeft(2, '0')}',
+    ];
+    final noon = at(2026, 12, 12, 12);
+
+    test('is reminded about at 9 pm and at 11 the next morning', () {
+      expect(plan(noon, since: noon), ['12 21:00', '13 11:00']);
+    });
+
+    test('what comes after 9 pm waits for 11 am first', () {
+      final late = at(2026, 12, 12, 21, 30);
+      expect(plan(late, since: late), ['13 11:00', '13 21:00']);
+    });
+
+    test('is reminded about twice at most, then never again', () {
+      expect(plan(at(2026, 12, 12, 22), since: noon), ['13 11:00']);
+      expect(plan(at(2026, 12, 13, 12), since: noon), isEmpty);
+      expect(plan(at(2026, 12, 20, 8), since: noon), isEmpty);
+    });
+
+    test('follows its own times, and one that is off is left out', () {
+      expect(
+        plan(noon, since: noon, times: const [(hour: 19, minute: 45)]),
+        ['12 19:45'],
+      );
+      expect(plan(noon, since: noon, times: const []), isEmpty);
+    });
+
+    test('with both at the same time is reminded about once', () {
+      expect(plan(noon, since: noon, times: const [evening, evening]), [
+        '12 21:00',
+      ]);
+    });
+
+    test('with nothing in it has no reminder', () {
+      expect(
+        planReminders(now: noon, rules: const [], cards: const []),
+        isEmpty,
+      );
+    });
   });
 
   test('ids are stable, differ, and fit in 31 bits', () {
@@ -145,7 +179,10 @@ void main() {
       now: input.now,
       rules: input.rules,
       cards: input.cards,
-      pendingCount: 1,
+      inbox: (
+        since: input.now,
+        times: const [(hour: 21, minute: 0), (hour: 11, minute: 0)],
+      ),
     );
     final ids = plan().map((r) => r.id).toList();
     expect(ids, plan().map((r) => r.id).toList());
@@ -165,7 +202,6 @@ void main() {
           ),
       ],
       cards: const [],
-      pendingCount: 0,
     );
     expect(plan, hasLength(40));
     expect(plan.map((r) => r.at).toList(), [...plan.map((r) => r.at)]..sort());

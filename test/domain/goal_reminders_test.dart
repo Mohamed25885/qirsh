@@ -57,7 +57,6 @@ List<Reminder> plan(DateTime now, List<GoalProgress> goals) => planReminders(
   now: now,
   rules: const [],
   cards: const [],
-  pendingCount: 0,
   goals: goals,
 );
 
@@ -207,7 +206,6 @@ void main() {
           ),
       ],
       cards: const [],
-      pendingCount: 0,
       goals: [
         dated(now: tuesday),
         dated(id: 'h', now: tuesday),

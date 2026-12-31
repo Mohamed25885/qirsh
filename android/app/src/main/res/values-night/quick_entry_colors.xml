@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- lib/core/theme.dart: surfaceContainerHigh, outlineVariant, outline, onSurface,
+     onSurfaceVariant, primary and error. -->
+<resources>
+    <color name="quick_entry_surface">#031D5E</color>
+    <color name="quick_entry_border">#031D5E</color>
+    <color name="quick_entry_outline">#ABB6D0</color>
+    <color name="quick_entry_text">#F5F5F5</color>
+    <color name="quick_entry_muted">#7B8085</color>
+    <color name="quick_entry_primary">#86A0FA</color>
+    <color name="quick_entry_error">#E0A23B</color>
+</resources>

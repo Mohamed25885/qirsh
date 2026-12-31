@@ -247,6 +247,53 @@ void main() {
     expect(await reviews(tester), 0);
   });
 
+  for (final arabic in [false, true]) {
+    testWidgets(
+      'a line typed outside Qirsh opens filled in (${arabic ? 'RTL' : 'LTR'})',
+      (tester) async {
+        await start(
+          tester,
+          const InboxScreen(),
+          arabic: arabic,
+          textScale: 1.3,
+          seed: () async {
+            for (final (id, line) in [('one', '20'), ('two', 'biscuits')]) {
+              await c
+                  .read(textImporterProvider)
+                  .importTyped(
+                    line,
+                    id: id,
+                    at: DateTime(2026, 12, 12, 19, 30),
+                  );
+            }
+          },
+        );
+        expect(
+          find.text(arabic ? 'إدخال سريع لم يكتمل' : 'Unfinished quick entry'),
+          findsOneWidget,
+        );
+        expect(find.byKey(const Key('modelSuggestion')), findsNothing);
+        await see(tester, find.text('biscuits'));
+        await tester.tap(find.text('biscuits'));
+        await settle(tester);
+        await tester.enterText(find.byKey(const Key('amount')), '20');
+        await tester.tap(find.text(arabic ? 'حفظ' : 'Save'));
+        await settle(tester);
+        await settle(tester);
+        final entry = (await entries(tester)).single;
+        final cash = await tester.runAsync(
+          () => c.read(accountsRepositoryProvider).cashFor('EGP'),
+        );
+        expect(
+          (entry.title, entry.amount, entry.paidDate),
+          ('biscuits', Money(2000, 'EGP'), CalendarDay(2026, 12, 12)),
+        );
+        expect(entry.legs.single.accountId, cash);
+        expect(await reviews(tester), 1);
+      },
+    );
+  }
+
   testWidgets('a card paid off opens as a Card Payment', (tester) async {
     await start(
       tester,

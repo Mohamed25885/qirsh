@@ -430,6 +430,29 @@ void main() {
     expect(scheduler.permissionAsks, 1);
   });
 
+  testWidgets('each Inbox Reminder has a switch, and a time while it is on', (
+    tester,
+  ) async {
+    await start(tester);
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('inboxMorningTime')),
+      150,
+    );
+    expect(find.text('21:00'), findsOneWidget);
+    expect(find.text('11:00'), findsOneWidget);
+    await tap(tester, find.byKey(const Key('inboxMorning')));
+    expect(find.byKey(const Key('inboxMorningTime')), findsNothing);
+    expect(c.read(inboxMorningProvider).value, (hour: 11, minute: 0, on: false));
+
+    await tap(tester, find.byKey(const Key('inboxEveningTime')));
+    await tap(tester, find.text('OK'));
+    expect(c.read(inboxEveningProvider).value, (hour: 21, minute: 0, on: true));
+
+    // With Reminders off there is nothing to set.
+    await tap(tester, find.byKey(const Key('settingsReminders')));
+    expect(find.byKey(const Key('inboxEvening')), findsNothing);
+  });
+
   testWidgets('Backup opens Security and backup', (tester) async {
     await start(tester);
     final row = find.byKey(const Key('settingsBackup'));

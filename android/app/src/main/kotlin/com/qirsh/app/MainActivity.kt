@@ -224,6 +224,23 @@ class MainActivity : FlutterFragmentActivity() {
                     else -> result.notImplemented()
                 }
             }
+        // Quick entry without opening Qirsh (ADR 0067).
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "qirsh/quick_entry")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "waiting" -> result.success(QuickLines(applicationContext).all())
+                    "remove" -> {
+                        QuickLines(applicationContext).remove(call.arguments as String)
+                        InboxReminder.handOver(applicationContext)
+                        result.success(null)
+                    }
+                    "remindAt" -> {
+                        InboxReminder.plan(applicationContext, call.arguments<Map<String, Any?>>().orEmpty())
+                        result.success(null)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "qirsh/contacts")
             .setMethodCallHandler { call, result ->
                 if (call.method != "pickName") {

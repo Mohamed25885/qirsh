@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Ledger Q (theme.md, Brand), one colour: Android tints it. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <group android:pivotX="48" android:pivotY="55" android:scaleX="1.35" android:scaleY="1.35" android:translateX="2" android:translateY="-5">
+        <path
+            android:pathData="M38,31H58M26,43H70M23,55H73M28,67H68M60,70L76,84"
+            android:strokeWidth="8"
+            android:strokeLineCap="round"
+            android:strokeColor="#FFFFFFFF" />
+    </group>
+</vector>

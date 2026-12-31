@@ -254,25 +254,12 @@ void main() {
     expect(entries, isEmpty);
   });
 
-  testWidgets('pasting in the Inbox adds a Pending Entry', (tester) async {
-    final (c, _) = await start(tester);
-    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-      SystemChannels.platform,
-      (call) async => call.method == 'Clipboard.getData'
-          ? <String, dynamic>{'text': '40 taxi'}
-          : null,
-    );
-    addTearDown(
-      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-        SystemChannels.platform,
-        null,
-      ),
-    );
+  testWidgets('the Inbox has no Paste button', (tester) async {
+    await start(tester);
     await tester.tap(find.byKey(const Key('openInbox')));
     await settle(tester);
-    await tester.tap(find.byKey(const Key('pasteIntoInbox')));
-    await drain(tester);
-    expect(await pendingAmounts(tester, c), [Money(4000, 'EGP')]);
+    expect(find.byType(InboxScreen), findsOneWidget);
+    expect(find.byIcon(Icons.content_paste), findsNothing);
   });
 
   testWidgets('the Inbox in Arabic at text scale 1.3 does not overflow', (

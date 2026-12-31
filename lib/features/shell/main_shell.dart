@@ -11,6 +11,7 @@ import '../../domain/receipt_reading.dart';
 import '../inbox/bank_messages.dart';
 import '../inbox/inbox_providers.dart';
 import '../inbox/inbox_screen.dart';
+import '../inbox/quick_lines_reader.dart';
 import '../reading/reading_card.dart';
 import '../models/model_controller.dart';
 import '../reading/reading_queue.dart';
@@ -122,6 +123,7 @@ class _MainShellState extends ConsumerState<MainShell>
     // Receipts the app was closed on are read now (ADR 0061).
     if (mounted) await _keepLostPhoto();
     if (mounted) ref.read(readingQueueProvider).run();
+    if (mounted) await ref.read(quickLinesReaderProvider).readNew();
     if (mounted) await ref.read(bankMessagesProvider).readNew(context.tr);
   }
 
@@ -129,6 +131,8 @@ class _MainShellState extends ConsumerState<MainShell>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state != AppLifecycleState.resumed) return;
     ref.read(catchUpProvider)();
+    // The lines typed outside Qirsh (ADR 0067).
+    ref.read(quickLinesReaderProvider).readNew();
     // The bank SMS that came while Qirsh was away (ADR 0058).
     ref.read(bankMessagesProvider).readNew(context.tr);
     ref.read(readingQueueProvider).run();

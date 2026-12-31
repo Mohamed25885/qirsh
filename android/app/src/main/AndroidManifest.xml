@@ -25,6 +25,7 @@
         android:label="Qirsh"
         android:allowBackup="false"
         android:fullBackupContent="false"
+        android:supportsRtl="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
@@ -49,6 +50,7 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
             <!-- app_links reads the link; Flutter must not also route it. -->
             <meta-data android:name="flutter_deeplinking_enabled" android:value="false" />
             <!-- Text shared to Qirsh from any app becomes a Pending Entry (ADR 0022). -->
@@ -89,6 +91,42 @@
             android:name=".ReadingService"
             android:exported="false"
             android:foregroundServiceType="shortService" />
+        <!-- Quick entry without opening Qirsh (ADR 0067). Only Android itself can bind to
+             the tile. The box is its own task, so it never brings Qirsh along. -->
+        <service
+            android:name=".QuickEntryTile"
+            android:exported="true"
+            android:icon="@drawable/ic_quick_entry"
+            android:label="@string/quick_entry_title"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE"/>
+            </intent-filter>
+        </service>
+        <activity
+            android:name=".QuickEntryActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:label="@string/quick_entry_title"
+            android:launchMode="singleTask"
+            android:showWhenLocked="true"
+            android:taskAffinity="com.qirsh.app.quick"
+            android:theme="@style/QuickEntryTheme"
+            android:windowSoftInputMode="stateAlwaysVisible|adjustResize">
+            <!-- "Add to Qirsh" where text is selected, in any app: it fills the box, and only
+                 the user's Done keeps it. -->
+            <intent-filter>
+                <action android:name="android.intent.action.PROCESS_TEXT"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:mimeType="text/plain"/>
+            </intent-filter>
+        </activity>
+        <receiver android:exported="false" android:name=".InboxReminder">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED"/>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+            </intent-filter>
+        </receiver>
         <!-- flutter_local_notifications: shows scheduled Reminders, and puts them
              back after a reboot or an update. Not exported. -->
         <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />

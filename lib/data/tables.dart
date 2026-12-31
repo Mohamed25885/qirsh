@@ -340,8 +340,10 @@ class BillDrafts extends Table {
 }
 
 /// A Bank Message that may be about money but needs the user (ADR 0052): only
-/// what was read for certain, never any of its text. Not a record: a Merge
-/// never passes it on (ADR 0058).
+/// what was read for certain, never any of its text. Or a line the user typed
+/// outside Qirsh that needs finishing, with its words as the
+/// [suggestedTitle] (ADR 0067). Not a record: a Merge never passes it on
+/// (ADR 0058).
 class ReviewItems extends Table {
   TextColumn get id => text()();
   TextColumn get reason => textEnum<ReviewReason>()();
