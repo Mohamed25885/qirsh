@@ -36,9 +36,11 @@ void main() {
         .completeOnboarding(defaultCurrency: 'EGP');
   });
 
+  var typed = 0;
+
   /// Typed the evening before.
   void type(String text, {int hour = 19, int minute = 30}) => phone.kept.add((
-    id: 'line ${phone.kept.length}',
+    id: 'line ${typed++}',
     text: text,
     at: DateTime(2026, 12, 12, hour, minute),
   ));
@@ -78,6 +80,18 @@ void main() {
     await pumpEventQueue();
     expect(phone.kept, isEmpty);
     expect((await pending()).single.title, 'biscuits');
+  });
+
+  test('a line typed while others are read is read right after', () async {
+    type('20 biscuits');
+    phone.onRemove = () {
+      phone.onRemove = null;
+      type('30 tea');
+      phone.typed();
+    };
+    await read();
+    expect([for (final e in await pending()) e.title], hasLength(2));
+    expect(phone.kept, isEmpty);
   });
 
   test(

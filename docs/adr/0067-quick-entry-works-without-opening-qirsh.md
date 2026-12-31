@@ -27,7 +27,7 @@ Someone buys biscuits in the street and wants to note "20 biscuits" at once, the
 
 - **On the iPhone** the lines wait in a folder of their own, in files as Bank Messages do, and the reminders are iOS's own scheduled notifications, with the words and times Qirsh last gave it. Siri's phrases are in `AppShortcuts.strings`, in both languages. When iOS hands over an empty line, the action asks for it, as "Import to Qirsh" does.
 
-- **Known limits.** A line keeps the moment it was typed, not the time zone: read after flying, it gets the day and time that moment has where the phone is now. And changing a reminder's time starts that reminder afresh, so it can come once more for something already reminded about.
+- **Known limits.** Android's box takes 500 characters, so a longer selected text is cut there. Opened from the icon's menu, it starts empty, also when a half-typed box was left behind: Android clears it. A line keeps the moment it was typed, not the time zone: read after flying, it gets the day and time that moment has where the phone is now. And changing a reminder's time starts that reminder afresh, so it can come once more for something already reminded about.
 
 ## Alternatives not taken
 
