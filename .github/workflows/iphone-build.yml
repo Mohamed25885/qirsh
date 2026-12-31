@@ -1,0 +1,47 @@
+# On this branch only: does Qirsh build for an iPhone? Unsigned.
+name: iPhone build
+
+on:
+  push:
+    branches: [ci/iphone-build]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: iphone-build
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ${{ matrix.mac }}
+    strategy:
+      fail-fast: false
+      matrix:
+        mac: [macos-26-intel, macos-latest]
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Flutter, the version in .fvmrc
+        run: |
+          version=$(python3 -c "import json; print(json.load(open('.fvmrc'))['flutter'])")
+          git clone --quiet --depth 1 --branch "$version" https://github.com/flutter/flutter "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - run: flutter pub get
+      - run: flutter build ios --release --no-codesign
+      - name: What the app asks, in both languages
+        run: |
+          for l in en ar; do plutil -p build/ios/iphoneos/Runner.app/$l.lproj/InfoPlist.strings; done
+          plutil -p build/ios/iphoneos/Runner.app/Info.plist | grep -i usage
+      - name: An install file, to be signed by whoever installs it
+        run: |
+          mkdir Payload
+          cp -R build/ios/iphoneos/Runner.app Payload/
+          zip -qry qirsh-unsigned.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: qirsh-unsigned-${{ matrix.mac }}
+          path: qirsh-unsigned.ipa
+          retention-days: 14
