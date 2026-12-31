@@ -131,7 +131,7 @@ An Expense's amount divided over the days its Coverage covers, in whole minor un
 _Avoid_: Split, allocation
 
 **Quick entry**:
-Typing one line such as `150k pho cash`, which the parser reads into an Expense. In the bar at the bottom of Home the user confirms it before it is saved, so it is Confirmed at once, never Pending (ADR 0021). Typed without opening Qirsh, from Android's Quick Settings or "Add to Qirsh" on an iPhone, it becomes a Pending Entry, and a line that can't be read is kept in the Inbox, under "To check", for the user to finish (ADR 0067).
+Typing one line such as `150k pho cash`, which the parser reads into an Expense. In the bar at the bottom of Home the user confirms it before it is saved, so it is Confirmed at once, never Pending (ADR 0021). Typed without opening Qirsh, from Android's Quick Settings, the menu of Qirsh's icon, text selected in another app (Android), or "Add to Qirsh" on an iPhone, it becomes a Pending Entry, and a line that can't be read is kept in the Inbox, under "To check", for the user to finish (ADR 0067).
 _Avoid_: Quick add, smart entry
 
 **Parser**:

@@ -1,14 +1,14 @@
 # Quick entry works without opening Qirsh, and no line is lost
 
-**Status:** accepted (2026-12-31). Built: the Inbox Reminders (#184), Android (#186) and the iPhone (#187), whose part has not been compiled or run yet. Amends ADR 0021 (where a line goes), ADR 0022 (a line that can't be read) and ADR 0024 (the Inbox Reminder).
+**Status:** accepted (2026-12-31). Built: the Inbox Reminders (#184), Android (#186) and the iPhone (#187). Amends ADR 0021 (where a line goes), ADR 0022 (a line that can't be read) and ADR 0024 (the Inbox Reminder).
 
 Someone buys biscuits in the street and wants to note "20 biscuits" at once, then finish it later. Opening Qirsh, and its PIN, is too slow for that.
 
 ## Decision
 
-- **One tap, one small text box, Done.** Qirsh itself never opens.
-  - **Android:** a Quick Settings tile opens the box over the app in use.
-  - **iPhone:** an "Add to Qirsh" App Intent, offered as an App Shortcut: from search, Siri, the Shortcuts app or the Action Button. iOS draws the prompt. It is apart from "Import to Qirsh", whose text is read as a bank's message.
+- **One tap, one small text box, Done.** Qirsh itself doesn't open, but for the iPhone's icon menu.
+  - **Android:** a Quick Settings tile opens the box over the app in use. So does "Add to Qirsh" in the menu of Qirsh's icon, held down; dragged out of it, it is an icon of its own on the home screen. "Add to Qirsh" where text is selected in any app opens the box with that text.
+  - **iPhone:** an "Add to Qirsh" App Intent, offered as an App Shortcut: from search, Siri, the Shortcuts app or the Action Button. iOS draws the prompt. It is apart from "Import to Qirsh", whose text is read as a bank's message. "Add to Qirsh" is also in the menu of Qirsh's icon, held down. There iOS always opens Qirsh, so the box comes over it, also over App Lock, which stays locked; Qirsh reads the line at once. iOS lets no app add to the menu of selected text: there it is Share, then Qirsh.
 - **The line waits on the phone, encrypted, with its time,** until Qirsh next opens, as Bank Messages do (ADRs 0033 and 0059). The database's key belongs to the Flutter side, which isn't running.
 - **It becomes a Pending Expense,** dated when it was typed. On Home a line is confirmed on the spot; here nobody has confirmed it.
 - **No line is lost.** One the parser can't read ("biscuits", "20") is kept in the Inbox under "To check", and opens Add Expense with what was read filled in. This differs from other imports, which save nothing: here the user typed it.
@@ -36,4 +36,4 @@ Someone buys biscuits in the street and wants to note "20 biscuits" at once, the
 
 ## Tested
 
-On an Android 15 emulator (2026-12-31): the tile, the box in English and Arabic, light and dark, a line kept while locked with a PIN, its way to the Inbox, and a reminder the box scheduled. Not yet on a real phone.
+On an Android 15 emulator (2026-12-31): the tile, the box in English and Arabic, light and dark, a line kept while locked with a PIN, its way to the Inbox, and a reminder the box scheduled. On a real iPhone the owner ran "Add to Qirsh" from Shortcuts; the menus of the held icon came after.

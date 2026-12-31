@@ -71,6 +71,15 @@ void main() {
     },
   );
 
+  test('a line typed over an open Qirsh is read at once', () async {
+    await read();
+    type('20 biscuits');
+    phone.typed();
+    await pumpEventQueue();
+    expect(phone.kept, isEmpty);
+    expect((await pending()).single.title, 'biscuits');
+  });
+
   test(
     'a line with no amount keeps its words, one with no words its amount',
     () async {

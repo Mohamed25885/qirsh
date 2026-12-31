@@ -3,3 +3,5 @@
 "NSLocalNetworkUsageDescription" = "Reach your other phone when you sync them. Nothing goes over the internet.";
 "NSPhotoLibraryUsageDescription" = "Pick a photo of a receipt to read it on this phone.";
 "NSFaceIDUsageDescription" = "Unlock Qirsh with Face ID instead of your PIN.";
+/* In the menu of the held icon. */
+"Add to Qirsh" = "Add to Qirsh";

@@ -9,6 +9,10 @@ import UserNotifications
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
   private let contactPicker = ContactPicker()
   private var reading = UIBackgroundTaskIdentifier.invalid
+  private var quickEntry: FlutterMethodChannel?
+
+  /// A line was typed in the box over Qirsh, which is open to read it.
+  func lineTyped() { quickEntry?.invokeMethod("typed", arguments: nil) }
 
   override func application(
     _ application: UIApplication,
@@ -85,11 +89,12 @@ import UserNotifications
         "freeSpace": free as Any? ?? NSNull(),
       ])
     }
-    // Lines typed without opening Qirsh (ADR 0067). Unverified on a phone.
-    FlutterMethodChannel(
+    // Lines typed without opening Qirsh (ADR 0067).
+    let quickEntry = FlutterMethodChannel(
       name: "qirsh/quick_entry",
-      binaryMessenger: engineBridge.applicationRegistrar.messenger()
-    ).setMethodCallHandler { call, result in
+      binaryMessenger: engineBridge.applicationRegistrar.messenger())
+    self.quickEntry = quickEntry
+    quickEntry.setMethodCallHandler { call, result in
       switch call.method {
       case "waiting":
         result(WaitingTexts.quickLines.all())

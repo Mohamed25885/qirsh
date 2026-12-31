@@ -88,11 +88,12 @@ Settings → Reading → Bank Messages shows the steps. "Import to Qirsh" is an 
 
 ## 11. Quick entry without opening Qirsh (#187)
 
-"Add to Qirsh" is an App Intent with an App Shortcut in `AppDelegate.swift`, written on Windows: not compiled or run yet (ADR 0067).
+"Add to Qirsh" is an App Intent with an App Shortcut in `AppDelegate.swift` (ADR 0067). It builds, and it ran from Shortcuts on the owner's iPhone (2026-12-31).
 
 - It builds, and "Import to Qirsh" and an existing bank automation work as before.
 - Open Qirsh once, so it can tell iOS the reminder times. Then "Add to Qirsh" is found in the iPhone's search, by Siri ("Add to Qirsh"), in Shortcuts and for the Action Button, each time in English and Arabic.
 - It asks "What did you buy?" in iOS's own prompt, and Qirsh doesn't open. An empty answer is asked for again or keeps nothing.
+- Hold Qirsh's icon: "Add to Qirsh" opens Qirsh with the box over it, with Qirsh closed, in the background, and with App Lock on, which must stay locked. After Done the line is in the Inbox without reopening Qirsh.
 - On a locked phone: whether iOS shows the prompt, and that the line is there after unlocking.
 - "20 biscuits" becomes a Pending Expense with the time it was typed; "biscuits" and "20" wait under "To check".
 - With nothing else waiting, a line typed while Qirsh is closed gives a reminder at the next Inbox time. Opening Qirsh first leaves only one.

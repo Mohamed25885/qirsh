@@ -6,9 +6,12 @@ import '../../data/tables.dart' show stableId;
 import '../reminders/reminders_providers.dart';
 import 'inbox_providers.dart';
 
-/// Reads the lines typed without opening Qirsh, each time it opens (ADR 0067).
+/// Reads the lines typed without opening Qirsh, each time it opens, and those
+/// typed in the box over it (ADR 0067).
 class QuickLinesReader {
-  QuickLinesReader(this._ref);
+  QuickLinesReader(this._ref) {
+    _ref.read(quickLinesProvider).onTyped(readNew);
+  }
 
   final Ref _ref;
   Future<void>? _running;
