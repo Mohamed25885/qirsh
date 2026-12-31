@@ -573,7 +573,7 @@ _Arabic_: نموذج الرؤية
 _Avoid_: OCR (in the app's words), scanner, camera model
 
 **Review Item**:
-What the Inbox shows when a Bank Message may be about money but Qirsh can't tell what happened. It holds only the details that were read, why it needs a look and what the On-device Model suggests. It has the message's text only while it waits for that model, never in a Backup (ADR 0063). It is not an Entry and changes no balance until the user makes it one or drops it (ADR 0052).
+What the Inbox shows, under "To check", when a Bank Message may be about money but Qirsh can't tell what happened, or when a line typed outside Qirsh has no amount or no words (ADR 0067). That line's words are kept as its suggested Title. For a Bank Message it holds only the details that were read, why it needs a look and what the On-device Model suggests. It has the message's text only while it waits for that model, never in a Backup (ADR 0063). It is not an Entry and changes no balance until the user makes it one or drops it (ADR 0052).
 _Arabic_: عنصر للمراجعة
 _Avoid_: Unknown transaction, unclassified Entry
 

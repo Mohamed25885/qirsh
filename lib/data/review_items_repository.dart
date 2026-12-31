@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
 import '../core/time_zones.dart';
+import '../domain/calendar_day.dart';
 import '../domain/message_reader.dart';
 import '../domain/money.dart';
 import 'database.dart';
@@ -95,6 +96,32 @@ class ReviewItemsRepository {
   Future<void> dropMessages() =>
       (_db.update(_db.reviewItems)..where((r) => r.message.isNotNull())).write(
         const ReviewItemsCompanion(message: Value(null)),
+      );
+
+  /// Keeps a line typed outside Qirsh that needs finishing (ADR 0067): its
+  /// [words], or the [amount] read from it. One that is there already is left.
+  Future<void> addTyped(
+    String id,
+    LocalMoment at, {
+    required CalendarDay day,
+    String? words,
+    Money? amount,
+    String? accountId,
+  }) => _db
+      .into(_db.reviewItems)
+      .insert(
+        ReviewItemsCompanion.insert(
+          id: id,
+          reason: ReviewReason.typed,
+          amount: Value(amount?.minorUnits),
+          currency: Value(amount?.currency),
+          accountId: Value(accountId),
+          suggestedTitle: Value(words),
+          day: day.toString(),
+          localTime: Value(day == at.day ? at.time?.clock : null),
+          timeZone: Value(day == at.day ? at.time?.zone : null),
+        ),
+        mode: InsertMode.insertOrIgnore,
       );
 
   Future<void> remove(String id) =>

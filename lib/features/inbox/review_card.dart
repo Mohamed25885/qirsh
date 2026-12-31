@@ -60,6 +60,8 @@ class _ReviewCardState extends ConsumerState<ReviewCard> {
       arabicIndicDigits: ref.arabicIndic,
     );
     final amount = item.money;
+    // A line typed outside Qirsh, not a message (ADR 0067).
+    final typed = item.reason == ReviewReason.typed;
     String kindName(MessageKind? kind) => kind == null
         ? context.tr('reviewUnknown')
         : messageKindName(context, kind);
@@ -86,10 +88,21 @@ class _ReviewCardState extends ConsumerState<ReviewCard> {
       }
       await reviews.remove(item.id);
     });
+    final currency =
+        item.currency ?? ref.watch(settingsProvider).value?.defaultCurrency;
     // Where the form starts when the message didn't say: not with cash, which
-    // no bank writes about.
+    // no bank writes about. A typed line means cash, as in quick entry.
     final start =
         account ??
+        (typed
+            ? balances
+                  .where(
+                    (b) =>
+                        b.account.isDefault && b.account.currency == currency,
+                  )
+                  .firstOrNull
+                  ?.account
+            : null) ??
         balances
             .where(
               (b) =>
@@ -107,6 +120,11 @@ class _ReviewCardState extends ConsumerState<ReviewCard> {
             ?.account ??
         balances.where((b) => b.account.isDefault).firstOrNull?.account ??
         balances.firstOrNull?.account;
+    void open(Account start) => Navigator.of(context).push(
+      MotionPageRoute<void>(
+        builder: (_) => AddEntryScreen(account: start, review: item),
+      ),
+    );
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
       child: Card(
@@ -115,8 +133,11 @@ class _ReviewCardState extends ConsumerState<ReviewCard> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             NavRow(
-              icon: Icons.help_outline,
-              title: item.kind == null && amount == null && account == null
+              icon: typed ? Icons.edit_outlined : Icons.help_outline,
+              onTap: typed && start != null ? () => open(start) : null,
+              title: typed
+                  ? item.suggestedTitle ?? context.tr('typedLine')
+                  : item.kind == null && amount == null && account == null
                   ? context.tr('reviewUnclassified')
                   : kindName(item.kind),
               subtitle: [
@@ -163,7 +184,7 @@ class _ReviewCardState extends ConsumerState<ReviewCard> {
                   ),
                 ),
               )
-            else if (item.message != null || suggestion != null)
+            else if (!typed && (item.message != null || suggestion != null))
               Padding(
                 key: const Key('modelSuggestion'),
                 padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
@@ -229,12 +250,7 @@ class _ReviewCardState extends ConsumerState<ReviewCard> {
                       key: const Key('addFromReview'),
                       label: context.tr('addEntry'),
                       compact: true,
-                      onPressed: () => Navigator.of(context).push(
-                        MotionPageRoute<void>(
-                          builder: (_) =>
-                              AddEntryScreen(account: start, review: item),
-                        ),
-                      ),
+                      onPressed: () => open(start),
                     ),
                 ],
               ),

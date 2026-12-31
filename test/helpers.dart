@@ -13,6 +13,7 @@ import 'package:qirsh/data/accounts_repository.dart';
 import 'package:qirsh/core/background_work.dart';
 import 'package:qirsh/core/location_source.dart';
 import 'package:qirsh/core/bank_notifications.dart';
+import 'package:qirsh/core/quick_lines.dart';
 import 'package:qirsh/core/sms.dart';
 import 'package:qirsh/core/app_lock.dart';
 import 'package:qirsh/core/backup_crypto.dart';
@@ -157,6 +158,24 @@ class FakeNotifications implements BankNotifications {
   Future<List<PhoneApp>> apps() async => installed;
 }
 
+/// The lines typed outside Qirsh, made up, and what the phone was told about
+/// the Inbox Reminders.
+class FakeQuickLines implements QuickLines {
+  final kept = <QuickLine>[];
+  List<String> times = const [];
+  List<DateTime> planned = const [];
+
+  @override
+  Future<List<QuickLine>> waiting() async => [...kept];
+  @override
+  Future<void> remove(String id) async => kept.removeWhere((l) => l.id == id);
+  @override
+  Future<void> remindAt(List<String> times, List<DateTime> planned) async {
+    this.times = times;
+    this.planned = planned;
+  }
+}
+
 /// Remembers whether it was asked to go on in the background.
 class FakeBackgroundWork implements BackgroundWork {
   final calls = <String>[];
@@ -193,6 +212,7 @@ ProviderContainer makeContainer({
   IncomingSource? incoming,
   SmsInbox? sms,
   FakeNotifications? notifications,
+  QuickLines? quickLines,
   FakeAppLockStore? appLockStore,
   FakeBiometrics? biometrics,
   PinHasher? hasher,
@@ -222,6 +242,7 @@ ProviderContainer makeContainer({
       bankNotificationsProvider.overrideWithValue(
         notifications ?? FakeNotifications(),
       ),
+      quickLinesProvider.overrideWithValue(quickLines ?? FakeQuickLines()),
       reminderSchedulerProvider.overrideWithValue(
         reminders ?? FakeReminderScheduler(),
       ),

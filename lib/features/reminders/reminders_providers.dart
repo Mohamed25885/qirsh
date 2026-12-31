@@ -7,6 +7,7 @@ import '../../core/device_preferences.dart';
 import '../../core/digits.dart';
 import '../../core/local_notifications.dart';
 import '../../core/number_marks.dart';
+import '../../core/quick_lines.dart';
 import '../../data/accounts_repository.dart';
 import '../../data/providers.dart';
 import '../../domain/account.dart';
@@ -81,6 +82,35 @@ final inboxNewsProvider =
 DateTime _newestOf(InboxNews news, Set<String> ids, DateTime now) =>
     news.ids.containsAll(ids) ? news.since ?? now : now;
 
+/// Notes that [id], which joins the Inbox next, came [at] an earlier time: the
+/// phone may have reminded about it already (ADR 0067).
+Future<void> noteArrival(Ref ref, String id, DateTime at) async {
+  final news = await ref.read(inboxNewsProvider.future);
+  if (news.ids.contains(id)) return;
+  final since = news.since;
+  await ref.read(inboxNewsProvider.notifier).set((
+    since: since == null || since.isBefore(at) ? at : since,
+    ids: {...news.ids, id},
+  ));
+}
+
+/// The times of the Inbox Reminders that are on, none while Reminders are off,
+/// or null until they have loaded.
+final inboxTimesProvider = Provider<List<InboxTime>?>((ref) {
+  final enabled = ref.watch(remindersEnabledProvider);
+  final times = [
+    ref.watch(inboxEveningProvider),
+    ref.watch(inboxMorningProvider),
+  ];
+  if (!enabled.hasValue || times.any((t) => !t.hasValue)) return null;
+  return [
+    if (enabled.requireValue)
+      for (final t in times)
+        if (t.requireValue case (:final hour, :final minute, on: true))
+          (hour: hour, minute: minute),
+  ];
+});
+
 /// Every Reminder that should be scheduled now, or null until what it is
 /// planned from has loaded.
 final reminderPlanProvider = Provider<List<Reminder>?>((ref) {
@@ -88,17 +118,14 @@ final reminderPlanProvider = Provider<List<Reminder>?>((ref) {
   final balances = ref.watch(balancesProvider);
   final inbox = ref.watch(inboxIdsProvider);
   final news = ref.watch(inboxNewsProvider);
-  final inboxTimes = [
-    ref.watch(inboxEveningProvider),
-    ref.watch(inboxMorningProvider),
-  ];
+  final inboxTimes = ref.watch(inboxTimesProvider);
   final goals = ref.watch(goalsProvider);
   final enabled = ref.watch(remindersEnabledProvider);
   if (!rules.hasValue ||
       !balances.hasValue ||
       inbox == null ||
       !news.hasValue ||
-      inboxTimes.any((t) => !t.hasValue) ||
+      inboxTimes == null ||
       !goals.hasValue ||
       !enabled.hasValue) {
     return null;
@@ -123,14 +150,7 @@ final reminderPlanProvider = Provider<List<Reminder>?>((ref) {
     cards: [for (final c in ref.watch(owingCardsProvider)) c.due],
     inbox: inbox.isEmpty
         ? null
-        : (
-            since: _newestOf(news.requireValue, inbox, now),
-            times: [
-              for (final t in inboxTimes)
-                if (t.requireValue case (:final hour, :final minute, on: true))
-                  (hour: hour, minute: minute),
-            ],
-          ),
+        : (since: _newestOf(news.requireValue, inbox, now), times: inboxTimes),
     goals: ref.watch(goalProgressProvider),
   );
 });
@@ -160,20 +180,46 @@ final reminderSyncProvider = Provider<void>((ref) {
     if (before?.hasValue != true) noteInbox();
   }, fireImmediately: true);
   List<Reminder>? last;
+  List<InboxTime>? lastTimes;
   // One after another, so a replace never starts while the last still runs.
   var queue = Future<void>.value();
-  ref.listen(reminderPlanProvider, (_, plan) {
+  void send() {
+    final plan = ref.read(reminderPlanProvider);
+    final times = ref.read(inboxTimesProvider);
+    if (plan == null || times == null) return;
     // An unchanged plan isn't sent again.
-    if (plan == null || (last != null && listEquals(last, plan))) return;
+    if (last != null &&
+        listEquals(last, plan) &&
+        listEquals(lastTimes, times)) {
+      return;
+    }
     last = plan;
+    lastTimes = times;
     queue = queue.then((_) async {
       try {
         await ref.read(reminderSchedulerProvider).replaceAll(plan);
+        // After it, so that a failure leaves the ones the phone made itself.
+        await ref
+            .read(quickLinesProvider)
+            .remindAt(
+              [
+                for (final (:hour, :minute) in times)
+                  '${'$hour'.padLeft(2, '0')}:${'$minute'.padLeft(2, '0')}',
+              ],
+              [
+                for (final r in plan)
+                  if (r.kind == ReminderKind.inbox) r.at,
+              ],
+            );
       } on Object catch (error) {
         // Tried again when the plan next changes or the app next starts.
         last = null;
         debugPrint('Scheduling Reminders failed: $error');
       }
     });
-  }, fireImmediately: true);
+  }
+
+  ref.listen(reminderPlanProvider, (_, _) => send());
+  ref.listen(inboxTimesProvider, (_, _) => send());
+  send();
 });

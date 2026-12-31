@@ -17,6 +17,11 @@ String? cleanImportText(String raw) {
   return _control.hasMatch(text) ? null : text;
 }
 
+/// A line the user [typed] themself outside Qirsh, on one line and without
+/// control characters. Nothing else is refused: no line is lost (ADR 0067).
+String cleanTypedLine(String typed) =>
+    typed.replaceAll(_control, '').replaceAll(RegExp(r'\s+'), ' ').trim();
+
 /// The text a `qirsh://import?text=...` link carries, or null if the link
 /// isn't exactly that: one `text` parameter and no other, no path, port, user
 /// or fragment. Never throws: the link comes from any app on the phone

@@ -33,6 +33,10 @@ enum ReviewReason {
 
   /// It cancels an earlier payment.
   reversal,
+
+  /// Not a message: a line the user typed outside Qirsh that has no amount or
+  /// no words yet (ADR 0067).
+  typed,
 }
 
 /// What a [MessageReader] made of one Bank Message.

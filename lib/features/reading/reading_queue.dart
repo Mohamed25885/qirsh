@@ -18,7 +18,6 @@ import '../../domain/quick_entry_parser.dart';
 import '../../domain/receipt_reading.dart';
 import '../entries/category_display.dart';
 import '../entries/entries_providers.dart';
-import '../entries/suggested_currency.dart';
 import '../inbox/inbox_providers.dart';
 import '../quick_entry/quick_entry.dart';
 import '../reminders/reminders_providers.dart';
@@ -206,7 +205,10 @@ class ReadingQueue {
             .read(receiptReaderProvider)
             .read(
               job.photo,
-              known.copyWith(today: today, awayCurrency: await _away()),
+              known.copyWith(
+                today: today,
+                awayCurrency: await _ref.awayCurrency(),
+              ),
               onStep: (step) => now.set((id: id, step: step)),
               // Cut off once, perhaps by the model: the rules do it alone.
               model: job.tries == 1 ? await _usable() : null,
@@ -244,17 +246,6 @@ class ReadingQueue {
           );
     } on Object catch (e) {
       debugPrint('Telling of a read failed: ${e.runtimeType}');
-    }
-  }
-
-  /// What the phone's country or the Trip pays in, for a receipt that names no
-  /// currency.
-  Future<String?> _away() async {
-    try {
-      return (await _ref.readOnce(suggestedCurrencyProvider.future))?.currency;
-    } on Object catch (e) {
-      debugPrint('Finding the currency here failed: ${e.runtimeType}');
-      return null;
     }
   }
 

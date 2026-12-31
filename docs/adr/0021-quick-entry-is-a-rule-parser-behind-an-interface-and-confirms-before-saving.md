@@ -2,7 +2,7 @@
 
 **Amended 2026-12-19:** in v2 the rules are replaced by an on-device Reading Model, with no rule fallback (ADR 0031). Thousands Shorthand, the Number format, Arabic-Indic digits and Category rules stay as code applied to what the model returns. v1 keeps everything below.
 
-**Amended 2026-12-31 by ADR 0067 (not built yet):** a line typed without opening Qirsh becomes a Pending Entry, and one that can't be read is kept.
+**Amended 2026-12-31 by ADR 0067:** a line typed without opening Qirsh becomes a Pending Entry, and one that can't be read is kept.
 
 Quick entry turns one typed line (`150k pho cash`, `20 usd taxi 4521`, `٨٥ قهوة كاش`) into a draft Expense. **The parser is deterministic rules in `domain/`, not a model.** We chose regex-style rules over a small language model because they are free, offline, instant, explainable and testable with a table of inputs; a model would add size, latency and answers that change between runs. A built-in phone model can replace the rules in v2, because everything reads the parser through one interface, `QuickEntryParser`, and nothing else touches the rules.
 
