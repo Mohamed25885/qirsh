@@ -157,7 +157,12 @@ struct ImportToQirsh: AppIntent {
   var text: String
 
   func perform() async throws -> some IntentResult {
-    do { try WaitingMessages.add(text) } catch { throw NotHandedOver() }
+    var message = text
+    // Run from search, iOS hands over an empty text instead of asking for it.
+    if WaitingMessages.isBlank(message) {
+      message = try await $text.requestValue("What does your bank's message say?")
+    }
+    do { try WaitingMessages.add(message) } catch { throw NotHandedOver() }
     return .result()
   }
 }
@@ -181,8 +186,12 @@ enum WaitingMessages {
     return folder
   }
 
+  static func isBlank(_ text: String) -> Bool {
+    text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+  }
+
   static func add(_ text: String) throws {
-    guard !text.isEmpty else { throw CocoaError(.fileWriteUnknown) }
+    guard !isBlank(text) else { throw CocoaError(.fileWriteUnknown) }
     let came = Int64(Date().timeIntervalSince1970 * 1000)
     try Data(text.utf8).write(
       to: place().appendingPathComponent("\(came)_\(UUID().uuidString)"),

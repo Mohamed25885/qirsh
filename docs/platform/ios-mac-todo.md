@@ -82,6 +82,7 @@ Settings → Reading → Bank Messages shows the steps. "Import to Qirsh" is an 
 
 - An automation with only **Message Contains** works, and runs without asking and without opening Qirsh, also while the phone is locked.
 - Each message gives one Entry in the Inbox the next time Qirsh opens. Text with `+`, `&`, Arabic and line breaks arrives whole.
+- Run from the iPhone's search, with no text, the action asks "What does your bank's message say?" in iOS's own prompt, without opening Qirsh (#183). The automation still runs without asking.
 - With App Lock on, the Entry waits in the Inbox behind the lock.
 - Correct any step whose words differ, in English and Arabic: the Arabic names of the Shortcuts app's buttons are translated, not looked up.
 
