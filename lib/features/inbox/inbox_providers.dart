@@ -113,6 +113,20 @@ final reviewItemsProvider = StreamProvider<List<ReviewItem>>(
   (ref) => ref.watch(reviewItemsRepositoryProvider).watch(),
 );
 
+/// Everything that waits in the Inbox, by id: Pending Entries with the Paybacks,
+/// Review Items and receipts. Null until all of them have loaded.
+final inboxIdsProvider = Provider<Set<String>?>((ref) {
+  final pending = ref.watch(pendingEntriesProvider);
+  final reviews = ref.watch(reviewItemsProvider);
+  final reading = ref.watch(readingJobsProvider);
+  if (!pending.hasValue || !reviews.hasValue || !reading.hasValue) return null;
+  return {
+    for (final e in pending.requireValue) e.id,
+    for (final r in reviews.requireValue) r.id,
+    for (final j in reading.requireValue) j.id,
+  };
+});
+
 /// Reads Bank Messages. The one place the rules are named, so a model can be
 /// added behind them later (ADR 0052).
 final messageReaderProvider = Provider<MessageReader>(

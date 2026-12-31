@@ -172,7 +172,7 @@ _Avoid_: Variable amount
 The section of Home listing the next Occurrences and the next Due Day of a Credit Card that still owes something.
 
 **Reminder**:
-A local notification scheduled on the phone, never sent from a server. There are four kinds: before a Recurring Rule's Occurrence, before a Credit Card's Due Day while it owes anything, about Pending Entries waiting in the Inbox (ADR 0024), and about a Goal: at the start of its week or month, or as a Progress note (ADR 0054).
+A local notification scheduled on the phone, never sent from a server. There are four kinds: before a Recurring Rule's Occurrence, before a Credit Card's Due Day while it owes anything, about anything waiting in the Inbox (an **Inbox Reminder**: at 9 pm and 11 am, twice at most until something new comes, ADR 0067), and about a Goal: at the start of its week or month, or as a Progress note (ADR 0054).
 _Avoid_: Alert, push notification
 
 **Progress note**:
@@ -334,7 +334,7 @@ A setting that describes the user's data, such as the Default Currency, the Disp
 _Avoid_: Synced preference
 
 **Device preference**:
-A setting that describes one phone: language, digits, theme (System, Dark or Light), Reminders on or off, the upcoming Trip's card on Home on or off, reading bank SMS and banking apps' notifications on or off, the Watched Senders, the On-device Model on or off, downloading it on Wi-Fi only, and App Lock. It stays on that phone and never enters the database (ADR 0011).
+A setting that describes one phone: language, digits, theme (System, Dark or Light), Reminders on or off, each Inbox Reminder's time and switch, the upcoming Trip's card on Home on or off, reading bank SMS and banking apps' notifications on or off, the Watched Senders, the On-device Model on or off, downloading it on Wi-Fi only, and App Lock. It stays on that phone and never enters the database (ADR 0011).
 _Avoid_: Local setting
 
 **Settings screen**:

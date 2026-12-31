@@ -1,10 +1,15 @@
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:qirsh/core/device_preferences.dart';
+import 'package:qirsh/core/time_zones.dart';
 import 'package:qirsh/data/accounts_repository.dart';
 import 'package:qirsh/data/providers.dart';
 import 'package:qirsh/domain/calendar_day.dart';
 import 'package:qirsh/domain/entry.dart';
 import 'package:qirsh/domain/goal.dart';
+import 'package:qirsh/domain/message_reader.dart';
 import 'package:qirsh/domain/money.dart';
 import 'package:qirsh/domain/recurrence.dart';
 import 'package:qirsh/domain/recurring_rule.dart';
@@ -121,19 +126,84 @@ void main() {
     expect(ofKind(scheduler.scheduled, ReminderKind.rule), isEmpty);
   });
 
-  test('Pending Entries get a reminder until the Inbox is empty', () async {
-    final entries = c.read(entriesRepositoryProvider);
-    final id = await entries.logPendingExpense(
-      title: 'Test',
-      accountId: wallet,
-      amount: egp(100),
-      categoryId: food,
-      paidDate: CalendarDay(2026, 12, 12),
-    );
-    expect(ofKind(await synced(), ReminderKind.pending), hasLength(1));
-    await entries.discard(id);
+  Future<String> pend() => c
+      .read(entriesRepositoryProvider)
+      .logPendingExpense(
+        title: 'Test',
+        accountId: wallet,
+        amount: egp(100),
+        categoryId: food,
+        paidDate: CalendarDay(2026, 12, 12),
+      );
+
+  /// When the Inbox is reminded about, as "day hour".
+  List<String> inbox() => [
+    for (final r in ofKind(scheduler.scheduled, ReminderKind.inbox))
+      '${r.at.day} ${r.at.hour}',
+  ];
+
+  test('Pending Entries get two reminders until the Inbox is empty', () async {
+    clock.now = DateTime(2026, 12, 12, 12);
+    final id = await pend();
+    await synced();
+    expect(inbox(), ['12 21', '13 11']);
+    await c.read(entriesRepositoryProvider).discard(id);
     await pumpEventQueue(times: 50);
-    expect(ofKind(scheduler.scheduled, ReminderKind.pending), isEmpty);
+    expect(inbox(), isEmpty);
+  });
+
+  test('Review Items and receipts are reminded about too', () async {
+    clock.now = DateTime(2026, 12, 12, 12);
+    final reviews = c.read(reviewItemsRepositoryProvider);
+    final day = CalendarDay(2026, 12, 12);
+    await reviews.add(
+      UnclearMessage(reason: ReviewReason.kind, day: day),
+      LocalMoment(day, null),
+    );
+    await synced();
+    expect(inbox(), ['12 21', '13 11']);
+    await reviews.remove((await reviews.watch().first).single.id);
+    await pumpEventQueue(times: 50);
+    expect(inbox(), isEmpty);
+    await c.read(readingJobsRepositoryProvider).add(Uint8List(1), clock.now);
+    await pumpEventQueue(times: 50);
+    expect(inbox(), ['12 21', '13 11']);
+  });
+
+  test('an old Inbox stays silent after two, also when Qirsh starts again, '
+      'until something new comes', () async {
+    clock.now = DateTime(2026, 12, 12, 12);
+    final first = await pend();
+    await synced();
+    // Two days later, Qirsh opened again.
+    clock.now = DateTime(2026, 12, 14, 12);
+    c.invalidate(reminderSyncProvider);
+    c.invalidate(inboxNewsProvider);
+    c.invalidate(reminderPlanProvider);
+    await synced();
+    expect(inbox(), isEmpty);
+    await pend();
+    await pumpEventQueue(times: 50);
+    expect(inbox(), ['14 21', '15 11']);
+    // Dealing with an old one is nothing new.
+    clock.now = DateTime(2026, 12, 14, 22);
+    await c.read(entriesRepositoryProvider).discard(first);
+    await pumpEventQueue(times: 50);
+    expect(inbox(), ['15 11']);
+  });
+
+  test('each Inbox Reminder has its own time and switch', () async {
+    clock.now = DateTime(2026, 12, 12, 12);
+    await pend();
+    await synced();
+    await c
+        .read(inboxEveningProvider.notifier)
+        .set((hour: 19, minute: 0, on: true));
+    await c
+        .read(inboxMorningProvider.notifier)
+        .set((hour: 11, minute: 0, on: false));
+    await pumpEventQueue(times: 50);
+    expect(inbox(), ['12 19']);
   });
 
   for (final end in ['switched off', 'used', 'stopped', 'deleted']) {

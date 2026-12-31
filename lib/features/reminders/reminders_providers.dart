@@ -1,4 +1,6 @@
-import 'package:flutter/foundation.dart' show debugPrint, listEquals;
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart' show debugPrint, listEquals, setEquals;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/device_preferences.dart';
@@ -48,17 +50,55 @@ final owingCardsProvider =
       ],
     );
 
+/// What was in the Inbox when something new last came, and when that was. Kept
+/// on the phone, so that an old Inbox stays silent after its two Reminders
+/// (ADR 0067).
+typedef InboxNews = ({DateTime? since, Set<String> ids});
+
+final inboxNewsProvider =
+    AsyncNotifierProvider<PhonePreference<InboxNews>, InboxNews>(
+      () => PhonePreference(
+        'inboxNews',
+        (since: null, ids: const {}),
+        decode: (saved) {
+          final map = jsonDecode(saved as String) as Map<String, Object?>;
+          final since = map['since'] as int?;
+          return (
+            since: since == null
+                ? null
+                : DateTime.fromMillisecondsSinceEpoch(since),
+            ids: {...(map['ids']! as List).cast()},
+          );
+        },
+        encode: (news) => jsonEncode({
+          'since': news.since?.millisecondsSinceEpoch,
+          'ids': [...news.ids],
+        }),
+      ),
+    );
+
+/// When something last came to an Inbox that now holds [ids].
+DateTime _newestOf(InboxNews news, Set<String> ids, DateTime now) =>
+    news.ids.containsAll(ids) ? news.since ?? now : now;
+
 /// Every Reminder that should be scheduled now, or null until what it is
 /// planned from has loaded.
 final reminderPlanProvider = Provider<List<Reminder>?>((ref) {
   final rules = ref.watch(recurringRulesProvider);
   final balances = ref.watch(balancesProvider);
-  final pending = ref.watch(pendingCountProvider);
+  final inbox = ref.watch(inboxIdsProvider);
+  final news = ref.watch(inboxNewsProvider);
+  final inboxTimes = [
+    ref.watch(inboxEveningProvider),
+    ref.watch(inboxMorningProvider),
+  ];
   final goals = ref.watch(goalsProvider);
   final enabled = ref.watch(remindersEnabledProvider);
   if (!rules.hasValue ||
       !balances.hasValue ||
-      !pending.hasValue ||
+      inbox == null ||
+      !news.hasValue ||
+      inboxTimes.any((t) => !t.hasValue) ||
       !goals.hasValue ||
       !enabled.hasValue) {
     return null;
@@ -76,11 +116,21 @@ final reminderPlanProvider = Provider<List<Reminder>?>((ref) {
   }
   // Off clears what is scheduled: an empty plan replaces it.
   if (!enabled.requireValue) return const [];
+  final now = ref.watch(clockProvider)();
   return planReminders(
-    now: ref.watch(clockProvider)(),
+    now: now,
     rules: rules.requireValue,
     cards: [for (final c in ref.watch(owingCardsProvider)) c.due],
-    pendingCount: pending.requireValue,
+    inbox: inbox.isEmpty
+        ? null
+        : (
+            since: _newestOf(news.requireValue, inbox, now),
+            times: [
+              for (final t in inboxTimes)
+                if (t.requireValue case (:final hour, :final minute, on: true))
+                  (hour: hour, minute: minute),
+            ],
+          ),
     goals: ref.watch(goalProgressProvider),
   );
 });
@@ -93,6 +143,22 @@ final reminderSyncProvider = Provider<void>((ref) {
   // The amounts in them are written in these.
   ref.watch(arabicIndicDigitsProvider);
   ref.watch(numberMarksProvider);
+  void noteInbox() {
+    final ids = ref.read(inboxIdsProvider);
+    final news = ref.read(inboxNewsProvider).value;
+    if (ids == null || news == null || setEquals(ids, news.ids)) return;
+    final now = ref.read(clockProvider)();
+    ref.read(inboxNewsProvider.notifier).set((
+      since: _newestOf(news, ids, now),
+      ids: ids,
+    ));
+  }
+
+  ref.listen(inboxIdsProvider, (_, _) => noteInbox());
+  // Only once it has loaded, not on what is noted here.
+  ref.listen(inboxNewsProvider, (before, _) {
+    if (before?.hasValue != true) noteInbox();
+  }, fireImmediately: true);
   List<Reminder>? last;
   // One after another, so a replace never starts while the last still runs.
   var queue = Future<void>.value();

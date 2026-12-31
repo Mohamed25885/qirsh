@@ -74,6 +74,33 @@ final themeModeProvider =
 /// while off, nothing is scheduled (ADR 0024).
 final remindersEnabledProvider = boolPreference(_remindersKey, true);
 
+/// When the Inbox is reminded about, and whether it is.
+typedef InboxReminder = ({int hour, int minute, bool on});
+
+AsyncNotifierProvider<PhonePreference<InboxReminder>, InboxReminder>
+_inboxReminder(String key, int hour) => AsyncNotifierProvider(
+  () => PhonePreference(
+    key,
+    (hour: hour, minute: 0, on: true),
+    decode: (saved) {
+      final m = RegExp(r'^(\d\d):(\d\d)( off)?$').firstMatch('$saved');
+      if (m == null) return null;
+      final hour = int.parse(m[1]!), minute = int.parse(m[2]!);
+      return hour > 23 || minute > 59
+          ? null
+          : (hour: hour, minute: minute, on: m[3] == null);
+    },
+    encode: (r) =>
+        '${'${r.hour}'.padLeft(2, '0')}:${'${r.minute}'.padLeft(2, '0')}'
+        '${r.on ? '' : ' off'}',
+  ),
+);
+
+/// The two Inbox Reminders, at 9 pm and 11 am until changed (ADR 0067). Device
+/// preferences (ADR 0011); both are silent while Reminders are off.
+final inboxEveningProvider = _inboxReminder('inboxEvening', 21);
+final inboxMorningProvider = _inboxReminder('inboxMorning', 11);
+
 /// Whether Home shows the card for the next Trip, "Vietnam starts in 3 days"
 /// (on by default). A Device preference (ADR 0011).
 final upcomingTripCardProvider = boolPreference('upcomingTripCard', true);

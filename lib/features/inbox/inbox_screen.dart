@@ -48,22 +48,22 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
   @override
   void initState() {
     super.initState();
-    // Opening the Inbox with Pending Entries in it is when the Inbox
-    // Reminder first matters (ADR 0024).
+    // Opening the Inbox with something in it is when the Inbox Reminders
+    // first matter (ADR 0024).
     WidgetsBinding.instance.addPostFrameCallback(
-      (_) => _askIfWaiting(ref.read(pendingEntriesProvider).value),
+      (_) => _askIfWaiting(ref.read(inboxIdsProvider)),
     );
   }
 
-  void _askIfWaiting(List<EntryItem>? items) {
-    if (mounted && items != null && items.isNotEmpty) {
+  void _askIfWaiting(Set<String>? ids) {
+    if (mounted && ids != null && ids.isNotEmpty) {
       askToRemindOnce(context, ref);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    ref.listen(pendingEntriesProvider, (_, next) => _askIfWaiting(next.value));
+    ref.listen(inboxIdsProvider, (_, ids) => _askIfWaiting(ids));
     final items = ref.watch(pendingEntriesProvider).value ?? [];
     final reviews = ref.watch(reviewItemsProvider).value ?? [];
     final reading = ref.watch(readingJobsProvider).value ?? [];

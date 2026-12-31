@@ -42,6 +42,25 @@ void main() {
     expect(await latest(restarted, remindersEnabledProvider.future), isFalse);
   });
 
+  test('the Inbox Reminders are at 9 pm and 11 am until set, then survive a '
+      'restart', () async {
+    final c = makeContainer();
+    expect(await latest(c, inboxEveningProvider.future), (
+      hour: 21,
+      minute: 0,
+      on: true,
+    ));
+    expect(await latest(c, inboxMorningProvider.future), (
+      hour: 11,
+      minute: 0,
+      on: true,
+    ));
+    const set = (hour: 8, minute: 5, on: false);
+    await c.read(inboxMorningProvider.notifier).set(set);
+    final restarted = makeContainer();
+    expect(await latest(restarted, inboxMorningProvider.future), set);
+  });
+
   test(
     'the Number format is Default until set, then survives a restart',
     () async {

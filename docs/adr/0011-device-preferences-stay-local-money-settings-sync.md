@@ -23,3 +23,7 @@ What a Merge does with a Conflict (Newer wins or Ask me) is a **Device preferenc
 ## Amended 2026-12-22: the upcoming Trip's card
 
 Whether Home shows the card for the next Trip ("Vietnam starts in 3 days") is a **Device preference**, saved under `upcomingTripCard` and on by default (#131). It says what one phone's Home looks like and changes nothing about the Trip. The active Trip's card and the one for a Trip that is over with cash left have no switch: they lead to something the user has to do.
+
+## Amended 2026-12-31: the Inbox Reminders
+
+The time and the switch of each of the two Inbox Reminders (ADR 0067) are **Device preferences**, saved under `inboxEvening` and `inboxMorning` ("21:00", or "21:00 off"). Both are on until changed, and silent while Reminders are off.
