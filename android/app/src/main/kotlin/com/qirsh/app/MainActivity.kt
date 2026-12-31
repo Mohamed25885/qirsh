@@ -231,6 +231,7 @@ class MainActivity : FlutterFragmentActivity() {
                     "waiting" -> result.success(QuickLines(applicationContext).all())
                     "remove" -> {
                         QuickLines(applicationContext).remove(call.arguments as String)
+                        InboxReminder.handOver(applicationContext)
                         result.success(null)
                     }
                     "remindAt" -> {

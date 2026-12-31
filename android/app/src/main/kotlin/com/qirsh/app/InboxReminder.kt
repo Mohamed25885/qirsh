@@ -78,6 +78,12 @@ class InboxReminder : BroadcastReceiver() {
                 .commit()
         }
 
+        /** The last line was read, and Qirsh's own plan already covers it: the same plan isn't sent again. */
+        fun handOver(context: Context) {
+            val now = System.currentTimeMillis()
+            if (QuickLines(context).isEmpty && saved(context, "planned").any { it.toLong() > now }) cancel(context)
+        }
+
         /** Schedules the next of each time of day, unless a Reminder is still to come. */
         fun remindIfNone(context: Context) {
             val now = System.currentTimeMillis()

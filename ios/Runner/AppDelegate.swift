@@ -95,6 +95,7 @@ import UserNotifications
         result(WaitingTexts.quickLines.all())
       case "remove":
         if let name = call.arguments as? String { WaitingTexts.quickLines.remove(name) }
+        InboxReminder.handOver()
         result(nil)
       case "remindAt":
         InboxReminder.plan(call.arguments as? [String: Any] ?? [:])
@@ -242,6 +243,7 @@ enum InboxReminder {
     let ids = (0..<2).map { String(first + $0) }
     center.removePendingNotificationRequests(withIdentifiers: ids)
     center.removeDeliveredNotifications(withIdentifiers: ids)
+    kept.removeObject(forKey: "inbox_reminder_own")
   }
 
   /// Qirsh has planned its own Reminders now. They don't know of a line it
@@ -251,36 +253,55 @@ enum InboxReminder {
     for key in ["times", "planned", "title", "body"] {
       kept.set(told[key], forKey: "inbox_reminder_\(key)")
     }
+    // Qirsh replaced every waiting notification, so a line's are set again.
+    if !WaitingTexts.quickLines.isEmpty { Task { await setAgain() } }
+  }
+
+  /// Those of "planned" or "own" still to come.
+  private static func ahead(_ key: String) -> [Date] {
+    let times = kept.array(forKey: "inbox_reminder_\(key)") as? [NSNumber] ?? []
+    return times.map { Date(timeIntervalSince1970: $0.doubleValue / 1000) }.filter { $0 > Date() }
+  }
+
+  /// The last line was read, and Qirsh's own plan already covers it: the same
+  /// plan isn't sent again.
+  static func handOver() {
+    if WaitingTexts.quickLines.isEmpty && !ahead("planned").isEmpty { cancel() }
   }
 
   /// Schedules the next of each time of day, unless a Reminder is still to come.
   static func remindIfNone() async {
+    if !ahead("planned").isEmpty || !ahead("own").isEmpty { return }
     let now = Date()
-    let planned = kept.array(forKey: "inbox_reminder_planned") as? [NSNumber] ?? []
-    if planned.contains(where: { $0.doubleValue / 1000 > now.timeIntervalSince1970 }) { return }
-    let center = UNUserNotificationCenter.current()
-    let waiting = await center.pendingNotificationRequests()
-    if waiting.contains(where: { Int($0.identifier).map { (first..<first + 2) ~= $0 } ?? false }) { return }
-
-    let content = UNMutableNotificationContent()
-    content.title = kept.string(forKey: "inbox_reminder_title") ?? "Qirsh"
-    content.body = kept.string(forKey: "inbox_reminder_body") ?? ""
-    content.sound = .default
     let times = kept.stringArray(forKey: "inbox_reminder_times") ?? []
-    for (slot, time) in times.prefix(2).enumerated() {
+    let own = times.prefix(2).compactMap { time -> NSNumber? in
       let parts = time.split(separator: ":").compactMap { Int($0) }
       guard parts.count == 2,
         let next = Calendar.current.nextDate(
           after: now, matching: DateComponents(hour: parts[0], minute: parts[1]),
           matchingPolicy: .nextTime)
-      else { continue }
+      else { return nil }
+      return NSNumber(value: next.timeIntervalSince1970 * 1000)
+    }
+    kept.set(own, forKey: "inbox_reminder_own")
+    await setAgain()
+  }
+
+  private static func setAgain() async {
+    let content = UNMutableNotificationContent()
+    content.title = kept.string(forKey: "inbox_reminder_title") ?? "Qirsh"
+    content.body = kept.string(forKey: "inbox_reminder_body") ?? ""
+    content.sound = .default
+    for (slot, at) in ahead("own").prefix(2).enumerated() {
       let trigger = UNCalendarNotificationTrigger(
-        dateMatching: Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: next),
+        dateMatching: Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: at),
         repeats: false)
       // Without a Reminder the line still waits for Qirsh to open.
-      try? await center.add(
+      try? await UNUserNotificationCenter.current().add(
         UNNotificationRequest(identifier: String(first + slot), content: content, trigger: trigger))
     }
+    // Qirsh read the last line meanwhile.
+    handOver()
   }
 }
 
