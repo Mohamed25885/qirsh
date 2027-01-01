@@ -50,12 +50,8 @@ class ShareViewController: UIViewController {
     if let data, let small = Self.smaller(data) { return small }
     // A picture that was never a file, such as a screenshot just taken: its
     // data is iOS's own, not an image file's.
-    let picture: UIImage? = await withCheckedContinuation { done in
-      _ = photo.loadObject(ofClass: UIImage.self) { picture, _ in
-        done.resume(returning: picture as? UIImage)
-      }
-    }
-    return picture?.jpegData(compressionQuality: 1).flatMap(Self.smaller)
+    let picture = try? await photo.loadItem(forTypeIdentifier: UTType.image.identifier)
+    return (picture as? UIImage)?.jpegData(compressionQuality: 1).flatMap(Self.smaller)
   }
 
   /// The size a receipt is read at (`PaddleOcr`), so nothing is lost by it, and
