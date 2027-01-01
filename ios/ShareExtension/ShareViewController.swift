@@ -42,11 +42,16 @@ class ShareViewController: UIViewController {
   }
 
   private func bytes(of photo: NSItemProvider) async -> Data? {
-    await withCheckedContinuation { done in
-      _ = photo.loadDataRepresentation(forTypeIdentifier: UTType.image.identifier) { data, _ in
+    let type = UTType.image.identifier
+    let data: Data? = await withCheckedContinuation { done in
+      _ = photo.loadDataRepresentation(forTypeIdentifier: type) { data, _ in
         done.resume(returning: data)
       }
     }
+    if let data { return data }
+    // A picture that was never a file, such as a screenshot just taken.
+    let item = try? await photo.loadItem(forTypeIdentifier: type)
+    return (item as? UIImage)?.jpegData(compressionQuality: 1)
   }
 
   /// The size a receipt is read at (`PaddleOcr`), so nothing is lost by it, and
