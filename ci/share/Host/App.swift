@@ -20,9 +20,9 @@ final class Sharer: UIViewController {
     let what = ProcessInfo.processInfo.arguments
     func file(_ name: String) -> URL { Bundle.main.url(forResource: name, withExtension: "jpg")! }
     let item: Any =
-      what.contains("text") ? "85 coffee"
-      : what.contains("big") ? file("big")
-      : what.contains("picture") ? UIImage(contentsOfFile: file("receipt").path)! : file("receipt")
+      what.contains("text") ? "85 coffee" as Any
+      : what.contains("big") ? file("big") as Any
+      : what.contains("picture") ? UIImage(contentsOfFile: file("receipt").path)! as Any : file("receipt") as Any
     let sheet = UIActivityViewController(activityItems: [item], applicationActivities: nil)
     sheet.popoverPresentationController?.sourceView = view
     present(sheet, animated: true)
