@@ -742,6 +742,7 @@
   "wrongCodeBody": "This Recovery Code doesn't open the Backup from {}. Nothing on this phone changed.",
   "codeCheckHint": "Check each character, then try again",
   "tryAgain": "Try again",
+  "fileUnreadable": "Couldn't open that file.",
   "notABackup": "This file isn't a Qirsh Backup.",
   "backupTooNew": "This Backup was made by a newer Qirsh. Update the app, then try again.",
   "backupDamaged": "This Backup is damaged and can't be restored. Nothing on this phone changed.",

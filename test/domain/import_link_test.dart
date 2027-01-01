@@ -64,6 +64,37 @@ void main() {
     });
   });
 
+  group('receiptPhotoFromLink', () {
+    List<int>? read(String link) => receiptPhotoFromLink(Uri.parse(link));
+
+    test('reads the photo, with or without the padding', () {
+      expect(read('qirsh://receipt?photo=-_8B'), [0xfb, 0xff, 1]);
+      expect(read('qirsh://receipt?photo=AQ'), [1]);
+      expect(read('qirsh://receipt?photo=AQ%3D%3D'), [1]);
+    });
+
+    test('refuses anything that is not exactly one photo', () {
+      for (final link in [
+        'qirsh://receipt',
+        'qirsh://receipt?photo=',
+        'qirsh://receipt?photo=a*b',
+        'qirsh://receipt?photo=AQ&photo=AQ',
+        'qirsh://receipt?photo=AQ&x=1',
+        'qirsh://receipt/extra?photo=AQ',
+        'qirsh://import?photo=AQ',
+        'https://receipt?photo=AQ',
+        'qirsh://receipt?photo=%FF',
+        'qirsh://receipt?photo=${'A' * (maxPhotoLink + 1)}',
+      ]) {
+        expect(
+          read(link),
+          isNull,
+          reason: link.substring(0, link.length.clamp(0, 60)),
+        );
+      }
+    });
+  });
+
   group('cleanImportText', () {
     test('is the same check for shared and pasted text', () {
       expect(cleanImportText('  85 coffee \n'), '85 coffee');

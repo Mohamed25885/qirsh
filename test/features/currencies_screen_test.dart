@@ -83,10 +83,7 @@ void main() {
     );
     await tapVisible(tester, field);
     await tester.tap(
-      find.descendant(
-        of: find.byType(AccountSheet),
-        matching: find.text(name),
-      ),
+      find.descendant(of: find.byType(AccountSheet), matching: find.text(name)),
     );
     await settle(tester);
   }
@@ -230,7 +227,7 @@ void main() {
             title: 'Test',
             accountId: id,
             amount: usd(50000),
-            paidDate: CalendarDay.of(DateTime.now()),
+            paidDate: CalendarDay.of(FakeClock().now),
             dayRate: DayRate(Rate.tryParse('54')!, 'EGP', RateKind.manual),
           );
     });
@@ -278,7 +275,7 @@ void main() {
             title: 'Test',
             accountId: id,
             amount: usd(50000),
-            paidDate: CalendarDay.of(DateTime.now()),
+            paidDate: CalendarDay.of(FakeClock().now),
             dayRate: DayRate(Rate.tryParse('54')!, 'EGP', RateKind.manual),
           );
     });
@@ -347,7 +344,7 @@ void main() {
                 (await c.read(accountsRepositoryProvider).cashWallet('USD')).id,
             amount: usd(1000),
             categoryId: (await latest(c, categoriesProvider.future)).first.id,
-            paidDate: CalendarDay.of(DateTime.now()),
+            paidDate: CalendarDay.of(FakeClock().now),
             dayRate: DayRate(Rate.tryParse('0.9')!, 'EGP', RateKind.manual),
           );
       await c
@@ -369,7 +366,7 @@ void main() {
             title: 'Test',
             accountId: AccountsRepository.cashWalletId('EGP'),
             amount: egp(100000),
-            paidDate: CalendarDay.of(DateTime.now()),
+            paidDate: CalendarDay.of(FakeClock().now),
           );
     });
     await pumpQirsh(tester, c, phoneStorage: {'locale': 'en'});

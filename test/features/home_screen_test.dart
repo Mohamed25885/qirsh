@@ -42,7 +42,7 @@ void main() {
             accountId: AccountsRepository.cashWalletId('EGP'),
             amount: Money(785000, 'EGP'),
             categoryId: food,
-            paidDate: CalendarDay.of(DateTime.now()),
+            paidDate: CalendarDay.of(FakeClock().now),
           );
     });
     await pumpQirsh(tester, c, phoneStorage: {'locale': 'en'});
@@ -65,7 +65,7 @@ void main() {
           .completeOnboarding(defaultCurrency: 'EGP');
       final wallet = AccountsRepository.cashWalletId('EGP');
       final repo = c.read(entriesRepositoryProvider);
-      final day = CalendarDay.of(DateTime.now());
+      final day = CalendarDay.of(FakeClock().now);
       final food = (await c.read(categoriesRepositoryProvider).watchAll().first)
           .first
           .id;
@@ -124,7 +124,7 @@ void main() {
                 (await c.read(categoriesRepositoryProvider).watchAll().first)
                     .first
                     .id,
-            paidDate: CalendarDay.of(DateTime.now()),
+            paidDate: CalendarDay.of(FakeClock().now),
             dayRate: DayRate(Rate.tryParse('0.9')!, 'EGP', RateKind.manual),
           );
       await c
@@ -168,7 +168,7 @@ void main() {
           .completeOnboarding(defaultCurrency: 'EGP');
       final wallet = AccountsRepository.cashWalletId('EGP');
       final repo = c.read(entriesRepositoryProvider);
-      final day = CalendarDay.of(DateTime.now());
+      final day = CalendarDay.of(FakeClock().now);
       final food = (await c.read(categoriesRepositoryProvider).watchAll().first)
           .first
           .id;
@@ -221,7 +221,7 @@ void main() {
           .completeOnboarding(defaultCurrency: 'EGP');
       final wallet = AccountsRepository.cashWalletId('EGP');
       final repo = c.read(entriesRepositoryProvider);
-      final day = CalendarDay.of(DateTime.now());
+      final day = CalendarDay.of(FakeClock().now);
       final food = (await c.read(categoriesRepositoryProvider).watchAll().first)
           .first
           .id;

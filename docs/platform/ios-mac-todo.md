@@ -65,6 +65,7 @@ When an item is verified, tick it here and remove the matching "unverified" note
 
 - Scan with the camera and from the gallery. The camera asks once, with the text in `Info.plist`; the gallery should not ask at all.
 - Check an iPhone photo (HEIC) can be read, and time one receipt.
+- Share a photo from Photos, and a screenshot right after taking it: Qirsh is among the apps, opens, and says it reads the receipt (ADR 0068). Try it with Qirsh closed, open, and with App Lock on.
 
 ## 8. Downloading the on-device model (#69)
 
