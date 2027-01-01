@@ -75,6 +75,7 @@ jobs:
         run: |
           xcrun xcresulttool export attachments --path share.xcresult --output-path shots || true
           cp share.log shots/ || true
+          xcrun simctl spawn booted log show --last 20m --predicate 'eventMessage CONTAINS "QSHARE"' > shots/ext.log || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
