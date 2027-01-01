@@ -27,7 +27,7 @@ class ShareViewController: UIViewController {
     let providers = items.flatMap { $0.attachments ?? [] }
     if let photo = providers.first(where: { $0.hasItemConformingToTypeIdentifier(image) }) {
       // Without the photo the link still opens Qirsh, which says so.
-      guard let data = await bytes(of: photo), let small = Self.smaller(data) else {
+      guard let small = await smaller(photo) else {
         return URL(string: "qirsh://receipt")
       }
       let text = small.base64EncodedString()
@@ -41,17 +41,21 @@ class ShareViewController: UIViewController {
     return URL(string: "qirsh://import?text=" + text)
   }
 
-  private func bytes(of photo: NSItemProvider) async -> Data? {
-    let type = UTType.image.identifier
+  private func smaller(_ photo: NSItemProvider) async -> Data? {
     let data: Data? = await withCheckedContinuation { done in
-      _ = photo.loadDataRepresentation(forTypeIdentifier: type) { data, _ in
+      _ = photo.loadDataRepresentation(forTypeIdentifier: UTType.image.identifier) { data, _ in
         done.resume(returning: data)
       }
     }
-    if let data { return data }
-    // A picture that was never a file, such as a screenshot just taken.
-    let item = try? await photo.loadItem(forTypeIdentifier: type)
-    return (item as? UIImage)?.jpegData(compressionQuality: 1)
+    if let data, let small = Self.smaller(data) { return small }
+    // A picture that was never a file, such as a screenshot just taken: its
+    // data is iOS's own, not an image file's.
+    let picture: UIImage? = await withCheckedContinuation { done in
+      _ = photo.loadObject(ofClass: UIImage.self) { picture, _ in
+        done.resume(returning: picture as? UIImage)
+      }
+    }
+    return picture?.jpegData(compressionQuality: 1).flatMap(Self.smaller)
   }
 
   /// The size a receipt is read at (`PaddleOcr`), so nothing is lost by it, and
