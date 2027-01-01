@@ -16,6 +16,8 @@ Three ways in, one path: **share to Qirsh**, the **`qirsh://import?text=...` lin
 - A link never opens a screen that writes, and never confirms. The worst a hostile link can do is add one Pending Entry the user discards.
 - A malformed link, a bad percent-escape or a missing parameter never throws into the UI.
 
+**Amended 2027-01-01 by ADR 0068:** a photo can be shared too, on an iPhone as a `qirsh://receipt` link. It is read as a receipt.
+
 ## Platform wiring
 
 - **Packages.** `app_links` (7.x, last published 2026-10, 4M downloads a month, 160/160 pub points) for the `qirsh://` link on Android and iOS. `flutter_sharing_intent`, pinned to exactly 3.1.1, for text shared from other apps and for files opened with Qirsh (ADR 0043). It replaced `receive_sharing_intent`, which has a known problem with no fix (CVE-2026-60117, versions 1.4.1 to 1.9.0) (2026-12-22). The pin is exact because the plugin handles untrusted files: read its changes before moving it. Both are plugins, so the code reaches them only through one small interface, `IncomingSource` (`features/inbox/incoming.dart`), and tests use a fake one. The app compiles against `compileSdk` 37 because `flutter_local_notifications` needs it (`targetSdk` is unchanged). `flutter_deeplinking_enabled` (Android) and `FlutterDeepLinkingEnabled` (iOS) are off, as app_links documents, so Flutter does not also route the link into the Navigator.
