@@ -47,19 +47,11 @@ class ShareViewController: UIViewController {
         done.resume(returning: data)
       }
     }
-    NSLog("QSHARE types %@ bytes %d start %@", photo.registeredTypeIdentifiers.joined(separator: ","), data?.count ?? -1, (data ?? Data()).prefix(12).map { String(format: "%02x", $0) }.joined())
     if let data, let small = Self.smaller(data) { return small }
     // A picture that was never a file, such as a screenshot just taken: its
     // data is iOS's own, not an image file's.
-    let picture: UIImage? = await withCheckedContinuation { done in
-      _ = photo.loadObject(ofClass: UIImage.self) { picture, error in
-        NSLog("QSHARE object %@ %@", String(describing: picture), String(describing: error))
-        done.resume(returning: picture as? UIImage)
-      }
-    }
-    let item = try? await photo.loadItem(forTypeIdentifier: UTType.image.identifier)
-    NSLog("QSHARE item %@", String(describing: item).prefix(200).description)
-    return picture?.jpegData(compressionQuality: 1).flatMap(Self.smaller)
+    let picture = try? await photo.loadItem(forTypeIdentifier: UTType.image.identifier)
+    return (picture as? UIImage)?.jpegData(compressionQuality: 1).flatMap(Self.smaller)
   }
 
   /// The size a receipt is read at (`PaddleOcr`), so nothing is lost by it, and
