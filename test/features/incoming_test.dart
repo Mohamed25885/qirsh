@@ -249,6 +249,56 @@ void main() {
     expect(file.parent.existsSync(), isFalse);
   });
 
+  test('a photo its sender calls a plain file is a photo, a text file is '
+      'not', () async {
+    final photo = copy([1, 2, 3], name: 'receipt');
+    final note = copy([1, 2], name: 'note.txt');
+    final (texts, files, source) = await start();
+    final photos = <Uint8List?>[];
+    source.sharedPhotos.listen(photos.add);
+    shares
+      ..success(
+        items([
+          {'value': note.path, 'type': _file, 'mimeType': 'text/plain'},
+        ]),
+      )
+      ..success(
+        items([
+          {
+            'value': photo.path,
+            'type': _file,
+            'mimeType': 'application/octet-stream',
+          },
+          {'value': '85 coffee', 'type': _text},
+        ]),
+      );
+    await wait(() => photos.isNotEmpty);
+    expect(photos, [
+      [1, 2, 3],
+    ]);
+    expect(texts, isEmpty);
+    expect(files, isEmpty);
+    expect(note.parent.existsSync(), isFalse);
+  });
+
+  test('text shared with a preview picture stays text', () async {
+    final preview = copy([1, 2, 3], name: 'preview.jpg');
+    final (texts, _, source) = await start();
+    final photos = <Uint8List?>[];
+    source.sharedPhotos.listen(photos.add);
+    // The plugin puts first what the share is about.
+    shares.success(
+      items([
+        {'value': '85 coffee', 'type': _text},
+        {'value': preview.path, 'type': _image},
+      ]),
+    );
+    await wait(() => !preview.parent.existsSync());
+    expect(texts, ['85 coffee']);
+    expect(photos, isEmpty);
+    expect(preview.parent.existsSync(), isFalse);
+  });
+
   test('a photo that is too large is told, not read, and its copy is '
       'deleted', () async {
     final file = copy(List.filled(51, 0), name: 'receipt.jpg');

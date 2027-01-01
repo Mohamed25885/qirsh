@@ -23,7 +23,8 @@ abstract interface class IncomingSource {
   Stream<Uri> get links;
 
   /// What is in each file opened with Qirsh. Null: it couldn't be read, or is
-  /// larger than any Backup.
+  /// larger than any Backup. A share the phone couldn't read is a null here
+  /// too: the plugin doesn't say what it was.
   Stream<Uint8List?> get openedFiles;
 
   /// Photos shared to Qirsh from another app, to read as receipts (ADR 0068).
@@ -91,9 +92,14 @@ class PluginIncomingSource implements IncomingSource {
 
   Future<void> _receive(List<SharedFile> items) async {
     if (items.isEmpty) return;
-    bool isPhoto(SharedFile item) =>
-        item.type == SharedMediaType.IMAGE && !item.isViewAction;
-    final hasPhoto = items.any(isPhoto);
+    // What the share is about comes first: a photo before its caption, a text
+    // before its preview picture. Some apps call a photo a plain file.
+    final first = items.first;
+    final isPhoto =
+        !first.isViewAction &&
+        (first.type == SharedMediaType.IMAGE ||
+            first.type == SharedMediaType.FILE &&
+                !first.resolvedMimeType.startsWith('text/'));
     for (final item in items) {
       final value = item.value;
       if (value == null) continue;
@@ -101,7 +107,7 @@ class PluginIncomingSource implements IncomingSource {
         if (!_seen.add(value)) continue;
         final bytes = await _take(
           value,
-          most: isPhoto(item)
+          most: isPhoto
               ? _maxPhoto
               : item.isViewAction
               ? _maxBytes
@@ -109,11 +115,11 @@ class PluginIncomingSource implements IncomingSource {
         );
         if (item.thumbnail case final path?) await _take(path);
         // Any other file that was shared, not opened, is no import.
-        if (isPhoto(item)) _photos.add(bytes);
+        if (isPhoto) _photos.add(bytes);
         if (item.isViewAction) _files.add(bytes);
       } else if (!item.isViewAction &&
           // A photo's caption would be a second Expense.
-          !hasPhoto &&
+          !isPhoto &&
           (item.type == SharedMediaType.TEXT ||
               item.type == SharedMediaType.URL)) {
         // An opened link is app_links' to report.
@@ -133,8 +139,9 @@ class PluginIncomingSource implements IncomingSource {
   }
 
   /// What is in the plugin's copy at [value], if that is at [most] so many
-  /// bytes. Without [most] it isn't read. The copy and its folder are deleted either way. A path outside
-  /// the plugin's own folders is somebody's file: it isn't touched.
+  /// bytes. Without [most] it isn't read. The copy and its folder are deleted
+  /// either way. A path outside the plugin's own folders is somebody's file: it
+  /// isn't touched.
   Future<Uint8List?> _take(String value, {int? most}) async {
     Directory? folder;
     try {
