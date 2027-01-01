@@ -101,6 +101,8 @@ class SilentIncoming implements IncomingSource {
   Stream<Uri> get links => const Stream.empty();
   @override
   Stream<Uint8List?> get openedFiles => const Stream.empty();
+  @override
+  Stream<Uint8List?> get sharedPhotos => const Stream.empty();
 }
 
 /// A phone without SMS, or without the permission.

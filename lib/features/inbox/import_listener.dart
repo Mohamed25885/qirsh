@@ -9,8 +9,10 @@ import '../onboarding/setting_up.dart';
 import '../../core/widgets/snackbars.dart';
 import '../../data/providers.dart';
 import '../../domain/default_title.dart';
+import '../../domain/import_link.dart';
 import '../app_lock/app_lock_providers.dart';
 import '../backup/import_flow.dart';
+import '../reading/reading_queue.dart';
 import '../splash/splash_screen.dart';
 import 'incoming.dart';
 import 'inbox_providers.dart';
@@ -38,6 +40,27 @@ Future<void> importAndReport(
   if (context.mounted) showImportResult(context, result);
 }
 
+/// Hands a [photo] from another app to the reading queue, and says so. Null:
+/// it couldn't be read.
+Future<void> _readReceipt(
+  BuildContext context,
+  WidgetRef ref,
+  Uint8List? photo,
+) async {
+  var key = 'scan.failed';
+  try {
+    if (photo != null) {
+      await ref.read(readingQueueProvider).add(photo);
+      key = 'scan.added';
+    }
+  } on Object catch (e) {
+    debugPrint('Taking a shared photo failed: ${e.runtimeType}');
+  }
+  if (context.mounted) {
+    showInfoSnackbar(ScaffoldMessenger.of(context), context.tr(key));
+  }
+}
+
 /// Whether a sheet may open: Qirsh is set up and unlocked, the splash is gone,
 /// and the Security screen isn't importing.
 final _canAskProvider = Provider(
@@ -50,7 +73,7 @@ final _canAskProvider = Provider(
 );
 
 /// Imports everything that is shared to Qirsh or opened with it, text and
-/// `qirsh://` links into the Inbox and a Backup file after asking, for as long
+/// `qirsh://` links into the Inbox, photos into the reading queue, and a Backup file after asking, for as long
 /// as it is on screen, one at a time and in order.
 ///
 /// It sits above onboarding, so nothing arriving at start-up is missed. What
@@ -97,13 +120,32 @@ class _ImportListenerState extends ConsumerState<ImportListener> {
     final source = ref.read(incomingSourceProvider);
     _subs.add(
       source.sharedText.listen(
-        (text) => _receive('t$text', (i, tr) => i.importText(text, tr)),
+        (text) => _once(
+          't$text',
+          () =>
+              importAndReport(context, ref, (i, tr) => i.importText(text, tr)),
+        ),
         onError: (Object _) {},
       ),
     );
     _subs.add(
       source.links.listen(
-        (link) => _receive('l$link', (i, tr) => i.importLink(link, tr)),
+        (link) => _once(
+          'l$link',
+          () => isReceiptLink(link)
+              ? _readReceipt(context, ref, receiptPhotoFromLink(link))
+              : importAndReport(
+                  context,
+                  ref,
+                  (i, tr) => i.importLink(link, tr),
+                ),
+        ),
+        onError: (Object _) {},
+      ),
+    );
+    _subs.add(
+      source.sharedPhotos.listen(
+        (photo) => _whenReady(() => _readReceipt(context, ref, photo)),
         onError: (Object _) {},
       ),
     );
@@ -126,17 +168,18 @@ class _ImportListenerState extends ConsumerState<ImportListener> {
     await importOpenedFile(context, ref, file);
   }
 
-  void _receive(
-    String key,
-    Future<ImportResult> Function(TextImporter, Translate) import,
-  ) {
+  void _once(String key, Future<void> Function() import) {
     final now = ref.read(clockProvider)();
     _seen.removeWhere((_, at) => now.difference(at) > _window);
     if (_seen.containsKey(key)) return;
     _seen[key] = now;
+    _whenReady(import);
+  }
+
+  void _whenReady(Future<void> Function() import) {
     _queue = _queue.then((_) async {
       await _ready.future;
-      if (mounted) await importAndReport(context, ref, import);
+      if (mounted) await import();
     });
   }
 
