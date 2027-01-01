@@ -20,21 +20,23 @@ String? cleanImportText(String raw) {
   return _control.hasMatch(text) ? null : text;
 }
 
+/// The text a `qirsh://import?text=...` link carries, or null if the link
+/// isn't exactly that: one `text` parameter and no other, no path, port, user
+/// or fragment. Never throws: the link comes from any app on the phone
+/// (ADR 0022).
+String? importTextFromLink(Uri uri) {
+  final text = _onlyValue(
+    uri,
+    host: 'import',
+    name: 'text',
+    longest: maxImportText * 12,
+  );
+  return text == null ? null : cleanImportText(text);
+}
+
 /// The longest `qirsh://receipt` link read (ADR 0068). The iPhone's share
 /// extension sends far less.
 const maxPhotoLink = 8 * 1024 * 1024;
-
-/// The text a `qirsh://import?text=...` link carries, or null if the link
-/// isn't exactly that (ADR 0022).
-String? importTextFromLink(Uri uri) => switch (_onlyValue(
-  uri,
-  host: 'import',
-  name: 'text',
-  longest: maxImportText * 12,
-)) {
-  final text? => cleanImportText(text),
-  null => null,
-};
 
 /// Whether [uri] is meant to hand over a photo of a receipt.
 bool isReceiptLink(Uri uri) => uri.scheme == 'qirsh' && uri.host == 'receipt';
