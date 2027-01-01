@@ -12,7 +12,7 @@ const _links = MethodChannel('com.llfbandit.app_links/messages');
 const _linkEvents = EventChannel('com.llfbandit.app_links/events');
 
 // The plugin's own numbers.
-const _text = 0, _url = 1, _video = 3, _file = 4;
+const _text = 0, _url = 1, _image = 2, _video = 3, _file = 4;
 
 /// The real [PluginIncomingSource] over the plugins' own channels.
 void main() {
@@ -64,6 +64,7 @@ void main() {
     plugin: FlutterSharingIntent.forTesting(),
     tempDir: () async => cache,
     maxBytes: 100,
+    maxPhoto: 50,
   );
 
   /// A copy as the plugin makes one, in a folder of its own.
@@ -140,11 +141,7 @@ void main() {
     calls.clear();
     shares.success(
       items([
-        {
-          'value': 'qirsh://import?text=85',
-          'type': _url,
-          'isViewAction': true,
-        },
+        {'value': 'qirsh://import?text=85', 'type': _url, 'isViewAction': true},
       ]),
     );
     links
@@ -190,26 +187,29 @@ void main() {
     expect(file.parent.existsSync(), isFalse);
   });
 
-  test('a file outside the plugin folder is neither read nor deleted', () async {
-    final own = File('${cache.path}/own/photo.jpg')
-      ..createSync(recursive: true)
-      ..writeAsBytesSync([1]);
-    Directory('${cache.path}/fsi/x').createSync(recursive: true);
-    final (_, files, _) = await start();
-    for (final path in [
-      own.path,
-      '${cache.path}/fsi/x/../../own/photo.jpg',
-    ]) {
-      shares.success(
-        items([
-          {'value': path, 'type': _file, 'isViewAction': true},
-        ]),
-      );
-    }
-    await wait(() => files.length >= 2);
-    expect(files, [null, null]);
-    expect(own.existsSync(), isTrue);
-  });
+  test(
+    'a file outside the plugin folder is neither read nor deleted',
+    () async {
+      final own = File('${cache.path}/own/photo.jpg')
+        ..createSync(recursive: true)
+        ..writeAsBytesSync([1]);
+      Directory('${cache.path}/fsi/x').createSync(recursive: true);
+      final (_, files, _) = await start();
+      for (final path in [
+        own.path,
+        '${cache.path}/fsi/x/../../own/photo.jpg',
+      ]) {
+        shares.success(
+          items([
+            {'value': path, 'type': _file, 'isViewAction': true},
+          ]),
+        );
+      }
+      await wait(() => files.length >= 2);
+      expect(files, [null, null]);
+      expect(own.existsSync(), isTrue);
+    },
+  );
 
   test('a shared file is not imported, and no copy or thumbnail '
       'stays', () async {
@@ -225,6 +225,44 @@ void main() {
     expect(files, isEmpty);
     expect(file.parent.existsSync(), isFalse);
     expect(thumb.parent.existsSync(), isFalse);
+  });
+
+  test('a shared photo arrives once, without its caption, and its copy is '
+      'deleted', () async {
+    final file = copy([1, 2, 3], name: 'receipt.jpg');
+    final item = {'value': file.path, 'type': _image};
+    initial = items([
+      item,
+      {'value': '85 coffee', 'type': _text},
+    ]);
+    final (texts, files, source) = await start();
+    final photos = <Uint8List?>[];
+    source.sharedPhotos.listen(photos.add);
+    await wait(() => photos.isNotEmpty);
+    shares.success(items([item]));
+    await wait();
+    expect(photos, [
+      [1, 2, 3],
+    ]);
+    expect(texts, isEmpty);
+    expect(files, isEmpty);
+    expect(file.parent.existsSync(), isFalse);
+  });
+
+  test('a photo that is too large is told, not read, and its copy is '
+      'deleted', () async {
+    final file = copy(List.filled(51, 0), name: 'receipt.jpg');
+    final (_, _, source) = await start();
+    final photos = <Uint8List?>[];
+    source.sharedPhotos.listen(photos.add);
+    shares.success(
+      items([
+        {'value': file.path, 'type': _image},
+      ]),
+    );
+    await wait(() => photos.isNotEmpty);
+    expect(photos, [null]);
+    expect(file.parent.existsSync(), isFalse);
   });
 
   test('a file the plugin could not read is told, and later ones still '

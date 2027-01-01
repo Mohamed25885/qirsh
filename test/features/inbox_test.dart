@@ -30,6 +30,9 @@ class FakeIncoming implements IncomingSource {
   Stream<Uri> get links => link.stream;
   @override
   Stream<Uint8List?> get openedFiles => const Stream.empty();
+  final photo = StreamController<Uint8List?>.broadcast();
+  @override
+  Stream<Uint8List?> get sharedPhotos => photo.stream;
 }
 
 Future<(ProviderContainer, FakeIncoming)> start(
@@ -43,6 +46,7 @@ Future<(ProviderContainer, FakeIncoming)> start(
   addTearDown(() async {
     await incoming.text.close();
     await incoming.link.close();
+    await incoming.photo.close();
   });
   final c = makeContainer(incoming: incoming);
   await tester.runAsync(() async {
@@ -84,6 +88,43 @@ Future<List<Money>> pendingAmounts(
 }
 
 void main() {
+  Future<int> receipts(WidgetTester tester, ProviderContainer c) async {
+    final db = c.read(databaseProvider);
+    return (await tester.runAsync(() => db.select(db.readingJobs).get()))!
+        .length;
+  }
+
+  testWidgets('a shared photo waits for the set-up, then is read as a '
+      'receipt', (tester) async {
+    final (c, incoming) = await start(tester, onboarded: false);
+    incoming.photo.add(Uint8List.fromList([1, 2, 3]));
+    await drain(tester);
+    expect(await receipts(tester, c), 0);
+    await tester.runAsync(
+      () => c
+          .read(settingsRepositoryProvider)
+          .completeOnboarding(defaultCurrency: 'EGP'),
+    );
+    await drain(tester);
+    expect(await receipts(tester, c), 1);
+    expect(find.textContaining('Reading your receipt'), findsOneWidget);
+  });
+
+  testWidgets('a photo an iPhone hands over as a link is read once, and a '
+      'bad one is told', (tester) async {
+    final (c, incoming) = await start(tester);
+    incoming.link
+      ..add(Uri.parse('qirsh://receipt?photo=AQID'))
+      ..add(Uri.parse('qirsh://receipt?photo=AQID'));
+    await drain(tester);
+    expect(await receipts(tester, c), 1);
+    expect(find.textContaining('Reading your receipt'), findsOneWidget);
+    incoming.link.add(Uri.parse('qirsh://receipt?photo=%zz'));
+    await drain(tester);
+    expect(await receipts(tester, c), 1);
+    expect(find.textContaining("Couldn't get a photo"), findsOneWidget);
+  });
+
   testWidgets('shared text becomes a Pending Entry, never a Confirmed one', (
     tester,
   ) async {
