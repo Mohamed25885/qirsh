@@ -17,8 +17,12 @@ final class Sharer: UIViewController {
     super.viewDidAppear(animated)
     guard !shown else { return }
     shown = true
-    let text = ProcessInfo.processInfo.arguments.contains("text")
-    let item: Any = text ? "85 coffee" : Bundle.main.url(forResource: "receipt", withExtension: "jpg")!
+    let what = ProcessInfo.processInfo.arguments
+    func file(_ name: String) -> URL { Bundle.main.url(forResource: name, withExtension: "jpg")! }
+    let item: Any =
+      what.contains("text") ? "85 coffee"
+      : what.contains("big") ? file("big")
+      : what.contains("picture") ? UIImage(contentsOfFile: file("receipt").path)! : file("receipt")
     let sheet = UIActivityViewController(activityItems: [item], applicationActivities: nil)
     sheet.popoverPresentationController?.sourceView = view
     present(sheet, animated: true)

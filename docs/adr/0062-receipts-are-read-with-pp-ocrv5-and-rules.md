@@ -25,6 +25,8 @@
 
 ## The photo
 
+**Amended by ADR 0068:** it can also be shared to Qirsh from another app.
+
 It goes from the camera or gallery into the encrypted database, and the plugin's own copy is deleted at once. If Android closes Qirsh while the camera is open, the next start takes the photo back and reads it. Until the Entry is confirmed or discarded, its form has **See the photo**, to compare the two.
 
 ## Alternatives not taken

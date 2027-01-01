@@ -53,27 +53,47 @@ final class ShareTests: XCTestCase {
     shot("set up")
   }
 
+  private func allowIfAsked() {
+    let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow"]
+    if allow.waitForExistence(timeout: 15) { allow.tap() }
+  }
+
   func test2PhotoWhileQirshIsOpen() {
     share("photo")
+    allowIfAsked()
     expectInQirsh("Reading your receipt")
-    sleep(3)
-    let board = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-    if board.buttons["Allow"].waitForExistence(timeout: 5) { board.buttons["Allow"].tap() }
-    sleep(40)
-    shot("read")
-    print(qirsh.debugDescription)
+    sleep(20)
   }
 
   func test3PhotoWhileQirshIsClosed() {
     qirsh.terminate()
     share("photo")
     expectInQirsh("Reading your receipt")
-    sleep(40)
-    shot("read from closed")
+    sleep(20)
   }
 
-  func test4Text() {
+  func test4Picture() {
+    share("picture")
+    expectInQirsh("Reading your receipt")
+    sleep(20)
+  }
+
+  func test5BigPhotoWhileQirshIsClosed() {
+    qirsh.terminate()
+    share("big")
+    expectInQirsh("Reading your receipt")
+    sleep(20)
+  }
+
+  func test6Text() {
     share("text")
-    expectInQirsh("Inbox")
+    expectInQirsh("Added")
+  }
+
+  func test7Inbox() {
+    qirsh.activate()
+    any(qirsh, "Review").tap()
+    sleep(5)
+    shot("the Inbox")
   }
 }

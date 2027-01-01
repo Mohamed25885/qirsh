@@ -223,8 +223,9 @@ void main() {
     ScaffoldMessenger.of(tester.element(find.byType(Scaffold).first))
         .removeCurrentSnackBar();
     await settle(tester);
+    // It may have been a shared photo.
     incoming.files.add(null);
-    await _until(tester, find.text("This file isn't a Qirsh Backup."));
+    await _until(tester, find.text("Couldn't open that file."));
     expect(_sheet, findsNothing);
     expect(c.read(settingsProvider).value!.defaultCurrency, 'EGP');
   });
@@ -246,9 +247,7 @@ void main() {
   });
 
   testWidgets('it waits for an import from the Security screen, its file '
-      'picker too', (
-    tester,
-  ) async {
+      'picker too', (tester) async {
     late Uint8List file;
     final picking = Completer<void>();
     final files = FakePhoneFiles()..picking = picking;
@@ -284,7 +283,9 @@ void main() {
     await _wait(tester);
     expect(_sheet, findsNothing);
     expect(find.text('Import this Backup?'), findsNothing);
-    await tester.runAsync(() => c.read(appLockProvider.notifier).unlock('1234'));
+    await tester.runAsync(
+      () => c.read(appLockProvider.notifier).unlock('1234'),
+    );
     await _until(tester, _sheet);
   });
 

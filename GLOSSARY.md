@@ -587,7 +587,7 @@ A sender or app the user picks so that only its Bank Messages are read. SMS send
 _Arabic_: مرسل متابَع (المرسلون المتابَعون)
 
 **Scan**:
-Taking or picking a photo of one receipt, to be read on the phone with OCR and rules (ADR 0062). It starts a Reading Job.
+Taking or picking a photo of one receipt, or sharing one to Qirsh from another app (ADR 0068), to be read on the phone with OCR and rules (ADR 0062). It starts a Reading Job.
 _Arabic_: مسح إيصال
 _Avoid_: Import, capture
 

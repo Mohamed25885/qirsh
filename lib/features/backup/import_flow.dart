@@ -90,22 +90,26 @@ Future<void> importBackup(
   if (result != null && result.conflicts > 0) {
     // Not waited for: the import is over.
     unawaited(
-      Navigator.of(
-        context,
-      ).push<void>(MotionPageRoute(builder: (_) => const ConflictsScreen())),
+      Navigator.of(context)
+          .push<void>(MotionPageRoute(builder: (_) => const ConflictsScreen())),
     );
   }
 }
 
 /// Imports a [file] opened from another app: asks how, then [importBackup].
-/// Null is a file that couldn't be read or is too large for a Backup. Says so
-/// when it isn't one.
+/// Null is a file that couldn't be read or is too large for a Backup, or a
+/// shared photo that couldn't be read. Says so when it isn't a Backup.
 Future<void> importOpenedFile(
   BuildContext context,
   WidgetRef ref,
   Uint8List? file,
 ) => saveOrShowError(context, () async {
-  if (file == null) throw const BackupException(BackupProblem.notABackup);
+  if (file == null) {
+    return showInfoSnackbar(
+      ScaffoldMessenger.of(context),
+      context.tr('fileUnreadable'),
+    );
+  }
   final header = ref.read(backupRepositoryProvider).readHeader(file);
   final replace = await showOpenedBackupSheet(context, header);
   if (replace == null || !context.mounted) return;
